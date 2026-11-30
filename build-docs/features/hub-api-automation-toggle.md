@@ -1,6 +1,6 @@
 # Hub API: list and switch automation rules and flows
 
-Status: approved and built (2026-11-30)
+Status: approved and built (2026-11-30); Sirah Digital only
 
 ## Purpose
 Sirah Digital wants its own CRM ("Riyazlivechat") to see the NUSI rules and
@@ -51,6 +51,9 @@ Every switch writes an `audit_log` row naming the API key's app.
 - No migration, no DB change.
 
 ## Edge cases
+- Account not in env `AUTOMATION_API_CLIENT_IDS` (comma-separated client
+  ids, unset = nobody) -> 403 `feature_not_enabled` on every route. Owner
+  decision 2026-11-30: Sirah Digital only.
 - Rule/flow id of another client -> 404 (`not_found`), never revealed.
 - Bad uuid / bad status -> 400 `validation_error`.
 - Activating an invalid flow -> 400 `flow_invalid` with `issues`.
@@ -74,3 +77,5 @@ Every switch writes an `audit_log` row naming the API key's app.
 4. `PATCH /flows/:id {"status":"active"}` on an invalid flow returns 400 with issues.
 5. Another client's rule id returns 404; no key returns 401.
 6. Each switch leaves an `audit_log` row.
+7. An account not in `AUTOMATION_API_CLIENT_IDS` gets 403 on all four routes;
+   unset means no account can use it.

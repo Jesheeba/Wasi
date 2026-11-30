@@ -21,6 +21,16 @@ const { requireApiKey } = require('../middleware/requireApiKey');
 const router = Router();
 router.use(requireApiKey);
 
+// Only the accounts listed in AUTOMATION_API_CLIENT_IDS (comma-separated
+// client ids) may use these routes; unset = nobody. Owner decision
+// 2026-11-30: Sirah Digital only for now. Read per request so a change to the
+// env takes effect on restart without a code change.
+router.use((req, res, next) => {
+  const allowed = (process.env.AUTOMATION_API_CLIENT_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (allowed.includes(req.clientId)) return next();
+  return sendApiError(res, 403, 'feature_not_enabled', 'Switching automation through the API is not enabled for this account. Contact Wasi support.');
+});
+
 const ruleStatusSchema = z.object({ status: z.enum(['Enabled', 'Disabled']) }).strict();
 const flowStatusSchema = z.object({ status: z.enum(['draft', 'active', 'archived']) }).strict();
 

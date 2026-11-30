@@ -251,7 +251,8 @@ list in `error.issues` (fix it in Wasi). An id from another account is 404
 `not_found`. Turning a rule off stops new matches; a flow already running in a
 chat finishes. Every switch is recorded in the account's audit log under the
 API key's name. Any active key on the account can switch any of its rules, so
-call this from your server, never from a public page or a plain link.
+call this from your server, never from a public page or a plain link. The automation endpoints are switched on per account by Wasi; on an account
+without them every call returns 403 `feature_not_enabled`.
 
 ### API versioning & deprecation policy
 

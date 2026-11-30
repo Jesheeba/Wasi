@@ -746,3 +746,8 @@ Four files failed on master. No app code changed; three tests were stale.
   112/112 with the new file.
 - Mutation check: activation check removed -> AC4 fails; client scoping
   removed from the rule update -> AC2/AC3 fail. Restored, 8/8 again.
+- 2026-11-30, Sirah Digital only (env `AUTOMATION_API_CLIENT_IDS`): new AC7
+  (account not listed -> 403 `feature_not_enabled` on all 4 routes, unset ->
+  nobody). 9/9. Mutation: guard removed -> AC7 fails. Regression
+  apiV1ErrorShape, apiV1ErrorHandler, hubApiParamsAndRejections + this file:
+  34/34.

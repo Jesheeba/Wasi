@@ -395,6 +395,10 @@ Status: PENDING
 Demo account only (do not switch the NUSI rules on Sirah Digital until NUSI
 has agreed what "NUSI - New contact auto-reply" should do - it answers every
 message to that number).
+0. On the VPS set `AUTOMATION_API_CLIENT_IDS` to Sirah Digital's id plus the
+   demo client's id for this test, restart, and afterwards set it back to
+   Sirah Digital only (`6ce697ed-ec63-48cf-9618-59f2a38f0593`). A key from any
+   other account must get 403 `feature_not_enabled`.
 1. Demo account > Settings > Developer: create a key (or use an existing one).
 2. `GET https://wasi.sirahagents.com/api/v1/automation/rules` with
    `Authorization: Bearer <key>`: the demo account's rules are listed with

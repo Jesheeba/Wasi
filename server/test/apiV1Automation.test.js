@@ -41,6 +41,7 @@ before(async () => {
   baseUrl = `http://localhost:${server.address().port}`;
   await registerWithKey(a, 'a');
   await registerWithKey(b, 'b');
+  process.env.AUTOMATION_API_CLIENT_IDS = `${a.id}, ${b.id}`;
 
   // An archived flow with a delay step that leads nowhere (so it can never
   // pass activation: delay_dead_end) and two rules.
@@ -147,6 +148,29 @@ test('AC5 bad id or bad status is a 400 validation error, nothing changes', asyn
   assert.equal(extra.status, 400);
   const { rows } = await pool.query('select status, title from automation_rules where id = $1', [a.textRuleId]);
   assert.deepEqual(rows[0], { status: 'Enabled', title: 'NUSI - Auto reply' });
+});
+
+test('AC7 an account not in AUTOMATION_API_CLIENT_IDS gets 403 on every route and nothing changes', async () => {
+  const saved = process.env.AUTOMATION_API_CLIENT_IDS;
+  try {
+    process.env.AUTOMATION_API_CLIENT_IDS = a.id;
+    for (const [method, path, body] of [
+      ['GET', '/api/v1/automation/rules'],
+      ['GET', '/api/v1/automation/flows'],
+      ['PATCH', `/api/v1/automation/rules/${a.textRuleId}`, { status: 'Disabled' }],
+      ['PATCH', `/api/v1/automation/flows/${a.flowId}`, { status: 'draft' }],
+    ]) {
+      const res = await call(method, path, b.key, body);
+      assert.equal(res.status, 403, `${method} ${path}`);
+      assert.equal(res.body.error.code, 'feature_not_enabled');
+    }
+    assert.equal((await call('GET', '/api/v1/automation/rules', a.key)).status, 200);
+
+    delete process.env.AUTOMATION_API_CLIENT_IDS; // unset = nobody
+    assert.equal((await call('GET', '/api/v1/automation/rules', a.key)).status, 403);
+  } finally {
+    process.env.AUTOMATION_API_CLIENT_IDS = saved;
+  }
 });
 
 test('AC6 every switch leaves an audit_log row naming the API key', async () => {

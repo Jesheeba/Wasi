@@ -5,6 +5,10 @@
   new key named Riyazlivechat). Owner chose option 2 (API) over a Manager login.
 - Any active key of a client can switch any of its rules and flows: Wasi has no
   per-key scopes. Owner approved knowing this.
+- Owner, same day: Sirah Digital only. Gated by env `AUTOMATION_API_CLIENT_IDS`
+  (comma-separated client ids, unset = nobody; 403 `feature_not_enabled`)
+  rather than a per-client admin switch, which needs a migration and UI.
+  Revisit if a second account asks.
 - No clickable GET toggle link: the key would sit in the URL and link
   previewers (WhatsApp, Slack, email) fetch GET links and would flip it. Signed
   per-rule links are a possible later item, not built.
