@@ -222,6 +222,37 @@ per rolling 24 hours, and rejects sends over it. `used_last_24h` is Wasi's
 estimate from messages sent through Wasi. Check `remaining` before a bulk
 run and send in batches that fit.
 
+**Automation rules and flows (switch on/off)** — the rules on Wasi's
+Automation page (keyword auto-replies and "start a flow" rules) and the flows
+behind them can be listed and switched on or off from your own system. They
+are still created and edited in Wasi; a rule added there shows up in the list
+straight away.
+
+```
+GET   /api/v1/automation/rules
+PATCH /api/v1/automation/rules/:id   {"status": "Enabled"}  or  {"status": "Disabled"}
+GET   /api/v1/automation/flows
+PATCH /api/v1/automation/flows/:id   {"status": "active" | "draft" | "archived"}
+```
+
+```bash
+curl -X PATCH https://wasi.sirahagents.com/api/v1/automation/rules/RULE_ID \
+  -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"status": "Disabled"}'
+```
+
+Each rule comes back as `{ id, title, trigger, responds_with ("flow" | "text"),
+reply_text, status, flow: {id, name, status} | null, will_run, created_at }`
+(lists are wrapped in `data`). `will_run` is what actually happens: a rule
+that starts a flow does nothing unless that flow is `active`, and enabling such
+a rule returns a `warning` saying so. Activating a flow runs the same check as
+Wasi's editor; a flow with problems is refused with 400 `flow_invalid` and the
+list in `error.issues` (fix it in Wasi). An id from another account is 404
+`not_found`. Turning a rule off stops new matches; a flow already running in a
+chat finishes. Every switch is recorded in the account's audit log under the
+API key's name. Any active key on the account can switch any of its rules, so
+call this from your server, never from a public page or a plain link.
+
 ### API versioning & deprecation policy
 
 The Hub API is versioned in its path (`/api/v1/...`) and this policy governs

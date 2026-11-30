@@ -1,4 +1,18 @@
 # Project memory
+## 2026-11-30 - Automation on/off through the Hub API
+- Sirah Digital asked for the NUSI rules to be switched from its own CRM
+  ("Riyazlivechat"; no key has that name, any active key works - suggested a
+  new key named Riyazlivechat). Owner chose option 2 (API) over a Manager login.
+- Any active key of a client can switch any of its rules and flows: Wasi has no
+  per-key scopes. Owner approved knowing this.
+- No clickable GET toggle link: the key would sit in the URL and link
+  previewers (WhatsApp, Slack, email) fetch GET links and would flip it. Signed
+  per-rule links are a possible later item, not built.
+- Flagged, not changed: "NUSI - New contact auto-reply" is a `*` catch-all on
+  Sirah Digital's shared number, so turning it on answers every customer of the
+  account, not only NUSI's. "NUSI ad reply" flow is archived, so "NUSI - Ad
+  enquiry" does nothing until it is activated.
+
 
 ## 2026-11-26 - MM API activity sharing is the client's choice
 - Owner: add the switch inside Wasi. Built in client Settings > WhatsApp,

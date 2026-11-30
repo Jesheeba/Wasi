@@ -56,6 +56,7 @@ const apiV1ConversationsRouter = require('./routes/apiV1Conversations');
 const apiV1ContactsRouter = require('./routes/apiV1Contacts');
 const apiV1AccountRouter = require('./routes/apiV1Account');
 const apiV1SubscriptionsRouter = require('./routes/apiV1Subscriptions');
+const apiV1AutomationRouter = require('./routes/apiV1Automation');
 const conversationPricingRouter = require('./routes/conversationPricing');
 
 // Same-origin static pages (this app.js, admin/, marketing/) never send an
@@ -232,6 +233,8 @@ function createApp() {
   // Zapier REST Hook subscribe/unsubscribe (build plan Phase 4) - same Hub
   // API shape as the five routers above, not a client-facing resource.
   app.use('/api/v1/subscriptions', apiLimiter, apiV1SubscriptionsRouter);
+  // Switch automation rules/flows on and off from outside Wasi.
+  app.use('/api/v1/automation', apiLimiter, apiV1AutomationRouter);
   // Catches unmatched /api/v1/* paths and any error thrown inside the six
   // routers above (Zod validation, Postgres constraint violations, an
   // uncaught error) - both in the {error: {code, message}} shape, before

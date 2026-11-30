@@ -1,4 +1,11 @@
 # Changelog
+## feat(hub-api-automation-toggle): switch automation rules and flows on/off from the Hub API
+- `GET /api/v1/automation/rules|flows`, `PATCH /api/v1/automation/rules/:id`
+  (Enabled/Disabled), `PATCH /api/v1/automation/flows/:id`
+  (active/draft/archived, activation runs `validateFlow`). `will_run` and a
+  warning when a rule's flow is not active. Audit row per switch. No migration.
+  For Sirah Digital's own CRM to switch the NUSI rules.
+
 
 ## feat(mm-activity-sharing): client chooses whether Meta gets marketing message activity
 - Settings > WhatsApp: "Share marketing message activity with Meta" switch.

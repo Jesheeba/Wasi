@@ -729,3 +729,20 @@ Four files failed on master. No app code changed; three tests were stale.
   adminRoleEnforcement 10, templateApprovalGuard 7, apiV1 14, sendRetryQueue 6,
   webhookForwarding 8, metaSendPacing 8, broadcastRetry 4,
   adminFailedSendsSummary 5, teamMemberAuth 12: all pass.
+
+## hub-api-automation-toggle, 2026-11-30
+- `apiV1Automation.test.js` 8/8 on local embedded Postgres (AC1-AC6: list incl.
+  a rule created later, rule off/on seen by the CRM route, archived-flow
+  warning + `will_run false`, broken flow refused `flow_invalid` with issues,
+  cross-client 404 + row untouched, no key 401, bad id/status/extra field 400,
+  audit rows name the key).
+- Two failures on first run, both test fixtures, fixed in the test: a flow with
+  no steps passes `validateFlow` (not "broken"; fixture now has a dead-end
+  delay), and registration creates a default key so the audit check picked the
+  wrong key (now selected by name).
+- Regression: apiKeysSelfServe, apiV1, apiV1ErrorHandler, apiV1ErrorShape,
+  apiV1Reads, apiV1Subscriptions, automationRuleViewEdit, flowValidation,
+  hubApiConversationsPaging, hubApiParamsAndRejections, hubApiPhoneValidation:
+  112/112 with the new file.
+- Mutation check: activation check removed -> AC4 fails; client scoping
+  removed from the rule update -> AC2/AC3 fail. Restored, 8/8 again.

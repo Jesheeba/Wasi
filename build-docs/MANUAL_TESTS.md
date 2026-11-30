@@ -390,3 +390,20 @@ Status: PENDING
 5. Turn it back **Off** if you want the default.
 
 Status: PENDING
+## 26. Automation rules on/off through the Hub API (after deploy)
+
+Demo account only (do not switch the NUSI rules on Sirah Digital until NUSI
+has agreed what "NUSI - New contact auto-reply" should do - it answers every
+message to that number).
+1. Demo account > Settings > Developer: create a key (or use an existing one).
+2. `GET https://wasi.sirahagents.com/api/v1/automation/rules` with
+   `Authorization: Bearer <key>`: the demo account's rules are listed with
+   `status` and `will_run`.
+3. `PATCH .../api/v1/automation/rules/<id>` with `{"status":"Disabled"}`:
+   Automation page (reload) shows the rule Disabled.
+4. Same call with `{"status":"Enabled"}`: page shows Enabled again.
+5. Admin > Wasi Demo Client > Activity > Audit Trail shows
+   `automation_rule_disabled` and `automation_rule_enabled`.
+
+Status: PENDING
+

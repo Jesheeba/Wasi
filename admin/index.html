@@ -661,6 +661,11 @@
             </div>
 
             <div class="detail-card">
+              <h2 class="detail-card-title">Automation Rules and Flows - switch on/off</h2>
+              <p>Same bearer auth. <code>GET /api/v1/automation/rules</code> and <code>GET /api/v1/automation/flows</code> list the client's rules and flows (new ones appear as soon as they are made in Wasi). <code>PATCH /api/v1/automation/rules/:id</code> with <code>{"status":"Enabled"}</code> or <code>{"status":"Disabled"}</code> switches a rule; <code>PATCH /api/v1/automation/flows/:id</code> with <code>{"status":"active"|"draft"|"archived"}</code> switches a flow (activation runs the editor's checks, a broken flow is 400 <code>flow_invalid</code> with <code>issues</code>). Rules return <code>will_run</code>: a rule that starts a non-active flow does nothing and enabling it returns a <code>warning</code>. Another account's id is 404. Every switch is written to the audit log under the API key. Any active key on the account can switch its rules.</p>
+            </div>
+
+            <div class="detail-card">
               <h2 class="detail-card-title">5b. Read Endpoints - Conversations, Contacts, Account, Message Status</h2>
               <p>Same bearer auth. <code>GET /api/v1/templates/:id</code> (full template definition), <code>GET /api/v1/messages/:id/status</code> (delivery status of a previously sent message, by its Hub-assigned id - not Meta's <code>wamid.*</code>), <code>GET /api/v1/conversations</code> and <code>GET /api/v1/conversations/:id/messages</code> (chat list and history, both accept <code>?limit=</code>; the list also takes <code>?offset=</code> and <code>?updated_after=</code> - an ISO time - to page past the newest 100 or poll for chats changed since a time; any other parameter is a 400), <code>GET /api/v1/contacts?q=</code> or <code>?phone=</code> (search), <code>GET /api/v1/account</code> (WABA connection status, quality rating, and <code>messaging_limit</code>: Meta's daily limit on unique people messaged first, with Wasi's estimate of used and remaining), and <code>GET /api/v1/account/rate-limit</code> (the static rate ceiling below, machine-readable). These were added alongside the Wasi MCP server (see "Connect via MCP / Claude" below) so an AI assistant has read access to the same data a developer's own integration would.</p>
             </div>
