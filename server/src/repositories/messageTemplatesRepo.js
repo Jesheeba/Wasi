@@ -121,16 +121,6 @@ async function listAll(db, status) {
   return rows;
 }
 
-// Admin-only (status flips from the Templates Review queue) and the Meta
-// webhook (message_template_status_update) - always the privileged
-// connection, no client_id known up front in the webhook case.
-async function updateStatus(db, id, status) {
-  const { rows } = await db.query(
-    `update message_templates set status = $2, updated_at = now() where id = $1 returning *`,
-    [id, status]
-  );
-  return rows[0] || null;
-}
 
 // --- Template sync (services/templateSyncService.js) ---
 
@@ -297,7 +287,6 @@ module.exports = {
   listByClientId,
   create,
   listAll,
-  updateStatus,
   findById,
   findByNameAndClient,
   findActiveByNameAndLanguage,

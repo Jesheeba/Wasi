@@ -751,3 +751,14 @@ Four files failed on master. No app code changed; three tests were stale.
   nobody). 9/9. Mutation: guard removed -> AC7 fails. Regression
   apiV1ErrorShape, apiV1ErrorHandler, hubApiParamsAndRejections + this file:
   34/34.
+
+## remove-admin-template-approve, 2026-11-30
+- `api.test.js` + `adminUiRedesign.test.js` 22/22 on local embedded Postgres.
+  AC1: admin `PATCH /api/admin/templates/:id` is 404, status and `approved_at`
+  unchanged, list still works. AC2: no Approve/Reject in the list or the
+  detail popup, View shows the body.
+- The removed Approve-confirm test was also the only check that a failed
+  confirm keeps the dialog open; moved to the payment-reminders confirm with
+  the send request intercepted (nothing sent). Passes.
+- Mutation: old route, schema and repo function restored -> AC1 fails.
+  Restored the change, 22/22.

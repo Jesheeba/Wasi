@@ -1,4 +1,10 @@
 # Changelog
+## fix(remove-admin-template-approve): admin can no longer approve or reject templates
+- Templates Review is view-only. `PATCH /api/admin/templates/:id` and its
+  Approve/Reject buttons removed: they changed Wasi's status without telling
+  Meta, and a misclick approved `auratel_reminder_24h` (undone on production).
+  Status now comes from Meta only (webhook, sync, pre-send check).
+
 ## feat(hub-api-automation-toggle): switch automation rules and flows on/off from the Hub API
 - `GET /api/v1/automation/rules|flows`, `PATCH /api/v1/automation/rules/:id`
   (Enabled/Disabled), `PATCH /api/v1/automation/flows/:id`

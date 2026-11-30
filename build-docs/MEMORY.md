@@ -1,4 +1,13 @@
 # Project memory
+## 2026-11-30 - Admin template Approve/Reject removed
+- Owner misclicked Approve on Sirah Digital's `auratel_reminder_24h` (pending
+  on Meta). Undone on production with owner approval: status pending,
+  `approved_at` null, audit `template_approval_reverted`. The admin panel's
+  "set to Pending" would not have been enough: `approved_at` stays set and
+  pending + `approved_at` counts as sendable (edit under re-review).
+- Decision (owner): remove the buttons and the route. Template status comes
+  from Meta only. Doc: `build-docs/features/remove-admin-template-approve.md`.
+
 ## 2026-11-30 - Automation on/off through the Hub API
 - Sirah Digital asked for the NUSI rules to be switched from its own CRM
   ("Riyazlivechat"; no key has that name, any active key works - suggested a

@@ -30,7 +30,7 @@ const { decrypt } = require('../utils/encryption');
 const { hashPassword } = require('../utils/auth');
 const { sendEmail } = require('../utils/emailService');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { templateStatusUpdateSchema, ticketStatusUpdateSchema, hubForwardConfigSchema, resolveWabaSchema } = require('../utils/validate');
+const { ticketStatusUpdateSchema, hubForwardConfigSchema, resolveWabaSchema } = require('../utils/validate');
 const { requireAdminRole } = require('../middleware/requireAdminAuth');
 const { z } = require('zod');
 
@@ -437,20 +437,16 @@ router.get('/billing/overview', billingOrFull, asyncHandler(async (req, res) => 
 }));
 
 // --- Templates Review (spec §5 "Templates Review" row) ---
+// View-only. A template's status comes from Meta only (status webhook, sync,
+// the live check before a send). The old PATCH /templates/:id changed Wasi's
+// copy without telling Meta, so a misclick showed a template as approved that
+// Meta never approved; removed 2026-11-30
+// (build-docs/features/remove-admin-template-approve.md).
 const TEMPLATE_STATUSES = ['approved', 'pending', 'rejected', 'paused', 'disabled', 'pending_deletion', 'in_appeal'];
 
 router.get('/templates', supportOrFull, asyncHandler(async (req, res) => {
   const status = TEMPLATE_STATUSES.includes(req.query.status) ? req.query.status : null;
   res.json(await messageTemplatesRepo.listAll(pool, status));
-}));
-
-router.patch('/templates/:id', supportOrFull, asyncHandler(async (req, res) => {
-  const id = z.string().uuid().parse(req.params.id);
-  const { status } = templateStatusUpdateSchema.parse(req.body);
-  const template = await messageTemplatesRepo.updateStatus(pool, id, status);
-  if (!template) return res.status(404).json({ error: 'Not found' });
-  await auditLogRepo.record({ actor_type: 'admin', actor_id: req.adminId, action: `template_${status}`, target: id });
-  res.json(template);
 }));
 
 // --- Support / Tickets (spec §5 "Support / Tickets" row) ---

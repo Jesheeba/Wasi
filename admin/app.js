@@ -3071,10 +3071,8 @@ function drawBillingTable() {
 }
 
 /* ---------------------------------------------------------------
-   Templates Review - Approve/Reject always go through a confirm that shows
-   the full template body. NOTE: PATCH /api/admin/templates/:id accepts ONLY
-   { status } (templateStatusUpdateSchema) - there is no rejection-reason
-   field in the API, so none is collected here.
+   Templates Review - view-only. Status comes from Meta; Wasi admins
+   cannot approve or reject (build-docs/features/remove-admin-template-approve.md).
    --------------------------------------------------------------- */
 async function loadTemplatesReview() {
   setInlineError('templates-review-error', null);
@@ -3122,8 +3120,6 @@ function renderTemplatesReview() {
       <td data-label="Actions">
         <div class="row-actions-inline">
           <button class="btn-secondary btn-sm" data-template-view="${esc(t.id)}">View</button>
-          ${t.status !== 'approved' ? `<button class="btn-secondary btn-sm" data-template-action="approved" data-template-id="${esc(t.id)}" aria-label="Approve ${esc(t.name)}">Approve</button>` : ''}
-          ${t.status !== 'rejected' ? `<button class="btn-secondary btn-sm" data-template-action="rejected" data-template-id="${esc(t.id)}" aria-label="Reject ${esc(t.name)}">Reject</button>` : ''}
         </div>
       </td>
     </tr>
@@ -3134,15 +3130,9 @@ function renderTemplatesReview() {
   tbody.querySelectorAll('[data-template-view]').forEach((btn) => {
     btn.addEventListener('click', () => { const t = find(btn.getAttribute('data-template-view')); if (t) openTemplateReviewModal(t); });
   });
-  tbody.querySelectorAll('[data-template-action]').forEach((btn) => {
-    btn.addEventListener('click', () => { const t = find(btn.getAttribute('data-template-id')); if (t) confirmTemplateDecision(t, btn.getAttribute('data-template-action')); });
-  });
 }
 
-let templateReviewCurrent = null;
-
 function openTemplateReviewModal(t) {
-  templateReviewCurrent = t;
   document.getElementById('template-review-title').textContent = t.name || 'Template';
   document.getElementById('template-review-body').innerHTML = `
     <dl class="meta-grid">
@@ -3152,42 +3142,17 @@ function openTemplateReviewModal(t) {
     </dl>
     <div class="form-label">Body</div>
     <div class="template-preview">${esc(t.body || '(empty)')}</div>
+    <p class="muted-text">The status comes from Meta and updates on its own.</p>
   `;
   document.getElementById('template-review-actions').innerHTML = `
     <button class="btn-secondary" data-close-template-review>Close</button>
-    ${t.status !== 'rejected' ? '<button class="btn-secondary" id="template-review-reject-btn">Reject…</button>' : ''}
-    ${t.status !== 'approved' ? '<button class="btn-primary btn-auto" id="template-review-approve-btn">Approve…</button>' : ''}
   `;
   document.querySelectorAll('#template-review-actions [data-close-template-review]').forEach((b) => b.addEventListener('click', closeTemplateReviewModal));
-  document.getElementById('template-review-approve-btn')?.addEventListener('click', () => confirmTemplateDecision(t, 'approved'));
-  document.getElementById('template-review-reject-btn')?.addEventListener('click', () => confirmTemplateDecision(t, 'rejected'));
   document.getElementById('template-review-modal').classList.add('open');
 }
 
 function closeTemplateReviewModal() {
-  templateReviewCurrent = null;
   document.getElementById('template-review-modal').classList.remove('open');
-}
-
-function confirmTemplateDecision(t, status) {
-  const approving = status === 'approved';
-  const verb = approving ? 'Approve' : 'Reject';
-  showConfirm({
-    title: `${verb} this template?`,
-    body: `
-      <p>${verb} <strong>${esc(t.name)}</strong> from <strong>${esc(t.client_name)}</strong>${t.category ? ` (${esc(t.category)})` : ''}?</p>
-      <div class="template-preview">${esc(t.body || '(empty)')}</div>
-      <p class="muted-text">This changes the template's status in Wasi only - it does not submit anything to Meta, and no rejection reason can be recorded.</p>
-    `,
-    confirmLabel: verb,
-    danger: !approving,
-    onConfirm: async () => {
-      await apiFetch(`/api/admin/templates/${t.id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      showToast(`Template ${status}.`, 'success');
-      closeTemplateReviewModal();
-      loadTemplatesReview();
-    },
-  });
 }
 
 /* ---------------------------------------------------------------

@@ -216,41 +216,23 @@ test('Delete Client needs the exact client name typed before the confirm button 
   await page.context().close();
 });
 
-test('Templates Review: Approve asks first, shows the body, and a failed confirm keeps the dialog open with the error', async () => {
+// build-docs/features/remove-admin-template-approve.md
+test('AC2 Templates Review is view-only: no Approve/Reject in the list or the detail, View shows the body', async () => {
   const page = await openAdmin({ width: 1366, height: 800 }, '#templates-review');
   await page.waitForSelector('#templates-review-table-body tr[data-template-id]');
   await page.fill('#templates-review-search', `${SUITE_PREFIX}tpl`);
   const row = page.locator(`#templates-review-table-body tr[data-template-id="${templateId}"]`);
   await row.waitFor();
 
-  // Clicking Approve opens a confirm - it does NOT approve straight away.
-  await row.locator('[data-template-action="approved"]').click();
-  await page.waitForSelector('#confirm-modal.open');
-  assert.match(await page.locator('#confirm-modal-title').textContent(), /Approve this template/);
-  assert.match(await page.locator('#confirm-modal-body').textContent(), /admin-ui redesign test order has shipped/, 'the confirm shows the full template body');
-  const statusBefore = (await pool.query('select status from message_templates where id = $1', [templateId])).rows[0].status;
-  assert.equal(statusBefore, 'pending', 'opening the confirm must not change the status');
+  assert.equal(await page.locator('#templates-review-table-body [data-template-action]').count(), 0, 'no Approve/Reject buttons in the list');
+  assert.equal(await row.locator('button', { hasText: /Approve|Reject/ }).count(), 0);
 
-  // Make the PATCH fail: the dialog must stay open and show the error inline.
-  await page.route(`**/api/admin/templates/${templateId}`, (route) => route.fulfill({
-    status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Simulated server failure' }),
-  }));
-  await page.click('#confirm-modal-action-btn');
-  await page.waitForSelector('#confirm-modal-error:not([hidden])');
-  assert.match(await page.locator('#confirm-modal-error').textContent(), /Simulated server failure/);
-  assert.equal(await page.evaluate(() => document.getElementById('confirm-modal').classList.contains('open')), true, 'a failed action must NOT close the dialog');
-  assert.equal(await page.locator('#confirm-modal-action-btn').isDisabled(), false, 'the admin can retry');
-  await page.unroute(`**/api/admin/templates/${templateId}`);
-
-  // Cancel - status still pending.
-  await page.click('#confirm-modal .modal-actions .btn-secondary');
-  const statusAfter = (await pool.query('select status from message_templates where id = $1', [templateId])).rows[0].status;
-  assert.equal(statusAfter, 'pending');
-
-  // "View" opens the full-body modal.
   await row.locator('[data-template-view]').click();
   await page.waitForSelector('#template-review-modal.open');
   assert.match(await page.locator('#template-review-body').textContent(), /admin-ui redesign test order has shipped/);
+  assert.equal(await page.locator('#template-review-actions button', { hasText: /Approve|Reject/ }).count(), 0, 'no Approve/Reject in the detail');
+  const status = (await pool.query('select status from message_templates where id = $1', [templateId])).rows[0].status;
+  assert.equal(status, 'pending');
   await page.context().close();
 });
 
@@ -270,6 +252,21 @@ test('Payment Reminders: "send to all active" previews the recipients; cancellin
   await page.click('#confirm-modal .modal-actions .btn-secondary');
   await page.waitForFunction(() => !document.getElementById('confirm-modal').classList.contains('open'));
   assert.deepEqual(sendCalls, [], 'cancelling must never call the send endpoint');
+
+  // A failed confirm keeps the dialog open with the error (moved here from the
+  // removed template Approve confirm). The send is intercepted: nothing is sent.
+  await page.route('**/api/admin/payment-notifications/send-reminders', (route) => route.fulfill({
+    status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Simulated server failure' }),
+  }));
+  await page.click('#pr-send-all-btn');
+  await page.waitForSelector('#confirm-modal.open');
+  await page.click('#confirm-modal-action-btn');
+  await page.waitForSelector('#confirm-modal-error:not([hidden])');
+  assert.match(await page.locator('#confirm-modal-error').textContent(), /Simulated server failure/);
+  assert.equal(await page.evaluate(() => document.getElementById('confirm-modal').classList.contains('open')), true, 'a failed action must NOT close the dialog');
+  assert.equal(await page.locator('#confirm-modal-action-btn').isDisabled(), false, 'the admin can retry');
+  await page.click('#confirm-modal .modal-actions .btn-secondary');
+  await page.unroute('**/api/admin/payment-notifications/send-reminders');
   await page.context().close();
 });
 

@@ -205,36 +205,34 @@ test('admin: overview, billing overview, and settings status all respond', async
   assert.equal(settings.meta.configured, false); // no real Meta app in this test environment
 });
 
-test('admin: template status can be flipped and reverted', async () => {
-  // Its own template, not templates[0] from the global admin list - flipping
-  // an arbitrary existing template (previously: whichever the demo client
-  // happened to have first) is exactly the kind of shared-state coupling
-  // this suite is moving away from.
+// build-docs/features/remove-admin-template-approve.md: status comes from
+// Meta only. An admin can list templates but can no longer change a status.
+test('AC1 admin: a template status cannot be changed from the admin API', async () => {
   const target = await fetch(`${baseUrl}/api/templates`, {
     method: 'POST',
     headers: { ...authed(clientToken), 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      name: `${SUITE_PREFIX}flip_target_${Date.now()}`,
+      name: `${SUITE_PREFIX}no_admin_approve_${Date.now()}`,
       category: 'Utility',
-      body: 'Hi {{customer_name}}, this is a dedicated test template just for the status-flip test.',
+      body: 'Hi {{customer_name}}, this is a dedicated test template for the admin approve check.',
       bodyParamExamples: { customer_name: 'Riyaz' },
     }),
   }).then((r) => r.json());
   assert.ok(target?.id, 'template creation for this test must succeed');
 
-  const rejected = await fetch(`${baseUrl}/api/admin/templates/${target.id}`, {
+  const res = await fetch(`${baseUrl}/api/admin/templates/${target.id}`, {
     method: 'PATCH',
     headers: { ...authed(adminToken), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: 'rejected' }),
-  }).then((r) => r.json());
-  assert.equal(rejected.status, 'rejected');
+    body: JSON.stringify({ status: 'approved' }),
+  });
+  assert.equal(res.status, 404, 'the admin status route no longer exists');
 
-  const restored = await fetch(`${baseUrl}/api/admin/templates/${target.id}`, {
-    method: 'PATCH',
-    headers: { ...authed(adminToken), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: target.status }),
-  }).then((r) => r.json());
-  assert.equal(restored.status, target.status);
+  const { rows } = await pool.query('select status, approved_at from message_templates where id = $1', [target.id]);
+  assert.equal(rows[0].status, target.status);
+  assert.equal(rows[0].approved_at, null);
+
+  const list = await fetch(`${baseUrl}/api/admin/templates`, { headers: authed(adminToken) }).then((r) => r.json());
+  assert.ok(list.some((t) => t.id === target.id), 'the view-only list still works');
 });
 
 test('onboarding: whatsapp connect fails cleanly with a bogus code', async () => {

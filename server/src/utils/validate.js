@@ -611,10 +611,6 @@ const messageTemplateUpdateSchema = z.object({
   }
 });
 
-const templateStatusUpdateSchema = z.object({
-  status: z.enum(['approved', 'pending', 'rejected']),
-});
-
 const supportTicketCreateSchema = z.object({
   subject: z.string().min(1),
   message: z.string().min(1),
@@ -994,7 +990,6 @@ module.exports = {
   flowEdgeUpdateSchema,
   messageTemplateCreateSchema,
   messageTemplateUpdateSchema,
-  templateStatusUpdateSchema,
   supportTicketCreateSchema,
   ticketStatusUpdateSchema,
   tagCreateSchema,

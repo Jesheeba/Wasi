@@ -411,3 +411,12 @@ message to that number).
 
 Status: PENDING
 
+## 27. Admin Templates Review is view-only (after deploy)
+
+1. Admin > Templates Review: no Approve or Reject button on any row.
+2. Click View on any template: the popup shows the body and only a Close
+   button.
+3. Sirah Digital's `auratel_reminder_24h` shows Pending until Meta decides.
+
+Status: PENDING
+
