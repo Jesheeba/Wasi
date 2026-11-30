@@ -55,7 +55,7 @@ Every switch writes an `audit_log` row naming the API key's app.
   ids, unset = nobody) -> 403 `feature_not_enabled` on every route. Owner
   decision 2026-11-30: Sirah Digital only.
 - Rule/flow id of another client -> 404 (`not_found`), never revealed.
-- Bad uuid / bad status -> 400 `validation_error`.
+- Bad uuid / bad status -> 400 `validation_failed`.
 - Activating an invalid flow -> 400 `flow_invalid` with `issues`.
 - Revoked/deleted key -> 401 (existing `requireApiKey`).
 - Any active key of the client can switch automation (no per-key scopes exist
