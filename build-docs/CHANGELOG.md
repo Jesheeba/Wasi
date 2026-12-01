@@ -1,4 +1,13 @@
 # Changelog
+## feat(pro-redesign-program): premium Signature brand and crafted buttons
+- Researched premium/luxury UI (restraint, serif display, hairlines, crafted
+  button states) and applied it: Signature brand (deep emerald, antique gold
+  accent, ivory, emerald sidebar, Instrument Serif titles and numbers) is now
+  the default; Classic and Graphite remain on /design/.
+- Buttons rebuilt in every brand: lit primary with a darker edge, raised
+  secondary, six designed states incl. loading (aria-busy spinner, width
+  kept) and an offset focus ring; reduced-motion safe.
+
 ## feat(pro-redesign-program): phase 1 - brand previews, component library, /design/ style guide
 - Two premium brand previews (Emerald: deep emerald, ivory, champagne;
   Graphite: Astryx-like neutrals) beside Classic, light + dark, switchable on

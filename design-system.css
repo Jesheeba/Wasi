@@ -40,43 +40,86 @@ textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 }
 
 /* --------------------------------------------------------------- buttons */
-/* Astryx-style control rhythm: one height family shared with inputs, 8px
-   element radius, one filled primary per group (emphasis stays scarce). The
+/* Premium button craft (pro-redesign-program, premium research): every
+   button has six designed states - rest, hover, pressed, keyboard focus,
+   disabled, loading. The primary is gently lit (a close two-stop gradient,
+   a hairline top highlight, a darker edge, a soft drop shadow); hover lifts
+   it, press sinks it. Gradients can't transition, so hover/press animate
+   filter, shadow and position instead. One filled primary per group. The
    legacy .btn-primary keeps width:100% from index.css until every call site
-   that relied on it is migrated; use .btn-auto on new markup. */
+   is migrated; use .btn-auto on new markup. */
 .btn-primary, .btn-secondary, .btn-ghost, .btn-danger {
-  height: var(--h-md); border-radius: var(--r-md); font-size: var(--fs-body);
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  line-height: 1; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  position: relative; height: var(--h-md); border-radius: var(--r-md); font-size: var(--fs-body);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  line-height: 1; white-space: nowrap; cursor: pointer; letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased; user-select: none;
+  transition: filter var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .btn-primary {
-  background: var(--brand-strong); color: var(--on-brand); border: 1px solid transparent;
-  font-weight: 600; padding: 0 14px;
+  padding: 0 16px; font-weight: 600; color: var(--on-brand);
+  background: linear-gradient(180deg, var(--btn-primary-top), var(--brand-strong));
+  border: 1px solid var(--btn-primary-edge);
+  box-shadow: inset 0 1px 0 var(--btn-highlight), var(--btn-shadow);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
 }
-.btn-primary:hover { background: var(--brand-strong-hover); }
-.btn-secondary {
-  background: var(--bg-card); color: var(--text); border: 1px solid var(--border-strong);
-  font-weight: 500; padding: 0 14px;
-}
-.btn-secondary:hover { background: var(--bg-subtle); border-color: var(--border-control); }
-.btn-ghost {
-  padding: 0 10px; background: transparent; border: 1px solid transparent;
-  color: var(--text-muted); font-weight: 500;
-}
-.btn-ghost:hover { background: var(--overlay-hover); color: var(--text); }
-.btn-danger {
-  padding: 0 14px; background: var(--danger-solid); color: #fff; border: 1px solid transparent; font-weight: 600;
-}
-.btn-danger:hover { background: #B91C1C; }
-.btn-primary:active, .btn-secondary:active, .btn-ghost:active, .btn-danger:active { transform: translateY(0.5px); }
-.btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-ghost:focus-visible, .btn-danger:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.btn-primary:disabled, .btn-secondary:disabled, .btn-ghost:disabled, .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-.btn-primary svg, .btn-secondary svg, .btn-ghost svg, .btn-danger svg { width: 16px; height: 16px; flex-shrink: 0; }
+.btn-primary:hover { filter: brightness(1.07) saturate(1.04); box-shadow: inset 0 1px 0 var(--btn-highlight), 0 2px 4px rgba(16, 24, 20, 0.14), 0 6px 14px -6px rgba(16, 24, 20, 0.3); transform: translateY(-0.5px); }
+.btn-primary:active { filter: brightness(0.96); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22); transform: translateY(0.5px); }
 
-.btn-auto { width: auto !important; padding-left: 14px; padding-right: 14px; }
+.btn-secondary {
+  padding: 0 16px; font-weight: 500; color: var(--text);
+  background: linear-gradient(180deg, var(--bg-card), var(--bg-subtle));
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--btn-raised-highlight), 0 1px 2px rgba(16, 24, 20, 0.05);
+}
+.btn-secondary:hover { border-color: var(--border-control); box-shadow: inset 0 1px 0 var(--btn-raised-highlight), 0 2px 6px -2px rgba(16, 24, 20, 0.12); transform: translateY(-0.5px); }
+.btn-secondary:active { box-shadow: inset 0 1px 3px rgba(16, 24, 20, 0.14); transform: translateY(0.5px); filter: brightness(0.98); }
+
+.btn-ghost { padding: 0 12px; background: transparent; border: 1px solid transparent; color: var(--text-muted); font-weight: 500; }
+.btn-ghost:hover { background: var(--overlay-hover); color: var(--text); }
+.btn-ghost:active { background: var(--overlay-pressed); transform: translateY(0.5px); }
+
+.btn-danger {
+  padding: 0 16px; font-weight: 600; color: #fff;
+  background: linear-gradient(180deg, #E5484D, #CC2F35);
+  border: 1px solid #A8252A;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--btn-shadow);
+}
+.btn-danger:hover { filter: brightness(1.06); transform: translateY(-0.5px); }
+.btn-danger:active { filter: brightness(0.95); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25); transform: translateY(0.5px); }
+
+/* Keyboard focus: a ring with a gap, so it never reads as a shadow. */
+.btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-ghost:focus-visible, .btn-danger:focus-visible {
+  outline: 2px solid var(--focus-color); outline-offset: 2px;
+}
+.btn-primary:disabled, .btn-secondary:disabled, .btn-ghost:disabled, .btn-danger:disabled,
+.btn-primary[aria-disabled="true"], .btn-secondary[aria-disabled="true"] {
+  opacity: 0.45; cursor: not-allowed; transform: none; filter: grayscale(0.2); box-shadow: none;
+}
+/* Loading: keep the width, hide the label, show a spinner; announce via aria-busy. */
+.btn-primary[aria-busy="true"], .btn-secondary[aria-busy="true"], .btn-danger[aria-busy="true"],
+.btn-primary.is-loading, .btn-secondary.is-loading, .btn-danger.is-loading { color: transparent !important; text-shadow: none; pointer-events: none; }
+.btn-primary[aria-busy="true"] svg, .btn-secondary[aria-busy="true"] svg, .btn-danger[aria-busy="true"] svg,
+.btn-primary.is-loading svg, .btn-secondary.is-loading svg, .btn-danger.is-loading svg { visibility: hidden; }
+.btn-primary[aria-busy="true"]::after, .btn-secondary[aria-busy="true"]::after, .btn-danger[aria-busy="true"]::after,
+.btn-primary.is-loading::after, .btn-secondary.is-loading::after, .btn-danger.is-loading::after {
+  content: ''; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-color: var(--on-brand) var(--on-brand) var(--on-brand) transparent;
+  opacity: 0.9; animation: ds-spin 0.7s linear infinite;
+}
+.btn-secondary[aria-busy="true"]::after, .btn-secondary.is-loading::after { border-color: var(--text) var(--text) var(--text) transparent; }
+.btn-danger[aria-busy="true"]::after, .btn-danger.is-loading::after { border-color: #fff #fff #fff transparent; }
+.btn-primary svg, .btn-secondary svg, .btn-ghost svg, .btn-danger svg { width: 16px; height: 16px; flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary, .btn-secondary, .btn-ghost, .btn-danger { transition: none; }
+  .btn-primary:hover, .btn-secondary:hover, .btn-danger:hover,
+  .btn-primary:active, .btn-secondary:active, .btn-ghost:active, .btn-danger:active { transform: none; }
+}
+
+.btn-auto { width: auto !important; padding-left: 16px; padding-right: 16px; }
 .btn-block { width: 100% !important; }
-.btn-sm { height: var(--h-sm) !important; font-size: var(--fs-label) !important; padding-left: 10px; padding-right: 10px; }
+.btn-sm { height: var(--h-sm) !important; font-size: var(--fs-label) !important; padding-left: 12px; padding-right: 12px; }
 /* Sign-in / sign-up forms keep the slightly taller control. */
 .auth-card .btn-primary, .auth-card .form-input { height: var(--h-lg); }
 
@@ -124,11 +167,11 @@ select:not(.form-input), textarea:not(.form-input) { background-color: var(--bg-
 .table-card, .stat-card, .metric-card-simple, .chart-card-box, .detail-card,
 .kpi-tile, .channel-status-card, .profile-form-card, .whatsapp-preview-card, .integration-card {
   background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: var(--r-lg); box-shadow: none;
+  border-radius: var(--r-lg); box-shadow: var(--shadow-card);
 }
 .card {
   background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: var(--r-lg); padding: var(--sp-5);
+  border-radius: var(--r-lg); padding: var(--sp-5); box-shadow: var(--shadow-card);
 }
 .stat-card { padding: var(--sp-4) var(--sp-5); }
 .stat-icon { width: 40px; height: 40px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-dark); }
@@ -345,7 +388,7 @@ textarea.form-input { font-family: inherit; min-height: 110px; line-height: 1.5;
 
 /* ------------------------------------------------------- summary tiles */
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-5); }
-.stat-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-4); min-width: 0; }
+.stat-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: var(--sp-4); min-width: 0; box-shadow: var(--shadow-card); }
 .stat-tile-label { font-size: var(--fs-label); color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
 .stat-tile-label svg { width: 14px; height: 14px; }
 .stat-tile-value { font-size: 1.5rem; font-weight: 600; color: var(--text); line-height: 1.25; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -576,7 +619,8 @@ a { color: inherit; }
 
 /* Display face for landmarks only (page titles, big numbers, dialog titles). */
 .page-title, .page-header h1, .modal-title, .stat-tile-value, .kpi-value, .stat-val,
-.metric-card-val, .plan-card-price, .ds-display { font-family: var(--font-display); }
+.metric-card-val, .plan-card-price, .campaign-tile-value, .analytics-tile-value, .broadcast-stat-value,
+.ds-display { font-family: var(--font-display); }
 .page-title, .page-header h1 { font-weight: 700; letter-spacing: -0.02em; }
 
 /* ---- Icon button: square, same heights as text buttons. */
@@ -755,6 +799,50 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: v
 @media (prefers-reduced-motion: reduce) {
   [data-tooltip]::after, .progress > span { transition: none; }
 }
+
+
+/* ================================================ Signature brand shell
+   (data-brand="emerald"). A deep emerald sidebar anchors the page; the
+   sidebar re-scopes the shared tokens, so every existing nav item, label,
+   avatar and the theme icon pick it up without markup changes. The active
+   page is marked by a gold rule and weight, never by colour alone. */
+html[data-brand="emerald"] .sidebar {
+  --text: #F4F1E8; --text-main: #F4F1E8; --text-muted: #B9C2BB; --text-faint: #8FA096;
+  --border: rgba(244, 241, 232, 0.09); --border-strong: rgba(244, 241, 232, 0.16);
+  --overlay-hover: rgba(244, 241, 232, 0.06); --overlay-pressed: rgba(244, 241, 232, 0.1);
+  --bg-card: rgba(244, 241, 232, 0.08); --bg-subtle: rgba(244, 241, 232, 0.12);
+  --brand-dark: #F4F1E8; --color-dark: #F4F1E8;
+  --focus-color: #E7CF95;
+  color: var(--text);
+}
+html[data-brand="emerald"] .nav-item.active { background: rgba(244, 241, 232, 0.08); box-shadow: inset 0 0 0 1px rgba(244, 241, 232, 0.06); }
+html[data-brand="emerald"] .nav-item.active::before { background: var(--gold); }
+html[data-brand="emerald"] .nav-item.active svg { color: #E7CF95; }
+html[data-brand="emerald"] .nav-group-label { letter-spacing: 0.14em; }
+
+/* Serif display for landmarks: one regular weight, larger, calm. */
+html[data-brand="emerald"] .page-title,
+html[data-brand="emerald"] .page-header h1 { font-weight: 400; font-size: 2.25rem; letter-spacing: -0.01em; line-height: 1.15; }
+html[data-brand="emerald"] .stat-tile-value,
+html[data-brand="emerald"] .kpi-value,
+html[data-brand="emerald"] .stat-val,
+html[data-brand="emerald"] .metric-card-val,
+html[data-brand="emerald"] .plan-card-price,
+html[data-brand="emerald"] .campaign-tile-value,
+html[data-brand="emerald"] .analytics-tile-value,
+html[data-brand="emerald"] .broadcast-stat-value { font-weight: 400; font-size: 2.125rem; letter-spacing: -0.01em; }
+/* "Soon" pills sit quietly in gold on the emerald sidebar. */
+html[data-brand="emerald"] .sidebar .nav-soon { background: transparent; color: #E7CF95; border-color: rgba(231, 207, 149, 0.45); }
+html[data-brand="emerald"] .modal-title { font-weight: 400; font-size: 1.5rem; }
+
+/* Generous, deliberate space and a whisper of depth on cards. */
+html[data-brand="emerald"] .card,
+html[data-brand="emerald"] .stat-tile { padding: 28px; }
+html[data-brand="emerald"] .page-title-bar,
+html[data-brand="emerald"] .page-header { margin-bottom: 28px; }
+html[data-brand="emerald"] .stat-tiles { gap: var(--sp-4); }
+html[data-brand="emerald"] .plan-card.current { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; font-weight: 600; }
 
 /* ------------------------------------------------ dark-mode safety net
    Legacy inline styles in index.html / app.js templates that still name a

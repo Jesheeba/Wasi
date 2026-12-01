@@ -18,7 +18,7 @@
       var pref = 'light';
       try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
       /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
-      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'classic';
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
       try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
       root.setAttribute('data-brand', brand);
       function apply() {
@@ -43,7 +43,7 @@
         get: function () { return pref; },
         brand: function () { return brand; },
         setBrand: function (next) {
-          brand = BRANDS.indexOf(next) >= 0 ? next : 'classic';
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
           try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
           root.setAttribute('data-brand', brand);
           apply();
@@ -80,7 +80,7 @@
       <div class="cluster">
         <div class="segmented" role="group" aria-label="Brand preview" id="ds-brand">
           <button type="button" data-brand-option="classic">Classic</button>
-          <button type="button" data-brand-option="emerald">Emerald</button>
+          <button type="button" data-brand-option="emerald">Signature</button>
           <button type="button" data-brand-option="graphite">Graphite</button>
         </div>
         <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
@@ -416,6 +416,8 @@
     </div>
   </div>
 
+  <!-- Probe: lets the Sidebar swatch read the tokens the real sidebar re-scopes. -->
+  <div class="sidebar" id="ds-sidebar-probe" hidden></div>
   <script src="/design/design.js"></script>
 </body>
 </html>

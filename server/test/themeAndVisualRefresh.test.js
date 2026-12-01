@@ -92,17 +92,21 @@ test('AC4: app stylesheets name no literal white surface (dark mode would show a
 // ---- AC1: component system ---------------------------------------------------
 test('AC1: buttons and inputs share one control height; table headers are sentence case', () => {
   const ds = read('design-system.css');
-  assert.match(ds, /\.btn-primary, \.btn-secondary, \.btn-ghost, \.btn-danger \{\s*height: var\(--h-md\)/);
+  assert.match(ds, /\.btn-primary, \.btn-secondary, \.btn-ghost, \.btn-danger \{[^}]*height: var\(--h-md\)/);
   assert.match(block(ds, '.form-input'), /height: var\(--h-md\)/);
   assert.match(block(ds, '.data-table th'), /text-transform: none/);
   assert.equal(light['--h-md'], '36px');
 });
 
-test('AC1: cards use a hairline edge and no shadow', () => {
+// Updated 2026-12-01 (pro-redesign-program premium direction): cards keep
+// the hairline edge; depth comes from --shadow-card, which is none in Classic
+// and only a whisper in Signature, never a heavy shadow.
+test('AC1: cards use a hairline edge; depth only through --shadow-card (none in Classic)', () => {
   const ds = read('design-system.css');
   const cards = ds.slice(ds.indexOf('.table-card, .stat-card'), ds.indexOf('.card {'));
   assert.match(cards, /border: 1px solid var\(--border\)/);
-  assert.match(cards, /box-shadow: none/);
+  assert.match(cards, /box-shadow: var\(--shadow-card\)/);
+  assert.equal(light['--shadow-card'], 'none');
 });
 
 // ---- AC3: theme switch -----------------------------------------------------
@@ -141,7 +145,7 @@ for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.theme-icon-btn .ti-light')).display), 'none');
     assert.equal(await page.getAttribute('[data-theme-toggle]', 'aria-label'), 'Theme: Dark. Switch theme');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bg, 'rgb(15, 21, 18)', 'dark canvas applied');
+    assert.equal(bg, 'rgb(13, 20, 17)', 'dark canvas applied (Signature, the default brand)');
 
     await clickToggle(); // System follows the OS (dark here)
     assert.equal(await page.getAttribute('html', 'data-theme-pref'), 'system');

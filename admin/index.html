@@ -19,7 +19,7 @@
       var pref = 'light';
       try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
       /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
-      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'classic';
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
       try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
       root.setAttribute('data-brand', brand);
       function apply() {
@@ -44,7 +44,7 @@
         get: function () { return pref; },
         brand: function () { return brand; },
         setBrand: function (next) {
-          brand = BRANDS.indexOf(next) >= 0 ? next : 'classic';
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
           try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
           root.setAttribute('data-brand', brand);
           apply();

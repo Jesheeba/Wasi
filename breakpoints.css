@@ -209,36 +209,56 @@ html[data-theme="dark"] {
    the default. html[data-brand] ties html[data-theme] on specificity, so the
    dark variant of each brand uses both attributes and wins over the generic
    dark block above. Every text pair here is >= 4.5:1 (test-enforced). */
-:root { --font-display: 'Inter', 'Poppins', sans-serif; --accent-gold: var(--brand-dark); --accent-gold-soft: var(--brand-soft); }
+:root {
+  --font-display: 'Inter', 'Poppins', sans-serif;
+  --accent-gold: var(--brand-dark); --accent-gold-soft: var(--brand-soft); --gold: var(--brand);
+  /* Button craft (premium research): a gently lit primary with a darker
+     edge; light top highlight on raised buttons. */
+  --btn-primary-top: #1F8637; --btn-primary-edge: #17692B;
+  --btn-highlight: rgba(255, 255, 255, 0.16); --btn-raised-highlight: rgba(255, 255, 255, 0.7);
+  --btn-shadow: 0 1px 2px rgba(16, 24, 20, 0.14), 0 2px 6px -2px rgba(16, 24, 20, 0.16);
+}
+html[data-theme="dark"] {
+  --btn-primary-top: #66D474; --btn-primary-edge: #34A044;
+  --btn-highlight: rgba(255, 255, 255, 0.22); --btn-raised-highlight: rgba(255, 255, 255, 0.05);
+  --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
 
-/* Emerald: deep emerald primary, warm ivory canvas, champagne highlights. */
+/* Signature (key "emerald"): Wasi's premium brand. From the luxury-UI research
+   (build-docs/features/pro-redesign-program.md, "Premium direction"): a deep
+   anchor colour, one metallic accent used sparingly, warm ivory neutrals,
+   tinted near-black text, a serif display face, hairline edges. */
 html[data-brand="emerald"] {
-  --font-display: 'Manrope', 'Inter', sans-serif;
-  --brand: #23A160;
+  --font-display: 'Instrument Serif', 'Times New Roman', serif;
+  --brand: #23A160;            /* graphics only: 3.15:1 on ivory */
   --brand-hover: #1C8C53;
-  --brand-soft: #E8F2EC;
-  --brand-dark: #0E5C3A;
-  --brand-strong: #0E5C3A;
-  --brand-strong-hover: #0B4A2F;
+  --brand-soft: #E9F1EC;
+  --brand-dark: #0F4D33;
+  --brand-strong: #0F4D33;     /* white text 9.9:1 */
+  --brand-strong-hover: #0C4029;
   --on-brand: #FFFFFF;
-  --inverse-bg: #0E2A1D;
-  --inverse-text: #FFFFFF;
-  --accent-gold: #7A5C24;
-  --accent-gold-soft: #F5EEDF;
-  --bg-app: #FAF9F6;
+  --btn-primary-top: #17603F;
+  --btn-primary-edge: #0A3524;
+  --inverse-bg: #0C2A1F;
+  --inverse-text: #F4F1E8;
+  --gold: #B8862F;             /* decorative: rules, indicators, icons */
+  --accent-gold: #7A5C24;      /* gold as text: 5.4:1 on its soft fill */
+  --accent-gold-soft: #F6EFDF;
+  --bg-app: #FBF9F4;
   --bg-card: #FFFFFF;
   --bg-raised: #FFFFFF;
-  --bg-subtle: #F6F4EF;
-  --bg-sidebar: #F3F1EB;
-  --bg-muted: #EEEBE3;
+  --bg-subtle: #F7F4EC;
+  --bg-sidebar: #0C2A1F;
+  --bg-muted: #F0ECE2;
   --bg-input: #FFFFFF;
-  --border: #E8E4DB;
-  --border-strong: #D8D2C6;
-  --text: #17201B;
-  --text-muted: #5C665F;
-  --text-faint: #8C918B;
-  --focus-ring: 0 0 0 2px #0E5C3A;
-  --focus-color: #0E5C3A;
+  --border: #ECE6D9;
+  --border-strong: #DCD4C4;
+  --text: #1B2420;
+  --text-muted: #5E665F;
+  --text-faint: #8D918A;
+  --shadow-card: 0 1px 2px rgba(12, 42, 31, 0.04), 0 2px 8px -2px rgba(12, 42, 31, 0.05);
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #0F4D33;
+  --focus-color: #0F4D33;
   --color-primary-50: var(--brand-soft);
   --color-dark: var(--brand-dark);
   --color-heading: var(--text);
@@ -251,15 +271,18 @@ html[data-brand="emerald"][data-theme="dark"] {
   --brand-strong: #5FD08A;
   --brand-strong-hover: #79DA9D;
   --on-brand: #04140B;
+  --btn-primary-top: #7ADB9F;
+  --btn-primary-edge: #3E9F66;
   --inverse-bg: #ECEFEA;
   --inverse-text: #0D1411;
+  --gold: #D9B97A;
   --accent-gold: #D9B97A;
   --accent-gold-soft: rgba(217, 185, 122, 0.14);
   --bg-app: #0D1411;
   --bg-card: #141B17;
   --bg-raised: #19211D;
   --bg-subtle: #17201B;
-  --bg-sidebar: #101714;
+  --bg-sidebar: #0A1411;
   --bg-muted: #1D2621;
   --bg-input: #0F1613;
   --border: #252F29;
@@ -267,7 +290,8 @@ html[data-brand="emerald"][data-theme="dark"] {
   --text: #ECEFEA;
   --text-muted: #A4ADA6;
   --text-faint: #78827B;
-  --focus-ring: 0 0 0 2px #8FE0AE;
+  --shadow-card: none;
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #8FE0AE;
   --focus-color: #8FE0AE;
 }
 
@@ -280,6 +304,8 @@ html[data-brand="graphite"] {
   --brand-dark: #1D7F34;
   --brand-strong: #1B1B1B;
   --brand-strong-hover: #303030;
+  --btn-primary-top: #3A3A3A;
+  --btn-primary-edge: #000000;
   --on-brand: #FFFFFF;
   --inverse-bg: #1B1B1B;
   --inverse-text: #FFFFFF;
@@ -310,6 +336,8 @@ html[data-brand="graphite"][data-theme="dark"] {
   --brand-dark: #86DB90;
   --brand-strong: #F1F1F1;
   --brand-strong-hover: #FFFFFF;
+  --btn-primary-top: #FFFFFF;
+  --btn-primary-edge: #BDBDBD;
   --on-brand: #111111;
   --inverse-bg: #F1F1F1;
   --inverse-text: #111111;

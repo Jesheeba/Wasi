@@ -37,7 +37,17 @@ function tokens(text) {
   return out;
 }
 const baseLight = tokens(bp.slice(bp.indexOf('/* ---- Shared design tokens'), bp.indexOf('html[data-theme="dark"] {')));
-const genericDark = tokens(block('html[data-theme="dark"]'));
+// The brand section adds a second :root block (display font, button craft)
+// and a second generic dark block; both belong to the same cascade layers.
+function buttonDarkBlock() {
+  const start = bp.search(/html\[data-theme="dark"\] \{\s*--btn-primary-top/);
+  assert.ok(start >= 0, 'dark button-token block');
+  return bp.slice(start, bp.indexOf('\n}', start));
+}
+const brandRoot = bp.search(/:root \{\s*--font-display/);
+assert.ok(brandRoot >= 0, 'brand :root block');
+Object.assign(baseLight, tokens(bp.slice(brandRoot, bp.indexOf('\n}', brandRoot))));
+const genericDark = { ...tokens(block('html[data-theme="dark"]')), ...tokens(buttonDarkBlock()) };
 // Same order as the cascade: base -> generic dark -> brand -> brand dark.
 function effective(brand, theme) {
   let t = { ...baseLight };
@@ -73,7 +83,7 @@ function contrast(t, fg, bg) {
 
 const TEXT_PAIRS = [
   ['--text', '--bg-card'], ['--text', '--bg-app'], ['--text-muted', '--bg-card'], ['--text-muted', '--bg-app'],
-  ['--text-muted', '--bg-sidebar'], ['--on-brand', '--brand-strong'], ['--brand-dark', '--brand-soft'],
+  ['--on-brand', '--brand-strong'], ['--on-brand', '--btn-primary-top'], ['--brand-dark', '--brand-soft'],
   ['--accent-gold', '--accent-gold-soft'], ['--inverse-text', '--inverse-bg'],
 ];
 for (const brand of ['emerald', 'graphite']) {
@@ -110,20 +120,22 @@ test('AC preview: CRM, admin and the style guide share one identical theme + bra
   assert.equal(copies[2].replace(/\r/g, ''), copies[0].replace(/\r/g, ''), 'design drifted');
 });
 
-test('AC preview: brand applies before first paint, persists, and the CRM reads it; bad values fall back to classic', async () => {
+test('AC preview: brand applies before first paint, persists, and the CRM reads it; bad values fall back to Signature', async () => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto(base + '/design/');
-  assert.equal(await page.getAttribute('html', 'data-brand'), 'classic', 'default');
+  assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald', 'default is Signature');
+  await page.click('[data-brand-option="classic"]');
+  assert.equal(await page.getAttribute('html', 'data-brand'), 'classic');
   await page.click('[data-brand-option="emerald"]');
   assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald');
   assert.equal(await page.getAttribute('[data-brand-option="emerald"]', 'aria-pressed'), 'true');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(250, 249, 246)', 'ivory canvas');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(251, 249, 244)', 'ivory canvas');
   await page.goto(base + '/app');
   assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald', 'CRM uses the previewed brand');
   await page.evaluate(() => localStorage.setItem('wasi-brand', 'neon'));
   await page.reload();
-  assert.equal(await page.getAttribute('html', 'data-brand'), 'classic');
+  assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald', 'bad value falls back to the default');
   await ctx.close();
 });
 
@@ -191,4 +203,57 @@ test('AC credit: Astryx MIT notice is kept', () => {
   assert.match(n, /Astryx/);
   assert.match(n, /MIT License/);
   assert.match(n, /Copyright \(c\) 2026 Meta Platforms, Inc\./);
+});
+
+// ---- premium direction (owner, 2026-12-01: "the buttons must be worked on") ----
+test('AC premium: primary button text passes 4.5:1 on both gradient stops, every brand and theme', () => {
+  for (const brand of ['classic', 'emerald', 'graphite']) {
+    for (const theme of ['light', 'dark']) {
+      const t = effective(brand, theme);
+      for (const stop of ['--brand-strong', '--btn-primary-top']) {
+        const r = contrast(t, '--on-brand', stop);
+        assert.ok(r >= 4.5, `${brand}/${theme} --on-brand on ${stop} = ${r.toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test('AC premium: every button has the six designed states', () => {
+  const ds = read('design-system.css');
+  for (const sel of ['.btn-primary:hover', '.btn-primary:active', '.btn-primary:focus-visible', '.btn-primary:disabled',
+    '.btn-primary[aria-busy="true"]::after', '.btn-secondary:hover', '.btn-secondary:active', '.btn-ghost:active',
+    '.btn-danger:hover', '.btn-danger:active']) {
+    assert.ok(ds.includes(sel), sel);
+  }
+  assert.match(ds, /prefers-reduced-motion: reduce\) \{\s*\.btn-primary, \.btn-secondary, \.btn-ghost, \.btn-danger \{ transition: none; \}/);
+});
+
+test('AC premium: a loading button keeps its size and shows a spinner; focus ring is offset', async () => {
+  const page = await browser.newPage();
+  await page.goto(base + '/design/');
+  const btn = page.locator('#buttons .btn-primary').first();
+  const before = await btn.boundingBox();
+  await btn.evaluate((b) => b.setAttribute('aria-busy', 'true'));
+  const after = await btn.boundingBox();
+  assert.equal(Math.round(after.width), Math.round(before.width), 'width kept');
+  assert.equal(await btn.evaluate((b) => getComputedStyle(b, '::after').animationName), 'ds-spin');
+  await btn.evaluate((b) => b.removeAttribute('aria-busy'));
+  await page.keyboard.press('Tab');
+  await btn.focus();
+  const outline = await btn.evaluate((b) => { const s = getComputedStyle(b); return [s.outlineStyle, s.outlineOffset]; });
+  assert.deepEqual(outline, ['solid', '2px']);
+  await page.close();
+});
+
+test('AC premium: Signature sidebar text passes on the emerald sidebar, gold marks the active page', () => {
+  const ds = read('design-system.css');
+  const side = ds.slice(ds.indexOf('html[data-brand="emerald"] .sidebar {'), ds.indexOf('}', ds.indexOf('html[data-brand="emerald"] .sidebar {')));
+  const t = { ...effective('emerald', 'light'), ...tokens(side) };
+  for (const fg of ['--text', '--text-muted', '--text-faint']) {
+    const r = contrast({ ...t, '--bg-card': t['--bg-sidebar'] }, fg, '--bg-sidebar');
+    assert.ok(r >= 4.5, `sidebar ${fg} = ${r.toFixed(2)}`);
+  }
+  assert.match(ds, /html\[data-brand="emerald"\] \.nav-item\.active::before \{ background: var\(--gold\); \}/);
+  assert.match(read('index.css'), /Instrument\+Serif/);
+  assert.match(read('flow-editor/index.html'), /localStorage\.getItem\('wasi-brand'\)/);
 });

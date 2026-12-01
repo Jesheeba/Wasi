@@ -1,7 +1,40 @@
 # Professional rebuild on Astryx craft (approved 2026-12-01, in progress)
 
-Status: phase 1 built + verified locally (2026-12-01), waiting for the owner to
-pick a brand on `/design/`. Phases 2-6 not started.
+Status: phase 1 built + verified locally (2026-12-01), including the premium
+direction below. Signature is the default brand. Phases 2-6 not started.
+
+## Premium direction (owner, 2026-12-01: "luxurious and premium ... the buttons must be worked on")
+
+Researched before designing (web sources, mostly agency and design writing,
+so rules of thumb rather than studies):
+- Restraint: 3-4 colours - a deep anchor, one metallic accent used sparingly,
+  warm neutrals, tinted near-black text; no neon or decorative gradients.
+  (bonhommeparis.com "why premium design is based on restraint";
+  designrockdh.com luxury palettes; hookagency.com luxury website colors)
+- Type and space carry the design: refined serif display + clean sans body,
+  systematic generous spacing. (hooman.com, ogblocks.dev, stillawakemedia.com)
+- Premium product UI (Stripe / Linear / Vercel as described by
+  mantlr.com): little colour, hairline edges at low alpha, subtle layering,
+  and every button state deliberately designed (rest, hover, pressed, focus,
+  disabled, loading) instead of framework defaults.
+- Button craft: a close two-stop gradient, a hairline top highlight, a
+  darker edge, a soft drop shadow; press sinks with an inset shadow; animate
+  filter/shadow, not the gradient (it can't transition).
+  (thoughtbot "How to make really nice buttons"; web.dev "Building a button
+  component"; CSS Portal notes)
+- Gold on ivory is weak for small text: gold only for rules, indicators and
+  large type; a darker gold when it must be text.
+
+Applied as **Signature** (key `emerald`, now the default; Classic and
+Graphite stay on /design/): deep emerald #0F4D33 anchor, antique gold
+#B8862F for rules and the active-page mark (#7A5C24 when it is text),
+ivory #FBF9F4 canvas, tinted near-black #1B2420 text, a deep emerald
+sidebar (its tokens re-scoped, no markup change), Instrument Serif for page
+titles and big numbers (Inter for everything read and acted on), 28px card
+padding, a whisper of card depth. Buttons in every brand: the six states
+above, loading keeps width and announces `aria-busy`, focus is an offset
+ring, reduced motion removes the lift. Contrast is test-enforced for every
+text pair, both gradient stops of the primary button, and the sidebar.
 
 Owner request 2026-12-01: rebuild Wasi to the level of Meta's enterprise apps:
 the complete Astryx design system and its charts, professional and premium

@@ -434,6 +434,9 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+8. Premium look: the sidebar is deep emerald, page titles are a serif, buttons
+   lift slightly on hover and sink when pressed; Tab to a button shows a ring
+   with a small gap. /design/ lets you compare Signature, Classic, Graphite.
 7. Android app (it loads the live site): the switch works there too.
 
 Status: PENDING

@@ -231,3 +231,9 @@ further since the account was confirmed working.
   Emerald or Graphite on /design/. Still owed by the owner before phases 3/5:
   Home as the landing page (yes/no), support WhatsApp number + hours, who
   reviews help text.
+- 2026-12-01 premium direction (owner: "luxurious and premium", "buttons must
+  be worked on", research first): Signature (key `emerald`) made the default
+  brand without a separate pick, because the owner asked for the premium
+  design to be applied; Classic/Graphite stay selectable on /design/ and
+  switching back is one line (default in the head scripts). Gold is never
+  small text except #7A5C24.

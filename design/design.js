@@ -29,7 +29,7 @@
     ['--bg-app', '--text', 'Canvas'],
     ['--bg-card', '--text', 'Card'],
     ['--bg-subtle', '--text-muted', 'Subtle'],
-    ['--bg-sidebar', '--text-muted', 'Sidebar'],
+    ['--bg-sidebar', '--text-muted', 'Sidebar', 4.5, 'ds-sidebar-probe'],
     ['--inverse-bg', '--inverse-text', 'Inverse'],
     ['--success-bg', '--success', 'Success'],
     ['--warning-bg', '--warning', 'Warning'],
@@ -52,11 +52,12 @@
   }
   function ratio(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
   function renderSwatches() {
-    const css = getComputedStyle(document.documentElement);
-    const card = rgb(css.getPropertyValue('--bg-card').trim());
+    const rootCss = getComputedStyle(document.documentElement);
+    const card = rgb(rootCss.getPropertyValue('--bg-card').trim());
     const host = document.getElementById('ds-swatches');
     host.innerHTML = '';
-    for (const [bgVar, fgVar, name, min = 4.5] of SWATCHES) {
+    for (const [bgVar, fgVar, name, min = 4.5, scopeId] of SWATCHES) {
+      const css = scopeId ? getComputedStyle(document.getElementById(scopeId)) : rootCss;
       const bgVal = css.getPropertyValue(bgVar).trim();
       const fgVal = css.getPropertyValue(fgVar).trim();
       const bg = over(rgb(bgVal), card);

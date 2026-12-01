@@ -1,5 +1,20 @@
 # Testing
 
+## pro-redesign-program premium direction, 2026-12-01
+- designSystemPhase1 + themeAndVisualRefresh + flowEditorSharedTokens 35/35.
+  New: primary text >= 4.5:1 on both gradient stops for every brand and
+  theme; six button states present; loading keeps width and spins; focus
+  ring offset; Signature sidebar text >= 4.5:1, gold active mark.
+- Failures found and fixed: Classic gradient top #23913F gave white text
+  4.04:1 (now #1F8637, 4.64); guide sidebar swatch read page tokens instead
+  of the sidebar scope (probe element added); the test cascade model missed
+  the second :root / dark blocks (fixed in the test, colours were fine).
+- One test changed because the requirement changed: "cards have no shadow"
+  became "depth only via --shadow-card, none in Classic" (owner premium
+  direction).
+- Regression: all Playwright UI files 173/175; the 2 failures are the known
+  pre-existing ones (errorDialogUI multi-reason, googleLogin coupon).
+
 ## pro-redesign-program phase 1, 2026-12-01
 - designSystemPhase1.test.js 18/18 (no DB): contrast of 9 text pairs +
   accent 3:1 for emerald/graphite in light and dark (cascade reproduced from
