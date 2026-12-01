@@ -217,11 +217,22 @@ html[data-theme="dark"] {
   --btn-primary-top: #1F8637; --btn-primary-edge: #17692B;
   --btn-highlight: rgba(255, 255, 255, 0.16); --btn-raised-highlight: rgba(255, 255, 255, 0.7);
   --btn-shadow: 0 1px 2px rgba(16, 24, 20, 0.14), 0 2px 6px -2px rgba(16, 24, 20, 0.16);
+  /* Chart colours (build-docs/features/chart-placement.md). Validated with the
+     dataviz six-checks script in this order; never cycle, never reorder.
+     Series = identity; ord = message stages, light to dark = later stage. */
+  --chart-1: #1E9E5E; --chart-2: #2F7DDC; --chart-3: #D9902A; --chart-4: #C2508A; --chart-5: #6A4CE2;
+  --chart-ord-1: #6FBF95; --chart-ord-2: #2FA868; --chart-ord-3: #167A4C; --chart-ord-4: #0B5233;
+  --chart-fail: #D64545; --chart-muted: #A9AEA9;
+  --chart-grid: #ECEAE4; --chart-axis: #C9C6BD;
 }
 html[data-theme="dark"] {
   --btn-primary-top: #66D474; --btn-primary-edge: #34A044;
   --btn-highlight: rgba(255, 255, 255, 0.22); --btn-raised-highlight: rgba(255, 255, 255, 0.05);
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --chart-1: #2EA56A; --chart-2: #4C93EC; --chart-3: #C68A2E; --chart-4: #D8649E; --chart-5: #9887EF;
+  --chart-ord-1: #1D6B45; --chart-ord-2: #2C9A62; --chart-ord-3: #5CC48D; --chart-ord-4: #9BDDB9;
+  --chart-fail: #E8605F; --chart-muted: #5B635E;
+  --chart-grid: #222B26; --chart-axis: #3A4640;
 }
 
 /* Signature (key "emerald"): Wasi's premium brand. From the luxury-UI research

@@ -101,6 +101,7 @@
       <a href="#forms">Forms</a>
       <a href="#labels">Badges, tags, avatars</a>
       <a href="#cards">Cards &amp; stats</a>
+      <a href="#charts">Charts</a>
       <a href="#tables">Tables</a>
       <a href="#detail">Detail pages</a>
       <a href="#feedback">Feedback</a>
@@ -280,6 +281,48 @@
         </div>
       </section>
 
+      <!-- Charts -->
+      <section class="ds-section" id="charts" aria-labelledby="h-charts">
+        <h2 class="section-title" id="h-charts">Charts</h2>
+        <p class="section-lede">Quiet frame, loud data. Every chart here uses <strong>sample data</strong>; in the app each one reads a named, real source (see the placement plan). Hover or Tab into a chart to read values; every chart also has a table view.</p>
+
+        <div class="stat-tiles" id="ds-kpis"></div>
+
+        <div class="ds-chart-grid">
+          <figure class="chart-card">
+            <div class="chart-card-head"><div><h3 class="chart-card-title">Messages sent and received</h3><p class="chart-card-sub">Per day, last 30 days · IST</p></div><span class="sample-badge">Sample data</span></div>
+            <div id="ds-chart-line"></div>
+            <figcaption class="chart-card-foot">Today is a hollow point because the day is not over yet.</figcaption>
+          </figure>
+          <figure class="chart-card">
+            <div class="chart-card-head"><div><h3 class="chart-card-title">What happened to sent messages</h3><p class="chart-card-sub">Per day, last 14 days · each message counted once, at its furthest stage</p></div><span class="sample-badge">Sample data</span></div>
+            <div id="ds-chart-cols"></div>
+            <figcaption class="chart-card-foot">"Read" is a minimum: customers can turn read receipts off, so some read messages show as delivered.</figcaption>
+          </figure>
+          <figure class="chart-card">
+            <div class="chart-card-head"><div><h3 class="chart-card-title">Read rate by template</h3><p class="chart-card-sub">Last 30 days · templates sent to 50 or more people</p></div><span class="sample-badge">Sample data</span></div>
+            <div id="ds-chart-bars"></div>
+          </figure>
+          <figure class="chart-card">
+            <div class="chart-card-head"><div><h3 class="chart-card-title">Diwali offer - outcome</h3><p class="chart-card-sub">4,120 recipients · each counted once</p></div><span class="sample-badge">Sample data</span></div>
+            <div id="ds-chart-seg"></div>
+          </figure>
+        </div>
+
+        <div class="card" style="margin-top: var(--sp-4)">
+          <div class="card-header"><div><h3>How Wasi charts stay honest</h3><p>Built into the chart kit, not left to each page.</p></div></div>
+          <ul class="ds-rules">
+            <li>Counts always start at zero; rates always run 0-100%.</li>
+            <li>One scale per chart. Two different measures get two charts, never two axes.</li>
+            <li>A day with no data is a gap, not a zero. Today is marked "so far".</li>
+            <li>Rates are worked out from totals (never an average of daily percentages), and the table view shows the counts behind them.</li>
+            <li>Stacked bars only show parts that cannot overlap, so they always add up to the total.</li>
+            <li>Colours mean one thing: green tones are message stages, red only ever means failed and always comes with a label.</li>
+            <li>Estimates are called estimates; Meta's own figures say "as reported by Meta".</li>
+          </ul>
+        </div>
+      </section>
+
       <!-- Tables -->
       <section class="ds-section" id="tables" aria-labelledby="h-tables">
         <h2 class="section-title" id="h-tables">Tables</h2>
@@ -418,6 +461,7 @@
 
   <!-- Probe: lets the Sidebar swatch read the tokens the real sidebar re-scopes. -->
   <div class="sidebar" id="ds-sidebar-probe" hidden></div>
+  <script src="/charts.js"></script>
   <script src="/design/design.js"></script>
 </body>
 </html>

@@ -1,5 +1,21 @@
 # Testing
 
+## chart-placement (chart kit), 2026-12-01
+- chartKit.test.js 10/10 (no DB): served + Dockerfile, no second-axis option,
+  palette tokens equal the validated set, zero baseline, null = gap (two
+  runs), hollow partial point + "so far", percent axis 0-100%, stacked parts
+  sum to the table/tooltip total, arrow-key readout + table toggle, labels
+  as text (injection test), ranked order, segmented shares, empty state,
+  sample-data badges, numbers not in the serif, redraw on theme change.
+- Mutation check: drawing nulls as points makes the gap test fail.
+- Failures found and fixed: last two date ticks collided; legend/toggle and
+  badge wrapped; my no-second-axis regex matched the SVG `y2` attribute (test
+  was wrong, narrowed to chart options).
+- Palette: validate_palette.js light (#FFFFFF) and dark (#141B17) pass for
+  the 5-hue order; gold WARN (<3:1 on white) relieved by legend + table view;
+  ordinal ramps pass --ordinal in both modes.
+- Regression: all Playwright UI files 183/185, the 2 known pre-existing.
+
 ## pro-redesign-program premium direction, 2026-12-01
 - designSystemPhase1 + themeAndVisualRefresh + flowEditorSharedTokens 35/35.
   New: primary text >= 4.5:1 on both gradient stops for every brand and

@@ -1,4 +1,16 @@
 # Changelog
+## feat(chart-placement): premium chart kit on /design/ + placement and data-honesty plan
+- `charts.js`: dependency-free SVG kit (line, stacked columns, ranked bars,
+  tall segmented bar, sparkline) with honesty built in: zero baselines, no
+  second axis, null = gap, "so far" for the current day, table view,
+  keyboard readout, text-only labels. Palette validated with the dataviz
+  script in both modes (emerald, blue, gold, rose, violet; emerald stage
+  ramp; red only for failed).
+- `/design/#charts` shows every chart with sample data, badged as such.
+- Data figures moved back to the UI sans (serif only on page titles).
+- `build-docs/features/chart-placement.md`: where each chart goes, its real
+  source, and what will not be charted because it would mislead.
+
 ## feat(pro-redesign-program): premium Signature brand and crafted buttons
 - Researched premium/luxury UI (restraint, serif display, hairlines, crafted
   button states) and applied it: Signature brand (deep emerald, antique gold

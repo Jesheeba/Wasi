@@ -22,3 +22,7 @@
   .ds-layout { grid-template-columns: 1fr; }
   .ds-nav { position: static; flex-direction: row; flex-wrap: wrap; }
 }
+.ds-chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--sp-4); }
+.ds-chart-grid figure { margin: 0; }
+.ds-rules { margin: 0; padding-left: 1.1rem; color: var(--text-muted); line-height: 1.6; }
+.ds-rules li + li { margin-top: 6px; }

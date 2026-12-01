@@ -176,7 +176,7 @@ select:not(.form-input), textarea:not(.form-input) { background-color: var(--bg-
 .stat-card { padding: var(--sp-4) var(--sp-5); }
 .stat-icon { width: 40px; height: 40px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-dark); }
 .stat-icon svg { width: 20px; height: 20px; }
-.stat-val, .kpi-value, .metric-card-val { font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text); }
+.stat-val, .kpi-value, .metric-card-val { font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
 .stat-label, .kpi-label { font-size: var(--fs-label); color: var(--text-muted); }
 .kpi-tile.clickable:hover { border-color: var(--border-control); box-shadow: none; background: var(--bg-subtle); }
 .detail-card-title { color: var(--text); }
@@ -618,9 +618,12 @@ a { color: inherit; }
    hover tints laid over the surface, focus ring distinct from elevation. */
 
 /* Display face for landmarks only (page titles, big numbers, dialog titles). */
-.page-title, .page-header h1, .modal-title, .stat-tile-value, .kpi-value, .stat-val,
-.metric-card-val, .plan-card-price, .campaign-tile-value, .analytics-tile-value, .broadcast-stat-value,
-.ds-display { font-family: var(--font-display); }
+.page-title, .page-header h1, .modal-title, .ds-display { font-family: var(--font-display); }
+/* Data figures stay in the UI sans with proportional digits (dataviz rule: a
+   display or serif face on a number reads as decoration; tabular digits only
+   where numbers align in columns). */
+.stat-tile-value, .kpi-value, .stat-val, .metric-card-val, .plan-card-price, .campaign-tile-value,
+.analytics-tile-value, .broadcast-stat-value { font-family: inherit; font-variant-numeric: normal; }
 .page-title, .page-header h1 { font-weight: 700; letter-spacing: -0.02em; }
 
 /* ---- Icon button: square, same heights as text buttons. */
@@ -697,7 +700,7 @@ a { color: inherit; }
 .stat-delta.down::before { content: '\2193'; }
 .stat-delta.flat::before { content: '\2192'; }
 .stat-delta .stat-delta-note { font-weight: 400; color: var(--text-muted); }
-.stat-tile-value { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat-tile-value { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; }
 
 /* ---- Description list: label/value pairs on detail pages. */
 .desc-list { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); margin: 0; }
@@ -830,7 +833,7 @@ html[data-brand="emerald"] .metric-card-val,
 html[data-brand="emerald"] .plan-card-price,
 html[data-brand="emerald"] .campaign-tile-value,
 html[data-brand="emerald"] .analytics-tile-value,
-html[data-brand="emerald"] .broadcast-stat-value { font-weight: 400; font-size: 2.125rem; letter-spacing: -0.01em; }
+html[data-brand="emerald"] .broadcast-stat-value { font-weight: 600; font-size: 1.875rem; letter-spacing: -0.02em; }
 /* "Soon" pills sit quietly in gold on the emerald sidebar. */
 html[data-brand="emerald"] .sidebar .nav-soon { background: transparent; color: #E7CF95; border-color: rgba(231, 207, 149, 0.45); }
 html[data-brand="emerald"] .modal-title { font-weight: 400; font-size: 1.5rem; }
@@ -843,6 +846,75 @@ html[data-brand="emerald"] .page-header { margin-bottom: 28px; }
 html[data-brand="emerald"] .stat-tiles { gap: var(--sp-4); }
 html[data-brand="emerald"] .plan-card.current { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; font-weight: 600; }
+
+
+/* ============================================================== charts
+   Styling for charts.js (build-docs/features/chart-placement.md). Quiet
+   chrome, loud data: hairline solid grid, recessive axes, thin marks,
+   values in text tokens (never the series colour), tooltip value first. */
+.chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px 24px 16px; box-shadow: var(--shadow-card); min-width: 0; }
+.chart-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.chart-card-title { font-size: var(--fs-card); font-weight: 600; color: var(--text); margin: 0; }
+.chart-card-sub { margin: 2px 0 0; font-size: var(--fs-label); color: var(--text-muted); }
+.chart-card-meta { font-size: var(--fs-caption); color: var(--text-faint); white-space: nowrap; }
+.chart-card-foot { margin-top: var(--sp-2); font-size: var(--fs-caption); color: var(--text-muted); line-height: 1.5; }
+.chart { position: relative; min-width: 0; }
+.chart.is-refreshing { opacity: 0.5; transition: opacity var(--dur-med) var(--ease); }
+.chart-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); min-height: 24px; }
+.chart-legend { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; font-size: var(--fs-caption); color: var(--text-muted); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chart-key { display: inline-block; flex-shrink: 0; background: var(--key); }
+.chart-key.rect { width: 10px; height: 10px; border-radius: 3px; }
+.chart-key.line { width: 14px; height: 2px; border-radius: 2px; }
+.chart-table-toggle { margin-left: auto; white-space: nowrap; flex-shrink: 0; border: 0; background: none; padding: 2px 4px; font: inherit; font-size: var(--fs-caption); color: var(--text-muted); cursor: pointer; border-radius: var(--r-xs); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.chart-table-toggle:hover { color: var(--text); }
+.chart-table-toggle:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+.chart-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-axis { stroke: var(--chart-axis); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-cross { stroke: var(--chart-axis); stroke-width: 1; shape-rendering: crispEdges; }
+.chart-endlabel { fill: var(--text-muted); font-size: 12px; font-weight: 500; font-family: inherit; }
+.chart-tick { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; font-family: inherit; }
+.chart-plot [tabindex]:focus { outline: none; }
+.chart-plot rect[tabindex]:focus-visible { stroke: var(--focus-color); stroke-width: 2; }
+.chart-col { cursor: default; }
+.chart-col:focus-visible path { stroke: var(--focus-color); stroke-width: 2; }
+.chart-col.is-hover path { filter: brightness(1.08); }
+.chart-tip {
+  position: absolute; z-index: 5; pointer-events: none; min-width: 120px; max-width: 260px;
+  padding: 8px 10px; border-radius: var(--r-md); background: var(--bg-raised); border: 1px solid var(--border);
+  box-shadow: var(--shadow-overlay); font-size: var(--fs-caption); color: var(--text-muted);
+}
+.chart-tip-head { color: var(--text-muted); margin-bottom: 4px; }
+.chart-tip-row { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+.chart-tip-value { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-table { max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-md); }
+.chart-table table { width: 100%; }
+.chart-empty { padding: var(--sp-6) var(--sp-4); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
+
+/* Ranked horizontal bars: name, thin bar, value - aligned in a list. */
+.chart-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.chart-bars li { display: grid; grid-template-columns: minmax(90px, 32%) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: var(--fs-label); }
+.chart-bars-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-bars-track { height: 10px; border-radius: 0 4px 4px 0; background: transparent; }
+.chart-bars-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--chart-1); min-width: 2px; }
+.chart-bars-value { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; min-width: 3.5em; }
+.chart-bars-note { grid-column: 1 / -1; margin-top: -6px; font-size: var(--fs-caption); color: var(--text-faint); }
+@media (max-width: 640px) {
+  .chart-bars li { grid-template-columns: minmax(0, 1fr) auto; }
+  .chart-bars-track { grid-column: 1 / -1; order: 3; }
+}
+
+/* Tall segmented bar: one whole, parts separated by a 2px surface gap. */
+.chart-seg { display: flex; gap: 2px; height: 28px; }
+.chart-seg-part { display: flex; align-items: center; padding: 0 8px; border-radius: 4px; min-width: 2px; font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; overflow: visible; outline: none; }
+.chart-seg-part:focus-visible { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--focus-color); }
+
+/* Stat tile with an optional sparkline (current period in the accent). */
+.stat-tile-spark { margin-top: 8px; }
+.chart-spark { display: block; }
+.sample-badge { flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--r-sm); background: var(--accent-gold-soft); color: var(--accent-gold); font-size: var(--fs-caption); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .chart.is-refreshing { transition: none; } }
 
 /* ------------------------------------------------ dark-mode safety net
    Legacy inline styles in index.html / app.js templates that still name a

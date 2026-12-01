@@ -5,6 +5,8 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 This file tracks features built under the global build workflow going forward.
 
 ## Approved 2026-12-01 - professional rebuild on Astryx craft (phase 1 built)
+Chart kit built; chart placement plan awaiting approval:
+`features/chart-placement.md`. Phase 2 starts after it is approved.
 Full design: `features/pro-redesign-program.md`. Owner chose: port Astryx
 into the existing code (no React rewrite), Wasi luxury brand on Astryx craft,
 all four areas. Build order: 1 brand + components + style guide, 2 chart kit +

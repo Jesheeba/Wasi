@@ -237,3 +237,11 @@ further since the account was confirmed working.
   design to be applied; Classic/Graphite stay selectable on /design/ and
   switching back is one line (default in the head scripts). Gold is never
   small text except #7A5C24.
+- 2026-12-01 charts: own SVG kit (charts.js) instead of Chart.js so the
+  honesty rules (no dual axis, zero baseline, gaps, table view, keyboard)
+  are built in, not per-page options. Dataviz skill overrode my earlier
+  serif-numbers choice: data figures stay sans. Chart palette is brand-
+  independent (same in Classic/Signature/Graphite) so data colour means the
+  same thing everywhere. Placement plan awaits owner approval; phase 2 waits
+  on it. Not charted on purpose: conversations_billed (never written), tag
+  "conversion" (a proxy), agent response time (no sender column).
