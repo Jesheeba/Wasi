@@ -1,4 +1,11 @@
 # Changelog
+## fix(messaging-limit-field): read Meta's current messaging-limit field
+- The tier refresh asks Meta for `whatsapp_business_manager_messaging_limit`
+  first (own call, Graph v27.0, `META_LIMIT_GRAPH_API_VERSION`) and falls back
+  to the deprecated `messaging_limit_tier`. Fortune, Know Mind, A1 Sivakasi and
+  TNPSC showed "unknown" because the old field is gone for them. `TIER_2K`
+  now maps to a 2,000 cap.
+
 ## fix(chart-placement): charts simplified for first-time users
 - Answer-first cards (question, plain-sentence answer, then the chart);
   one idea per chart; WhatsApp words (✓✓, blue ticks); "x in 10" shares that

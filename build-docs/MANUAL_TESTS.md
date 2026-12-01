@@ -440,3 +440,16 @@ Status: PENDING
 7. Android app (it loads the live site): the switch works there too.
 
 Status: PENDING
+
+## 29. Messaging limit from Meta's current field (after deploy)
+
+1. Admin > Fortune Innovatives > WhatsApp: click "Refresh Messaging Tier".
+   It should show a real tier (e.g. Tier_2k or Tier_10k), not "Unknown".
+2. Same for Know Mind and A1 Sivakasi Crackers.
+3. VPS log (`pm2 logs`): a line
+   `whatsapp_business_manager_messaging_limit = TIER_...` for each. If it says
+   "failed, trying legacy field" instead, send me that line.
+4. Fortune's CRM > Campaigns: the daily limit card shows a number, not
+   "limit unknown".
+
+Status: PENDING

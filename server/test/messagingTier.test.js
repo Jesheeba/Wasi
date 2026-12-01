@@ -144,6 +144,68 @@ test('messagingTierRefreshRunner.refreshOne stores "unknown" (not null, not a cr
   assert.ok(updated.messaging_tier_checked_at, 'checked_at is still set even when the field came back absent - it WAS checked');
 });
 
+// messaging-limit-field.md: the new field gets its own response, so the
+// legacy details call can be faked separately. `newField` is a value, null
+// (absent) or 'fail'; urls collects every Graph URL requested.
+async function withLimitFieldFetch({ newField, legacy }, fn) {
+  const originalFetch = global.fetch;
+  const urls = [];
+  global.fetch = async (url, options) => {
+    const urlStr = String(url);
+    if (!urlStr.includes('graph.facebook.com') || !urlStr.includes(TEST_PHONE_NUMBER_ID)) return originalFetch(url, options);
+    urls.push(urlStr);
+    if (urlStr.includes('whatsapp_business_manager_messaging_limit')) {
+      if (newField === 'fail') return { ok: false, status: 400, json: async () => ({ error: { message: '(#100) Tried accessing nonexisting field' } }) };
+      return { ok: true, json: async () => (newField ? { whatsapp_business_manager_messaging_limit: newField } : { id: TEST_PHONE_NUMBER_ID }) };
+    }
+    return { ok: true, json: async () => ({ display_phone_number: '910000000000', ...(legacy ? { messaging_limit_tier: legacy } : {}) }) };
+  };
+  try {
+    await fn(urls);
+  } finally {
+    global.fetch = originalFetch;
+  }
+}
+
+test('AC1: the new whatsapp_business_manager_messaging_limit value is stored, requested on the pinned version', async () => {
+  await setWabaRow({ messaging_tier: null, messaging_tier_checked_at: null });
+  const waba = await wabasRepo.findByClientId(testClientId);
+  await withLimitFieldFetch({ newField: 'TIER_2K', legacy: 'TIER_250' }, async (urls) => {
+    const result = await messagingTierRefreshRunner.refreshOne(waba);
+    assert.equal(result.tier, 'TIER_2K');
+    assert.ok(urls.some((u) => u.includes('/v27.0/') && u.includes('whatsapp_business_manager_messaging_limit')));
+    assert.ok(!urls.some((u) => u.includes('messaging_limit_tier')), 'legacy call not needed when the new field answers');
+  });
+  assert.equal((await wabasRepo.findByClientId(testClientId)).messaging_tier, 'TIER_2K');
+});
+
+test('AC2: the new field call fails -> legacy messaging_limit_tier is stored', async () => {
+  await setWabaRow({ messaging_tier: null, messaging_tier_checked_at: null });
+  const waba = await wabasRepo.findByClientId(testClientId);
+  await withLimitFieldFetch({ newField: 'fail', legacy: 'TIER_250' }, async () => {
+    const result = await messagingTierRefreshRunner.refreshOne(waba);
+    assert.equal(result.ok, true);
+    assert.equal(result.tier, 'TIER_250');
+  });
+  assert.equal((await wabasRepo.findByClientId(testClientId)).messaging_tier, 'TIER_250');
+});
+
+test('AC3/AC4: new field absent -> legacy used; neither -> unknown', async () => {
+  await setWabaRow({ messaging_tier: null, messaging_tier_checked_at: null });
+  let waba = await wabasRepo.findByClientId(testClientId);
+  await withLimitFieldFetch({ newField: null, legacy: 'TIER_10K' }, async () => {
+    assert.equal((await messagingTierRefreshRunner.refreshOne(waba)).tier, 'TIER_10K');
+  });
+  waba = await wabasRepo.findByClientId(testClientId);
+  await withLimitFieldFetch({ newField: null, legacy: null }, async () => {
+    assert.equal((await messagingTierRefreshRunner.refreshOne(waba)).tier, 'unknown');
+  });
+});
+
+test('AC5: TIER_2K maps to a 2,000 cap', () => {
+  assert.equal(metaClient.messagingTierCap('TIER_2K'), 2000);
+});
+
 test('messagingTierRefreshRunner.refreshOne never throws on a Meta failure - returns ok:false instead', async () => {
   await withFakeGraphFetch({ fail: true }, async () => {
     const waba = await wabasRepo.findByClientId(testClientId);

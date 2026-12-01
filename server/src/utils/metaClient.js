@@ -197,6 +197,22 @@ async function getPhoneNumberDetails(phoneNumberId, accessToken) {
   );
 }
 
+// Meta's current messaging-limit field; messaging_limit_tier above is
+// deprecated and missing on several numbers. The limit is per business
+// portfolio, shared by its numbers. Its own call so an unsupported field can't
+// fail getPhoneNumberDetails; pinned to the version in Meta's own example.
+// Meta documents only TIER_250 as a value, so callers store whatever string
+// comes back and treat null as "not returned".
+const LIMIT_GRAPH_VERSION = process.env.META_LIMIT_GRAPH_API_VERSION || 'v27.0';
+async function getMessagingLimit(phoneNumberId, accessToken) {
+  const data = await graphFetch(`/${phoneNumberId}?fields=whatsapp_business_manager_messaging_limit`, {
+    accessToken,
+    version: LIMIT_GRAPH_VERSION,
+  });
+  const value = data?.whatsapp_business_manager_messaging_limit;
+  return typeof value === 'string' && value ? value : null;
+}
+
 // Sendability probe (Layer 3, 2026-09-18) - the only check proven, by hand,
 // to catch a billing-shaped sendability block (TNPSC: registration fine,
 // health_status AVAILABLE on every entity, still couldn't send - the credit
@@ -271,6 +287,7 @@ const MESSAGING_TIER_CAPS = {
   TIER_50: 50,
   TIER_250: 250,
   TIER_1K: 1000,
+  TIER_2K: 2000, // Meta's current ladder: 250 / 2,000 / 10,000 / 100,000 / unlimited
   TIER_10K: 10000,
   TIER_100K: 100000,
   TIER_UNLIMITED: Infinity,
@@ -1416,6 +1433,7 @@ module.exports = {
   subscribeAppToWaba,
   registerPhoneNumber,
   getPhoneNumberDetails,
+  getMessagingLimit,
   probeSendability,
   SENDABILITY_PROBE_TO,
   SENDABILITY_PROBE_TEMPLATE_NAME,

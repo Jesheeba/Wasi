@@ -33,15 +33,24 @@ async function refreshOne(waba) {
   }
   try {
     const accessToken = decrypt(waba.access_token_encrypted);
-    const details = await metaClient.getPhoneNumberDetails(waba.phone_number_id, accessToken);
-    // Logged once per refresh, not stripped after this is "confirmed" -
-    // matches this codebase's Embedded Signup diagnostic-logging precedent
-    // (keep it in until a real live response has actually been inspected).
-    console.log(`messagingTierRefreshRunner: raw phone-number details for waba ${waba.waba_id}:`, JSON.stringify(details));
-
-    const tier = typeof details?.messaging_limit_tier === 'string' && details.messaging_limit_tier
-      ? details.messaging_limit_tier
-      : 'unknown';
+    // Meta's current field first (build-docs/features/messaging-limit-field.md);
+    // the deprecated messaging_limit_tier only as a fallback.
+    let tier = null;
+    try {
+      tier = await metaClient.getMessagingLimit(waba.phone_number_id, accessToken);
+    } catch (err) {
+      console.warn(`messagingTierRefreshRunner: whatsapp_business_manager_messaging_limit failed for waba ${waba.waba_id}, trying legacy field:`, err.message);
+    }
+    if (tier) {
+      console.log(`messagingTierRefreshRunner: waba ${waba.waba_id} whatsapp_business_manager_messaging_limit = ${tier}`);
+    } else {
+      const details = await metaClient.getPhoneNumberDetails(waba.phone_number_id, accessToken);
+      // Kept until a live response has been inspected (Embedded Signup precedent).
+      console.log(`messagingTierRefreshRunner: raw phone-number details for waba ${waba.waba_id}:`, JSON.stringify(details));
+      tier = typeof details?.messaging_limit_tier === 'string' && details.messaging_limit_tier
+        ? details.messaging_limit_tier
+        : 'unknown';
+    }
     await pool.query(
       `update wabas set messaging_tier = $1, messaging_tier_checked_at = now() where id = $2`,
       [tier, waba.id]

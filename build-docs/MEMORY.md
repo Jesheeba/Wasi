@@ -245,3 +245,11 @@ further since the account was confirmed working.
   same thing everywhere. Placement plan awaits owner approval; phase 2 waits
   on it. Not charted on purpose: conversations_billed (never written), tag
   "conversion" (a proxy), agent response time (no sender column).
+
+- 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
+  (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field
+  as fallback, not a straight swap, because Meta documents only `TIER_250` as
+  a value and the new field's live shape is unconfirmed. Partner-led business
+  verification (lifts a client to 2,000/day) is only for Select and Premier
+  Solution Partners; Wasi is a Tech Provider, so clients must verify their own
+  business. Wasi shows the limit per number; Meta sets it per business portfolio.

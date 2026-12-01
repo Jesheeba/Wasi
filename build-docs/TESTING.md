@@ -844,3 +844,14 @@ Four files failed on master. No app code changed; three tests were stale.
   the send request intercepted (nothing sent). Passes.
 - Mutation: old route, schema and repo function restored -> AC1 fails.
   Restored the change, 22/22.
+
+## messaging-limit-field, 2026-12-01
+- `messagingTier.test.js` new AC1-AC5 on local embedded Postgres, Meta faked
+  per field: new field stored and requested on v27.0 (legacy call skipped);
+  new field 400 -> legacy stored; new field absent -> legacy; neither ->
+  `unknown`; `TIER_2K` = 2000. Existing tier tests unchanged and green.
+- Regression: messagingTier, sendabilityMessages,
+  apiV1TemplateMediaAndMessagingLimit (limit card, `/api/v1/account`),
+  wabasMessagingTier: 46/46.
+- Not verified live: the new field's real value on production numbers
+  (MANUAL_TESTS #29).
