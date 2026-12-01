@@ -434,6 +434,10 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+9. Phase 2 (after deploy; migration 116 runs in deploy.sh): Admin >
+   Statistics loads and its day labels match India dates (a message sent at
+   1 am IST appears on that day, not the day before). Charts on the CRM pages
+   come in phase 3, so nothing new shows there yet.
 8. Premium look: the sidebar is deep emerald, page titles are a serif, buttons
    lift slightly on hover and sink when pressed; Tab to a button shows a ring
    with a small gap. /design/ lets you compare Signature, Classic, Graphite.

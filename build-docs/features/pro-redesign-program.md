@@ -1,7 +1,9 @@
 # Professional rebuild on Astryx craft (approved 2026-12-01, in progress)
 
 Status: phase 1 built + verified locally (2026-12-01), including the premium
-direction below. Signature is the default brand. Phases 2-6 not started.
+direction below. Signature is the default brand. Phase 2 built + verified
+locally (2026-12-01; chart placement approved the same day). Phases 3-6 not
+started.
 
 ## Premium direction (owner, 2026-12-01: "luxurious and premium ... the buttons must be worked on")
 
@@ -150,6 +152,21 @@ unaffected (no `messages` column added).
 gaps between days (zero-filled server-side with `generate_series`),
 timezone (IST day boundaries), 90 days on a busy tenant (index + timing test),
 tenant isolation (test).
+
+**Built (2026-12-01).** `GET /api/analytics/daily?days=7|30|90`
+(`server/src/routes/analytics.js`, Admin/Manager like the rest of the
+router). Response: `today`, `dataSince`, `series[]` of IST days
+(`date` text, `known`, `partial`, sent / delivered / seen / failed /
+notDelivered / received / newContacts, all null when not known),
+`totals.current` and `totals.previous` (equal elapsed windows
+now-N..now and now-2N..now-N; previous null unless data covers it all),
+`rates` ({count, of, value, enough}, minimum sample 20). Delivered = delivered
+or read; seen = read; own-phone echoes excluded. Migration
+`116_messages_client_sent_at_index` (plain index; ~24k rows in production).
+Admin `/api/admin/stats` days moved to IST with text dates; its message
+volume now counts `messages` rows (all outbound attempts) instead of
+`usage_logs`, whose UTC dates also feed plan usage and were left alone.
+`charts.js` loaded in the CRM and admin (nothing placed yet - phase 3).
 
 **Acceptance.** Endpoint numbers match a hand count on seeded data; isolation
 test; chart kit renders every chart type in the style guide in both themes;

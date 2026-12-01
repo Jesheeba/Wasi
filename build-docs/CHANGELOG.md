@@ -1,4 +1,14 @@
 # Changelog
+## feat(pro-redesign-program): phase 2 - daily analytics API in India time
+- `GET /api/analytics/daily?days=7|30|90`: IST days, unknown days null
+  (before the account's data starts), today marked partial, equal-window
+  current vs previous totals, rates with counts and a minimum-sample flag;
+  delivered/seen by furthest stage; own-phone echoes excluded.
+- Migration 116: index on messages (client_id, sent_at).
+- Admin Statistics days now IST, dates as plain text; message volume from
+  `messages` (usage_logs untouched).
+- `charts.js` loaded in CRM and admin, ready for phase 3.
+
 ## fix(messaging-limit-field): read Meta's current messaging-limit field
 - The tier refresh asks Meta for `whatsapp_business_manager_messaging_limit`
   first (own call, Graph v27.0, `META_LIMIT_GRAPH_API_VERSION`) and falls back

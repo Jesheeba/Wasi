@@ -1,5 +1,23 @@
 # Testing
 
+## pro-redesign-program phase 2, 2026-12-01
+- analyticsDaily.test.js 8/8 on local Postgres (India-time moments built in
+  SQL so the machine clock cannot change results): 00:30 IST counts on
+  today and 23:30 IST on yesterday; buckets by furthest stage; own-phone
+  echo excluded; today partial; equal-window previous; rates with counts and
+  `enough`; unknown days null before data starts; new account has nothing
+  known and no comparison; tenant isolation; days validation + login;
+  admin stats IST text dates.
+- Mutation check: plain `sent_at::date` instead of IST fails the rule 9 test.
+- Migration 116 down + up clean on local Postgres.
+- Found while testing: inbound rows never use status `received` (allowed:
+  pending/sent/delivered/read/failed) - test data fixed; route counts
+  customer messages by direction only.
+- Regression: all Playwright UI files + analytics/admin/API suites
+  (apiV1, chatSlaLogs, conversationPricing, ctwa*, metaAnalytics,
+  messageReferral, teamMemberAuth, analyticsTagsMultiTag) 260/262; the 2
+  failures are the known pre-existing ones.
+
 ## chart-placement simplification, 2026-12-01
 - chartKit 13/13 (+3: share never rounds to all/none, journey measures
   against the first step + problem line + full table, every guide card has

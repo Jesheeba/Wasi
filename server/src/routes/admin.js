@@ -770,9 +770,17 @@ router.get('/volume', supportOrFull, asyncHandler(async (req, res) => {
 }));
 
 // --- Statistics/Analytics: trend data for the admin Statistics view.
-// Read-only aggregation over tables that already exist (usage_logs, clients,
+// Read-only aggregation over tables that already exist (messages, clients,
 // webhook_deliveries, api_keys) - no new tables. `days` follows the same
-// clamped rolling-window convention as /volume above, for consistency. ---
+// clamped rolling-window convention as /volume above, for consistency.
+// Days are India time (chart-placement.md rule 9): the session time zone is
+// UTC, so bare date_trunc/::date put anything before 05:30 IST on the
+// previous day. Dates are returned as 'YYYY-MM-DD' text so the Node driver
+// can't shift them through the server's own clock. Message volume reads
+// messages, not usage_logs: usage_logs dates are UTC and also feed plan
+// usage, so its write path is deliberately left alone. ---
+const IST_DAY = (col) => `to_char((${col} at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD')`;
+const IST_FROM = `(((now() at time zone 'Asia/Kolkata')::date - $1::int)::timestamp at time zone 'Asia/Kolkata')`;
 router.get('/stats', supportOrFull, asyncHandler(async (req, res) => {
   const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
 
@@ -786,29 +794,30 @@ router.get('/stats', supportOrFull, asyncHandler(async (req, res) => {
     { rows: apiKeyActivity },
   ] = await Promise.all([
     pool.query(
-      `select date, coalesce(sum(messages_sent), 0)::int as messages_sent,
-              coalesce(sum(messages_received), 0)::int as messages_received
-       from usage_logs where date >= current_date - $1::int
-       group by date order by date asc`,
+      `select ${IST_DAY('sent_at')} as date,
+              count(*) filter (where direction = 'out')::int as messages_sent,
+              count(*) filter (where direction = 'in')::int as messages_received
+       from messages where sent_at >= ${IST_FROM}
+       group by 1 order by 1 asc`,
       [days]
     ),
     pool.query(
-      `select date_trunc('day', created_at)::date as date, count(*)::int as new_clients
-       from clients where created_at >= current_date - $1::int
+      `select ${IST_DAY('created_at')} as date, count(*)::int as new_clients
+       from clients where created_at >= ${IST_FROM}
        group by 1 order by 1 asc`,
       [days]
     ),
     pool.query(
       `select status, count(*)::int as count from webhook_deliveries
-       where created_at >= current_date - $1::int
+       where created_at >= ${IST_FROM}
        group by status`,
       [days]
     ),
     pool.query(
-      `select date_trunc('day', created_at)::date as date,
+      `select ${IST_DAY('created_at')} as date,
               count(*) filter (where status = 'delivered')::int as delivered,
               count(*) filter (where status = 'failed')::int as failed
-       from webhook_deliveries where created_at >= current_date - $1::int
+       from webhook_deliveries where created_at >= ${IST_FROM}
        group by 1 order by 1 asc`,
       [days]
     ),
@@ -819,8 +828,8 @@ router.get('/stats', supportOrFull, asyncHandler(async (req, res) => {
        from api_keys`
     ),
     pool.query(
-      `select date_trunc('day', created_at)::date as date, count(*)::int as keys_issued
-       from api_keys where created_at >= current_date - $1::int and deleted_at is null
+      `select ${IST_DAY('created_at')} as date, count(*)::int as keys_issued
+       from api_keys where created_at >= ${IST_FROM} and deleted_at is null
        group by 1 order by 1 asc`,
       [days]
     ),

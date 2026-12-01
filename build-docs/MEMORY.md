@@ -245,6 +245,12 @@ further since the account was confirmed working.
   same thing everywhere. Placement plan awaits owner approval; phase 2 waits
   on it. Not charted on purpose: conversations_billed (never written), tag
   "conversion" (a proxy), agent response time (no sender column).
+- 2026-12-01 phase 2: admin message volume switched from usage_logs to
+  messages rather than changing usage_logs to IST dates, because usage_logs
+  also meters plan usage (monthToDateSent) - not worth touching a billing
+  input for a chart. "Messages sent" in admin now means outbound attempts
+  (incl. failed), from the messages table. Index 116 built plainly (24k rows);
+  switch to CONCURRENTLY past a few million rows.
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field

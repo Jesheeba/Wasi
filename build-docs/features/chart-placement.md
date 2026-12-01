@@ -1,4 +1,4 @@
-# Chart placement and data-honesty plan (awaiting approval)
+# Chart placement and data-honesty plan (approved 2026-12-01)
 
 Owner request 2026-12-01: charts must look premium, like high-profile apps,
 and their placement must be decided so the app never misrepresents data.

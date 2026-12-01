@@ -32,6 +32,114 @@ router.get('/messages', asyncHandler(async (req, res) => {
   res.json(rows[0]);
 }));
 
+// Per-day figures in India time for the Home and Analytics charts
+// (build-docs/features/chart-placement.md). The honesty rules are enforced
+// here, not left to the page:
+//  - days are IST (Asia/Kolkata), returned as 'YYYY-MM-DD' text;
+//  - days before this account's data starts (first message or connected
+//    WhatsApp number, whichever is earlier) are null - unknown, not zero;
+//  - "this period" vs "previous period" compares windows of exactly equal
+//    elapsed time (now-N..now vs now-2N..now-N), so an unfinished today never
+//    makes the current period look worse; previous is null if the account's
+//    data does not cover all of it;
+//  - delivered = reached the phone (delivered or read); seen = read (blue
+//    ticks, a minimum); notDelivered = still pending/sent; replies from the
+//    business's own phone (source whatsapp_app) are excluded, because Meta
+//    never reports their delivery;
+//  - every rate carries its counts and an `enough` flag (sent >= 20).
+const DAILY_DAYS = [7, 30, 90];
+const MIN_SAMPLE = 20;
+const OUT = "direction = 'out' and source <> 'whatsapp_app'";
+const COUNTS = (cond) => `
+  count(*) filter (where ${OUT} and ${cond})::int as sent,
+  count(*) filter (where ${OUT} and ${cond} and status in ('delivered', 'read'))::int as delivered,
+  count(*) filter (where ${OUT} and ${cond} and status = 'read')::int as seen,
+  count(*) filter (where ${OUT} and ${cond} and status = 'failed')::int as failed,
+  count(*) filter (where ${OUT} and ${cond} and status in ('pending', 'sent'))::int as not_delivered,
+  count(*) filter (where direction = 'in' and ${cond})::int as received`;
+
+router.get('/daily', asyncHandler(async (req, res) => {
+  const days = Number(req.query.days || 30);
+  if (!DAILY_DAYS.includes(days)) return res.status(400).json({ error: 'days must be 7, 30 or 90' });
+
+  const [{ rows: series }, { rows: [cur] }, { rows: [prev] }, { rows: [contactsTotals] }, { rows: [meta] }] = await Promise.all([
+    req.db.query(
+      `with bounds as (select (now() at time zone 'Asia/Kolkata')::date as today),
+            d as (select generate_series(today - ($2::int - 1), today, interval '1 day')::date as day from bounds),
+            m as (select (sent_at at time zone 'Asia/Kolkata')::date as day, ${COUNTS('true')}
+                  from messages, bounds
+                  where client_id = $1 and sent_at >= ((today - ($2::int - 1))::timestamp at time zone 'Asia/Kolkata')
+                  group by 1),
+            c as (select (created_at at time zone 'Asia/Kolkata')::date as day, count(*)::int as new_contacts
+                  from contacts, bounds
+                  where client_id = $1 and created_at >= ((today - ($2::int - 1))::timestamp at time zone 'Asia/Kolkata')
+                  group by 1)
+       select to_char(d.day, 'YYYY-MM-DD') as date,
+              coalesce(m.sent, 0) as sent, coalesce(m.delivered, 0) as delivered, coalesce(m.seen, 0) as seen,
+              coalesce(m.failed, 0) as failed, coalesce(m.not_delivered, 0) as not_delivered,
+              coalesce(m.received, 0) as received, coalesce(c.new_contacts, 0) as new_contacts
+       from d left join m using (day) left join c using (day)
+       order by d.day`,
+      [req.clientId, days]
+    ),
+    req.db.query(
+      `select ${COUNTS("sent_at >= now() - make_interval(days => $2)")}
+       from messages where client_id = $1 and sent_at >= now() - make_interval(days => $2)`,
+      [req.clientId, days]
+    ),
+    req.db.query(
+      `select ${COUNTS("sent_at >= now() - make_interval(days => $2 * 2) and sent_at < now() - make_interval(days => $2)")}
+       from messages where client_id = $1 and sent_at >= now() - make_interval(days => $2 * 2)`,
+      [req.clientId, days]
+    ),
+    req.db.query(
+      `select count(*) filter (where created_at >= now() - make_interval(days => $2))::int as current,
+              count(*) filter (where created_at < now() - make_interval(days => $2))::int as previous
+       from contacts where client_id = $1 and created_at >= now() - make_interval(days => $2 * 2)`,
+      [req.clientId, days]
+    ),
+    req.db.query(
+      `with s as (select least((select min(sent_at) from messages where client_id = $1),
+                               (select min(created_at) from wabas where client_id = $1 and status = 'connected')) as since)
+       select to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as today,
+              to_char((since at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as since_day,
+              coalesce(since <= now() - make_interval(days => $2 * 2), false) as previous_covered
+       from s`,
+      [req.clientId, days]
+    ),
+  ]);
+
+  const FIELDS = ['sent', 'delivered', 'seen', 'failed', 'notDelivered', 'received', 'newContacts'];
+  const shape = (r, newContacts) => ({
+    sent: r.sent, delivered: r.delivered, seen: r.seen, failed: r.failed,
+    notDelivered: r.not_delivered, received: r.received, newContacts,
+  });
+  const rate = (part, whole) => ({ count: part, of: whole, value: whole ? part / whole : null, enough: whole >= MIN_SAMPLE });
+  const current = shape(cur, contactsTotals.current);
+  const previous = meta.previous_covered ? shape(prev, contactsTotals.previous) : null;
+
+  res.json({
+    days,
+    timezone: 'Asia/Kolkata',
+    today: meta.today,
+    dataSince: meta.since_day || null,
+    minSample: MIN_SAMPLE,
+    series: series.map((r) => {
+      const known = !!meta.since_day && r.date >= meta.since_day;
+      const row = { date: r.date, known, partial: r.date === meta.today };
+      const values = shape(r, r.new_contacts);
+      for (const f of FIELDS) row[f] = known ? values[f] : null;
+      return row;
+    }),
+    totals: { current, previous },
+    rates: {
+      delivered: rate(current.delivered, current.sent),
+      seen: rate(current.seen, current.sent),
+      failed: rate(current.failed, current.sent),
+    },
+  });
+}));
+
 // Per-tag contact counts + a "conversion" proxy: share of a tag's contacts
 // who have at least one outbound message ever (no separate conversion-event
 // tracking exists, so this is the closest real signal to "engaged").
