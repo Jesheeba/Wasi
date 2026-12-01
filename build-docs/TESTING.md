@@ -1,5 +1,25 @@
 # Testing
 
+## pro-redesign-program phase 4, 2026-12-01
+- firstTimeGuidance.test.js 9/9 (local Postgres, :4000): AC1 fresh account
+  0 of 6, WhatsApp first and opens Settings > WhatsApp; ticks from real state,
+  failed send is not "sent", other accounts never tick; hide persists and
+  comes back from help; Agent gets no checklist, no request, 403. AC2 empty
+  states explain why, Support empty state opens a ticket. AC3 every nav page
+  has help + a "?" button, drawer is a dialog, textContent only. AC4 tour
+  offered not forced, focus on Next, Enter advances, Escape skips, never
+  re-offered; phone shows it centred without a hidden highlight; "No thanks".
+- Mutation checks: failed send counted as sent -> fails; tour not
+  remembered -> fails; Agent fetching/showing the checklist -> fails.
+  Removing only renderHomeSetup's own Agent check survives (renderHome
+  already returns before it for Agents) - kept as defence in depth.
+- Found while building: phone tour invite squeezed to one word per line and
+  checklist rows cramped (wrap on <=640px); Home title sat under the phone
+  menu button; tour step 2 said "on the left" on a phone (reworded).
+- Regression: Playwright UI files + analytics/API suites 249/251, the 2 known
+  pre-existing failures (errorDialogUI details list, signup coupon).
+  chatUiPass needs JWT_SECRET/SERVER_SECRET exported (.env has none locally).
+
 ## pro-redesign-program phase 3, 2026-12-01
 - homeDashboard.test.js 10/10 (local Postgres, :4000): Home first + landing;
   sentence equals the chart total; plain shares (92% -> "9 in 10", not

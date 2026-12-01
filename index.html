@@ -320,6 +320,30 @@
               <p class="page-subtitle">What needs you now, and how your WhatsApp is doing.</p>
             </div>
           </div>
+          <!-- Tour invitation (phase 4): offered, never forced, until taken or declined. -->
+          <div class="banner info home-section" id="home-tour-invite" hidden>
+            <i data-lucide="compass" aria-hidden="true"></i>
+            <div class="banner-body">
+              <div class="banner-title">New here?</div>
+              <div>Take a one-minute tour of where everything is.</div>
+            </div>
+            <div class="banner-actions">
+              <button type="button" class="btn-primary btn-auto btn-sm" id="home-tour-start">Show me around</button>
+              <button type="button" class="btn-ghost btn-sm" id="home-tour-decline">No thanks</button>
+            </div>
+          </div>
+          <!-- Setup checklist (phase 4): ticks come from GET /api/analytics/setup. -->
+          <section class="home-section setup-card" id="home-setup" aria-labelledby="home-setup-title" hidden>
+            <div class="setup-head">
+              <div>
+                <h2 class="section-title" id="home-setup-title">Get set up</h2>
+                <p class="setup-progress" id="home-setup-progress"></p>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="home-setup-dismiss">Hide for now</button>
+            </div>
+            <div class="progress" aria-hidden="true"><span id="home-setup-bar"></span></div>
+            <ol class="setup-list" id="home-setup-list"></ol>
+          </section>
           <section class="home-section" aria-labelledby="home-attention-title">
             <h2 class="section-title" id="home-attention-title">Needs you now</h2>
             <div class="home-attention" id="home-attention"></div>
@@ -2118,6 +2142,43 @@
        second implementation. contacts.tag_id (the primary tag) has no UI
        here either, by explicit decision - this panel only ever shows what
        items 7/8 already built. -->
+  <!-- Page help drawer (phase 4): filled by app.js openPageHelp from
+       help-content.js. -->
+  <div id="modal-page-help" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="page-help-title">Help</h3>
+          <p class="modal-subtitle">A short guide to this page</p>
+        </div>
+        <button class="close-modal-btn" data-close-modal="modal-page-help"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-content page-help" id="page-help-body"></div>
+      <div class="modal-footer page-help-footer">
+        <button type="button" class="btn-secondary btn-auto" id="page-help-tour">Show me around</button>
+        <button type="button" class="btn-secondary btn-auto" id="page-help-setup" hidden>Show setup checklist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-login tour (phase 4). The spotlight is a fixed box over the
+       target whose huge shadow dims everything else. -->
+  <div id="modal-tour" class="modal-overlay tour-overlay">
+    <div class="tour-spotlight" id="tour-spotlight" aria-hidden="true" hidden></div>
+    <div class="modal-box tour-card">
+      <p class="tour-step" id="tour-step"></p>
+      <h3 class="modal-title" id="tour-title"></h3>
+      <p class="tour-body" id="tour-body"></p>
+      <div class="tour-actions">
+        <button type="button" class="btn-ghost btn-sm" data-close-modal="modal-tour" id="tour-skip">Skip tour</button>
+        <span class="tour-actions-end">
+          <button type="button" class="btn-secondary btn-sm" id="tour-back">Back</button>
+          <button type="button" class="btn-primary btn-auto btn-sm" id="tour-next">Next</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-create-ticket" class="modal-overlay as-drawer">
     <div class="modal-box">
       <div class="modal-header">
@@ -3534,6 +3595,7 @@
        cached copy after a plain (non-hard) refresh, silently running old
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
+  <script src="/help-content.js"></script>
   <script src="app.js?v=20261126a"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>

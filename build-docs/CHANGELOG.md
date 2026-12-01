@@ -1,4 +1,13 @@
 # Changelog
+## feat(pro-redesign-program): phase 4 - first-time guidance
+- Home setup checklist (6 steps, ticks itself from `GET /api/analytics/setup`,
+  hideable per person, Agents never see it).
+- "?" help beside every page title, text in `help-content.js`.
+- Optional 1-minute tour offered on Home and from help; keyboard + screen
+  reader friendly, remembered once taken or declined.
+- Empty states say why each list matters; Support gets a real empty state.
+- Phone: Home title no longer under the menu button.
+
 ## feat(pro-redesign-program): phase 3 - Home, charts in the app, Wasi colours
 - Home is the landing page: "Needs you now" for everyone; overview, sending
   limit and recent campaigns for Admin/Manager (Agents see only their work).

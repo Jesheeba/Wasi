@@ -2994,6 +2994,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <i data-lucide="message-square" class="empty-icon" aria-hidden="true"></i>
         <div class="empty-title">No conversations yet</div>
         <div>Conversations appear here once someone messages your WhatsApp number, or start one yourself.</div>
+        <div class="empty-why">Answering here lets your whole team see and share every customer conversation.</div>
         <button type="button" class="btn-primary btn-auto" data-chat-list-action="new">Start a new conversation</button>
       </div>`;
     }
@@ -3247,6 +3248,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <i data-lucide="users" class="empty-icon"></i>
           <div class="empty-title">No contacts yet</div>
           <div>Add a contact, import a CSV, or wait for someone to message your connected WhatsApp number.</div>
+          <div class="empty-why">Contacts are who your campaigns go to, so this is the first list to fill.</div>
           <div class="contacts-empty-actions">
             <button type="button" class="btn-primary" id="contacts-empty-add">Add contact</button>
             <button type="button" class="btn-secondary" id="contacts-empty-import">Import CSV</button>
@@ -3584,6 +3586,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <i data-lucide="send" class="empty-icon"></i>
           <div class="empty-title">No campaigns yet</div>
           <div>Send a WhatsApp template to a tag, contact list or segment in a few guided steps.</div>
+          <div class="empty-why">One campaign can reach hundreds of customers, and you see exactly who saw it.</div>
           <button type="button" class="btn-primary btn-auto" id="campaigns-empty-create">Create your first campaign</button>
         </div>`);
       refreshIcons();
@@ -4000,6 +4003,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <i data-lucide="zap" class="empty-icon"></i>
           <div class="empty-title">No rules yet</div>
           <div>Create a keyword rule to auto-reply, or start a flow when someone messages you.</div>
+          <div class="empty-why">Customers get an answer straight away, even when nobody is online.</div>
           <button type="button" class="btn-primary btn-auto" id="automation-empty-create-rule">Create your first rule</button>
         </div>`);
       refreshIcons();
@@ -4128,6 +4132,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <i data-lucide="workflow" class="empty-icon"></i>
           <div class="empty-title">No flows yet</div>
           <div>Build a multi-step conversation with buttons, delays and actions.</div>
+          <div class="empty-why">Good for anything with several steps, like taking a booking or collecting details.</div>
           <button type="button" class="btn-primary btn-auto" id="automation-empty-create-flow">Create your first flow</button>
         </div>`);
       refreshIcons();
@@ -4658,7 +4663,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!ticketsList) return;
 
     if (!state.tickets.length) {
-      ticketsList.innerHTML = '<div class="empty-state">No support tickets yet.</div>';
+      ticketsList.innerHTML = `<div class="empty-state">
+        <i data-lucide="life-buoy" class="empty-icon"></i>
+        <div class="empty-title">No support tickets yet</div>
+        <div>Stuck on something? Tell the Wasi team and we will help.</div>
+        <div class="empty-why">Your tickets and our replies stay here, so nothing gets lost.</div>
+        <button type="button" class="btn-primary btn-auto" id="tickets-empty-create">Ask the Wasi team</button>
+      </div>`;
+      refreshIcons();
+      document.getElementById('tickets-empty-create')?.addEventListener('click', () => document.getElementById('open-create-ticket-modal')?.click());
       return;
     }
 
@@ -4812,6 +4825,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <i data-lucide="file-text" class="empty-icon"></i>
           <div class="empty-title">No templates yet</div>
           <div>Create a template, or connect a WhatsApp number to sync your approved templates from Meta.</div>
+          <div class="empty-why">WhatsApp only lets you start a conversation or send a campaign with an approved template.</div>
           <button type="button" class="btn-primary btn-auto" id="templates-empty-create">Create your first template</button>
         </div>`;
       refreshIcons();
@@ -5543,6 +5557,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <i data-lucide="tag" class="empty-icon"></i>
           <div class="empty-title">No tags yet</div>
           <div>Add your first tag above to start grouping contacts.</div>
+          <div class="empty-why">Tags let you send a campaign to just one group, like VIP customers.</div>
         </div>`;
     if (window.lucide) lucide.createIcons();
     if (tags.length && state.actorRole !== 'Agent') fillTagContactCounts();
@@ -9326,7 +9341,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     document.getElementById('home-greeting').textContent = name ? `${greeting}, ${name.split(' ')[0]}` : greeting;
+    renderTourInvite();
     if (state.actorRole === 'Agent') { renderHomeAttention(null); return; }
+    renderHomeSetup();
     renderHomeAttention(null);
     renderHomeCampaigns();
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
@@ -9347,6 +9364,200 @@ document.addEventListener('DOMContentLoaded', () => {
     const goto = e.target.closest('[data-goto-view]');
     if (goto) switchView(goto.dataset.gotoView);
   });
+
+  // --- First-time guidance (pro-redesign-program phase 4) ---
+  // Setup checklist, page help ("?" beside each page title) and an optional
+  // tour. Help and tour text live in help-content.js. Per-person choices
+  // (checklist hidden, tour taken) are kept in localStorage.
+  const guideKey = (name) => `wasi-${name}:${state.actorId || 'anon'}`;
+  const guideGet = (name) => { try { return localStorage.getItem(guideKey(name)); } catch { return null; } };
+  const guideSet = (name, value) => { try { if (value) localStorage.setItem(guideKey(name), value); else localStorage.removeItem(guideKey(name)); } catch { /* storage blocked: choice lasts this session only */ } };
+  const guideSession = {};
+  const isGuideOff = (name) => guideSession[name] === '1' || guideGet(name) === '1';
+  const setGuideOff = (name, off) => { guideSession[name] = off ? '1' : ''; guideSet(name, off ? '1' : null); };
+
+  // Order follows what each step needs first. go = [view, settings section].
+  const SETUP_STEPS = [
+    { key: 'whatsapp', label: 'Connect your WhatsApp number', why: 'Nothing can be sent or received until it is connected.', action: 'Connect', go: ['settings', 'whatsapp'] },
+    { key: 'template', label: 'Get your first template approved', why: 'WhatsApp needs an approved template to start a conversation or send a campaign.', action: 'Create a template', go: ['template'] },
+    { key: 'contacts', label: 'Add your contacts', why: 'Campaigns go to the contacts you add or import.', action: 'Add contacts', go: ['contacts'] },
+    { key: 'consent', label: 'Confirm marketing consent', why: 'Marketing messages only go to people who agreed to hear from you.', action: 'Review', go: ['settings', 'marketing-consent'] },
+    { key: 'message', label: 'Send your first message', why: 'Your first campaign shows how many people your messages reach.', action: 'New campaign', go: ['campaigns'] },
+    { key: 'team', label: 'Invite your team', why: 'Share the inbox so customers get answers faster.', action: 'Invite', go: ['settings', 'team'] },
+  ];
+  function goToSetupStep([view, section]) {
+    switchView(view);
+    if (section) document.querySelector(`.sec-nav-item[data-sec-view="${section}"]`)?.click();
+  }
+  async function renderHomeSetup() {
+    const card = document.getElementById('home-setup');
+    if (!card) return;
+    if (state.actorRole === 'Agent' || isGuideOff('setup-hidden')) { card.hidden = true; return; }
+    let status;
+    try { status = await authFetch('/api/analytics/setup'); } catch { card.hidden = true; return; } // a guide, not data: hide rather than show an error
+    const done = SETUP_STEPS.filter((s) => status[s.key]).length;
+    if (done === SETUP_STEPS.length) { card.hidden = true; return; }
+    document.getElementById('home-setup-progress').textContent = `${done} of ${SETUP_STEPS.length} done`;
+    document.getElementById('home-setup-bar').style.width = `${Math.round((done / SETUP_STEPS.length) * 100)}%`;
+    const list = document.getElementById('home-setup-list');
+    list.replaceChildren();
+    const next = SETUP_STEPS.find((s) => !status[s.key]);
+    SETUP_STEPS.forEach((s) => {
+      const isDone = Boolean(status[s.key]);
+      const li = document.createElement('li');
+      li.className = `setup-item${isDone ? ' is-done' : ''}${s === next ? ' is-next' : ''}`;
+      const mark = document.createElement('i'); mark.setAttribute('data-lucide', isDone ? 'circle-check' : 'circle'); mark.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('div'); text.className = 'setup-text';
+      const label = document.createElement('span'); label.className = 'setup-label';
+      const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = isDone ? 'Done: ' : 'To do: ';
+      label.append(sr, s.label);
+      const why = document.createElement('span'); why.className = 'setup-why'; why.textContent = s.why;
+      text.append(label, why);
+      li.append(mark, text);
+      if (!isDone) {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = s === next ? 'btn-primary btn-auto btn-sm' : 'btn-secondary btn-sm';
+        b.textContent = s.action;
+        b.addEventListener('click', () => goToSetupStep(s.go));
+        li.append(b);
+      }
+      list.append(li);
+    });
+    card.hidden = false;
+    refreshIcons();
+  }
+  document.getElementById('home-setup-dismiss')?.addEventListener('click', () => {
+    setGuideOff('setup-hidden', true);
+    document.getElementById('home-setup').hidden = true;
+    showToast('Checklist hidden. Bring it back from the ? help on any page.', 'info');
+  });
+
+  // Page help: one "?" button after each page title that has help text.
+  function addPageHelpButtons() {
+    const help = (window.WasiHelp && window.WasiHelp.HELP) || {};
+    Object.keys(help).forEach((view) => {
+      const root = document.getElementById(`view-${view}`);
+      if (!root) return;
+      const headings = view === 'chat' ? root.querySelectorAll('.chat-list-title')
+        : view === 'settings' ? root.querySelectorAll('.sec-nav-header')
+        : root.querySelectorAll('h1.page-title');
+      headings.forEach((h) => {
+        const line = document.createElement('div');
+        line.className = 'page-title-line';
+        h.before(line);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'icon-btn sm page-help-btn';
+        btn.dataset.help = view;
+        btn.setAttribute('aria-label', `Help: ${help[view].title}`);
+        btn.title = 'Help for this page';
+        btn.innerHTML = '<i data-lucide="circle-help" aria-hidden="true"></i>';
+        line.append(h, btn);
+      });
+    });
+    refreshIcons();
+  }
+  function openPageHelp(view) {
+    const h = window.WasiHelp && window.WasiHelp.HELP[view];
+    if (!h) return;
+    document.getElementById('page-help-title').textContent = h.title;
+    const body = document.getElementById('page-help-body');
+    body.replaceChildren();
+    const add = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; body.append(el); return el; };
+    add('p', 'page-help-intro', h.intro);
+    [['How to use it', h.steps, 'ol'], ['Good to know', h.notes, 'ul']].forEach(([heading, items, tag]) => {
+      if (!items.length) return;
+      add('h4', 'page-help-heading', heading);
+      const list = add(tag, 'page-help-list');
+      items.forEach((t) => { const li = document.createElement('li'); li.textContent = t; list.append(li); });
+    });
+    document.getElementById('page-help-setup').hidden = state.actorRole === 'Agent' || !isGuideOff('setup-hidden');
+    document.getElementById('modal-page-help').classList.add('open');
+  }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.page-help-btn');
+    if (btn) openPageHelp(btn.dataset.help);
+  });
+  document.getElementById('page-help-setup')?.addEventListener('click', () => {
+    setGuideOff('setup-hidden', false);
+    document.getElementById('modal-page-help').classList.remove('open');
+    switchView('home');
+  });
+  document.getElementById('page-help-tour')?.addEventListener('click', () => {
+    document.getElementById('modal-page-help').classList.remove('open');
+    startTour();
+  });
+  addPageHelpButtons();
+
+  // Tour: offered on Home until taken or declined, never opened on its own,
+  // so it never stands between someone and what they logged in to do.
+  function renderTourInvite() {
+    const invite = document.getElementById('home-tour-invite');
+    if (invite) invite.hidden = isGuideOff('tour-done');
+  }
+  let tourSteps = [];
+  let tourIndex = 0;
+  function startTour() {
+    if (state.currentView !== 'home') switchView('home');
+    const setupShown = !document.getElementById('home-setup').hidden;
+    tourSteps = window.WasiHelp.TOUR.filter((s) => !s.manageOnly || (state.actorRole !== 'Agent' && setupShown));
+    tourIndex = 0;
+    document.getElementById('modal-tour').classList.add('open');
+    showTourStep();
+    // After the modal observer has recorded where focus was (to restore it),
+    // so Enter moves forward instead of hitting "Skip tour".
+    setTimeout(() => document.getElementById('tour-next').focus(), 0);
+  }
+  function endTour() {
+    setGuideOff('tour-done', true);
+    document.getElementById('modal-tour').classList.remove('open');
+    document.getElementById('tour-spotlight').hidden = true;
+    renderTourInvite();
+    // The invite that started the tour is now hidden, so focus lands on Home's help button.
+    setTimeout(() => document.querySelector('#view-home .page-help-btn')?.focus(), 0);
+  }
+  function showTourStep() {
+    const step = tourSteps[tourIndex];
+    const overlay = document.getElementById('modal-tour');
+    const card = overlay.querySelector('.tour-card');
+    const spot = document.getElementById('tour-spotlight');
+    document.getElementById('tour-step').textContent = `Step ${tourIndex + 1} of ${tourSteps.length}`;
+    document.getElementById('tour-title').textContent = step.title;
+    document.getElementById('tour-body').textContent = step.body;
+    document.getElementById('tour-back').hidden = tourIndex === 0;
+    document.getElementById('tour-next').textContent = tourIndex === tourSteps.length - 1 ? 'Done' : 'Next';
+    const target = document.querySelector(step.target);
+    if (target && target.getClientRects().length) target.scrollIntoView({ block: 'nearest' });
+    const r = target && target.getClientRects().length ? target.getBoundingClientRect() : null;
+    const onScreen = r && r.width && r.height && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    overlay.classList.toggle('no-spot', !onScreen);
+    card.style.left = card.style.top = '';
+    spot.hidden = !onScreen;
+    if (!onScreen) return; // e.g. the sidebar on a phone: the card is centred instead
+    const pad = 6;
+    Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+    const c = card.getBoundingClientRect();
+    const gap = 16;
+    const clamp = (v, max) => Math.max(gap, Math.min(v, max - gap));
+    let left;
+    let top;
+    if (r.right + gap + c.width < innerWidth) { left = r.right + gap; top = clamp(r.top, innerHeight - c.height); }
+    else if (r.bottom + gap + c.height < innerHeight) { left = clamp(r.left, innerWidth - c.width); top = r.bottom + gap; }
+    else if (r.top - gap - c.height > 0) { left = clamp(r.left, innerWidth - c.width); top = r.top - gap - c.height; }
+    else return;
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+  }
+  document.getElementById('tour-next')?.addEventListener('click', () => {
+    if (tourIndex === tourSteps.length - 1) { endTour(); return; }
+    tourIndex += 1;
+    showTourStep();
+  });
+  document.getElementById('tour-back')?.addEventListener('click', () => { tourIndex = Math.max(0, tourIndex - 1); showTourStep(); });
+  document.getElementById('tour-skip')?.addEventListener('click', endTour);
+  document.getElementById('home-tour-start')?.addEventListener('click', startTour);
+  document.getElementById('home-tour-decline')?.addEventListener('click', () => { setGuideOff('tour-done', true); renderTourInvite(); });
+  window.addEventListener('resize', () => { if (document.getElementById('modal-tour')?.classList.contains('open')) showTourStep(); });
 
   async function renderTagAnalytics() {
     const tbody = document.getElementById('tag-analytics-tbody');

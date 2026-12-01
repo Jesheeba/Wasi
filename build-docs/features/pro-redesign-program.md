@@ -3,7 +3,8 @@
 Status: phase 1 built + verified locally (2026-12-01), including the premium
 direction below. Signature is the default brand. Phase 2 built + verified
 locally (2026-12-01; chart placement approved the same day). Phase 3 built +
-verified locally (2026-12-01). Phases 4-6 not started.
+verified locally (2026-12-01). Phase 4 built + verified locally (2026-12-01).
+Phases 5-6 not started.
 
 ## Wasi colours, not WhatsApp (owner, 2026-12-01)
 "It looks exactly like WhatsApp - at least follow the colour of Wasi." Signature
@@ -242,6 +243,20 @@ Agent sees no management data; cards show loading / empty / error states.
 
 **Edge cases.** Agent role (checklist hidden), returning users (tour shown
 once), screen readers (tour uses a dialog with focus trap).
+
+**Built (2026-12-01).** Setup checklist card on Home (Owner/Admin/Manager):
+six steps from `GET /api/analytics/setup` (WhatsApp connected, a template
+approved, a contact, consent attested, a message actually sent - failed sends
+do not count, a team member), the first unfinished step is the one primary
+action, "Hide for now" per person, back via "Show setup checklist" in page
+help. Endpoint sits in the analytics router so it inherits the Admin/Manager
+gate (Agents 403). Page help: a "?" beside every nav page's title (Chats:
+list header; Settings: section nav header) opens a drawer; text in
+`help-content.js` (served route + Dockerfile COPY), rendered with textContent.
+Tour: 5 steps (4 for Agents or when the checklist is gone), spotlight +
+card, focus on Next, Escape skips; offered by a "New here?" card on Home and
+from page help, never auto-opened (owner-facing reason in MEMORY). Empty
+states gained a "why it matters" line; Support's empty state got a real one.
 
 **Acceptance.** Fresh account sees the checklist with correct ticks; each
 list page has a guided empty state; every page has help; tour can be skipped

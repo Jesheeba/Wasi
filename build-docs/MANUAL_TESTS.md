@@ -434,6 +434,12 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+11. Phase 4 (after deploy): a NEW signup lands on Home and sees "Get set up,
+   0 of 6 done" with Connect as the green button; each button opens the right
+   page; "Hide for now" hides it, the ? on Home brings it back. Press the ?
+   beside any page title - a short guide opens. "Show me around" runs a
+   5-step tour; Escape ends it and it is not offered again. An Agent login
+   sees no checklist.
 10. Phase 3 (after deploy): log in - you land on Home. "Needs you now" lists
    waiting chats with an Open button. The numbers and sentences match each
    other; switch 7 / 30 / 90 days. Analytics > Message shows the same plus why

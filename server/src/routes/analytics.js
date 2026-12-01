@@ -6,6 +6,7 @@ const { decrypt } = require('../utils/encryption');
 const { insightsByAd } = require('./ads');
 const chatSlaLogsRepo = require('../repositories/chatSlaLogsRepo');
 const conversationPricingRepo = require('../repositories/conversationPricingRepo');
+const marketingConsentRepo = require('../repositories/marketingConsentRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { requireRole } = require('../middleware/requireRole');
 const { costEstimateQuerySchema } = require('../utils/validate');
@@ -165,6 +166,21 @@ router.get('/failures', asyncHandler(async (req, res) => {
   }
   const reasons = [...byReason].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
   res.json({ days, total: reasons.reduce((s, r) => s + r.count, 0), reasons });
+}));
+
+// Setup checklist on Home (pro-redesign-program phase 4). Read from real
+// account state, so a step ticks itself and nothing needs storing.
+router.get('/setup', asyncHandler(async (req, res) => {
+  const { rows: [r] } = await req.db.query(
+    `select
+       exists (select 1 from wabas where client_id = $1 and status = 'connected') as whatsapp,
+       exists (select 1 from message_templates where client_id = $1 and status = 'approved') as template,
+       exists (select 1 from contacts where client_id = $1) as contacts,
+       exists (select 1 from messages where client_id = $1 and ${OUT} and status in ('sent', 'delivered', 'read')) as message,
+       exists (select 1 from team_members where client_id = $1) as team`,
+    [req.clientId]
+  );
+  res.json({ ...r, consent: await marketingConsentRepo.isAttested(req.db, req.clientId) });
 }));
 
 // Per-tag contact counts + a "conversion" proxy: share of a tag's contacts

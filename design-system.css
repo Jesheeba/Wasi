@@ -513,7 +513,7 @@ button.stat-tile[aria-pressed="true"] { border-color: var(--brand-dark); box-sha
      wrap beneath it stay flush with the page content instead of inheriting
      the indent. */
   .page-title-bar { padding-left: 0; min-height: 44px; }
-  .page-title-bar > :first-child { margin-left: 56px; min-height: 44px; }
+  .page-title-bar > :first-child, .home-view .page-header-text { margin-left: 56px; min-height: 44px; }
 }
 
 /* Page-header actions stay compact on phones: content width, 40px tall,
@@ -980,6 +980,55 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 @media (max-width: 640px) {
   .attention-item { flex-wrap: wrap; }
   .attention-item .btn-secondary { margin-left: 30px; }
+}
+
+/* ================================================== First-time guidance
+   pro-redesign-program phase 4: setup checklist, page help, tour. */
+#home-tour-invite[hidden], #home-setup[hidden], .tour-card [hidden], .page-help-footer [hidden], .tour-spotlight[hidden] { display: none !important; }
+.setup-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-card); padding: var(--sp-5); }
+.setup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.setup-head .section-title { margin: 0; }
+.setup-progress { margin: 2px 0 0; font-size: var(--fs-caption); color: var(--text-muted); }
+.setup-list { list-style: none; margin: var(--sp-4) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.setup-item { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 12px; border-radius: var(--r-lg); border: 1px solid transparent; }
+.setup-item.is-next { border-color: var(--border); background: var(--bg-subtle, var(--bg-app)); }
+.setup-item > svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--text-faint); }
+.setup-item.is-done > svg { color: var(--brand); }
+.setup-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.setup-label { font-weight: 600; color: var(--text); }
+.setup-item.is-done .setup-label { color: var(--text-muted); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--border-strong); }
+.setup-why { font-size: var(--fs-caption); color: var(--text-muted); }
+.setup-item.is-done .setup-why { display: none; }
+
+.page-title-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.page-title-line > .page-title, .page-title-line > .chat-list-title, .page-title-line > .sec-nav-header { margin: 0; min-width: 0; }
+.page-help-btn { color: var(--text-muted); flex-shrink: 0; }
+.page-help-intro { margin: 0 0 var(--sp-4); color: var(--text); line-height: 1.55; }
+.page-help-heading { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+.page-help-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--sp-2); color: var(--text); line-height: 1.55; }
+.page-help-footer { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+.tour-overlay { background: transparent; }
+.tour-overlay.no-spot { background: var(--scrim); }
+.tour-spotlight { position: fixed; border-radius: var(--r-lg); box-shadow: 0 0 0 9999px var(--scrim), 0 0 0 3px var(--brand); pointer-events: none; transition: all var(--dur-med) var(--ease); }
+.tour-card { position: fixed; width: min(340px, calc(100vw - 32px)); max-width: none; padding: var(--sp-5); margin: 0; }
+.tour-overlay.no-spot .tour-card { position: relative; }
+.tour-step { margin: 0 0 var(--sp-1); font-size: var(--fs-caption); color: var(--text-muted); }
+.tour-card .modal-title { margin: 0 0 var(--sp-2); }
+.tour-body { margin: 0 0 var(--sp-4); color: var(--text); line-height: 1.55; }
+.tour-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.tour-actions-end { display: flex; gap: var(--sp-2); }
+.empty-why { font-size: var(--fs-caption); color: var(--text-muted); max-width: 46ch; }
+@media (prefers-reduced-motion: reduce) { .tour-spotlight { transition: none; } }
+@media (max-width: 640px) {
+  #home-tour-invite { flex-wrap: wrap; }
+  #home-tour-invite .banner-body { flex-basis: calc(100% - 40px); }
+  #home-tour-invite .banner-actions { margin-left: 30px; }
+  .setup-card { padding: var(--sp-4); }
+  .setup-item { flex-wrap: wrap; align-items: flex-start; }
+  .setup-item > svg { margin-top: 2px; }
+  .setup-text { flex-basis: calc(100% - 40px); }
+  .setup-item > button { margin-left: 32px; }
 }
 
 /* ------------------------------------------------ dark-mode safety net

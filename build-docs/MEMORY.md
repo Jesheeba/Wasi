@@ -258,6 +258,15 @@ further since the account was confirmed working.
   WhatsApp"); WhatsApp colours kept only where a preview must match the
   customer's phone. Owner greeting has no name (the account name is the
   business name); team members get their first name.
+- 2026-12-01 phase 4 decisions: the tour is OFFERED (Home card + page help),
+  never auto-opened - a modal on login stands between people and the work
+  they came to do, and would also cover every test that logs in. Setup status
+  lives at `GET /api/analytics/setup` to reuse the Admin/Manager gate (no new
+  table, no new router). Managers see the consent step but only Owner/Admin
+  can attest - the step links there and the page explains it. Guide choices
+  are per person in localStorage (`wasi-setup-hidden:<actorId>`,
+  `wasi-tour-done:<actorId>`), so a shared browser does not hide them for
+  someone else.
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field
