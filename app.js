@@ -750,10 +750,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // silently discard wherever the user actually was (Templates, Broadcasts,
     // etc.), which after the session-resume confirmation card already felt
     // like being logged out, this made it worse by also losing their place.
-    // Falls back to 'chat' for a missing/unrecognized hash (a fresh login,
+    // Falls back to 'home' (pro-redesign-program phase 3) for a missing/unrecognized hash (a fresh login,
     // a stale/renamed view, or a hash left over from something else).
     const requestedView = location.hash.slice(1);
-    switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'chat');
+    switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
     startPolling();
     refreshSendabilityBanner();
     startSendabilityBannerPolling();
@@ -1104,6 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
       else renderMetaLibraryGrid();
     }
     if (targetView === 'support') renderTickets();
+    if (targetView === 'home') renderHome();
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
     if (targetView === 'ctwa') renderCtwaView();
@@ -3768,6 +3769,38 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="broadcast-meta-value" title="${esc(item.value)}">${esc(item.value)}</div>
       </div>
     `).join('');
+
+    // One-line answer + outcome bar (chart-placement.md, Campaign detail).
+    // Counts are exclusive (each recipient at their furthest stage), so the
+    // parts add up; opted-out skips are said in a note, not drawn.
+    {
+      const reached = meta.recipient_count - (meta.skipped_count || 0);
+      const answerEl = document.getElementById('broadcast-detail-answer');
+      const noteEl = document.getElementById('broadcast-detail-outcome-note');
+      const onTheWay = (meta.pending_count || 0) + (meta.sent_count || 0);
+      if (answerEl) {
+        answerEl.textContent = !reached ? 'Nobody has been sent this campaign yet.'
+          : reached < 20 ? `Sent to ${reached.toLocaleString('en-IN')} ${reached === 1 ? 'person' : 'people'} - too few to judge.`
+            : `${window.WasiCharts ? window.WasiCharts.share(meta.read_count, reached) : ''} people saw it.`;
+      }
+      if (noteEl) {
+        noteEl.hidden = !meta.skipped_count;
+        noteEl.textContent = meta.skipped_count ? `${meta.skipped_count.toLocaleString('en-IN')} ${meta.skipped_count === 1 ? 'person was' : 'people were'} skipped (opted out or recently messaged).` : '';
+      }
+      const outcomeEl = document.getElementById('broadcast-detail-outcome');
+      if (outcomeEl && !reached) outcomeEl.innerHTML = '';
+      if (outcomeEl && reached && window.WasiCharts) {
+        window.WasiCharts.mount(outcomeEl, 'segmented', {
+          title: `${meta.title}: what happened`, unit: 'People',
+          parts: [
+            { name: 'Saw it', value: meta.read_count || 0, color: '--chart-ord-3' },
+            { name: 'Delivered, not seen yet', value: meta.delivered_count || 0, color: '--chart-ord-2' },
+            { name: 'On the way', value: onTheWay, color: '--chart-ord-1', ink: '--text' },
+            { name: 'Did not reach', value: meta.failed_count || 0, color: '--chart-fail' },
+          ].filter((part) => part.value > 0),
+        });
+      }
+    }
 
     // Layout/spacing only follows the AiSensy reference (large percentage,
     // count beneath, a plain horizontal row) - colors stay this app's own
@@ -9064,39 +9097,256 @@ document.addEventListener('DOMContentLoaded', () => {
     return analyticsStateRow(cols, `<div class="error-state"><div>${esc(message)}</div><button type="button" class="btn-secondary btn-auto" id="${retryId}">Try again</button></div>`);
   }
 
-  const MESSAGE_TILE_IDS = ['metric-sent', 'metric-delivered', 'metric-read', 'metric-failed', 'metric-incoming', 'metric-outgoing'];
-  const formatCount = (n) => Number(n || 0).toLocaleString('en-IN');
-  const percentOf = (part, whole) => (whole > 0 ? `${Math.round((part / whole) * 100)}% of sent` : ' ');
+  // ---- Overview: Home + Analytics > Message (pro-redesign-program phase 3,
+  // build-docs/features/chart-placement.md). Numbers come from
+  // GET /api/analytics/daily (India-time days, unknown days null, equal
+  // windows); every sentence is built from those numbers, charts.js enforces
+  // the honesty rules, and values go in as text, never HTML.
+  const overviewDays = { home: 30, rep: 30 };
+  const shareOf = (part, whole) => window.WasiCharts.share(part, whole);
+  const fmtN = (n) => Number(n || 0).toLocaleString('en-IN');
+  const formatCount = fmtN; // still used by the Tags, Ad leads and other report views
+  const dayLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const ovPlural = (n, one, many) => `${fmtN(n)} ${n === 1 ? one : many}`;
 
-  async function renderMessageAnalytics() {
-    const errorEl = document.getElementById('message-analytics-error');
-    if (errorEl) errorEl.hidden = true;
-    MESSAGE_TILE_IDS.forEach((id) => document.getElementById(id)?.closest('.analytics-tile')?.classList.add('is-loading'));
+  // "12% more than the 30 days before" - never "+infinity%", never a delta
+  // against a period the account's data doesn't cover.
+  function changeLine(cur, prev, days) {
+    if (prev == null) return { dir: 'flat', text: 'No earlier period to compare yet' };
+    if (prev === 0) return cur > 0 ? { dir: 'up', text: `New - none in the ${days} days before` } : { dir: 'flat', text: 'Same as before' };
+    const pct = Math.round(((cur - prev) / prev) * 100);
+    if (Math.abs(pct) < 2) return { dir: 'flat', text: 'About the same as before' };
+    return { dir: pct > 0 ? 'up' : 'down', text: `${Math.abs(pct)}% ${pct > 0 ? 'more' : 'fewer'} than the ${days} days before` };
+  }
+  // A share is only quoted with enough messages behind it (rule 6).
+  function rateLine(count, of, prevCount, prevOf, min) {
+    if (of < min) return { value: 'Not enough yet', dir: 'flat', text: `Shown once ${min} messages are sent` };
+    const value = shareOf(count, of);
+    if (prevOf == null || prevOf < min) return { value, dir: 'flat', text: 'No earlier period to compare yet' };
+    const before = shareOf(prevCount, prevOf);
+    if (before === value) return { value, dir: 'flat', text: 'Same as before' };
+    return { value, dir: count / of > prevCount / prevOf ? 'up' : 'down', text: `Was ${before} before` };
+  }
+  function ovTile(label, value, change, spark) {
+    const t = document.createElement('div');
+    t.className = 'stat-tile';
+    const l = document.createElement('div'); l.className = 'stat-tile-label'; l.textContent = label;
+    const v = document.createElement('div'); v.className = `stat-tile-value${/d/.test(value) ? '' : ' is-text'}`; v.textContent = value;
+    const d = document.createElement('div'); d.className = `stat-delta ${change.dir}`; d.textContent = change.text;
+    t.append(l, v, d);
+    if (spark && spark.some((x) => x)) {
+      const s = document.createElement('div'); s.className = 'stat-tile-spark';
+      t.append(s);
+      window.WasiCharts.sparkline(s, spark);
+    }
+    return t;
+  }
+  function chartMessage(el, text) {
+    el.innerHTML = '';
+    const p = document.createElement('div');
+    p.className = 'chart-empty';
+    p.textContent = text;
+    el.append(p);
+  }
+
+  async function renderOverview(p) {
+    const root = document.querySelector(`[data-overview="${p}"]`);
+    if (!root || !window.WasiCharts) return null;
+    const days = overviewDays[p];
+    root.querySelectorAll('[data-days]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
+    const errorEl = document.getElementById(`${p}-error`);
+    root.classList.add('is-refreshing'); // previous numbers stay visible while loading
+    let d;
     try {
-      const m = await authFetch('/api/analytics/messages');
-      const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      set('metric-sent', formatCount(m.sent));
-      set('metric-delivered', formatCount(m.delivered));
-      set('metric-read', formatCount(m.read));
-      set('metric-failed', formatCount(m.failed));
-      set('metric-incoming', formatCount(m.incoming));
-      set('metric-outgoing', formatCount(m.outgoing));
-      set('metric-delivered-sub', percentOf(m.delivered, m.sent));
-      set('metric-read-sub', percentOf(m.read, m.sent));
-      set('metric-failed-sub', percentOf(m.failed, m.sent));
+      d = await authFetch(`/api/analytics/daily?days=${days}`);
     } catch (err) {
-      MESSAGE_TILE_IDS.forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = '–'; });
-      if (errorEl) {
-        document.getElementById('message-analytics-error-text').textContent = err.message || 'Couldn’t load message analytics.';
-        errorEl.hidden = false;
+      root.classList.remove('is-refreshing');
+      document.getElementById(`${p}-error-text`).textContent = err.message || 'Couldn’t load these numbers.';
+      errorEl.hidden = false;
+      return null;
+    }
+    root.classList.remove('is-refreshing');
+    errorEl.hidden = true;
+    const cur = d.totals.current;
+    const prev = d.totals.previous;
+
+    const kpis = document.getElementById(`${p}-kpis`);
+    kpis.innerHTML = '';
+    const del = rateLine(cur.delivered, cur.sent, prev && prev.delivered, prev && prev.sent, d.minSample);
+    const seen = rateLine(cur.seen, cur.sent, prev && prev.seen, prev && prev.sent, d.minSample);
+    kpis.append(
+      ovTile('Messages sent', fmtN(cur.sent), changeLine(cur.sent, prev && prev.sent, days), d.series.map((s) => s.sent)),
+      ovTile('Delivered ✓✓', del.value, del),
+      ovTile('Seen (blue ticks)', seen.value, seen),
+      ovTile('Messages from customers', fmtN(cur.received), changeLine(cur.received, prev && prev.received, days)),
+      ovTile('New contacts', fmtN(cur.newContacts), changeLine(cur.newContacts, prev && prev.newContacts, days)),
+    );
+
+    const known = d.series.filter((s) => s.known);
+    const sentAnswer = document.getElementById(`${p}-answer-sent`);
+    const sentChart = document.getElementById(`${p}-chart-sent`);
+    if (!known.length) {
+      sentAnswer.textContent = 'Nothing to show yet.';
+      chartMessage(sentChart, 'Connect WhatsApp and send your first message - this chart fills in from that day.');
+    } else {
+      let busiest = null;
+      known.forEach((s) => { if (s.sent > 0 && (!busiest || s.sent > busiest.sent)) busiest = s; });
+      sentAnswer.textContent = `You sent ${ovPlural(cur.sent, 'message', 'messages')} in the last ${days} days.`
+        + (busiest ? ` Your busiest day was ${dayLabel(busiest.date)}.` : '');
+      window.WasiCharts.mount(sentChart, 'line', {
+        title: 'Messages sent each day', labels: d.series.map((s) => dayLabel(s.date)), partialLast: true, area: true,
+        annotateMax: busiest ? 'Busiest' : null, series: [{ name: 'Messages sent', values: d.series.map((s) => s.sent) }],
+      });
+    }
+
+    const jAnswer = document.getElementById(`${p}-answer-journey`);
+    const jChart = document.getElementById(`${p}-chart-journey`);
+    if (!cur.sent) {
+      jAnswer.textContent = 'Nothing sent in this period yet.';
+      chartMessage(jChart, 'Once you send messages, this shows how many were delivered and seen.');
+    } else {
+      if (cur.sent < d.minSample) {
+        jAnswer.textContent = `Only ${ovPlural(cur.sent, 'message', 'messages')} sent so far - too few to judge yet.`;
       } else {
-        reportError(err);
+        const delivered = cur.delivered / cur.sent >= 0.95 ? 'Almost all were delivered' : `${shareOf(cur.delivered, cur.sent)} were delivered`;
+        jAnswer.textContent = `${delivered}, and ${shareOf(cur.seen, cur.sent)} were seen.`;
       }
-    } finally {
-      MESSAGE_TILE_IDS.forEach((id) => document.getElementById(id)?.closest('.analytics-tile')?.classList.remove('is-loading'));
+      window.WasiCharts.mount(jChart, 'journey', {
+        title: 'What happened to your messages',
+        steps: [
+          { name: 'Sent', value: cur.sent },
+          { name: 'Delivered ✓✓', hint: 'Reached the customer’s phone', value: cur.delivered },
+          { name: 'Seen (blue ticks)', hint: 'Some people hide blue ticks, so this can be higher', value: cur.seen },
+        ],
+        problem: { text: 'could not be delivered', value: cur.failed },
+        showShares: cur.sent >= d.minSample,
+      });
+    }
+    return d;
+  }
+
+  // Analytics > Message: the overview plus why messages failed.
+  async function renderMessageAnalytics() {
+    await renderOverview('rep');
+    const answer = document.getElementById('rep-answer-failures');
+    const chart = document.getElementById('rep-chart-failures');
+    if (!answer || !chart) return;
+    try {
+      const f = await authFetch(`/api/analytics/failures?days=${overviewDays.rep}`);
+      if (!f.total) {
+        answer.textContent = `Nothing failed in the last ${f.days} days.`;
+        chartMessage(chart, 'When a message can’t be delivered, the reason shows here in plain words.');
+        return;
+      }
+      const top = f.reasons[0];
+      answer.textContent = `${ovPlural(f.total, 'message', 'messages')} could not be delivered. The most common reason: ${top.reason.replace(/\.$/, '')}.`;
+      window.WasiCharts.mount(chart, 'bars', {
+        title: 'Why messages could not be delivered', valueLabel: 'Messages',
+        items: f.reasons.slice(0, 6).map((r) => ({ name: r.reason, value: r.count })),
+      });
+    } catch (err) {
+      answer.textContent = '';
+      chartMessage(chart, err.message || 'Couldn’t load failure reasons.');
     }
   }
-  document.getElementById('message-analytics-retry')?.addEventListener('click', renderMessageAnalytics);
+
+  // ---- Home: "Needs you now" (everyone), then the overview, the sending
+  // limit and recent campaigns (Admin/Manager - Agents see only their work).
+  function attentionItem(icon, text, actionLabel, onClick, tone) {
+    const row = document.createElement('div');
+    row.className = `attention-item${tone ? ` is-${tone}` : ''}`;
+    const i = document.createElement('i'); i.setAttribute('data-lucide', icon);
+    const t = document.createElement('span'); t.className = 'attention-text'; t.textContent = text;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-secondary btn-sm'; b.textContent = actionLabel;
+    b.addEventListener('click', onClick);
+    row.append(i, t, b);
+    return row;
+  }
+  function openChatQueue(queue) {
+    switchView('chat');
+    document.querySelector(`.queue-tab-btn[data-queue-filter="${queue}"]`)?.click();
+  }
+  function renderHomeAttention(daily) {
+    const host = document.getElementById('home-attention');
+    if (!host) return;
+    host.innerHTML = '';
+    const open = state.chats.filter((c) => c.status !== 'resolved');
+    const unassigned = open.filter((c) => !c.assignedTeamMemberId).length;
+    const mine = state.actorId ? open.filter((c) => c.assignedTeamMemberId === state.actorId).length : 0;
+    const needsPerson = open.filter((c) => c.aiHandoverReason).length;
+    if (mine) host.append(attentionItem('user-check', `${ovPlural(mine, 'chat is', 'chats are')} assigned to you`, 'Open', () => openChatQueue('mine')));
+    if (unassigned) host.append(attentionItem('inbox', `${ovPlural(unassigned, 'chat is', 'chats are')} waiting for someone to pick up`, 'Open', () => openChatQueue('unassigned')));
+    if (needsPerson) host.append(attentionItem('hand', `${ovPlural(needsPerson, 'chat needs', 'chats need')} a person (the assistant handed over)`, 'Open', () => openChatQueue('needs-person'), 'warning'));
+    const today = daily && daily.series[daily.series.length - 1];
+    if (today && today.failed) host.append(attentionItem('alert-circle', `${ovPlural(today.failed, 'message', 'messages')} could not be delivered today`, 'See why', () => switchView('analytics'), 'danger'));
+    if (!host.children.length) {
+      const ok = document.createElement('div');
+      ok.className = 'attention-empty';
+      ok.textContent = 'You’re all caught up. Nothing is waiting for you.';
+      host.append(ok);
+    }
+    refreshIcons();
+  }
+  function renderHomeCampaigns() {
+    const host = document.getElementById('home-campaigns');
+    if (!host) return;
+    host.innerHTML = '';
+    const recent = [...state.broadcasts].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3);
+    if (!recent.length) {
+      chartMessage(host, 'No campaigns yet. When you send one, you’ll see here how many people saw it.');
+      return;
+    }
+    const list = document.createElement('ul');
+    list.className = 'home-campaigns';
+    recent.forEach((b) => {
+      const sent = Number(b.delivered) || 0; // the list's delivered_count is the SENT count
+      const seenPct = parseFloat(b.readRate) || 0;
+      const li = document.createElement('li');
+      const head = document.createElement('div'); head.className = 'home-campaign-head';
+      const name = document.createElement('button'); name.type = 'button'; name.className = 'home-campaign-name'; name.textContent = b.title;
+      name.addEventListener('click', () => { switchView('campaigns'); openBroadcastDetail(b.id); });
+      const result = document.createElement('span'); result.className = 'home-campaign-result';
+      result.textContent = sent < 20 ? (sent ? `Sent to ${fmtN(sent)} - too few to judge` : b.status) : `${shareOf(seenPct, 100)} saw it`;
+      head.append(name, result);
+      const meta = document.createElement('div'); meta.className = 'home-campaign-meta';
+      meta.textContent = `${b.date || ''}${sent ? ` · sent to ${fmtN(sent)}` : ''}`;
+      li.append(head, meta);
+      if (sent >= 20) {
+        const track = document.createElement('div'); track.className = 'chart-journey-track';
+        const fill = document.createElement('div'); fill.className = 'chart-journey-fill';
+        fill.style.width = `${Math.min(100, seenPct)}%`; fill.style.background = 'var(--chart-ord-3)';
+        track.append(fill); li.append(track);
+      }
+      list.append(li);
+    });
+    host.append(list);
+  }
+  async function renderHome() {
+    const name = state.actorType === 'team_member' ? (state.user && state.user.name) || '' : '';
+    const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
+    const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('home-greeting').textContent = name ? `${greeting}, ${name.split(' ')[0]}` : greeting;
+    if (state.actorRole === 'Agent') { renderHomeAttention(null); return; }
+    renderHomeAttention(null);
+    renderHomeCampaigns();
+    renderMessagingLimitCard(document.getElementById('home-limit-card'));
+    const daily = await renderOverview('home');
+    if (daily) renderHomeAttention(daily);
+  }
+
+  document.addEventListener('click', (e) => {
+    const dayBtn = e.target.closest('[data-overview-days] [data-days]');
+    if (dayBtn) {
+      const p = dayBtn.closest('[data-overview-days]').dataset.overviewDays;
+      overviewDays[p] = Number(dayBtn.dataset.days);
+      if (p === 'rep') renderMessageAnalytics(); else renderOverview(p);
+      return;
+    }
+    const retry = e.target.closest('[data-overview-retry]');
+    if (retry) { if (retry.dataset.overviewRetry === 'rep') renderMessageAnalytics(); else renderOverview('home'); return; }
+    const goto = e.target.closest('[data-goto-view]');
+    if (goto) switchView(goto.dataset.gotoView);
+  });
 
   async function renderTagAnalytics() {
     const tbody = document.getElementById('tag-analytics-tbody');

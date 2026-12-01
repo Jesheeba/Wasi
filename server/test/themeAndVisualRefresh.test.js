@@ -145,7 +145,7 @@ for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.theme-icon-btn .ti-light')).display), 'none');
     assert.equal(await page.getAttribute('[data-theme-toggle]', 'aria-label'), 'Theme: Dark. Switch theme');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bg, 'rgb(13, 20, 17)', 'dark canvas applied (Signature, the default brand)');
+    assert.equal(bg, 'rgb(14, 21, 16)', 'dark canvas applied (Signature, the default brand)');
 
     await clickToggle(); // System follows the OS (dark here)
     assert.equal(await page.getAttribute('html', 'data-theme-pref'), 'system');
@@ -208,8 +208,11 @@ test('AC3: flow editor follows the same stored theme', () => {
 });
 
 // ---- AC5: no server changes ---------------------------------------------------
-test('AC5: the refresh is presentation-only (admin charts read theme tokens, no hardcoded axis colour)', () => {
+// Updated 2026-12-01 (phase 3): admin charts moved from Chart.js to the shared
+// charts.js kit, which reads every colour from the theme tokens.
+test('AC5: admin charts use the token-driven kit, not Chart.js', () => {
   const adminJs = read('admin/app.js');
-  assert.match(adminJs, /Chart\.defaults\.color = css\.getPropertyValue\('--text-muted'\)/);
-  assert.doesNotMatch(adminJs, /Chart\.defaults\.color = '#6B7280'/);
+  assert.match(adminJs, /window\.WasiCharts\.mount\(/);
+  assert.doesNotMatch(adminJs, /new Chart\(|Chart\.defaults/);
+  assert.doesNotMatch(read('admin/index.html'), /chart\.js@/);
 });

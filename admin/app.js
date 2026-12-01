@@ -882,18 +882,12 @@ function renderDashboard(overview) {
 
 /* ---------------------------------------------------------------
    Statistics (Trends + Usage & Volume) - read-only trend charts over
-   GET /api/admin/stats. Chart.js instances are tracked and destroyed before
-   every re-render so repeated visits don't leak canvases/memory.
+   GET /api/admin/stats, drawn with the shared charts.js kit
+   (build-docs/features/chart-placement.md): India-time days, every day in the
+   range shown (a day with no activity is a real zero for the platform, so it
+   is drawn as zero, not skipped), straight lines, zero baselines, a table view
+   on every chart. The kit redraws itself on theme change and resize.
    --------------------------------------------------------------- */
-const statisticsCharts = {};
-
-function destroyStatChart(key) {
-  if (statisticsCharts[key]) {
-    statisticsCharts[key].destroy();
-    delete statisticsCharts[key];
-  }
-}
-
 function loadStatisticsTab(tab) {
   if (tab === 'volume') loadVolume(); else loadStatistics();
 }
@@ -904,13 +898,6 @@ function selectStatisticsTab(tab) {
   writeHash('statistics', 'replace');
   loadStatisticsTab(tab);
 }
-
-// Chart axis/grid colours are read from the theme tokens at draw time, so
-// redraw an open Statistics view when the theme switches.
-window.addEventListener('wasi-themechange', () => {
-  const view = document.getElementById('view-statistics');
-  if (view && view.classList.contains('active') && Object.keys(statisticsCharts).length) loadStatistics();
-});
 
 async function loadStatistics() {
   setInlineError('statistics-error', null);
@@ -933,29 +920,8 @@ async function loadStatistics() {
   }
 }
 
-function renderStatChart(key, canvasId, emptyId, rows, config) {
-  destroyStatChart(key);
-  const canvas = document.getElementById(canvasId);
-  const empty = document.getElementById(emptyId);
-  const hasData = rows.length > 0;
-  canvas.style.display = hasData ? '' : 'none';
-  if (canvas.parentElement) canvas.parentElement.style.display = hasData ? '' : 'none';
-  empty.style.display = hasData ? 'none' : 'block';
-  if (hasData) statisticsCharts[key] = new Chart(canvas, config);
-}
-
 function renderStatistics(stats) {
-  // Chart.js loads from a CDN (no bundler in this admin panel, same
-  // approach as Lucide) - if that's blocked/offline, skip charts rather
-  // than throw; the rest of the page (activity list, filters) still works.
-  if (window.Chart) {
-    // Axis text and grid lines follow the active theme's tokens.
-    const css = getComputedStyle(document.documentElement);
-    Chart.defaults.font.family = "'Inter', 'Poppins', sans-serif";
-    Chart.defaults.color = css.getPropertyValue('--text-muted').trim() || '#5D6B63';
-    Chart.defaults.borderColor = css.getPropertyValue('--border').trim() || '#E6E8E6';
-    renderStatisticsCharts(stats);
-  }
+  if (window.WasiCharts) renderStatisticsCharts(stats);
 
   // Recently active API keys - each row links into that client's detail
   // page, per the "API usage stats connect to relevant client details"
@@ -974,45 +940,62 @@ function renderStatistics(stats) {
   refreshIcons();
 }
 
+// Every India-time day in the requested range, oldest first. The endpoint
+// returns only days with activity; the gaps are real zeros for the platform.
+function istDayRange(days) {
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const todayIst = fmt.format(new Date()); // YYYY-MM-DD
+  const base = Date.parse(`${todayIst}T00:00:00Z`);
+  const out = [];
+  for (let i = days; i >= 0; i--) out.push(new Date(base - i * 86400000).toISOString().slice(0, 10));
+  return out;
+}
+
+function statSeries(rows, dates, field) {
+  const byDate = new Map(rows.map((r) => [String(r.date).slice(0, 10), r]));
+  return dates.map((d) => Number((byDate.get(d) || {})[field] || 0));
+}
+
+function renderStatChart(hostId, emptyId, rows, kind, data) {
+  const host = document.getElementById(hostId);
+  const empty = document.getElementById(emptyId);
+  const hasData = rows.length > 0;
+  host.style.display = hasData ? '' : 'none';
+  empty.style.display = hasData ? 'none' : 'block';
+  if (hasData) window.WasiCharts.mount(host, kind, data);
+}
+
 function renderStatisticsCharts(stats) {
+  const days = Number(stats.days) || 30;
+  const dates = istDayRange(days);
+  // Short day labels (no year) so three dates fit under any card width.
+  const labels = dates.map((d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+
   const mv = stats.messageVolume || [];
-  renderStatChart('messageVolume', 'chart-message-volume', 'chart-message-volume-empty', mv, {
-    type: 'line',
-    data: {
-      labels: mv.map((r) => formatDate(r.date)),
-      datasets: [
-        { label: 'Sent', data: mv.map((r) => r.messages_sent), borderColor: '#4AC959', backgroundColor: 'rgba(74,201,89,0.1)', tension: 0.3 },
-        { label: 'Received', data: mv.map((r) => r.messages_received), borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.3 },
-      ],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } },
+  renderStatChart('chart-message-volume', 'chart-message-volume-empty', mv, 'line', {
+    title: 'Messages sent and received per day', labels, partialLast: true,
+    series: [{ name: 'Sent', values: statSeries(mv, dates, 'messages_sent') }, { name: 'Received', values: statSeries(mv, dates, 'messages_received') }],
   });
 
   const cg = stats.clientGrowth || [];
-  renderStatChart('clientGrowth', 'chart-client-growth', 'chart-client-growth-empty', cg, {
-    type: 'bar',
-    data: { labels: cg.map((r) => formatDate(r.date)), datasets: [{ label: 'New Clients', data: cg.map((r) => r.new_clients), backgroundColor: '#4AC959' }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  renderStatChart('chart-client-growth', 'chart-client-growth-empty', cg, 'columns', {
+    title: 'New clients per day', labels, partialLast: true,
+    series: [{ name: 'New clients', values: statSeries(cg, dates, 'new_clients') }],
   });
 
   const wd = (stats.webhookDeliveries && stats.webhookDeliveries.daily) || [];
-  renderStatChart('webhookDeliveries', 'chart-webhook-deliveries', 'chart-webhook-deliveries-empty', wd, {
-    type: 'bar',
-    data: {
-      labels: wd.map((r) => formatDate(r.date)),
-      datasets: [
-        { label: 'Delivered', data: wd.map((r) => r.delivered), backgroundColor: '#4AC959' },
-        { label: 'Failed', data: wd.map((r) => r.failed), backgroundColor: '#DC2626' },
-      ],
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } },
+  renderStatChart('chart-webhook-deliveries', 'chart-webhook-deliveries-empty', wd, 'columns', {
+    title: 'Webhook deliveries per day', labels, partialLast: true,
+    series: [
+      { name: 'Failed', values: statSeries(wd, dates, 'failed'), color: '--chart-fail' },
+      { name: 'Delivered', values: statSeries(wd, dates, 'delivered'), color: '--chart-1' },
+    ],
   });
 
   const ak = (stats.apiKeys && stats.apiKeys.daily) || [];
-  renderStatChart('apiKeys', 'chart-api-keys', 'chart-api-keys-empty', ak, {
-    type: 'bar',
-    data: { labels: ak.map((r) => formatDate(r.date)), datasets: [{ label: 'Keys Issued', data: ak.map((r) => r.keys_issued), backgroundColor: '#6366F1' }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  renderStatChart('chart-api-keys', 'chart-api-keys-empty', ak, 'columns', {
+    title: 'API keys issued per day', labels, partialLast: true,
+    series: [{ name: 'Keys issued', values: statSeries(ak, dates, 'keys_issued') }],
   });
 }
 

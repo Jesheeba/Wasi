@@ -224,6 +224,10 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Main navigation">
+        <a class="nav-item" data-view="home" role="button" tabindex="0">
+          <i data-lucide="house"></i>
+          <span class="nav-text">Home</span>
+        </a>
         <div class="nav-group-label">Inbox</div>
         <a class="nav-item active" data-view="chat" role="button" tabindex="0">
           <i data-lucide="message-square"></i>
@@ -306,6 +310,56 @@
 
       <!-- Dynamic View Containers -->
       <main class="main-content" style="padding: 0; height: 100%;">
+
+        <!-- 0. HOME (pro-redesign-program phase 3): what needs you now, then how
+             WhatsApp is doing. Agents see only their own work. -->
+        <div id="view-home" class="view-container home-view" style="padding: 1.5rem;">
+          <div class="page-header">
+            <div class="page-header-text">
+              <h1 class="page-title" id="home-greeting">Home</h1>
+              <p class="page-subtitle">What needs you now, and how your WhatsApp is doing.</p>
+            </div>
+          </div>
+          <section class="home-section" aria-labelledby="home-attention-title">
+            <h2 class="section-title" id="home-attention-title">Needs you now</h2>
+            <div class="home-attention" id="home-attention"></div>
+          </section>
+          <section class="home-section" data-manage-only aria-labelledby="home-overview-title">
+            <h2 class="section-title" id="home-overview-title">How your WhatsApp is doing</h2>
+            <div class="overview" data-overview="home" aria-live="polite">
+              <div class="overview-filter">
+                <div class="segmented" role="group" aria-label="Period" data-overview-days="home">
+                  <button type="button" data-days="7" aria-pressed="false">Last 7 days</button>
+                  <button type="button" data-days="30" aria-pressed="true">Last 30 days</button>
+                  <button type="button" data-days="90" aria-pressed="false">Last 90 days</button>
+                </div>
+                <span class="overview-note">Days in India time</span>
+              </div>
+              <div class="stat-tiles" id="home-kpis"></div>
+              <div class="overview-grid">
+                <figure class="chart-card">
+                  <div class="chart-card-head"><p class="chart-card-sub">How many messages did you send?</p></div>
+                  <p class="chart-card-answer" id="home-answer-sent">&nbsp;</p>
+                  <div id="home-chart-sent"></div>
+                  <figcaption class="chart-card-foot">The last point is today, so its number is still going up. Blank days are before your data starts.</figcaption>
+                </figure>
+                <figure class="chart-card">
+                  <div class="chart-card-head"><p class="chart-card-sub">Did your messages reach people?</p></div>
+                  <p class="chart-card-answer" id="home-answer-journey">&nbsp;</p>
+                  <div id="home-chart-journey"></div>
+                </figure>
+              </div>
+              <div class="error-state" id="home-error" role="alert" hidden><div id="home-error-text">Couldn&rsquo;t load these numbers.</div><button type="button" class="btn-secondary btn-auto" data-overview-retry="home">Try again</button></div>
+            </div>
+          </section>
+          <div class="overview-grid home-section" data-manage-only>
+            <section class="messaging-limit-card" id="home-limit-card" aria-label="WhatsApp daily sending limit" hidden></section>
+            <section class="chart-card" aria-labelledby="home-campaigns-title">
+              <div class="chart-card-head"><p class="chart-card-sub" id="home-campaigns-title">How did your recent campaigns do?</p><button type="button" class="btn-ghost btn-sm" data-goto-view="campaigns">All campaigns</button></div>
+              <div id="home-campaigns"></div>
+            </section>
+          </div>
+        </div>
 
         <!-- 1. CHAT VIEW (3-Column Workspace) -->
         <div id="view-chat" class="view-container active chat-view">
@@ -1189,28 +1243,36 @@
 
           <!-- MESSAGE -->
           <div id="rep-view-message" class="rep-content-view active" role="tabpanel" aria-labelledby="rep-tab-message">
-            <p class="analytics-range-note">Last 7 days, live from your account.</p>
-            <div id="message-analytics-error" class="error-state analytics-error" role="alert" hidden>
-              <div id="message-analytics-error-text">Couldn&rsquo;t load message analytics.</div>
-              <button type="button" class="btn-secondary btn-auto" id="message-analytics-retry">Try again</button>
-            </div>
-            <div class="analytics-summary" id="message-analytics-tiles" aria-label="Message totals, last 7 days">
-              <div class="analytics-tile"><div class="analytics-tile-label">Sent</div><div class="analytics-tile-value" id="metric-sent">&ndash;</div><div class="analytics-tile-sub">Outgoing messages accepted by WhatsApp</div></div>
-              <div class="analytics-tile tile-success"><div class="analytics-tile-label">Delivered</div><div class="analytics-tile-value" id="metric-delivered">&ndash;</div><div class="analytics-tile-sub" id="metric-delivered-sub">&nbsp;</div></div>
-              <div class="analytics-tile tile-info"><div class="analytics-tile-label">Read</div><div class="analytics-tile-value" id="metric-read">&ndash;</div><div class="analytics-tile-sub" id="metric-read-sub">&nbsp;</div></div>
-              <div class="analytics-tile tile-danger"><div class="analytics-tile-label">Failed</div><div class="analytics-tile-value" id="metric-failed">&ndash;</div><div class="analytics-tile-sub" id="metric-failed-sub">&nbsp;</div></div>
-              <div class="analytics-tile"><div class="analytics-tile-label">Incoming</div><div class="analytics-tile-value" id="metric-incoming">&ndash;</div><div class="analytics-tile-sub">Messages from your contacts</div></div>
-              <div class="analytics-tile"><div class="analytics-tile-label">Outgoing</div><div class="analytics-tile-value" id="metric-outgoing">&ndash;</div><div class="analytics-tile-sub">Messages you sent</div></div>
-            </div>
-
-            <div class="chart-card-box analytics-trend-card">
-              <h2 class="analytics-card-title">Messages over time</h2>
-              <div class="empty-state analytics-trend-empty">
-                <i data-lucide="trending-up" class="empty-icon"></i>
-                <div class="empty-title">Daily trend isn&rsquo;t available yet</div>
-                <div>Reporting currently covers 7-day totals only. A day-by-day chart will appear here once per-day data is available.</div>
+            <div class="overview" data-overview="rep" aria-live="polite">
+              <div class="overview-filter">
+                <div class="segmented" role="group" aria-label="Period" data-overview-days="rep">
+                  <button type="button" data-days="7" aria-pressed="false">Last 7 days</button>
+                  <button type="button" data-days="30" aria-pressed="true">Last 30 days</button>
+                  <button type="button" data-days="90" aria-pressed="false">Last 90 days</button>
+                </div>
+                <span class="overview-note">Days in India time</span>
               </div>
+              <div class="stat-tiles" id="rep-kpis"></div>
+              <div class="overview-grid">
+                <figure class="chart-card">
+                  <div class="chart-card-head"><p class="chart-card-sub">How many messages did you send?</p></div>
+                  <p class="chart-card-answer" id="rep-answer-sent">&nbsp;</p>
+                  <div id="rep-chart-sent"></div>
+                  <figcaption class="chart-card-foot">The last point is today, so its number is still going up. Blank days are before your data starts.</figcaption>
+                </figure>
+                <figure class="chart-card">
+                  <div class="chart-card-head"><p class="chart-card-sub">Did your messages reach people?</p></div>
+                  <p class="chart-card-answer" id="rep-answer-journey">&nbsp;</p>
+                  <div id="rep-chart-journey"></div>
+                </figure>
+              </div>
+              <div class="error-state" id="rep-error" role="alert" hidden><div id="rep-error-text">Couldn&rsquo;t load these numbers.</div><button type="button" class="btn-secondary btn-auto" data-overview-retry="rep">Try again</button></div>
             </div>
+            <figure class="chart-card overview-failures">
+              <div class="chart-card-head"><p class="chart-card-sub">Why did some messages not reach people?</p></div>
+              <p class="chart-card-answer" id="rep-answer-failures">&nbsp;</p>
+              <div id="rep-chart-failures"></div>
+            </figure>
           </div>
 
           <!-- TAGS -->
@@ -2287,6 +2349,7 @@
 
       <div id="broadcast-detail-meta" class="broadcast-meta-grid"></div>
 
+      <div class="broadcast-outcome"><p class="chart-card-answer" id="broadcast-detail-answer">&nbsp;</p><div id="broadcast-detail-outcome"></div><p class="chart-card-foot" id="broadcast-detail-outcome-note" hidden></p></div>
       <div id="broadcast-detail-strip" class="broadcast-stat-row"></div>
 
       <div class="broadcast-detail-toolbar">

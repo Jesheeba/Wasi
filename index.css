@@ -1184,10 +1184,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  /* V1 Component Specs §16 (PROPOSED IMPROVEMENT): WhatsApp-native wallpaper
-     with a subtle dot pattern, CSS-only (no new image asset/dependency). */
-  background-color: var(--wa-wallpaper);
-  background-image: radial-gradient(rgba(17, 27, 33, 0.06) 1px, transparent 1px);
+  /* The inbox wears Wasi colours (owner 2026-12-01); a subtle dot pattern,
+     CSS-only. WhatsApp-faithful --wa-* colours are for previews only. */
+  background-color: var(--chat-wallpaper);
+  background-image: radial-gradient(var(--chat-dots) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -1202,16 +1202,16 @@ body {
 
 .msg-in {
   align-self: flex-start;
-  background: var(--wa-bubble, white);
+  background: var(--chat-bubble-in);
   border: 1px solid var(--border-light);
-  color: var(--wa-ink, var(--text-main));
+  color: var(--chat-ink);
   border-top-left-radius: 2px;
 }
 
 .msg-out {
   align-self: flex-end;
-  background: var(--wa-bubble-out, var(--color-primary-100)); /* V1 Component Specs §16 */
-  color: var(--wa-ink, var(--color-primary-900));
+  background: var(--chat-bubble-out);
+  color: var(--chat-ink);
   border-top-right-radius: 2px;
 }
 

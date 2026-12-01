@@ -1,4 +1,15 @@
 # Changelog
+## feat(pro-redesign-program): phase 3 - Home, charts in the app, Wasi colours
+- Home is the landing page: "Needs you now" for everyone; overview, sending
+  limit and recent campaigns for Admin/Manager (Agents see only their work).
+- Analytics > Message: same overview + plain-language failure reasons
+  (`GET /api/analytics/failures`). Campaign detail: one-line answer + bar.
+- Admin Statistics on charts.js: every IST day, straight lines, table view;
+  Chart.js CDN removed.
+- Wasi colours instead of WhatsApp-like teal: forest sidebar/buttons, logo
+  greens, inbox in Wasi green (previews stay WhatsApp-faithful).
+- /daily totals now cover the chart's exact IST days (sentence = chart).
+
 ## feat(pro-redesign-program): phase 2 - daily analytics API in India time
 - `GET /api/analytics/daily?days=7|30|90`: IST days, unknown days null
   (before the account's data starts), today marked partial, equal-window

@@ -130,7 +130,7 @@ test('AC preview: brand applies before first paint, persists, and the CRM reads 
   await page.click('[data-brand-option="emerald"]');
   assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald');
   assert.equal(await page.getAttribute('[data-brand-option="emerald"]', 'aria-pressed'), 'true');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(251, 249, 244)', 'ivory canvas');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(247, 249, 247)', 'Wasi green-tinted canvas');
   await page.goto(base + '/app');
   assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald', 'CRM uses the previewed brand');
   await page.evaluate(() => localStorage.setItem('wasi-brand', 'neon'));

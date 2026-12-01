@@ -1,5 +1,25 @@
 # Testing
 
+## pro-redesign-program phase 3, 2026-12-01
+- homeDashboard.test.js 10/10 (local Postgres, :4000): Home first + landing;
+  sentence equals the chart total; plain shares (92% -> "9 in 10", not
+  "almost all"); tiles; problem line; period buttons re-scope; attention
+  counts + opens the queue; failure reasons plain (no raw code), days
+  validation; an Agent (real invite flow) sees only their work and makes no
+  analytics request; campaign outcome draws only non-empty parts; admin
+  Statistics 31 IST days, no Chart.js, no curves; inbox Wasi colours,
+  previews WhatsApp-faithful.
+- Mutation check: removing the Agent guard fails the Agent test.
+- Existing tests updated because the requirement changed (Wasi colours, kit
+  in admin): chart palette snapshot, canvas colours, admin chart test.
+- Found while building: clipped "Not enough yet" in tiles (text values now
+  smaller); shares shown under "too few to judge" (journey counts only below
+  20); admin date labels collided (short labels, three per chart); empty
+  campaign drew an empty frame; sentence vs chart could differ by window
+  (totals aligned to IST days); app.js name clashes (plural, statTile).
+- Regression: all Playwright UI files + analytics/admin/API suites 270/272,
+  the 2 known pre-existing failures.
+
 ## pro-redesign-program phase 2, 2026-12-01
 - analyticsDaily.test.js 8/8 on local Postgres (India-time moments built in
   SQL so the machine clock cannot change results): 00:30 IST counts on

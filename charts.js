@@ -244,10 +244,10 @@
       const t = el('text', { x: pad.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'chart-tick' }, svg);
       t.textContent = fmt(v, null, true);
     });
-    const every = Math.ceil(n / Math.max(2, Math.floor((W - pad.l - pad.r) / 64)));
+    const mid = Math.floor((n - 1) / 2); // three dates: first, middle, last
     data.labels.forEach((lab, i) => {
       const cx = pad.l + band * (i + 0.5);
-      if ((!(i % every) && n - 1 - i >= every) || i === n - 1 || i === 0) {
+      if (i === 0 || i === mid || i === n - 1) {
         const t = el('text', { x: cx, y: H - 8, 'text-anchor': 'middle', class: 'chart-tick' }, svg);
         t.textContent = lab;
       }
@@ -334,7 +334,8 @@
   }
 
   // ---- journey: plain steps of one whole (sent -> delivered -> seen) ---------------
-  // data: { steps: [{ name, hint, value }], problem: { text, value } }
+  // data: { steps: [{ name, hint, value }], problem: { text, value }, showShares }
+  // showShares: false below a minimum sample - counts only, no "x in 10".
   // Every step is measured against the first, so the shares can't mislead.
   function journey(host, data) {
     const first = data.steps[0] ? data.steps[0].value : 0;
@@ -352,7 +353,7 @@
       if (st.hint) h('div', 'chart-journey-hint', st.hint, nameBox);
       const nums = h('div', 'chart-journey-nums', null, head);
       h('div', 'chart-journey-value', fmt(st.value), nums);
-      if (i) h('div', 'chart-journey-share', inTen(st.value), nums);
+      if (i && data.showShares !== false) h('div', 'chart-journey-share', inTen(st.value), nums);
       const track = h('div', 'chart-journey-track', null, li);
       const fill = h('div', 'chart-journey-fill', null, track);
       fill.style.width = `${Math.max(1, Math.min(100, (st.value / first) * 100))}%`;

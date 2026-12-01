@@ -72,7 +72,6 @@
        icon set and API under a live admin console). 1.49.0 is what @latest
        resolved to when this was pinned. -->
   <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 </head>
 <body>
 
@@ -227,22 +226,22 @@
             <div class="detail-grid" id="statistics-content" style="display:none;">
               <div class="detail-card">
                 <div class="detail-card-title">Message Volume</div>
-                <div class="chart-box"><canvas id="chart-message-volume" role="img" aria-label="Line chart of messages sent and received per day"></canvas></div>
+                <div id="chart-message-volume"></div>
                 <div class="empty-state" id="chart-message-volume-empty" style="display:none;">No message activity in this range.</div>
               </div>
               <div class="detail-card">
                 <div class="detail-card-title">Client Growth</div>
-                <div class="chart-box"><canvas id="chart-client-growth" role="img" aria-label="Bar chart of new clients per day"></canvas></div>
+                <div id="chart-client-growth"></div>
                 <div class="empty-state" id="chart-client-growth-empty" style="display:none;">No new clients in this range.</div>
               </div>
               <div class="detail-card">
                 <div class="detail-card-title">Webhook Delivery Rate <span class="detail-card-aside">- <a href="#health/failures" id="statistics-webhook-failures-link">view failures</a></span></div>
-                <div class="chart-box"><canvas id="chart-webhook-deliveries" role="img" aria-label="Stacked bar chart of delivered and failed webhooks per day"></canvas></div>
+                <div id="chart-webhook-deliveries"></div>
                 <div class="empty-state" id="chart-webhook-deliveries-empty" style="display:none;">No webhook deliveries in this range.</div>
               </div>
               <div class="detail-card">
                 <div class="detail-card-title">API Keys Issued Over Time</div>
-                <div class="chart-box"><canvas id="chart-api-keys" role="img" aria-label="Bar chart of API keys issued per day"></canvas></div>
+                <div id="chart-api-keys"></div>
                 <div class="empty-state" id="chart-api-keys-empty" style="display:none;">No keys issued in this range.</div>
               </div>
               <div class="detail-card detail-card-full">

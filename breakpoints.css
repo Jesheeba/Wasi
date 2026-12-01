@@ -220,8 +220,12 @@ html[data-theme="dark"] {
   /* Chart colours (build-docs/features/chart-placement.md). Validated with the
      dataviz six-checks script in this order; never cycle, never reorder.
      Series = identity; ord = message stages, light to dark = later stage. */
-  --chart-1: #1E9E5E; --chart-2: #2F7DDC; --chart-3: #D9902A; --chart-4: #C2508A; --chart-5: #6A4CE2;
-  --chart-ord-1: #6FBF95; --chart-ord-2: #2FA868; --chart-ord-3: #167A4C; --chart-ord-4: #0B5233;
+  --chart-1: #2E9E3B; --chart-2: #2F7DDC; --chart-3: #D9902A; --chart-4: #C2508A; --chart-5: #6A4CE2;
+  --chart-ord-1: #74C07F; --chart-ord-2: #3FA94D; --chart-ord-3: #2A7F36; --chart-ord-4: #143518;
+  /* Inbox (Wasi colours). --wa-* below stay WhatsApp-faithful for previews
+     of what the customer sees on their phone. */
+  --chat-wallpaper: #F2F5F1; --chat-dots: rgba(20, 53, 24, 0.05);
+  --chat-bubble-in: #FFFFFF; --chat-bubble-out: #E3F5E6; --chat-ink: var(--text);
   --chart-fail: #D64545; --chart-muted: #A9AEA9;
   --chart-grid: #ECEAE4; --chart-axis: #C9C6BD;
 }
@@ -229,81 +233,85 @@ html[data-theme="dark"] {
   --btn-primary-top: #66D474; --btn-primary-edge: #34A044;
   --btn-highlight: rgba(255, 255, 255, 0.22); --btn-raised-highlight: rgba(255, 255, 255, 0.05);
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --chart-1: #2EA56A; --chart-2: #4C93EC; --chart-3: #C68A2E; --chart-4: #D8649E; --chart-5: #9887EF;
-  --chart-ord-1: #1D6B45; --chart-ord-2: #2C9A62; --chart-ord-3: #5CC48D; --chart-ord-4: #9BDDB9;
+  --chart-1: #3FB04E; --chart-2: #4C93EC; --chart-3: #C68A2E; --chart-4: #D8649E; --chart-5: #9887EF;
+  --chart-ord-1: #1E5A28; --chart-ord-2: #2E8A3B; --chart-ord-3: #4AC959; --chart-ord-4: #9BE0A4;
+  --chat-wallpaper: var(--bg-app); --chat-dots: rgba(255, 255, 255, 0.03);
+  --chat-bubble-in: var(--bg-raised); --chat-bubble-out: rgba(74, 201, 89, 0.16); --chat-ink: var(--text);
   --chart-fail: #E8605F; --chart-muted: #5B635E;
   --chart-grid: #222B26; --chart-axis: #3A4640;
 }
 
-/* Signature (key "emerald"): Wasi's premium brand. From the luxury-UI research
-   (build-docs/features/pro-redesign-program.md, "Premium direction"): a deep
-   anchor colour, one metallic accent used sparingly, warm ivory neutrals,
-   tinted near-black text, a serif display face, hairline edges. */
+/* Signature (key "emerald"): Wasi's premium brand, in Wasi's own colours
+   (owner, 2026-12-01: "it is exactly like WhatsApp - follow the colour of
+   Wasi"). The dark forest #143518 anchors (sidebar, primary buttons); the two
+   logo greens mark active and positive things (#2E9E3B on light surfaces
+   where it must clear 3:1, #4AC959 on the dark sidebar); neutrals carry
+   Wasi's green tint. No teal, no gold - those read as WhatsApp / not Wasi. */
 html[data-brand="emerald"] {
   --font-display: 'Instrument Serif', 'Times New Roman', serif;
-  --brand: #23A160;            /* graphics only: 3.15:1 on ivory */
-  --brand-hover: #1C8C53;
-  --brand-soft: #E9F1EC;
-  --brand-dark: #0F4D33;
-  --brand-strong: #0F4D33;     /* white text 9.9:1 */
-  --brand-strong-hover: #0C4029;
+  --brand: #2E9E3B;            /* logo leaf; graphics, 3.46:1 on white */
+  --brand-hover: #2A9437;
+  --brand-soft: #E8F5EA;
+  --brand-dark: #143518;
+  --brand-strong: #143518;     /* white text 13.5:1 */
+  --brand-strong-hover: #1C4722;
   --on-brand: #FFFFFF;
-  --btn-primary-top: #17603F;
-  --btn-primary-edge: #0A3524;
-  --inverse-bg: #0C2A1F;
-  --inverse-text: #F4F1E8;
-  --gold: #B8862F;             /* decorative: rules, indicators, icons */
-  --accent-gold: #7A5C24;      /* gold as text: 5.4:1 on its soft fill */
-  --accent-gold-soft: #F6EFDF;
-  --bg-app: #FBF9F4;
+  --btn-primary-top: #1F4A26;
+  --btn-primary-edge: #0B220E;
+  --inverse-bg: #143518;
+  --inverse-text: #EEF5EE;
+  --gold: #4AC959;
+  --accent-gold: #143518;
+  --accent-gold-soft: #E8F5EA;
+  --bg-app: #F7F9F7;
   --bg-card: #FFFFFF;
   --bg-raised: #FFFFFF;
-  --bg-subtle: #F7F4EC;
-  --bg-sidebar: #0C2A1F;
-  --bg-muted: #F0ECE2;
+  --bg-subtle: #F2F5F1;
+  --bg-sidebar: #143518;
+  --bg-muted: #ECEFEA;
   --bg-input: #FFFFFF;
-  --border: #ECE6D9;
-  --border-strong: #DCD4C4;
-  --text: #1B2420;
-  --text-muted: #5E665F;
-  --text-faint: #8D918A;
-  --shadow-card: 0 1px 2px rgba(12, 42, 31, 0.04), 0 2px 8px -2px rgba(12, 42, 31, 0.05);
-  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #0F4D33;
-  --focus-color: #0F4D33;
+  --border: #E3E7E2;
+  --border-strong: #CED5CD;
+  --text: #18271D;
+  --text-muted: #566357;
+  --text-faint: #87938A;
+  --shadow-card: 0 1px 2px rgba(20, 53, 24, 0.05), 0 2px 8px -2px rgba(20, 53, 24, 0.06);
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #143518;
+  --focus-color: #143518;
   --color-primary-50: var(--brand-soft);
   --color-dark: var(--brand-dark);
   --color-heading: var(--text);
 }
 html[data-brand="emerald"][data-theme="dark"] {
-  --brand: #5FD08A;
-  --brand-hover: #79DA9D;
-  --brand-soft: rgba(95, 208, 138, 0.14);
-  --brand-dark: #8FE0AE;
-  --brand-strong: #5FD08A;
-  --brand-strong-hover: #79DA9D;
-  --on-brand: #04140B;
-  --btn-primary-top: #7ADB9F;
-  --btn-primary-edge: #3E9F66;
-  --inverse-bg: #ECEFEA;
-  --inverse-text: #0D1411;
-  --gold: #D9B97A;
-  --accent-gold: #D9B97A;
-  --accent-gold-soft: rgba(217, 185, 122, 0.14);
-  --bg-app: #0D1411;
-  --bg-card: #141B17;
-  --bg-raised: #19211D;
-  --bg-subtle: #17201B;
-  --bg-sidebar: #0A1411;
-  --bg-muted: #1D2621;
-  --bg-input: #0F1613;
-  --border: #252F29;
-  --border-strong: #33403A;
-  --text: #ECEFEA;
-  --text-muted: #A4ADA6;
-  --text-faint: #78827B;
+  --brand: #4AC959;
+  --brand-hover: #5CD46A;
+  --brand-soft: rgba(74, 201, 89, 0.14);
+  --brand-dark: #86DB90;
+  --brand-strong: #4AC959;
+  --brand-strong-hover: #5CD46A;
+  --on-brand: #0B2410;
+  --btn-primary-top: #66D474;
+  --btn-primary-edge: #34A044;
+  --inverse-bg: #E8EFE9;
+  --inverse-text: #0E1510;
+  --gold: #4AC959;
+  --accent-gold: #86DB90;
+  --accent-gold-soft: rgba(74, 201, 89, 0.14);
+  --bg-app: #0E1510;
+  --bg-card: #151E17;
+  --bg-raised: #1A241C;
+  --bg-subtle: #18221A;
+  --bg-sidebar: #0B120D;
+  --bg-muted: #1F2A21;
+  --bg-input: #101812;
+  --border: #253128;
+  --border-strong: #334136;
+  --text: #E8EFE9;
+  --text-muted: #A3B2A6;
+  --text-faint: #7A887D;
   --shadow-card: none;
-  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #8FE0AE;
-  --focus-color: #8FE0AE;
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #86DB90;
+  --focus-color: #86DB90;
 }
 
 /* Graphite: Astryx-like neutrals, near-black primary, Wasi green as accent. */

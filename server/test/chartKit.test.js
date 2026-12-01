@@ -47,10 +47,11 @@ test('kit is served, shipped in the image, and offers no second axis', async () 
 
 test('palette tokens are exactly the validated set (re-run the validator before changing them)', () => {
   const bp = read('breakpoints.css');
-  const light = ['--chart-1: #1E9E5E', '--chart-2: #2F7DDC', '--chart-3: #D9902A', '--chart-4: #C2508A', '--chart-5: #6A4CE2',
-    '--chart-ord-1: #6FBF95', '--chart-ord-2: #2FA868', '--chart-ord-3: #167A4C', '--chart-ord-4: #0B5233'];
-  const dark = ['--chart-1: #2EA56A', '--chart-2: #4C93EC', '--chart-3: #C68A2E', '--chart-4: #D8649E', '--chart-5: #9887EF',
-    '--chart-ord-1: #1D6B45', '--chart-ord-2: #2C9A62', '--chart-ord-3: #5CC48D', '--chart-ord-4: #9BDDB9'];
+  // Wasi colours (owner 2026-12-01: follow Wasi, not WhatsApp); re-validated.
+  const light = ['--chart-1: #2E9E3B', '--chart-2: #2F7DDC', '--chart-3: #D9902A', '--chart-4: #C2508A', '--chart-5: #6A4CE2',
+    '--chart-ord-1: #74C07F', '--chart-ord-2: #3FA94D', '--chart-ord-3: #2A7F36', '--chart-ord-4: #143518'];
+  const dark = ['--chart-1: #3FB04E', '--chart-2: #4C93EC', '--chart-3: #C68A2E', '--chart-4: #D8649E', '--chart-5: #9887EF',
+    '--chart-ord-1: #1E5A28', '--chart-ord-2: #2E8A3B', '--chart-ord-3: #4AC959', '--chart-ord-4: #9BE0A4'];
   for (const t of [...light, ...dark]) assert.ok(bp.includes(t), t);
 });
 
@@ -176,8 +177,8 @@ test('charts redraw on theme change with the dark palette', async () => {
     window.wasiTheme.set('light');
     return { before, after };
   });
-  assert.equal(colors.before.toUpperCase(), '#1E9E5E');
-  assert.equal(colors.after.toUpperCase(), '#2EA56A');
+  assert.equal(colors.before.toUpperCase(), '#2E9E3B');
+  assert.equal(colors.after.toUpperCase(), '#3FB04E');
   await page.close();
 });
 

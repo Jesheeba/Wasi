@@ -2,8 +2,18 @@
 
 Status: phase 1 built + verified locally (2026-12-01), including the premium
 direction below. Signature is the default brand. Phase 2 built + verified
-locally (2026-12-01; chart placement approved the same day). Phases 3-6 not
-started.
+locally (2026-12-01; chart placement approved the same day). Phase 3 built +
+verified locally (2026-12-01). Phases 4-6 not started.
+
+## Wasi colours, not WhatsApp (owner, 2026-12-01)
+"It looks exactly like WhatsApp - at least follow the colour of Wasi." Signature
+had drifted to a deep teal-green sidebar and the inbox used WhatsApp's own beige
+wallpaper and mint bubbles. Now: Wasi forest `#143518` anchors (sidebar,
+primary buttons), the logo greens mark active things (`#2E9E3B` on light,
+`#4AC959` on the dark sidebar), Wasi green-tinted neutrals, no gold. The inbox
+has its own `--chat-*` colours in Wasi green; WhatsApp-faithful `--wa-*` colours
+are kept only for template/form previews (they show the customer's phone).
+Chart palette re-validated with Wasi green first.
 
 ## Premium direction (owner, 2026-12-01: "luxurious and premium ... the buttons must be worked on")
 
@@ -195,6 +205,19 @@ Agent role: Home shows only what the agent may see (existing role rules).
 **Edge cases.** Not connected yet, zero data, Agent role, slow endpoint
 (skeletons, each card loads independently so one failure does not blank the
 page).
+
+**Built (2026-12-01).** Home is the first nav item and the landing view
+(`app.js` enterApp fallback). "Needs you now" (everyone): chats assigned to
+you, unassigned, needing a person, messages failed today. Admin/Manager also
+get the overview (period 7/30/90; KPI tiles with plain deltas; "How many
+messages did you send?" line; "Did your messages reach people?" journey),
+the sending-limit card and recent campaigns; Agents never request analytics.
+Analytics > Message uses the same overview plus "Why did some messages not
+reach people?" (`GET /api/analytics/failures`, plain-language reasons).
+Campaign detail: one-line answer + outcome bar of non-empty parts. Admin
+Statistics on charts.js (Chart.js CDN removed), every IST day zero-filled.
+The /daily totals now cover exactly the chart's IST days, so sentence and
+chart always agree.
 
 **Acceptance.** Every number traces to an endpoint; reload keeps the view;
 Agent sees no management data; cards show loading / empty / error states.

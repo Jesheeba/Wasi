@@ -434,6 +434,12 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+10. Phase 3 (after deploy): log in - you land on Home. "Needs you now" lists
+   waiting chats with an Open button. The numbers and sentences match each
+   other; switch 7 / 30 / 90 days. Analytics > Message shows the same plus why
+   messages failed. A campaign's View shows "x in 10 people saw it" and a bar.
+   An Agent login sees only "Needs you now". The sidebar is Wasi forest green
+   and chats are Wasi green, not WhatsApp beige.
 9. Phase 2 (after deploy; migration 116 runs in deploy.sh): Admin >
    Statistics loads and its day labels match India dates (a message sent at
    1 am IST appears on that day, not the day before). Charts on the CRM pages

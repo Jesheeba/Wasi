@@ -251,6 +251,13 @@ further since the account was confirmed working.
   input for a chart. "Messages sent" in admin now means outbound attempts
   (incl. failed), from the messages table. Index 116 built plainly (24k rows);
   switch to CONCURRENTLY past a few million rows.
+- 2026-12-01 phase 3 decisions: Home is the landing page (owner: yes); Agents
+  see only their own work on Home (owner: yes) - enforced client-side by not
+  calling analytics, server-side by the existing Admin/Manager route gate.
+  Wasi colours replace the teal Signature (owner: "looks exactly like
+  WhatsApp"); WhatsApp colours kept only where a preview must match the
+  customer's phone. Owner greeting has no name (the account name is the
+  business name); team members get their first name.
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field

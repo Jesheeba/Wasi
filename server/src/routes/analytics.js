@@ -9,6 +9,7 @@ const conversationPricingRepo = require('../repositories/conversationPricingRepo
 const { asyncHandler } = require('../utils/asyncHandler');
 const { requireRole } = require('../middleware/requireRole');
 const { costEstimateQuerySchema } = require('../utils/validate');
+const { describeMessageFailure } = require('../utils/metaMessageErrorMessages');
 
 const router = Router();
 
@@ -38,16 +39,18 @@ router.get('/messages', asyncHandler(async (req, res) => {
 //  - days are IST (Asia/Kolkata), returned as 'YYYY-MM-DD' text;
 //  - days before this account's data starts (first message or connected
 //    WhatsApp number, whichever is earlier) are null - unknown, not zero;
-//  - "this period" vs "previous period" compares windows of exactly equal
-//    elapsed time (now-N..now vs now-2N..now-N), so an unfinished today never
-//    makes the current period look worse; previous is null if the account's
-//    data does not cover all of it;
+//  - "this period" is the same N India-time days the chart shows (from IST
+//    midnight N-1 days ago until now), so the headline number always equals
+//    the sum of the chart; "previous" is that window shifted back exactly N
+//    days (same elapsed time, so an unfinished today never makes this period
+//    look worse); previous is null if the account's data doesn't cover it;
 //  - delivered = reached the phone (delivered or read); seen = read (blue
 //    ticks, a minimum); notDelivered = still pending/sent; replies from the
 //    business's own phone (source whatsapp_app) are excluded, because Meta
 //    never reports their delivery;
 //  - every rate carries its counts and an `enough` flag (sent >= 20).
 const DAILY_DAYS = [7, 30, 90];
+const WINDOW_START = "(((now() at time zone 'Asia/Kolkata')::date - ($2::int - 1))::timestamp at time zone 'Asia/Kolkata')";
 const MIN_SAMPLE = 20;
 const OUT = "direction = 'out' and source <> 'whatsapp_app'";
 const COUNTS = (cond) => `
@@ -83,19 +86,20 @@ router.get('/daily', asyncHandler(async (req, res) => {
       [req.clientId, days]
     ),
     req.db.query(
-      `select ${COUNTS("sent_at >= now() - make_interval(days => $2)")}
-       from messages where client_id = $1 and sent_at >= now() - make_interval(days => $2)`,
+      `select ${COUNTS(`sent_at >= ${WINDOW_START}`)}
+       from messages where client_id = $1 and sent_at >= ${WINDOW_START}`,
       [req.clientId, days]
     ),
     req.db.query(
-      `select ${COUNTS("sent_at >= now() - make_interval(days => $2 * 2) and sent_at < now() - make_interval(days => $2)")}
-       from messages where client_id = $1 and sent_at >= now() - make_interval(days => $2 * 2)`,
+      `select ${COUNTS(`sent_at >= ${WINDOW_START} - make_interval(days => $2) and sent_at < now() - make_interval(days => $2)`)}
+       from messages where client_id = $1 and sent_at >= ${WINDOW_START} - make_interval(days => $2)`,
       [req.clientId, days]
     ),
     req.db.query(
-      `select count(*) filter (where created_at >= now() - make_interval(days => $2))::int as current,
-              count(*) filter (where created_at < now() - make_interval(days => $2))::int as previous
-       from contacts where client_id = $1 and created_at >= now() - make_interval(days => $2 * 2)`,
+      `select count(*) filter (where created_at >= ${WINDOW_START})::int as current,
+              count(*) filter (where created_at >= ${WINDOW_START} - make_interval(days => $2)
+                                 and created_at < now() - make_interval(days => $2))::int as previous
+       from contacts where client_id = $1 and created_at >= ${WINDOW_START} - make_interval(days => $2)`,
       [req.clientId, days]
     ),
     req.db.query(
@@ -103,7 +107,7 @@ router.get('/daily', asyncHandler(async (req, res) => {
                                (select min(created_at) from wabas where client_id = $1 and status = 'connected')) as since)
        select to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as today,
               to_char((since at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as since_day,
-              coalesce(since <= now() - make_interval(days => $2 * 2), false) as previous_covered
+              coalesce(since <= ${WINDOW_START} - make_interval(days => $2), false) as previous_covered
        from s`,
       [req.clientId, days]
     ),
@@ -138,6 +142,29 @@ router.get('/daily', asyncHandler(async (req, res) => {
       failed: rate(current.failed, current.sent),
     },
   });
+}));
+
+// Why messages failed, in plain words (chart-placement.md, Analytics >
+// Messages). Same window as /daily's "this period" (the chart's N IST days); grouped by
+// the plain-language reason, so two codes that mean the same thing to a
+// customer add up. Own-phone echoes excluded, like /daily.
+router.get('/failures', asyncHandler(async (req, res) => {
+  const days = Number(req.query.days || 30);
+  if (!DAILY_DAYS.includes(days)) return res.status(400).json({ error: 'days must be 7, 30 or 90' });
+  const { rows } = await req.db.query(
+    `select meta_error_code, error_reason, count(*)::int as count
+     from messages
+     where client_id = $1 and ${OUT} and status = 'failed' and sent_at >= ${WINDOW_START}
+     group by 1, 2`,
+    [req.clientId, days]
+  );
+  const byReason = new Map();
+  for (const r of rows) {
+    const reason = describeMessageFailure({ metaErrorCode: r.meta_error_code, errorReason: r.error_reason });
+    byReason.set(reason, (byReason.get(reason) || 0) + r.count);
+  }
+  const reasons = [...byReason].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
+  res.json({ days, total: reasons.reduce((s, r) => s + r.count, 0), reasons });
 }));
 
 // Per-tag contact counts + a "conversion" proxy: share of a tag's contacts
