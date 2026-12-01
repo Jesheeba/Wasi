@@ -33,6 +33,7 @@
   const nf = new Intl.NumberFormat('en-IN');
   function fmt(v, format, compact) {
     if (v == null || Number.isNaN(v)) return '-';
+    if (format === 'in10') return share(v, 100); // v is a percentage
     if (format === 'percent') return `${(Math.round(v * 10) / 10).toFixed(v % 1 ? 1 : 0)}%`;
     if (format === 'inr') return `₹${nf.format(Math.round(v))}`;
     if (compact && Math.abs(v) >= 1000) {
@@ -40,6 +41,15 @@
       for (const [d, u] of units) if (Math.abs(v) >= d) return `${(v / d).toFixed(v / d >= 10 ? 0 : 1).replace(/\.0$/, '')}${u}`;
     }
     return nf.format(Math.round(v * 100) / 100);
+  }
+  // Plain share wording. Tenths for the middle; hundredths near the ends so a
+  // share is never rounded to "all" or "none" when it is not (97.8% is
+  // "98 in 100", not "10 in 10").
+  function share(part, whole) {
+    if (!whole) return "-";
+    const p = part / whole;
+    if (p > 0 && p < 1 && (p >= 0.95 || p <= 0.05)) return `${Math.min(99, Math.max(1, Math.round(p * 100)))} in 100`;
+    return `${Math.round(p * 10)} in 10`;
   }
   // Clean ticks from zero: 1/2/2.5/5 x 10^n.
   function ticks(max, count) {
@@ -122,7 +132,7 @@
     const pad = { l: 44, r: direct ? 72 : 16, t: 12, b: 28 };
     const all = data.series.flatMap((s) => s.values).filter((v) => v != null);
     const max = data.format === 'percent' ? 100 : Math.max(...all, 0);
-    const yt = data.format === 'percent' ? [0, 25, 50, 75, 100] : ticks(max, 4);
+    const yt = data.format === 'percent' ? [0, 50, 100] : ticks(max, 3);
     const yMax = yt[yt.length - 1];
     const n = data.labels.length;
     const x = (i) => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : (i * (W - pad.l - pad.r)) / (n - 1));
@@ -133,9 +143,9 @@
       const t = el('text', { x: pad.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'chart-tick' }, svg);
       t.textContent = data.format === 'percent' ? `${v}%` : fmt(v, null, true);
     });
-    const every = Math.ceil(n / Math.max(2, Math.floor((W - pad.l - pad.r) / 72)));
+    const mid = Math.floor((n - 1) / 2);
     data.labels.forEach((lab, i) => {
-      if ((i % every || n - 1 - i < every) && i !== n - 1 && i !== 0) return;
+      if (i !== 0 && i !== n - 1 && i !== mid) return;
       const t = el('text', { x: x(i), y: H - 8, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', class: 'chart-tick' }, svg);
       t.textContent = lab;
     });
@@ -159,6 +169,17 @@
         el('circle', { cx: x(last), cy: y(s.values[last]), r: 4, fill: data.partialLast ? css('--bg-card') : color, stroke: data.partialLast ? color : css('--bg-card'), 'stroke-width': 2 }, svg);
       }
     });
+    // One annotation: the busiest point of the first series, said in words.
+    if (data.annotateMax) {
+      const vals = data.series[0].values;
+      let mi = -1;
+      vals.forEach((v, i) => { if (v != null && (mi < 0 || v > vals[mi])) mi = i; });
+      if (mi >= 0) {
+        el('circle', { cx: x(mi), cy: y(vals[mi]), r: 4, fill: series(0), stroke: css('--bg-card'), 'stroke-width': 2 }, svg);
+        const t = el('text', { x: x(mi), y: y(vals[mi]) - 10, 'text-anchor': mi < n * 0.15 ? 'start' : mi > n * 0.85 ? 'end' : 'middle', class: 'chart-note' }, svg);
+        t.textContent = `${data.annotateMax} ${data.labels[mi]}: ${fmtV(vals[mi])}`;
+      }
+    }
     // Direct end labels (text tokens, not series colours); skipped if any two
     // would sit within 14px - then the legend and tooltip carry identity.
     if (direct) {
@@ -266,9 +287,10 @@
   // data: { items: [{ name, value, note? }], format, max? }
   function bars(host, data) {
     const items = [...data.items].sort((a, b) => b.value - a.value);
-    const rows = items.map((it) => [it.name, fmt(it.value, data.format)]);
-    const { plot } = frame(host, data, rows, ['Item', data.valueLabel || 'Value']);
-    const max = data.format === 'percent' ? 100 : Math.max(...items.map((i) => i.value), 0) || 1;
+    const exact = data.format === 'in10';
+    const rows = items.map((it) => [it.name, fmt(it.value, data.format), ...(exact ? [fmt(it.value, 'percent')] : [])]);
+    const { plot } = frame(host, data, rows, ['Item', data.valueLabel || 'Value', ...(exact ? ['Exact'] : [])]);
+    const max = data.format === 'percent' || data.format === 'in10' ? 100 : Math.max(...items.map((i) => i.value), 0) || 1;
     const list = h('ol', 'chart-bars', null, plot);
     items.forEach((it) => {
       const li = h('li', null, null, list);
@@ -311,6 +333,39 @@
     return host;
   }
 
+  // ---- journey: plain steps of one whole (sent -> delivered -> seen) ---------------
+  // data: { steps: [{ name, hint, value }], problem: { text, value } }
+  // Every step is measured against the first, so the shares can't mislead.
+  function journey(host, data) {
+    const first = data.steps[0] ? data.steps[0].value : 0;
+    const inTen = (v) => share(v, first);
+    const rows = data.steps.map((st) => [st.name, fmt(st.value), first ? `${((st.value / first) * 100).toFixed(1)}%` : '-']);
+    if (data.problem) rows.push([data.problem.text, fmt(data.problem.value), first ? `${((data.problem.value / first) * 100).toFixed(1)}%` : '-']);
+    const { plot } = frame(host, data, rows, ['Step', 'Messages', 'Of sent']);
+    if (!first) { h('div', 'chart-empty', 'Nothing sent in this period yet', plot); return host; }
+    const list = h('ol', 'chart-journey', null, plot);
+    data.steps.forEach((st, i) => {
+      const li = h('li', null, null, list);
+      const head = h('div', 'chart-journey-head', null, li);
+      const nameBox = h('div', null, null, head);
+      h('div', 'chart-journey-name', st.name, nameBox);
+      if (st.hint) h('div', 'chart-journey-hint', st.hint, nameBox);
+      const nums = h('div', 'chart-journey-nums', null, head);
+      h('div', 'chart-journey-value', fmt(st.value), nums);
+      if (i) h('div', 'chart-journey-share', inTen(st.value), nums);
+      const track = h('div', 'chart-journey-track', null, li);
+      const fill = h('div', 'chart-journey-fill', null, track);
+      fill.style.width = `${Math.max(1, Math.min(100, (st.value / first) * 100))}%`;
+      fill.style.background = css(`--chart-ord-${Math.min(i + 2, 4)}`);
+    });
+    if (data.problem && data.problem.value > 0) {
+      const p = h('p', 'chart-journey-problem', null, plot);
+      h('span', 'chart-journey-problem-icon', '!', p).setAttribute('aria-hidden', 'true');
+      h('span', null, `${fmt(data.problem.value)} ${data.problem.text}`, p);
+    }
+    return host;
+  }
+
   // ---- sparkline (inside a stat tile; no axes, no interaction) -------------------
   function sparkline(host, values, opts = {}) {
     host.innerHTML = '';
@@ -332,7 +387,7 @@
   // Redraw every chart on theme / brand change and on resize.
   const registry = new Map();
   function mount(host, kind, data) {
-    const fn = { line, columns, bars, segmented }[kind];
+    const fn = { line, columns, bars, segmented, journey }[kind];
     fn(host, data);
     registry.set(host, () => fn(host, data));
     if (window.ResizeObserver && !host._wasiRO) {
@@ -344,5 +399,5 @@
   }
   window.addEventListener('wasi-themechange', () => requestAnimationFrame(() => registry.forEach((draw) => draw())));
 
-  window.WasiCharts = { mount, sparkline, fmt, ticks };
+  window.WasiCharts = { mount, sparkline, fmt, ticks, share };
 })();

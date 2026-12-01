@@ -7,6 +7,24 @@ Approval of this plan gates phase 2 (`pro-redesign-program.md`).
 The chart kit (`charts.js`, styles in `design-system.css`, shown with sample
 data on `/design/#charts`) is built. Nothing below is wired to real data yet.
 
+## Plain language first (owner, 2026-12-01: "simple for laymen")
+The first version was correct but too much to take in. Every chart now:
+- answers one question, written above it as a question, with the answer as a
+  plain sentence before the picture ("You sent 12,480 messages in November.
+  Your busiest day was 7 Nov.");
+- shows one idea: single series where possible, three gridlines, three date
+  labels, one marked fact (the busiest day) instead of a legend to decode;
+- uses words people know from WhatsApp: "Delivered ✓✓", "Seen (blue
+  ticks)", "Replies from customers", never "read rate (at least)";
+- says shares as "7 in 10", switching to "98 in 100" near the ends so a share
+  is never rounded to "all" or "none" when it is not (charts.js `share`);
+- keeps the sentence and the picture in agreement (same rounding);
+- names a problem in words with what it means ("275 could not be delivered:
+  number not on WhatsApp, or the customer blocked you").
+The four-part stacked outcome columns were replaced on Home by the
+**journey** (Sent -> Delivered ✓✓ -> Seen, each against Sent) plus one
+problem line. Stacked columns stay in the kit for admin-only views.
+
 ## How the charts are designed
 Method: the dataviz procedure (form first, colour last, palette validated by
 script, thin marks, hover layer, table view, render and look).
@@ -53,9 +71,9 @@ script, thin marks, hover layer, table view, render and look).
 
 | Where | Chart | Question it answers | Form | Real source |
 |---|---|---|---|---|
-| **Home** (new, phase 3) | KPI row: Messages sent, Delivery rate, Read rate (at least), Replies received, New contacts | How is my WhatsApp doing this period? | 5 stat tiles, delta vs previous equal period, 14-day sparkline on counts | `messages` (direction, status, sent_at), `contacts.created_at` - new `GET /api/analytics/daily` (phase 2) |
-| Home | Messages sent and received per day | Is volume going up or down? | 2-series line, same unit | same endpoint |
-| Home | What happened to sent messages | Are my messages reaching people? | stacked columns: Read (at least) / Delivered / Sent, not delivered yet / Failed | `messages.status` at furthest stage, bucketed by `sent_at` day |
+| **Home** (new, phase 3) | KPI row: Messages sent, Delivered ✓✓, Seen (blue ticks), Replies from customers, New contacts | How is my WhatsApp doing this period? | stat tiles with a plain delta ("12% more than October"), shares as "x in 10"; sparkline on counts only | `messages` (direction, status, sent_at), `contacts.created_at` - new `GET /api/analytics/daily` (phase 2) |
+| Home | How many messages did you send? | Is volume going up or down? | single-series line with the busiest day marked in words | same endpoint |
+| Home | Did your messages reach people? | Are my messages reaching people? | journey: Sent -> Delivered ✓✓ -> Seen, plus one problem line in words | `messages.status` at furthest stage |
 | Home | Messaging limit | How close am I to Meta's daily cap? | meter, labelled "approx." | existing `GET /api/broadcasts/tier-status` |
 | Home | Recent campaigns | Which campaigns worked? | list rows with thin segmented outcome bars | existing `broadcastsRepo` stats |
 | **Analytics** (phase 3) | Date range row (7 / 30 / 90 days, IST) scoping every chart below | - | filter row | - |
@@ -64,7 +82,7 @@ script, thin marks, hover layer, table view, render and look).
 | Analytics > Templates | Read and click rate by template | Which templates perform? | ranked bars, "As reported by Meta" | existing `/template-insights` (Meta) |
 | Analytics > Costs | WhatsApp spend by category | What am I paying Meta for? | stacked columns by category, INR, "As reported by Meta" | existing `/meta-cost` (Meta pricing analytics) |
 | Analytics > Ad leads | Leads by ad (+ cost per lead when ads connected) | Which ads bring chats? | ranked bars | existing `/ctwa` |
-| **Campaign detail** (existing modal) | Outcome of this campaign | What happened to my recipients? | tall segmented bar above the existing numbers | existing `GET /api/broadcasts/:id` |
+| **Campaign detail** (existing modal) | How did this campaign do? | What happened to my recipients? | 3-part bar (Saw it / Delivered, not seen yet / Did not reach) with a one-line answer; opted-out skips said in a note | existing `GET /api/broadcasts/:id` |
 | **Admin Statistics** (phase 3) | Messages per day, new clients per day, webhook deliveries delivered vs failed, API keys issued | Platform health | restyled with the kit; days moved to IST | existing `GET /api/admin/stats` |
 | **Admin Dashboard** | Clients by status | Where are clients stuck? | ranked bars (already bars) | existing |
 

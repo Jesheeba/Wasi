@@ -1,5 +1,14 @@
 # Testing
 
+## chart-placement simplification, 2026-12-01
+- chartKit 13/13 (+3: share never rounds to all/none, journey measures
+  against the first step + problem line + full table, every guide card has
+  a question and an answer); design + theme + flow-editor suites green
+  (48/48 total). Found while simplifying: "10 in 10" shown for 97.8%
+  delivered, and a "6 in 10" sentence beside a 65% bar - both fixed.
+- App pages unchanged (the kit is not loaded in the CRM/admin yet), so the
+  UI regression from 7e49246 (183/185) still applies.
+
 ## chart-placement (chart kit), 2026-12-01
 - chartKit.test.js 10/10 (no DB): served + Dockerfile, no second-axis option,
   palette tokens equal the validated set, zero baseline, null = gap (two

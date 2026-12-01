@@ -284,41 +284,45 @@
       <!-- Charts -->
       <section class="ds-section" id="charts" aria-labelledby="h-charts">
         <h2 class="section-title" id="h-charts">Charts</h2>
-        <p class="section-lede">Quiet frame, loud data. Every chart here uses <strong>sample data</strong>; in the app each one reads a named, real source (see the placement plan). Hover or Tab into a chart to read values; every chart also has a table view.</p>
+        <p class="section-lede">Every chart answers one plain question, and says the answer in a sentence before showing it. Words people already know from WhatsApp (✓✓, blue ticks) instead of jargon. All numbers here are <strong>sample data</strong>.</p>
 
         <div class="stat-tiles" id="ds-kpis"></div>
 
         <div class="ds-chart-grid">
           <figure class="chart-card">
-            <div class="chart-card-head"><div><h3 class="chart-card-title">Messages sent and received</h3><p class="chart-card-sub">Per day, last 30 days · IST</p></div><span class="sample-badge">Sample data</span></div>
+            <div class="chart-card-head"><p class="chart-card-sub">How many messages did you send?</p><span class="sample-badge">Sample data</span></div>
+            <p class="chart-card-answer">You sent 12,480 messages in November. Your busiest day was 7 Nov.</p>
             <div id="ds-chart-line"></div>
-            <figcaption class="chart-card-foot">Today is a hollow point because the day is not over yet.</figcaption>
+            <figcaption class="chart-card-foot">The last point is today, so its number is still going up.</figcaption>
           </figure>
           <figure class="chart-card">
-            <div class="chart-card-head"><div><h3 class="chart-card-title">What happened to sent messages</h3><p class="chart-card-sub">Per day, last 14 days · each message counted once, at its furthest stage</p></div><span class="sample-badge">Sample data</span></div>
-            <div id="ds-chart-cols"></div>
-            <figcaption class="chart-card-foot">"Read" is a minimum: customers can turn read receipts off, so some read messages show as delivered.</figcaption>
+            <div class="chart-card-head"><p class="chart-card-sub">Did your messages reach people?</p><span class="sample-badge">Sample data</span></div>
+            <p class="chart-card-answer">Almost all were delivered, and 7 in 10 were seen.</p>
+            <div id="ds-chart-journey"></div>
           </figure>
           <figure class="chart-card">
-            <div class="chart-card-head"><div><h3 class="chart-card-title">Read rate by template</h3><p class="chart-card-sub">Last 30 days · templates sent to 50 or more people</p></div><span class="sample-badge">Sample data</span></div>
+            <div class="chart-card-head"><p class="chart-card-sub">Which messages do people open most?</p><span class="sample-badge">Sample data</span></div>
+            <p class="chart-card-answer">Appointment reminders are seen the most. Feedback requests the least.</p>
             <div id="ds-chart-bars"></div>
+            <figcaption class="chart-card-foot">Only messages sent to 50 or more people are compared.</figcaption>
           </figure>
           <figure class="chart-card">
-            <div class="chart-card-head"><div><h3 class="chart-card-title">Diwali offer - outcome</h3><p class="chart-card-sub">4,120 recipients · each counted once</p></div><span class="sample-badge">Sample data</span></div>
+            <div class="chart-card-head"><p class="chart-card-sub">How did the Diwali offer do?</p><span class="sample-badge">Sample data</span></div>
+            <p class="chart-card-answer">6 in 10 people saw it.</p>
             <div id="ds-chart-seg"></div>
+            <figcaption class="chart-card-foot">70 people who had asked not to get offers were skipped.</figcaption>
           </figure>
         </div>
 
         <div class="card" style="margin-top: var(--sp-4)">
-          <div class="card-header"><div><h3>How Wasi charts stay honest</h3><p>Built into the chart kit, not left to each page.</p></div></div>
+          <div class="card-header"><div><h3>Our chart promises</h3><p>So a number on a chart always means what it looks like.</p></div></div>
           <ul class="ds-rules">
-            <li>Counts always start at zero; rates always run 0-100%.</li>
-            <li>One scale per chart. Two different measures get two charts, never two axes.</li>
-            <li>A day with no data is a gap, not a zero. Today is marked "so far".</li>
-            <li>Rates are worked out from totals (never an average of daily percentages), and the table view shows the counts behind them.</li>
-            <li>Stacked bars only show parts that cannot overlap, so they always add up to the total.</li>
-            <li>Colours mean one thing: green tones are message stages, red only ever means failed and always comes with a label.</li>
-            <li>Estimates are called estimates; Meta's own figures say "as reported by Meta".</li>
+            <li>Every chart answers one question, in plain words, before the picture.</li>
+            <li>Bars and lines start at zero, so a small change never looks like a big one.</li>
+            <li>A day with no data is left blank, not shown as zero. Today is marked as still running.</li>
+            <li>"Seen" counts blue ticks. Some people hide them, so the real number can be higher; we never guess.</li>
+            <li>Red only means something went wrong, and it always says what.</li>
+            <li>Every chart can be read as a table, with the exact numbers.</li>
           </ul>
         </div>
       </section>

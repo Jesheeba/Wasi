@@ -180,3 +180,49 @@ test('charts redraw on theme change with the dark palette', async () => {
   assert.equal(colors.after.toUpperCase(), '#2EA56A');
   await page.close();
 });
+
+// ---- plain language (owner, 2026-12-01: "simple for laymen") ----------------------
+test('plain shares never round to "all" or "none" when that is not true', async () => {
+  const page = await kitPage();
+  const out = await page.evaluate(() => {
+    const s = WasiCharts.share;
+    return [s(12205, 12480), s(8890, 12480), s(275, 12480), s(100, 100), s(0, 10), s(1, 0)];
+  });
+  assert.deepEqual(out, ['98 in 100', '7 in 10', '2 in 100', '10 in 10', '0 in 10', '-']);
+  await page.close();
+});
+
+test('journey measures every step against the first and names the problem in words', async () => {
+  const page = await kitPage();
+  const out = await page.evaluate(() => {
+    const host = document.getElementById('probe');
+    WasiCharts.mount(host, 'journey', {
+      steps: [{ name: 'Sent', value: 200 }, { name: 'Delivered', value: 196 }, { name: 'Seen', value: 100 }],
+      problem: { text: 'could not be delivered', value: 4 } });
+    return {
+      widths: [...host.querySelectorAll('.chart-journey-fill')].map((f) => f.style.width),
+      shares: [...host.querySelectorAll('.chart-journey-share')].map((f) => f.textContent),
+      problem: host.querySelector('.chart-journey-problem').textContent,
+      tableRows: host.querySelectorAll('.chart-table tbody tr').length,
+    };
+  });
+  assert.deepEqual(out.widths, ['100%', '98%', '50%']);
+  assert.deepEqual(out.shares, ['98 in 100', '5 in 10']);
+  assert.match(out.problem, /4 could not be delivered/);
+  assert.equal(out.tableRows, 4, 'table keeps every step and the problem');
+  await page.close();
+});
+
+test('every chart card on /design/ asks a question and answers it in a sentence', async () => {
+  const page = await browser.newPage();
+  await page.goto(`${base}/design/`);
+  const cards = await page.$$eval('#charts .chart-card', (els) => els.map((c) => ({
+    q: (c.querySelector('.chart-card-sub') || {}).textContent || '',
+    a: (c.querySelector('.chart-card-answer') || {}).textContent || '' })));
+  assert.ok(cards.length >= 4);
+  for (const c of cards) {
+    assert.match(c.q, /\?$/, `question: ${c.q}`);
+    assert.ok(c.a.length > 10, `answer for ${c.q}`);
+  }
+  await page.close();
+});

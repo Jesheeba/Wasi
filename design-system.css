@@ -910,6 +910,27 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 .chart-seg-part { display: flex; align-items: center; padding: 0 8px; border-radius: 4px; min-width: 2px; font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; overflow: visible; outline: none; }
 .chart-seg-part:focus-visible { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--focus-color); }
 
+/* Answer-first cards: the question small, the answer as a plain sentence,
+   the chart underneath only supports it. */
+.chart-card-answer { margin: 4px 0 var(--sp-4); font-size: 1.125rem; font-weight: 600; line-height: 1.4; color: var(--text); letter-spacing: -0.01em; max-width: 46ch; }
+.chart-card-answer .up { color: var(--success); }
+.chart-card-answer .down { color: var(--danger); }
+.chart-note { fill: var(--text); font-size: 12px; font-weight: 600; font-family: inherit; }
+
+/* Journey: one row per step, number first, a single bar measured against
+   the first step, a plain "x in 10" share. */
+.chart-journey { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.chart-journey-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 6px; }
+.chart-journey-name { font-size: var(--fs-body); font-weight: 600; color: var(--text); }
+.chart-journey-hint { font-size: var(--fs-caption); color: var(--text-muted); margin-top: 1px; }
+.chart-journey-nums { display: flex; align-items: baseline; gap: 10px; flex-shrink: 0; }
+.chart-journey-value { font-size: 1.25rem; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+.chart-journey-share { font-size: var(--fs-label); color: var(--text-muted); white-space: nowrap; }
+.chart-journey-track { height: 10px; border-radius: 0 5px 5px 0; background: var(--bg-muted); overflow: hidden; }
+.chart-journey-fill { height: 100%; border-radius: 0 5px 5px 0; }
+.chart-journey-problem { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: var(--fs-body); color: var(--text); }
+.chart-journey-problem-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--chart-fail); color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
 /* Stat tile with an optional sparkline (current period in the accent). */
 .stat-tile-spark { margin-top: 8px; }
 .chart-spark { display: block; }

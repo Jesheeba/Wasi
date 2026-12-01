@@ -1,4 +1,10 @@
 # Changelog
+## fix(chart-placement): charts simplified for first-time users
+- Answer-first cards (question, plain-sentence answer, then the chart);
+  one idea per chart; WhatsApp words (✓✓, blue ticks); "x in 10" shares that
+  never round to all/none; journey replaces the 4-part stacked bars on Home;
+  3-part campaign outcome. Placement plan updated.
+
 ## feat(chart-placement): premium chart kit on /design/ + placement and data-honesty plan
 - `charts.js`: dependency-free SVG kit (line, stacked columns, ranked bars,
   tall segmented bar, sparkline) with honesty built in: zero baselines, no

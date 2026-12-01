@@ -77,68 +77,51 @@
   if (window.WasiCharts) {
     let seed = 7;
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    const days = (n) => Array.from({ length: n }, (_, i) => {
-      const d = new Date(2026, 10, 30 - (n - 1 - i));
-      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    });
-    const l30 = days(30);
-    const sent = l30.map((_, i) => Math.round(320 + 140 * Math.sin(i / 4) + rnd() * 90 + (i % 7 === 0 ? -120 : 0)));
-    const received = sent.map((v) => Math.round(v * (0.34 + rnd() * 0.12)));
-    sent[29] = Math.round(sent[29] * 0.42); received[29] = Math.round(received[29] * 0.4); // today, so far
-    received[11] = null; // a day the data is unknown: drawn as a gap
+    const labels = Array.from({ length: 30 }, (_, i) => new Date(2026, 10, i + 1).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }));
+    const sent = labels.map((_, i) => Math.round(320 + 140 * Math.sin(i / 4) + rnd() * 90 + (i % 7 === 0 ? -120 : 0)));
+    sent[6] = 560; // the busiest day, named in the answer above the chart
+    sent[29] = Math.round(sent[29] * 0.42); // today, so far
     WasiCharts.mount(document.getElementById('ds-chart-line'), 'line', {
-      title: 'Messages sent and received per day', labels: l30, partialLast: true,
-      series: [{ name: 'Sent', values: sent }, { name: 'Received', values: received }],
+      title: 'Messages sent each day', labels, partialLast: true, area: true, annotateMax: 'Busiest',
+      series: [{ name: 'Messages sent', values: sent }],
     });
-    const l14 = days(14);
-    const read = [], deliv = [], pend = [], fail = [];
-    l14.forEach((_, i) => {
-      const total = Math.round(280 + rnd() * 220);
-      const f = Math.round(total * (0.01 + rnd() * 0.03));
-      const p = Math.round(total * (i === 13 ? 0.2 : 0.01));
-      const r = Math.round((total - f - p) * (0.62 + rnd() * 0.12));
-      read.push(r); deliv.push(total - f - p - r); pend.push(p); fail.push(f);
-    });
-    WasiCharts.mount(document.getElementById('ds-chart-cols'), 'columns', {
-      title: 'Outcome of sent messages per day', labels: l14, partialLast: true,
-      series: [
-        { name: 'Failed', values: fail, color: '--chart-fail' },
-        { name: 'Sent, not delivered yet', values: pend, color: '--chart-ord-1' },
-        { name: 'Delivered', values: deliv, color: '--chart-ord-2' },
-        { name: 'Read (at least)', values: read, color: '--chart-ord-3' },
+    WasiCharts.mount(document.getElementById('ds-chart-journey'), 'journey', {
+      title: 'What happened to your messages',
+      steps: [
+        { name: 'Sent', value: 12480 },
+        { name: 'Delivered ✓✓', hint: 'Reached the customer’s phone', value: 12205 },
+        { name: 'Seen (blue ticks)', hint: 'Some people hide blue ticks, so this can be higher', value: 8890 },
       ],
+      problem: { text: 'could not be delivered (number not on WhatsApp, or the customer blocked you)', value: 275 },
     });
     WasiCharts.mount(document.getElementById('ds-chart-bars'), 'bars', {
-      title: 'Read rate by template', format: 'percent', valueLabel: 'Read rate',
+      title: 'People who saw each message', format: 'in10', valueLabel: 'Saw it',
       items: [
-        { name: 'order_update', value: 78.4 }, { name: 'payment_reminder', value: 71.2 },
-        { name: 'festive_offer_v2', value: 64.9 }, { name: 'appointment_confirm', value: 82.1 },
-        { name: 'feedback_request', value: 41.6 },
+        { name: 'Appointment reminder', value: 82.1 }, { name: 'Order update', value: 78.4 },
+        { name: 'Payment reminder', value: 71.2 }, { name: 'Festive offer', value: 64.9 },
+        { name: 'Feedback request', value: 41.6 },
       ],
     });
     WasiCharts.mount(document.getElementById('ds-chart-seg'), 'segmented', {
-      title: 'Diwali offer outcome', unit: 'Recipients',
+      title: 'Diwali offer: what happened', unit: 'People',
       parts: [
-        { name: 'Read (at least)', value: 2650, color: '--chart-ord-3' },
-        { name: 'Delivered', value: 1180, color: '--chart-ord-2' },
-        { name: 'Sent, not delivered yet', value: 96, color: '--chart-ord-1', ink: '--text' },
-        { name: 'Failed', value: 124, color: '--chart-fail' },
-        { name: 'Skipped (opted out)', value: 70, color: '--chart-muted', ink: '--text' },
+        { name: 'Saw it', value: 2470, color: '--chart-ord-3' },
+        { name: 'Delivered, not seen yet', value: 1360, color: '--chart-ord-2' },
+        { name: 'Did not reach', value: 220, color: '--chart-fail' },
       ],
     });
     const kpis = [
-      ['Messages sent', '12,480', 'up', '12.4%', sent.slice(-14)],
-      ['Delivery rate', '97.8%', 'flat', '0.1 pts', null],
-      ['Read rate (at least)', '71.2%', 'down', '3.6 pts', null],
-      ['Replies', '2,104', 'up', '8.0%', received.slice(-14)],
+      ['Messages sent', '12,480', 'up', '12% more than October', sent.slice(-14)],
+      ['Delivered ✓✓', '98 in 100', 'flat', 'Same as October', null],
+      ['Seen (blue ticks)', '7 in 10', 'down', 'A little lower than October', null],
+      ['Replies from customers', '2,104', 'up', '8% more than October', null],
     ];
     const host = document.getElementById('ds-kpis');
     kpis.forEach(([label, value, dir, delta, spark]) => {
       const t = document.createElement('div'); t.className = 'stat-tile';
       const l = document.createElement('div'); l.className = 'stat-tile-label'; l.textContent = label; t.appendChild(l);
       const v = document.createElement('div'); v.className = 'stat-tile-value'; v.textContent = value; t.appendChild(v);
-      const d = document.createElement('div'); d.className = 'stat-delta ' + dir; d.textContent = delta + ' ';
-      const note = document.createElement('span'); note.className = 'stat-delta-note'; note.textContent = 'vs previous 30 days'; d.appendChild(note); t.appendChild(d);
+      const d = document.createElement('div'); d.className = 'stat-delta ' + dir; d.textContent = delta; t.appendChild(d);
       if (spark) { const s = document.createElement('div'); s.className = 'stat-tile-spark'; t.appendChild(s); WasiCharts.sparkline(s, spark); }
       host.appendChild(t);
     });
