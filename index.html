@@ -25,7 +25,6 @@
         root.setAttribute('data-theme', dark ? 'dark' : 'light');
         root.setAttribute('data-theme-pref', pref);
         var label = 'Theme: ' + NAMES[pref];
-        document.querySelectorAll('[data-theme-label]').forEach(function (el) { el.textContent = label; });
         document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
           el.setAttribute('aria-label', label + '. Switch theme');
           el.setAttribute('title', label);
@@ -206,6 +205,11 @@
           </svg>
           <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--brand-dark);">Wasi</span>
         </div>
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav" aria-label="Main navigation">
@@ -279,10 +283,6 @@
           <i data-lucide="settings"></i>
           <span class="nav-text">Settings</span>
         </a>
-        <button type="button" class="nav-item theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme">
-          <i data-lucide="sun-moon"></i>
-          <span class="nav-text" data-theme-label>Theme: Light</span>
-        </button>
         <div class="nav-item" id="user-profile-item" style="cursor: pointer;" role="button" tabindex="0" aria-label="Account menu - log out">
           <div class="avatar" style="width: 26px; height: 26px; font-size: 0.75rem; background: #4AC959; color: #0E2916;">M</div>
           <span class="nav-text" style="font-weight: 600; color: var(--text);">Mohamed</span>

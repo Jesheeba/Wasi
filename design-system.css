@@ -532,12 +532,24 @@ html[data-theme="dark"] .nav-item.active { background: var(--bg-muted); box-shad
 html[data-theme="dark"] .nav-item.active svg { color: var(--brand); }
 .nav-item svg { width: 18px; height: 18px; }
 
-/* Theme switch is a real <button> styled as a nav row. */
-button.nav-item {
-  width: 100%; background: transparent; border: 0; font: inherit; font-size: var(--fs-body);
-  text-align: left; cursor: pointer;
+/* Theme switch: one icon button in the top corner of the sidebar header,
+   showing the current choice (sun = Light, moon = Dark, monitor = System).
+   Clicking cycles to the next; the label is in aria-label and the tooltip. */
+.theme-icon-btn {
+  flex-shrink: 0; width: var(--h-sm); height: var(--h-sm); display: inline-grid; place-items: center;
+  padding: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card);
+  color: var(--text-muted); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-button.nav-item:hover { background: var(--overlay-pressed); }
+.theme-icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-subtle); }
+.theme-icon-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.theme-icon-btn .ti { display: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html:not([data-theme-pref]) .theme-icon-btn .ti-light,
+html[data-theme-pref="light"] .theme-icon-btn .ti-light,
+html[data-theme-pref="dark"] .theme-icon-btn .ti-dark,
+html[data-theme-pref="system"] .theme-icon-btn .ti-system { display: block; }
+/* Touch widths: 40px target. */
+@media (max-width: 900px) { .theme-icon-btn { width: var(--h-lg); height: var(--h-lg); } }
 
 /* Top header, view canvas and section text pick up the theme. */
 .top-header { background: var(--bg-card); border-bottom-color: var(--border); }

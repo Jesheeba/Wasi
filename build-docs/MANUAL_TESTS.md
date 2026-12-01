@@ -425,15 +425,15 @@ Status: PENDING
 
 1. Open the CRM: pages look as before but cleaner (same green, same layout);
    buttons and inputs line up at one height, table headers are not capitals.
-2. Sidebar > "Theme: Light": click once -> whole app goes dark, label says
-   Theme: Dark. Click again -> Theme: System (follows your phone/PC setting).
-   Click again -> Light.
+2. Sun icon in the top corner next to the Wasi logo: click once -> whole app
+   goes dark, icon becomes a moon. Click again -> monitor icon = System
+   (follows your phone/PC setting). Click again -> sun = Light.
 3. Set Dark, reload the page: it opens dark straight away (no white flash).
 4. In Dark, check: Chat (open a conversation), Contacts, Campaigns,
    Templates > Create Template, Contacts > Add Contact, Settings. Nothing
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
-6. Admin (/admin/): same switch above Log Out; Statistics charts readable in Dark.
+6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
 7. Android app (it loads the live site): the switch works there too.
 
 Status: PENDING

@@ -46,7 +46,10 @@ Astryx is React + StyleX; Wasi is vanilla CSS, so nothing is imported.
 - Theme switch: a tiny inline `<head>` script in `index.html` and
   `admin/index.html` applies `localStorage['wasi-theme']` (light | dark |
   system) before first paint (no flash), exposes `window.wasiTheme`, and
-  wires any `[data-theme-toggle]` button. Default is **light** (no surprise
+  wires any `[data-theme-toggle]` button. The button is one icon in the top
+  corner of the sidebar header (sun / moon / monitor = current choice),
+  moved there from the sidebar footer at the owner request (2026-12-01).
+  Not top-right of the page: every page puts its primary actions there. Default is **light** (no surprise
   for existing users); System follows the OS. Same origin, so the choice is
   shared by CRM and admin.
 - Flow editor iframe (same origin) reads the same key.

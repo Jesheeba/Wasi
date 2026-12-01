@@ -24,7 +24,6 @@
         root.setAttribute('data-theme', dark ? 'dark' : 'light');
         root.setAttribute('data-theme-pref', pref);
         var label = 'Theme: ' + NAMES[pref];
-        document.querySelectorAll('[data-theme-label]').forEach(function (el) { el.textContent = label; });
         document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
           el.setAttribute('aria-label', label + '. Switch theme');
           el.setAttribute('title', label);
@@ -119,6 +118,11 @@
           <i data-lucide="shield-check" class="sidebar-logo-icon"></i>
           <span class="sidebar-logo-text">Wasi Admin</span>
         </div>
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
       </div>
       <nav class="sidebar-nav" aria-label="Admin navigation">
         <div class="nav-group-label">Overview</div>
@@ -151,7 +155,6 @@
             <div class="sidebar-profile-role" id="admin-role">-</div>
           </div>
         </div>
-        <button type="button" class="nav-item theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme"><i data-lucide="sun-moon"></i><span class="nav-text" data-theme-label>Theme: Light</span></button>
         <a class="nav-item" id="logout-btn" role="button" tabindex="0" aria-label="Log out"><i data-lucide="log-out"></i><span class="nav-text">Log Out</span></a>
       </div>
     </aside>

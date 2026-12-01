@@ -116,7 +116,13 @@ test('AC3: CRM and admin carry the identical theme script, before the first styl
   assert.equal(a.replace(/\r/g, ''), b.replace(/\r/g, ''), 'the two copies drifted');
   assert.ok(crm.indexOf(a) < crm.indexOf('<link rel="stylesheet"'), 'CRM: script runs before CSS (no flash)');
   assert.ok(adm.indexOf(b) < adm.indexOf('<link rel="stylesheet"'), 'admin: script runs before CSS (no flash)');
-  for (const html of [crm, adm]) assert.match(html, /<button type="button" class="nav-item theme-toggle"[^>]*data-theme-toggle[^>]*aria-label=/);
+  for (const html of [crm, adm]) {
+    // One icon button in the sidebar header (top corner), not a row in the sidebar footer.
+    const header = html.slice(html.indexOf('<div class="sidebar-header">'), html.indexOf('<nav class="sidebar-nav"'));
+    assert.match(header, /<button type="button" class="theme-icon-btn"[^>]*data-theme-toggle[^>]*aria-label=/);
+    for (const icon of ["ti-light", "ti-dark", "ti-system"]) assert.ok(header.includes(icon), icon);
+    assert.equal((html.match(/data-theme-toggle/g) || []).length, 3, "one toggle button (+ two selectors in the script)");
+  }
 });
 
 for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
@@ -130,7 +136,9 @@ for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
     await clickToggle();
     assert.equal(await page.getAttribute('html', 'data-theme'), 'dark');
     assert.equal(await page.evaluate(() => localStorage.getItem('wasi-theme')), 'dark');
-    assert.equal(await page.textContent('[data-theme-label]'), 'Theme: Dark');
+    assert.equal(await page.getAttribute('[data-theme-toggle]', 'title'), 'Theme: Dark');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.theme-icon-btn .ti-dark')).display), 'block', 'moon icon shown');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.theme-icon-btn .ti-light')).display), 'none');
     assert.equal(await page.getAttribute('[data-theme-toggle]', 'aria-label'), 'Theme: Dark. Switch theme');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     assert.equal(bg, 'rgb(15, 21, 18)', 'dark canvas applied');

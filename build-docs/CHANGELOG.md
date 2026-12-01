@@ -1,4 +1,8 @@
 # Changelog
+## fix(astryx-inspired-redesign): theme switch moved to an icon in the sidebar header corner
+- One sun / moon / monitor icon next to the logo (CRM and admin) instead of a
+  "Theme: Light" row in the sidebar footer, at the owner request.
+
 ## feat(astryx-inspired-redesign): cleaner visual system + dark mode (CRM, admin, flow editor)
 - Token layer re-based on Astryx's semantic model (surface / text / border /
   status, each with a light and dark value); Wasi's own green and fonts kept.
