@@ -1822,7 +1822,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const matches = state.teamMembers.filter(m => m.name.toLowerCase().includes(filterText.toLowerCase()));
     if (!matches.length) { closeMentionPicker(); return; }
     mentionPicker.innerHTML = matches.map(m => `
-      <div class="mention-picker-item" data-member-id="${m.id}" data-member-name="${escapeHtml(m.name)}" style="padding:8px 12px; cursor:pointer; font-size:0.8rem;">${escapeHtml(m.name)} <span style="color:#9CA3AF;">(${escapeHtml(m.role)})</span></div>
+      <div class="mention-picker-item" data-member-id="${m.id}" data-member-name="${escapeHtml(m.name)}" style="padding:8px 12px; cursor:pointer; font-size:0.8rem;">${escapeHtml(m.name)} <span style="color: var(--text-faint);">(${escapeHtml(m.role)})</span></div>
     `).join('');
     mentionPicker.style.display = '';
     mentionPicker.querySelectorAll('.mention-picker-item').forEach(item => {
@@ -1882,19 +1882,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!container) return;
     container.dataset.contactId = contactId || '';
     if (!contactId) {
-      container.innerHTML = '<span style="font-size:0.8rem;color:#9CA3AF;">No linked contact record.</span>';
+      container.innerHTML = '<span style="font-size:0.8rem;color: var(--text-faint);">No linked contact record.</span>';
       return;
     }
     if (!state.contactAttributes.length) {
-      container.innerHTML = '<span style="font-size:0.8rem;color:#9CA3AF;">No custom attributes defined yet - add one in Settings &gt; Attributes.</span>';
+      container.innerHTML = '<span style="font-size:0.8rem;color: var(--text-faint);">No custom attributes defined yet - add one in Settings &gt; Attributes.</span>';
       return;
     }
-    container.innerHTML = '<span style="font-size:0.8rem;color:#9CA3AF;">Loading…</span>';
+    container.innerHTML = '<span style="font-size:0.8rem;color: var(--text-faint);">Loading…</span>';
     let values;
     try {
       values = (await authFetch(`/api/contacts/${contactId}/attributes`)).values;
     } catch (err) {
-      container.innerHTML = `<span style="font-size:0.8rem;color:#B91C1C;">${escapeHtml(err.message)}</span>`;
+      container.innerHTML = `<span style="font-size:0.8rem;color: var(--danger);">${escapeHtml(err.message)}</span>`;
       return;
     }
     if (isStale()) return;
@@ -1911,7 +1911,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : `<input type="${attr.type === 'number' ? 'number' : attr.type === 'date' ? 'date' : 'text'}" class="form-input contact-attr-input" data-attribute-id="${attr.id}" value="${escapeHtml(current)}" style="font-size:0.78rem; padding:4px 6px; height:auto;" />`;
       return `
         <div style="margin-bottom:8px;">
-          <div style="font-size:0.72rem; color:#6B7280; margin-bottom:2px;">${escapeHtml(attr.name)}</div>
+          <div style="font-size:0.72rem; color: var(--text-muted); margin-bottom:2px;">${escapeHtml(attr.name)}</div>
           ${inputHtml}
           <div class="contact-attr-status" data-attribute-id="${attr.id}" style="font-size:0.7rem; margin-top:2px;"></div>
         </div>
@@ -1940,12 +1940,12 @@ document.addEventListener('DOMContentLoaded', () => {
         method: 'PUT', body: JSON.stringify({ value }),
       });
       if (status) {
-        status.style.color = '#166534';
+        status.style.color = 'var(--success)';
         status.textContent = 'Saved';
         setTimeout(() => { if (status.textContent === 'Saved') status.textContent = ''; }, 1500);
       }
     } catch (err) {
-      if (status) { status.style.color = '#B91C1C'; status.textContent = err.message; }
+      if (status) { status.style.color = 'var(--danger)'; status.textContent = err.message; }
     }
   });
 
@@ -1972,7 +1972,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       tags = (await authFetch(`/api/contacts/${contactId}/tags`)).tags;
     } catch (err) {
-      chipsContainer.innerHTML = `<span style="font-size:0.78rem;color:#B91C1C;">${escapeHtml(err.message)}</span>`;
+      chipsContainer.innerHTML = `<span style="font-size:0.78rem;color: var(--danger);">${escapeHtml(err.message)}</span>`;
       return;
     }
     if (isStale()) return;
@@ -2080,16 +2080,16 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       events = (await authFetch(`/api/contacts/${contactId}/timeline`)).events;
     } catch (err) {
-      container.innerHTML = `<span style="color:#B91C1C;">${escapeHtml(err.message)}</span>`;
+      container.innerHTML = `<span style="color: var(--danger);">${escapeHtml(err.message)}</span>`;
       return;
     }
     if (isStale()) return;
     container.innerHTML = events.length
       ? events.map(e => `
         <div style="padding:6px 0; border-bottom:1px solid var(--border-light);">
-          <div style="font-weight:600; color:#1F2937; font-size:0.78rem;">${escapeHtml(TIMELINE_EVENT_LABELS[e.type] || e.type)}</div>
-          <div style="color:#6B7280; font-size:0.76rem;">${escapeHtml(timelineEventDetailText(e))}</div>
-          <div style="color:#9CA3AF; font-size:0.7rem; margin-top:2px;">${escapeHtml(new Date(e.at).toLocaleString())}</div>
+          <div style="font-weight:600; color: var(--text); font-size:0.78rem;">${escapeHtml(TIMELINE_EVENT_LABELS[e.type] || e.type)}</div>
+          <div style="color: var(--text-muted); font-size:0.76rem;">${escapeHtml(timelineEventDetailText(e))}</div>
+          <div style="color: var(--text-faint); font-size:0.7rem; margin-top:2px;">${escapeHtml(new Date(e.at).toLocaleString())}</div>
         </div>
       `).join('')
       : '<span>No activity yet.</span>';
@@ -2765,7 +2765,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       assets = await authFetch(`/api/templates/${template.id}/header-media`);
     } catch (err) {
-      container.innerHTML = `<div class="form-hint" style="color:#B91C1C;">Could not load current images: ${escapeHtml(err.message)}</div>`;
+      container.innerHTML = `<div class="form-hint" style="color: var(--danger);">Could not load current images: ${escapeHtml(err.message)}</div>`;
       return;
     }
 
@@ -2808,7 +2808,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast(`Card ${i + 1}'s image replaced - future sends use it immediately, no re-approval needed.`);
           } catch (err) {
             statusEl.textContent = `Failed: ${escapeHtml(extractApiErrorDetail(err) || err.message)}`;
-            statusEl.style.color = '#B91C1C';
+            statusEl.style.color = 'var(--danger)';
           }
         });
       });
@@ -4297,23 +4297,23 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="button" class="move-flow-edge-btn" data-edge-id="${e.id}" data-direction="down" ${idxInReorderable === reorderableEdges.length - 1 ? 'disabled' : ''} title="Move down" style="border: none; background: none; color: ${idxInReorderable === reorderableEdges.length - 1 ? '#CBD5E1' : '#475569'}; cursor: ${idxInReorderable === reorderableEdges.length - 1 ? 'default' : 'pointer'}; font-size: 0.75rem; padding: 0 2px;">&darr;</button>
         ` : '';
         return `
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.6rem; background: #F8FAFC; border-radius: 6px; margin-top: 0.4rem; font-size: 0.8rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.6rem; background: var(--bg-subtle); border-radius: 6px; margin-top: 0.4rem; font-size: 0.8rem;">
           <span>${escapeHtml(flowEdgeTypeLabel(findNode(e.from_node_id)?.type, e.condition_type))}${e.condition_value ? ` "${escapeHtml(e.condition_value)}"` : ''} &rarr; ${escapeHtml(findNode(e.to_node_id) ? FLOW_NODE_TYPE_LABELS[findNode(e.to_node_id).type] : '-')}</span>
           <span style="display: flex; align-items: center; gap: 4px;">
             ${moveButtons}
-            <button type="button" class="delete-flow-edge-btn" data-edge-id="${e.id}" style="border: none; background: none; color: #DC2626; cursor: pointer; font-size: 0.75rem;">Remove</button>
+            <button type="button" class="delete-flow-edge-btn" data-edge-id="${e.id}" style="border: none; background: none; color: var(--danger); cursor: pointer; font-size: 0.75rem;">Remove</button>
           </span>
         </div>
       `;
       }).join('');
       const canAddEdge = (FLOW_EDGE_TYPES_BY_NODE_TYPE[node.type] || []).length > 0;
       const issueRows = nodeIssues.length ? `
-        <div style="background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; font-size: 0.78rem; color: #991B1B;">
+        <div style="background: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; font-size: 0.78rem; color: var(--danger);">
           ${nodeIssues.map(i => `<div>${escapeHtml(i.message)}</div>`).join('')}
         </div>
       ` : '';
       return `
-        <div style="border: 1px solid ${nodeIssues.length ? '#FCA5A5' : 'var(--border-light)'}; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem;" data-node-id="${node.id}">
+        <div style="border: 1px solid ${nodeIssues.length ? 'var(--danger-border)' : 'var(--border-light)'}; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem;" data-node-id="${node.id}">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
               <span style="font-weight: 700;">${FLOW_NODE_TYPE_LABELS[node.type] || node.type}</span>
@@ -4321,7 +4321,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <div style="display: flex; gap: 8px;">
               ${!isEntry ? `<button type="button" class="set-entry-node-btn btn-secondary" data-node-id="${node.id}" style="width: auto; padding: 2px 10px; font-size: 0.75rem;">Set as Entry</button>` : ''}
-              <button type="button" class="delete-flow-node-btn" data-node-id="${node.id}" style="border: none; background: none; color: #DC2626; cursor: pointer; font-size: 0.8rem;"><i data-lucide="trash-2" style="width: 14px;"></i></button>
+              <button type="button" class="delete-flow-node-btn" data-node-id="${node.id}" style="border: none; background: none; color: var(--danger); cursor: pointer; font-size: 0.8rem;"><i data-lucide="trash-2" style="width: 14px;"></i></button>
             </div>
           </div>
           <div style="font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0;">${nodeConfigSummary(node)}</div>
@@ -5528,7 +5528,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch { /* counts are optional */ }
   }
 
-  const TAG_SWATCHES = ['#4AC959', '#1D4ED8', '#B45309', '#B91C1C', '#7C3AED', '#4B5563'];
+  const TAG_SWATCHES = ['#4AC959', '#1D4ED8', 'var(--warning)', 'var(--danger)', '#7C3AED', '#4B5563'];
   (function initTagSwatches() {
     const group = document.getElementById('tags-inline-colors');
     if (!group) return;
@@ -6030,10 +6030,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const { matchingCount } = await authFetch('/api/contact-segments/preview', {
           method: 'POST', body: JSON.stringify({ filterJson }),
         });
-        status.style.color = '#166534';
+        status.style.color = 'var(--success)';
         status.textContent = `Matches ${matchingCount} contact${matchingCount === 1 ? '' : 's'}.`;
       } catch (err) {
-        status.style.color = '#B91C1C';
+        status.style.color = 'var(--danger)';
         status.textContent = err.message;
       }
     }, 400);
@@ -6044,8 +6044,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('segment-preview-status');
     const name = nameInput.value.trim();
     const filterJson = collectSegmentFilterFromUI();
-    if (!name) { status.style.color = '#B91C1C'; status.textContent = 'Give the segment a name first.'; return; }
-    if (!filterJson.conditions.length) { status.style.color = '#B91C1C'; status.textContent = 'Add at least one condition first.'; return; }
+    if (!name) { status.style.color = 'var(--danger)'; status.textContent = 'Give the segment a name first.'; return; }
+    if (!filterJson.conditions.length) { status.style.color = 'var(--danger)'; status.textContent = 'Add at least one condition first.'; return; }
     try {
       const segment = await authFetch('/api/contact-segments', { method: 'POST', body: JSON.stringify({ name, filterJson }) });
       campaignSegments = await authFetch('/api/contact-segments');
@@ -6053,11 +6053,11 @@ document.addEventListener('DOMContentLoaded', () => {
       populateSegmentSelect(select);
       select.value = segment.id;
       document.getElementById('segment-builder').style.display = 'none';
-      status.style.color = '#166534';
+      status.style.color = 'var(--success)';
       status.textContent = `Saved "${escapeHtml(name)}".`;
       nameInput.value = '';
     } catch (err) {
-      status.style.color = '#B91C1C';
+      status.style.color = 'var(--danger)';
       status.textContent = err.message;
     }
   });
@@ -6068,8 +6068,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('campaign-list-import-status');
     const name = nameInput.value.trim();
     const file = fileInput.files[0];
-    if (!name) { status.textContent = 'Give the list a name first.'; status.style.color = '#B91C1C'; return; }
-    if (!file) { status.textContent = 'Choose a CSV file first.'; status.style.color = '#B91C1C'; return; }
+    if (!name) { status.textContent = 'Give the list a name first.'; status.style.color = 'var(--danger)'; return; }
+    if (!file) { status.textContent = 'Choose a CSV file first.'; status.style.color = 'var(--danger)'; return; }
 
     status.textContent = 'Importing…';
     status.style.color = 'var(--text-muted)';
@@ -6089,12 +6089,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const summary = report.rejected > 0
         ? `Imported ${report.imported} of ${report.rows_in_file} rows - ${report.rejected} rejected`
         : `Imported all ${report.imported} contacts into "${escapeHtml(name)}"`;
-      status.style.color = (report.rejected > 0 || report.errors.length) ? '#B45309' : '#166534';
+      status.style.color = (report.rejected > 0 || report.errors.length) ? 'var(--warning)' : 'var(--success)';
       status.textContent = report.errors.length
         ? `${summary}: ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
         : `${summary}.`;
     } catch (err) {
-      status.style.color = '#B91C1C';
+      status.style.color = 'var(--danger)';
       status.textContent = `Import failed: ${err.message}`;
     }
   });
@@ -6882,7 +6882,7 @@ document.addEventListener('DOMContentLoaded', () => {
         statusEl.style.color = 'var(--color-primary-700, #166534)';
       } else {
         statusEl.textContent = `⚠ ${result.error || 'Link did not respond'}`;
-        statusEl.style.color = '#B45309';
+        statusEl.style.color = 'var(--warning)';
       }
     } catch (err) {
       if (requestId !== urlVerifyRequestId) return;
@@ -7850,7 +7850,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const links = await authFetch('/api/payment-links');
       tbody.innerHTML = links.length ? links.map(p => `
         <tr><td>${p.razorpay_payment_link_id || p.id.slice(0, 8)}</td><td>${p.title}</td><td>₹${p.amount_inr.toFixed ? p.amount_inr.toFixed(2) : p.amount_inr}</td><td>Razorpay</td><td><span class="status-badge ${p.status === 'paid' ? 'active' : ''}">${p.status}</span></td></tr>
-      `).join('') : '<tr><td colspan="5" style="text-align:center;color:#9CA3AF;">No payment links yet</td></tr>';
+      `).join('') : '<tr><td colspan="5" style="text-align:center;color: var(--text-faint);">No payment links yet</td></tr>';
     } catch (err) {
       reportError(err);
     }
@@ -8049,7 +8049,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (priceEl && plan) renderPlanPrice(priceEl, plan);
     } catch (err) {
       appliedCouponCode = null;
-      status.innerHTML = `<span style="color: #B91C1C;">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
+      status.innerHTML = `<span style="color: var(--danger);">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
     }
   });
 
@@ -8936,12 +8936,12 @@ document.addEventListener('DOMContentLoaded', () => {
           (report.optIn.alreadyOptedIn ? `, ${report.optIn.alreadyOptedIn} already opted in` : '') +
           (report.optIn.skippedOptedOut ? `, ${report.optIn.skippedOptedOut} skipped (opted out)` : '') + '.';
       }
-      status.style.color = report.failedCount > 0 ? '#B45309' : (report.errors.length ? '#B45309' : '#166534');
+      status.style.color = report.failedCount > 0 ? 'var(--warning)' : (report.errors.length ? 'var(--warning)' : 'var(--success)');
       status.textContent = report.errors.length
         ? `${summary} ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
         : summary;
     } catch (err) {
-      status.style.color = '#B91C1C';
+      status.style.color = 'var(--danger)';
       status.textContent = `Import failed: ${err.message}`;
     }
   }
@@ -11628,7 +11628,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-confirm-body').innerHTML = body;
     const actionBtn = document.getElementById('modal-confirm-action-btn');
     actionBtn.textContent = confirmLabel;
-    actionBtn.style.background = danger ? 'var(--danger-solid, #DC2626)' : 'var(--color-primary)';
+    actionBtn.style.background = danger ? 'var(--danger-solid, #DC2626)' : 'var(--brand-strong)';
+    actionBtn.style.color = danger ? '#fff' : 'var(--on-brand)';
 
     // Re-cloned on every open so a previous call's click listener never
     // stacks on top of this one (same precedent as admin's showConfirm).

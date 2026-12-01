@@ -22,7 +22,7 @@
   --wf-bg: #F6F9F6;
   --wf-surface: var(--bg-card, #FFFFFF);
   --wf-surface-hover: var(--bg-subtle, #F9FAFB);
-  --wf-on-accent: #FFFFFF; /* text on a filled brand/dark surface */
+  --wf-on-accent: var(--on-brand, #FFFFFF); /* text on a filled brand/dark surface; dark ink in dark mode */
   --wf-red: var(--danger, #B91C1C);
   --wf-red-soft: var(--danger-bg, #FEF2F2);
   --wf-red-border: var(--danger-border, #FCA5A5);
@@ -39,6 +39,14 @@
   --wf-edge-timeout: var(--danger, #B91C1C);
   --wf-edge-always: var(--text-muted, #6B7280);
   --wf-focus-ring: 0 0 0 2px var(--wf-accent-dark); /* V1 decision 4: solid 2px, not a soft glow */
+}
+
+/* Dark theme: the shared tokens already switch (html[data-theme="dark"] in
+   /breakpoints.css); only the editor-specific literals need dark values. */
+html[data-theme="dark"] {
+  --wf-bg: var(--bg-app);
+  --wf-edge-button-id: var(--brand);
+  --wf-edge-default: var(--warning);
 }
 
 * { box-sizing: border-box; }

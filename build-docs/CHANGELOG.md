@@ -1,4 +1,15 @@
 # Changelog
+## feat(astryx-inspired-redesign): cleaner visual system + dark mode (CRM, admin, flow editor)
+- Token layer re-based on Astryx's semantic model (surface / text / border /
+  status, each with a light and dark value); Wasi's own green and fonts kept.
+- Primary fills use a deeper brand step `#1D7F34` (white text 5.1:1; bright
+  `#4AC959` with white was 2.15:1). One control height (36px) for buttons and
+  inputs, sentence-case table headers, hairline cards, quieter badges/nav.
+- Dark mode: Light / Dark / System switch in both sidebars, no-flash head
+  script, shared `wasi-theme` key; flow editor and admin charts follow it.
+- ~120 hardcoded colours in index.css / admin.css / index.html / app.js
+  replaced with tokens. No API, DB or auth change. Marketing site untouched.
+
 ## fix(remove-admin-template-approve): admin can no longer approve or reject templates
 - Templates Review is view-only. `PATCH /api/admin/templates/:id` and its
   Approve/Reject buttons removed: they changed Wasi's status without telling

@@ -47,7 +47,7 @@ body {
   width: 64px;
   height: 64px;
   border-radius: 18px;
-  background: var(--color-dark);
+  background: #143518;
   color: #4AC959;
   display: flex;
   align-items: center;
@@ -289,7 +289,7 @@ body {
   padding-top: 1rem;
   border-top: 1px solid var(--border);
 }
-.status-editor-row select { flex: 1; height: 38px; border-radius: var(--r-md); border: 1px solid var(--border); padding: 0 10px; font-size: var(--fs-body); background: #fff; }
+.status-editor-row select { flex: 1; height: 38px; border-radius: var(--r-md); border: 1px solid var(--border); padding: 0 10px; font-size: var(--fs-body); background: var(--bg-input); color: var(--text); }
 
 /* Client detail header + facts strip */
 .client-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); }
@@ -390,7 +390,7 @@ body {
 .row-actions-menu { position: relative; display: inline-block; }
 .row-actions-trigger { background: transparent; border: 1px solid var(--border); border-radius: var(--r-sm); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); }
 .row-actions-trigger:hover, .row-actions-trigger[aria-expanded="true"] { background: var(--neutral-bg); border-color: var(--border-strong); color: var(--text); }
-.row-actions-popover { position: absolute; right: 0; top: calc(100% + 4px); min-width: 170px; background: #fff; border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-overlay); padding: 4px; z-index: var(--z-popover); display: none; }
+.row-actions-popover { position: absolute; right: 0; top: calc(100% + 4px); min-width: 170px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-overlay); padding: 4px; z-index: var(--z-popover); display: none; }
 .row-actions-popover.open { display: block; }
 .row-actions-popover button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; padding: 8px 10px; font-size: var(--fs-label); border-radius: var(--r-sm); cursor: pointer; color: var(--text); font-family: inherit; }
 .row-actions-popover button:hover, .row-actions-popover button:focus-visible { background: var(--neutral-bg); outline: none; }

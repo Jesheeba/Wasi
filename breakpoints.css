@@ -21,25 +21,49 @@
 }
 
 /* ---- Shared design tokens (moved here from design-system.css so every surface
-   gets them even if design-system.css fails to load) ---- */
+   gets them even if design-system.css fails to load) ----
+
+   2026-11-30 refresh (build-docs/features/astryx-inspired-redesign.md): the
+   token model follows Meta's Astryx design system's ideas - semantic roles
+   (surface / text / border / status) with a light and a dark value each, so a
+   theme is nothing but custom-property overrides. Values are Wasi's own. */
 :root {
-  /* ---- Brand + neutrals (values unchanged from index.css; restated so this
-         file is the single reference) ---- */
+  color-scheme: light;
+
+  /* ---- Brand. #4AC959 is the accent (nav, focus, logo, progress); fills
+         that carry white text use --brand-strong, a deeper step of the same
+         green, because white on #4AC959 is only 2.15:1. ---- */
   --brand: #4AC959;
   --brand-hover: #43B751;
   --brand-soft: #EDFAEE;
   --brand-dark: #143518;
+  --brand-strong: #1D7F34;        /* 5.08:1 with white */
+  --brand-strong-hover: #1A7230;
+  --on-brand: #FFFFFF;
+  --inverse-bg: #143518;          /* "selected" chips etc. */
+  --inverse-text: #FFFFFF;
+
+  /* ---- Surfaces ---- */
   --bg-app: #FFFFFF; /* V1 decision 2: warm neutral white canvas (was #F6F9F6) */
   --bg-card: #FFFFFF;
-  --bg-subtle: #F9FAFB;
+  --bg-raised: #FFFFFF;           /* menus, popovers, modals */
+  --bg-subtle: #F8F9F8;
   --bg-sidebar: #F4F5F2; /* V1 decision 13: light warm sidebar (was dark forest green) */
   --bg-muted: #F0F1ED;
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
+  --bg-input: #FFFFFF;
+  --overlay-hover: rgba(20, 30, 24, 0.045);   /* hover tint laid over any surface */
+  --overlay-pressed: rgba(20, 30, 24, 0.08);
+  --scrim: rgba(15, 23, 18, 0.45);
+
+  /* ---- Edges ---- */
+  --border: #E6E8E6;
+  --border-strong: #D3D7D4;
   --border-control: #8F949D; /* V1 decision 3: 3.05:1 control border */
-  --text: #1F2937;
-  --text-muted: #6B7280;
-  --text-faint: #9CA3AF;
+
+  /* ---- Text ---- */
+  --text: #1C2420;
+  --text-muted: #5D6B63;          /* 5.6:1 on white */
+  --text-faint: #8A948E;
 
   /* ---- Semantic status (replaces scattered #B91C1C / #92400E hex) ---- */
   --success: #15803D;  --success-bg: #ECFDF3;  --success-border: #A7E8BE;
@@ -47,17 +71,21 @@
   --danger:  #B91C1C;  --danger-bg:  #FEF2F2;  --danger-border:  #FCA5A5;
   --danger-solid: #DC2626;
   --info:    #1D4ED8;  --info-bg:    #EFF6FF;  --info-border:    #BFDBFE;
-  --neutral: #4B5563;  --neutral-bg: #F3F4F6;  --neutral-border: #E5E7EB;
+  --neutral: #4B5563;  --neutral-bg: #F2F4F3;  --neutral-border: #E5E7EB;
 
   /* ---- Spacing (4px base) ---- */
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
 
-  /* ---- Radii ---- */
-  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+  /* ---- Radii, by role (Astryx shape-relationships): inner < element <
+         container < page, so nested curves stay concentric ---- */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-pill: 999px;
 
-  /* ---- Type scale ---- */
-  --fs-title: 1.5rem;    /* page title */
+  /* ---- Control rhythm: buttons and inputs share one height family ---- */
+  --h-sm: 32px; --h-md: 36px; --h-lg: 40px;
+
+  /* ---- Type scale (14px body, ~1.2 ratio) ---- */
+  --fs-title: 1.5rem;    /* page title, 24px */
   --fs-section: 1.125rem;
   --fs-card: 1rem;
   --fs-body: 0.875rem;
@@ -65,9 +93,14 @@
   --fs-caption: 0.75rem;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* ---- Elevation ---- */
+  /* ---- Elevation: cards use an edge, only floating layers get depth ---- */
   --shadow-card: none;
-  --shadow-overlay: 0 12px 32px rgba(17, 24, 39, 0.14);
+  --shadow-low: 0 1px 2px rgba(16, 24, 20, 0.06);
+  --shadow-overlay: 0 4px 12px rgba(16, 24, 20, 0.08), 0 12px 32px rgba(16, 24, 20, 0.12);
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms; --dur-med: 220ms;
 
   /* ---- z-index scale ---- */
   --z-sidebar: 20;
@@ -77,6 +110,7 @@
   --z-toast: 200;
 
   --focus-ring: 0 0 0 2px #143518; /* V1 decision 4: solid 2px, not a soft glow */
+  --focus-color: #143518;
 
   --sidebar-width: 240px;
   --header-height: 52px; /* V1 decision 6 */
@@ -93,4 +127,87 @@
   --wa-variable-ink: #0B5D1E;
 }
 
-:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
+/* ---- Dark theme. Set by the <head> script in index.html / admin/index.html
+   from localStorage 'wasi-theme'. html[data-theme] outranks :root, so these
+   also win over index.css's own :root block (legacy names restated below). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand: #4AC959;
+  --brand-hover: #5CD46A;
+  --brand-soft: rgba(74, 201, 89, 0.14);
+  --brand-dark: #86DB90;          /* used as accent text/outline in light */
+  --brand-strong: #4AC959;
+  --brand-strong-hover: #5CD46A;
+  --on-brand: #0B2410;            /* 7.7:1 on #4AC959 */
+  --inverse-bg: #E7ECE9;
+  --inverse-text: #0F1512;
+
+  --bg-app: #0F1512;
+  --bg-card: #151C18;
+  --bg-raised: #1B231F;
+  --bg-subtle: #19211C;
+  --bg-sidebar: #121915;
+  --bg-muted: #1E2722;
+  --bg-input: #111814;
+  --overlay-hover: rgba(255, 255, 255, 0.05);
+  --overlay-pressed: rgba(255, 255, 255, 0.09);
+  --scrim: rgba(0, 0, 0, 0.62);
+
+  --border: #26302A;
+  --border-strong: #34403A;
+  --border-control: #5E6C64;
+
+  --text: #E7ECE9;
+  --text-muted: #A3ADA7;
+  --text-faint: #7A857F;
+
+  --success: #4ADE80;  --success-bg: rgba(74, 222, 128, 0.12);  --success-border: rgba(74, 222, 128, 0.32);
+  --warning: #FBBF24;  --warning-bg: rgba(251, 191, 36, 0.12);  --warning-border: rgba(251, 191, 36, 0.32);
+  --danger:  #F87171;  --danger-bg:  rgba(248, 113, 113, 0.12); --danger-border:  rgba(248, 113, 113, 0.34);
+  --danger-solid: #DC2626;
+  --info:    #60A5FA;  --info-bg:    rgba(96, 165, 250, 0.12);  --info-border:    rgba(96, 165, 250, 0.32);
+  --neutral: #B4BDB8;  --neutral-bg: #1E2722;                   --neutral-border: #2C3730;
+
+  --shadow-low: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-overlay: 0 4px 12px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  --focus-ring: 0 0 0 2px #86DB90;
+  --focus-color: #86DB90;
+
+  /* WhatsApp's own dark palette, so previews still look like WhatsApp. */
+  --wa-wallpaper: #0B141A;
+  --wa-bubble: #202C33;
+  --wa-bubble-out: #005C4B;
+  --wa-ink: #E9EDEF;
+  --wa-muted: #8696A0;
+  --wa-link: #53BDEB;
+  --wa-tick-read: #53BDEB;
+  --wa-variable-bg: rgba(74, 201, 89, 0.2);
+  --wa-variable-ink: #86DB90;
+
+  /* Legacy names from index.css's :root, restated so dark wins over them. */
+  --color-primary-50: rgba(74, 201, 89, 0.14);
+  --color-primary-100: rgba(74, 201, 89, 0.24);
+  --color-primary-300: #4F8F58;
+  --color-primary-600: #5CD46A;
+  --color-primary-700: #6ED47A;
+  --color-primary-800: #86DB90;
+  --color-primary-900: #A8E5AE;
+  --color-dark: #86DB90;
+  --color-heading: #DDE5E0;
+  --text-main: #E7ECE9;
+  --border-light: #26302A;
+  --border-tertiary: #34403A;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-login: none;
+}
+
+:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+
+/* Theme changes should not animate every transition in the app. */
+html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
+
+@media print {
+  html[data-theme="dark"] { color-scheme: light; }
+}

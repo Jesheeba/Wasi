@@ -331,6 +331,7 @@ function FlowEditor() {
         </aside>
         <div className="wf-canvas" onDragOver={onDragOver} onDrop={onDrop}>
           <ReactFlow
+            colorMode={document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}

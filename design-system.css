@@ -40,37 +40,67 @@ textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 }
 
 /* --------------------------------------------------------------- buttons */
-.btn-primary { border-radius: var(--r-md); }
-.btn-primary:focus-visible { box-shadow: var(--focus-ring); outline: none; }
-.btn-primary:disabled,
-.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* New modifiers (legacy .btn-primary stays width:100% until every call site
-   that relied on it is migrated; use these on new markup). */
-.btn-auto { width: auto !important; padding-left: 16px; padding-right: 16px; }
-.btn-block { width: 100% !important; }
-.btn-sm { height: 32px !important; font-size: var(--fs-label) !important; padding-left: 12px; padding-right: 12px; }
+/* Astryx-style control rhythm: one height family shared with inputs, 8px
+   element radius, one filled primary per group (emphasis stays scarce). The
+   legacy .btn-primary keeps width:100% from index.css until every call site
+   that relied on it is migrated; use .btn-auto on new markup. */
+.btn-primary, .btn-secondary, .btn-ghost, .btn-danger {
+  height: var(--h-md); border-radius: var(--r-md); font-size: var(--fs-body);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  line-height: 1; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.btn-primary {
+  background: var(--brand-strong); color: var(--on-brand); border: 1px solid transparent;
+  font-weight: 600; padding: 0 14px;
+}
+.btn-primary:hover { background: var(--brand-strong-hover); }
+.btn-secondary {
+  background: var(--bg-card); color: var(--text); border: 1px solid var(--border-strong);
+  font-weight: 500; padding: 0 14px;
+}
+.btn-secondary:hover { background: var(--bg-subtle); border-color: var(--border-control); }
 .btn-ghost {
-  height: 38px; padding: 0 12px; background: transparent; border: 1px solid transparent;
-  color: var(--text-muted); font-weight: 500; font-size: var(--fs-body);
-  border-radius: var(--r-md); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 10px; background: transparent; border: 1px solid transparent;
+  color: var(--text-muted); font-weight: 500;
 }
-.btn-ghost:hover { background: var(--neutral-bg); color: var(--text); }
+.btn-ghost:hover { background: var(--overlay-hover); color: var(--text); }
 .btn-danger {
-  height: 38px; padding: 0 16px; background: var(--danger-solid); color: #fff; border: none;
-  font-weight: 600; font-size: var(--fs-body); border-radius: var(--r-md); cursor: pointer;
-  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 14px; background: var(--danger-solid); color: #fff; border: 1px solid transparent; font-weight: 600;
 }
-.btn-danger:hover { background: var(--danger); }
-.btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-secondary { border-radius: var(--r-md); }
+.btn-danger:hover { background: #B91C1C; }
+.btn-primary:active, .btn-secondary:active, .btn-ghost:active, .btn-danger:active { transform: translateY(0.5px); }
+.btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-ghost:focus-visible, .btn-danger:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-ghost:disabled, .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-primary svg, .btn-secondary svg, .btn-ghost svg, .btn-danger svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+.btn-auto { width: auto !important; padding-left: 14px; padding-right: 14px; }
+.btn-block { width: 100% !important; }
+.btn-sm { height: var(--h-sm) !important; font-size: var(--fs-label) !important; padding-left: 10px; padding-right: 10px; }
+/* Sign-in / sign-up forms keep the slightly taller control. */
+.auth-card .btn-primary, .auth-card .form-input { height: var(--h-lg); }
 
 /* ---------------------------------------------------------- form controls */
-.form-input { border-radius: var(--r-md); border-color: var(--border); }
-.form-input:focus { border-color: var(--brand); }
+.form-input {
+  height: var(--h-md); padding: 0 12px; border-radius: var(--r-md);
+  border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text);
+  font: inherit; font-size: var(--fs-body);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.form-input:hover:not(:disabled):not(:focus) { border-color: var(--border-control); }
+.form-input:focus { border-color: var(--focus-color); box-shadow: 0 0 0 1px var(--focus-color); outline: none; }
+.form-input::placeholder, textarea::placeholder, input::placeholder { color: var(--text-faint); opacity: 1; }
+.form-input:disabled { background: var(--bg-subtle); color: var(--text-muted); cursor: not-allowed; }
+select.form-input { padding-right: 32px; cursor: pointer; }
 .form-label { font-size: var(--fs-label); font-weight: 500; color: var(--text); }
-.form-hint { font-size: var(--fs-caption); color: var(--text-muted); }
+.form-hint { font-size: var(--fs-caption); color: var(--text-muted); line-height: 1.45; }
 .form-error { font-size: var(--fs-caption); color: var(--danger); margin-top: 4px; }
+/* Native controls with no class (filters, inline selects) follow the theme. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { color: var(--text); }
+select:not(.form-input), textarea:not(.form-input) { background-color: var(--bg-input); }
+.search-box { height: var(--h-md); background: var(--bg-input); border-color: var(--border-strong); border-radius: var(--r-md); }
+.search-box:focus-within { border-color: var(--focus-color); box-shadow: 0 0 0 1px var(--focus-color); }
+.search-box input { color: var(--text); }
 
 /* ----------------------------------------------------------- page header */
 .page-header {
@@ -82,28 +112,52 @@ textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .page-header .page-subtitle { margin-top: 4px; font-size: var(--fs-body); color: var(--text-muted); }
 .page-header .page-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
 
-/* Existing bar gets the same hierarchy without markup changes. */
-.page-title { font-size: var(--fs-title); font-weight: 600; }
+/* Existing bar gets the same hierarchy without markup changes: one strong
+   landmark, quieter supporting line, actions aligned to the title. */
+.page-title-bar { gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.page-title { font-size: var(--fs-title); font-weight: 600; color: var(--text); letter-spacing: -0.01em; line-height: 1.25; }
+.page-subtitle { color: var(--text-muted); font-size: var(--fs-body); margin-top: 4px; line-height: 1.5; }
 
 /* ---------------------------------------------------------------- cards */
-.table-card, .stat-card, .metric-card-simple, .chart-card-box, .detail-card {
-  border-color: var(--border);
-  box-shadow: var(--shadow-card);
+/* One edge language: a hairline border, no shadow (Astryx elevation DR3,
+   Wasi V1 decision 8). Container radius 12px everywhere. */
+.table-card, .stat-card, .metric-card-simple, .chart-card-box, .detail-card,
+.kpi-tile, .channel-status-card, .profile-form-card, .whatsapp-preview-card, .integration-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: none;
 }
 .card {
   background: var(--bg-card); border: 1px solid var(--border);
   border-radius: var(--r-lg); padding: var(--sp-5);
 }
+.stat-card { padding: var(--sp-4) var(--sp-5); }
+.stat-icon { width: 40px; height: 40px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-dark); }
+.stat-icon svg { width: 20px; height: 20px; }
+.stat-val, .kpi-value, .metric-card-val { font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text); }
+.stat-label, .kpi-label { font-size: var(--fs-label); color: var(--text-muted); }
+.kpi-tile.clickable:hover { border-color: var(--border-control); box-shadow: none; background: var(--bg-subtle); }
+.detail-card-title { color: var(--text); }
 
 /* --------------------------------------------------------------- tables */
+/* Neat tables: sentence-case secondary headers (not shouting uppercase),
+   hairline row separators, a hover tint laid over the row surface,
+   tabular numbers. */
+.table-header-tools { padding: var(--sp-3) var(--sp-4); gap: var(--sp-3); flex-wrap: wrap; border-bottom: 1px solid var(--border); }
 .data-table th {
-  font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0.03em;
-  text-transform: uppercase; color: var(--text-muted); background: var(--bg-subtle);
+  font-size: var(--fs-label); font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--text-muted); background: var(--bg-subtle);
+  padding: 10px 16px; border-bottom: 1px solid var(--border); white-space: nowrap;
 }
-.data-table td { font-size: var(--fs-body); }
-.data-table tbody tr:hover td { background: var(--bg-subtle); }
+.data-table td {
+  font-size: var(--fs-body); color: var(--text); padding: 12px 16px;
+  border-bottom: 1px solid var(--border); vertical-align: middle;
+}
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover td { background: var(--overlay-hover); }
+.data-table tbody tr.clickable-row:hover td, .data-table tbody tr[tabindex]:focus-visible td { background: var(--overlay-hover); }
 .data-table tr.clickable-row, .data-table tr[tabindex] { cursor: pointer; }
-.data-table tr[tabindex]:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: -2px; }
+.data-table tr[tabindex]:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -2px; }
+.table-state:hover td { background: transparent !important; }
 
 .table-toolbar {
   display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
@@ -140,15 +194,18 @@ textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* --------------------------------------------------------------- badges */
 .badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
-  border-radius: var(--r-pill); font-size: var(--fs-caption); font-weight: 500;
-  border: 1px solid transparent; line-height: 1.5; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px;
+  border-radius: var(--r-sm); font-size: var(--fs-caption); font-weight: 500;
+  border: 1px solid transparent; line-height: 1.6; white-space: nowrap;
 }
-.badge-success { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
-.badge-warning { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
-.badge-danger  { color: var(--danger);  background: var(--danger-bg);  border-color: var(--danger-border); }
-.badge-info    { color: var(--info);    background: var(--info-bg);    border-color: var(--info-border); }
-.badge-neutral { color: var(--neutral); background: var(--neutral-bg); border-color: var(--neutral-border); }
+/* Filled tints with no visible edge (Astryx badge variants): the colour
+   pair carries the meaning, the text carries it without colour. */
+.badge-success { color: var(--success); background: var(--success-bg); }
+.badge-warning { color: var(--warning); background: var(--warning-bg); }
+.badge-danger  { color: var(--danger);  background: var(--danger-bg); }
+.badge-info    { color: var(--info);    background: var(--info-bg); }
+.badge-neutral { color: var(--neutral); background: var(--neutral-bg); }
+.status-badge { border-radius: var(--r-sm); font-weight: 500; }
 
 /* -------------------------------------------------------------- alerts */
 .alert {
@@ -172,13 +229,13 @@ textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
 .tab:hover { color: var(--text); }
-.tab[aria-selected="true"], .tab.active { color: var(--brand-dark); border-bottom-color: var(--brand); font-weight: 600; }
+.tab[aria-selected="true"], .tab.active { color: var(--text); border-bottom-color: var(--brand); font-weight: 600; }
 .tab-panel[hidden] { display: none; }
 
 /* ---------------------------------------------------- state components */
 .skeleton {
   display: block; border-radius: var(--r-sm); min-height: 14px;
-  background: linear-gradient(90deg, #EEF0F2 25%, #F6F7F8 37%, #EEF0F2 63%);
+  background: linear-gradient(90deg, var(--bg-muted) 25%, var(--bg-subtle) 37%, var(--bg-muted) 63%);
   background-size: 400% 100%; animation: skeleton-shimmer 1.3s ease infinite;
 }
 @keyframes skeleton-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
@@ -218,15 +275,19 @@ textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .toast .toast-close:hover { opacity: 1; }
 .toast.toast-success { background: #14532D; color: #fff; }
 .toast.toast-error { background: #7F1D1D; color: #fff; }
-.toast.toast-info { background: #1F2937; color: #fff; }
+.toast.toast-info { background: var(--inverse-bg); color: var(--inverse-text); }
 
 /* ---------------------------------------------------------------- modals */
-.modal-overlay { z-index: var(--z-modal); }
-.modal-box { border-radius: var(--r-lg); box-shadow: var(--shadow-overlay); }
+/* Floating layers are the only things with depth; page-level radius. */
+.modal-overlay { z-index: var(--z-modal); background: var(--scrim); }
+.modal-box { border-radius: var(--r-xl); box-shadow: var(--shadow-overlay); background: var(--bg-raised); color: var(--text); }
+.modal-header { border-color: var(--border); }
+.modal-title, .modal-header h2, .modal-header h3 { color: var(--text); }
+.modal-footer { border-color: var(--border); }
 
 /* Drawer: right-hand slide-over panel (contact detail, etc.). */
 .drawer-overlay {
-  position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(17, 24, 39, 0.4);
+  position: fixed; inset: 0; z-index: var(--z-modal); background: var(--scrim);
   opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
 }
 .drawer-overlay.open { opacity: 1; pointer-events: auto; }
@@ -344,7 +405,7 @@ button.stat-tile[aria-pressed="true"] { border-color: var(--brand-dark); box-sha
 .chip-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .chip-btn { height: 34px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border-control); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--fs-label); font-weight: 500; cursor: pointer; }
 .chip-btn:hover { border-color: var(--brand-dark); }
-.chip-btn[aria-pressed="true"] { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.chip-btn[aria-pressed="true"] { background: var(--inverse-bg); border-color: var(--inverse-bg); color: var(--inverse-text); }
 
 /* ------------------------------------------------------- plan cards */
 .plan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3); }
@@ -373,7 +434,7 @@ button.stat-tile[aria-pressed="true"] { border-color: var(--brand-dark); box-sha
 .menu { position: relative; display: inline-block; }
 .menu-list {
   position: absolute; right: 0; top: calc(100% + 4px); min-width: 180px; z-index: var(--z-popover);
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--r-md);
   box-shadow: var(--shadow-overlay); padding: var(--sp-1); display: none;
 }
 .menu.open .menu-list { display: block; }
@@ -382,7 +443,7 @@ button.stat-tile[aria-pressed="true"] { border-color: var(--brand-dark); box-sha
   text-align: left; padding: 8px 10px; border-radius: var(--r-sm); font: inherit;
   font-size: var(--fs-body); color: var(--text); cursor: pointer;
 }
-.menu-item:hover, .menu-item:focus-visible { background: var(--neutral-bg); outline: none; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--overlay-hover); outline: none; }
 .menu-item.danger { color: var(--danger); }
 
 /* ----------------------------------------------------- nav group labels */
@@ -445,3 +506,82 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-dark); }
 .wasi-toggle input:disabled { opacity: 0.5; cursor: not-allowed; }
 .wasi-toggle-label { font-size: var(--fs-body); font-weight: 600; }
 .wasi-toggle.wasi-toggle-danger input:checked { background: var(--danger-solid); }
+
+/* ===================================================== shell (2026-11-30)
+   Astryx-inspired refresh, build-docs/features/astryx-inspired-redesign.md.
+   Quiet sidebar: compact 36px rows, a hover tint over the sidebar's own
+   surface, and the active row marked by the brand accent bar plus weight -
+   colour is never the only signal. */
+.sidebar { background: var(--bg-sidebar); border-right-color: var(--border); }
+.sidebar-header { border-bottom-color: var(--border); }
+.sidebar-bottom { border-top-color: var(--border); }
+.sidebar-nav { gap: 2px; }
+.nav-item {
+  position: relative; min-height: var(--h-md); padding: 7px 12px; border-radius: var(--r-md);
+  color: var(--text-muted); font-size: var(--fs-body); font-weight: 500;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.nav-item:hover { background: var(--overlay-pressed); color: var(--text); }
+.nav-item.active { background: var(--bg-card); color: var(--text); font-weight: 600; box-shadow: var(--shadow-low); }
+.nav-item.active::before {
+  content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--brand);
+}
+.nav-item.active svg { color: var(--brand-strong); }
+html[data-theme="dark"] .nav-item.active { background: var(--bg-muted); box-shadow: none; }
+html[data-theme="dark"] .nav-item.active svg { color: var(--brand); }
+.nav-item svg { width: 18px; height: 18px; }
+
+/* Theme switch is a real <button> styled as a nav row. */
+button.nav-item {
+  width: 100%; background: transparent; border: 0; font: inherit; font-size: var(--fs-body);
+  text-align: left; cursor: pointer;
+}
+button.nav-item:hover { background: var(--overlay-pressed); }
+
+/* Top header, view canvas and section text pick up the theme. */
+.top-header { background: var(--bg-card); border-bottom-color: var(--border); }
+body { background: var(--bg-app); color: var(--text); }
+h1, h2, h3, h4 { color: inherit; }
+code, kbd { font-family: var(--font-mono); }
+:not(pre) > code { background: var(--neutral-bg); color: var(--text); padding: 1px 5px; border-radius: var(--r-xs); font-size: 0.9em; }
+hr { border: 0; border-top: 1px solid var(--border); }
+a { color: inherit; }
+::selection { background: var(--brand-soft); }
+
+/* Sign-in screens: the left banner and card follow the theme too. */
+.auth-banner { background: var(--brand-soft); }
+.auth-banner h2, .auth-banner .login-heading, .auth-title { color: var(--text) !important; }
+.auth-card { border-radius: var(--r-xl); }
+
+/* ------------------------------------------------ dark-mode safety net
+   Legacy inline styles in index.html / app.js templates that still name a
+   light surface literally. Matching the attribute keeps every one of them
+   correct in dark mode without touching ~480 inline style attributes one by
+   one; new markup must use tokens instead. */
+html[data-theme="dark"] [style*="background: #fff"],
+html[data-theme="dark"] [style*="background:#fff"],
+html[data-theme="dark"] [style*="background: white"],
+html[data-theme="dark"] [style*="background:white"],
+html[data-theme="dark"] [style*="background: #FFF"],
+html[data-theme="dark"] [style*="background-color: #fff"],
+html[data-theme="dark"] [style*="background-color: white"] { background: var(--bg-card) !important; }
+html[data-theme="dark"] [style*="background: #F8FAFC"],
+html[data-theme="dark"] [style*="background: #f8fafc"],
+html[data-theme="dark"] [style*="background: #F9FAFB"],
+html[data-theme="dark"] [style*="background: #F1F5F9"],
+html[data-theme="dark"] [style*="background: #f1f5f9"],
+html[data-theme="dark"] [style*="background: #F6F9F6"],
+html[data-theme="dark"] [style*="background: #F4F5F2"],
+html[data-theme="dark"] [style*="background: #FAFDFB"] { background: var(--bg-subtle) !important; }
+html[data-theme="dark"] [style*="color: #1F2937"],
+html[data-theme="dark"] [style*="color:#1F2937"],
+html[data-theme="dark"] [style*="color: #111827"],
+html[data-theme="dark"] [style*="color: #304742"],
+html[data-theme="dark"] [style*="color: #374151"] { color: var(--text) !important; }
+html[data-theme="dark"] [style*="color: #6B7280"],
+html[data-theme="dark"] [style*="color: #4B5563"],
+html[data-theme="dark"] [style*="color: #64748B"] { color: var(--text-muted) !important; }
+html[data-theme="dark"] [style*="border: 1px solid #E5E7EB"],
+html[data-theme="dark"] [style*="border: 1px solid #E2E8F0"],
+html[data-theme="dark"] [style*="border-bottom: 1px solid #E5E7EB"] { border-color: var(--border) !important; }

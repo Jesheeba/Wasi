@@ -905,6 +905,13 @@ function selectStatisticsTab(tab) {
   loadStatisticsTab(tab);
 }
 
+// Chart axis/grid colours are read from the theme tokens at draw time, so
+// redraw an open Statistics view when the theme switches.
+window.addEventListener('wasi-themechange', () => {
+  const view = document.getElementById('view-statistics');
+  if (view && view.classList.contains('active') && Object.keys(statisticsCharts).length) loadStatistics();
+});
+
 async function loadStatistics() {
   setInlineError('statistics-error', null);
   const loading = document.getElementById('statistics-loading');
@@ -942,8 +949,11 @@ function renderStatistics(stats) {
   // approach as Lucide) - if that's blocked/offline, skip charts rather
   // than throw; the rest of the page (activity list, filters) still works.
   if (window.Chart) {
-    Chart.defaults.font.family = "'Poppins', 'Inter', sans-serif";
-    Chart.defaults.color = '#6B7280';
+    // Axis text and grid lines follow the active theme's tokens.
+    const css = getComputedStyle(document.documentElement);
+    Chart.defaults.font.family = "'Inter', 'Poppins', sans-serif";
+    Chart.defaults.color = css.getPropertyValue('--text-muted').trim() || '#5D6B63';
+    Chart.defaults.borderColor = css.getPropertyValue('--border').trim() || '#E6E8E6';
     renderStatisticsCharts(stats);
   }
 

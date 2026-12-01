@@ -210,3 +210,16 @@ further since the account was confirmed working.
   approved template (status back to pending) stays sendable via `approved_at`
   (migration 110 trigger) because Meta keeps the old version live. Decided not
   to block on local status alone: one live Meta re-check before refusing.
+
+- 2026-12-01 astryx-inspired-redesign (user asked: take inspiration from
+  github.com/meta/astryx, keep Wasi identity, add dark mode, build end to end).
+  Decisions: (1) no Astryx code or packages - it is React+StyleX, Wasi is
+  vanilla CSS; only its principles (semantic light/dark tokens, shape by
+  role, one control height, quiet depth) are used. (2) Primary fills use
+  `--brand-strong` #1D7F34, not #4AC959, for 4.5:1 white text; bright green
+  stays the accent. (3) Default theme is Light; Dark/System are opt-in, so
+  existing users see no surprise. (4) Theme script is inline in index.html
+  and admin/index.html (no new root file = no Dockerfile COPY risk); a test
+  keeps the two copies identical. (5) A `[style*=...]` dark safety net in
+  design-system.css covers legacy inline styles; new markup must use tokens.
+  (6) Marketing site not themed (public brand pages, own palette).

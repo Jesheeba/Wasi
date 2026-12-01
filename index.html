@@ -8,6 +8,53 @@
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <title>Wasi - Smart Conversations & WhatsApp CRM</title>
   <meta name="description" content="Securely log in or sign up to access your account." />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-label]').forEach(function (el) { el.textContent = label; });
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
   <link rel="stylesheet" href="/breakpoints.css" />
   <link rel="stylesheet" href="index.css?v=20261123a" />
   <link rel="stylesheet" href="/design-system.css" />
@@ -25,7 +72,7 @@
             <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/>
             <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/>
           </svg>
-          <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: #304742;">Wasi</span>
+          <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--text);">Wasi</span>
         </div>
         <svg width="280" height="220" viewBox="0 0 315 258" fill="none">
           <path d="M159.883 48.6539L230.185 158.122C161.754 149.629 135.485 167.929 135.485 167.929L111.194 130.105C111.194 130.105 138.905 114.05 159.883 48.6532V48.6539Z" fill="#4AC959"></path>
@@ -34,7 +81,7 @@
           <circle cx="194" cy="221" r="26" fill="#E1B6D5"/>
           <path d="M205.444 224.446L194.094 233.502C191.513 235.561 187.687 233.732 187.687 230.44V212.328C187.687 209.035 191.513 207.206 194.094 209.265L205.444 218.321C207.414 219.892 207.414 222.875 205.444 224.446Z" fill="white"></path>
         </svg>
-        <h2 style="font-size: 1.75rem; font-weight: 700; color: #304742; line-height: 1.3;">Welcome Back to Smart<br/>Conversations</h2>
+        <h2 style="font-size: 1.75rem; font-weight: 700; color: var(--text); line-height: 1.3;">Welcome Back to Smart<br/>Conversations</h2>
       </div>
     </div>
 
@@ -157,7 +204,7 @@
             <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/>
             <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/>
           </svg>
-          <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: #143518;">Wasi</span>
+          <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--brand-dark);">Wasi</span>
         </div>
       </div>
 
@@ -232,9 +279,13 @@
           <i data-lucide="settings"></i>
           <span class="nav-text">Settings</span>
         </a>
+        <button type="button" class="nav-item theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme">
+          <i data-lucide="sun-moon"></i>
+          <span class="nav-text" data-theme-label>Theme: Light</span>
+        </button>
         <div class="nav-item" id="user-profile-item" style="cursor: pointer;" role="button" tabindex="0" aria-label="Account menu - log out">
           <div class="avatar" style="width: 26px; height: 26px; font-size: 0.75rem; background: #4AC959; color: #0E2916;">M</div>
-          <span class="nav-text" style="font-weight: 600; color: var(--text-main);">Mohamed</span>
+          <span class="nav-text" style="font-weight: 600; color: var(--text);">Mohamed</span>
         </div>
       </div>
     </aside>
@@ -595,12 +646,12 @@
 
               <details class="contact-drawer-section" open>
                 <summary class="details-section-title">Attributes</summary>
-                <div id="contact-detail-attributes" style="font-size: 0.825rem; color: #9CA3AF;"></div>
+                <div id="contact-detail-attributes" style="font-size: 0.825rem; color: var(--text-faint);"></div>
               </details>
 
               <details class="contact-drawer-section" open>
                 <summary class="details-section-title">Activity</summary>
-                <div id="contact-detail-timeline" class="modal-inner-scroll" style="font-size: 0.8rem; color: #9CA3AF;"></div>
+                <div id="contact-detail-timeline" class="modal-inner-scroll" style="font-size: 0.8rem; color: var(--text-faint);"></div>
               </details>
               </div>
             </div>
@@ -2349,7 +2400,7 @@
               <option value="VIDEO">Video</option>
               <option value="DOCUMENT">Document</option>
             </select>
-            <div id="template-header-connect-hint" class="form-hint" style="display:none; color:#B45309;">Connect WhatsApp to use media headers.</div>
+            <div id="template-header-connect-hint" class="form-hint" style="display:none; color:var(--warning);">Connect WhatsApp to use media headers.</div>
             <input type="text" id="new-template-header-text" class="form-input template-conditional-field" maxlength="60" placeholder="e.g. Your order has shipped, {{customer_name}}" style="display:none; margin-top: 8px;" />
             <input type="file" id="new-template-header-file" class="form-input template-conditional-field" style="display:none; margin-top: 8px;" />
             <div id="template-header-media-hint" class="form-hint" style="display:none;"></div>
@@ -3186,7 +3237,7 @@
         <h3 class="modal-title">Send Template: <span id="send-chat-template-name"></span></h3>
         <button class="close-modal-btn" data-close-modal="modal-send-chat-template"><i data-lucide="x"></i></button>
       </div>
-      <div id="send-chat-template-error" style="display: none; background:#FEF2F2; color:#B91C1C; border:1px solid #FCA5A5; border-radius:8px; padding:10px 14px; font-size:0.85rem; margin-bottom:1rem;"></div>
+      <div id="send-chat-template-error" style="display: none; background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border); border-radius:8px; padding:10px 14px; font-size:0.85rem; margin-bottom:1rem;"></div>
       <div id="send-chat-template-media" style="display: none;" class="form-group">
         <label class="form-label">Header file</label>
         <input type="file" class="form-input" id="send-chat-template-media-file" />
@@ -3279,7 +3330,7 @@
         <button class="close-modal-btn" data-close-modal="modal-bulk-opt-in"><i data-lucide="x"></i></button>
       </div>
       <p id="modal-bulk-opt-in-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin:-8px 0 14px;"></p>
-      <div id="modal-bulk-opt-in-statement" style="font-size:0.85rem; color:var(--text-main); line-height:1.5; background:#F8FAFC; border:1px solid var(--border-light); border-radius:8px; padding:10px 12px; margin-bottom:14px;"></div>
+      <div id="modal-bulk-opt-in-statement" style="font-size:0.85rem; color:var(--text-main); line-height:1.5; background:var(--bg-subtle); border:1px solid var(--border-light); border-radius:8px; padding:10px 12px; margin-bottom:14px;"></div>
       <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-bottom:14px; cursor:pointer;">
         <input type="checkbox" id="modal-bulk-opt-in-confirm-checkbox" style="margin-top:2px;">
         <span>I confirm the statement above.</span>
@@ -3321,7 +3372,7 @@
         <span>Mark contacts as opted in from this import</span>
       </label>
       <div id="import-csv-opt-in-fields" style="display:none;">
-        <div id="import-csv-opt-in-statement" style="font-size:0.85rem; color:var(--text-main); line-height:1.5; background:#F8FAFC; border:1px solid var(--border-light); border-radius:8px; padding:10px 12px; margin-bottom:14px;"></div>
+        <div id="import-csv-opt-in-statement" style="font-size:0.85rem; color:var(--text-main); line-height:1.5; background:var(--bg-subtle); border:1px solid var(--border-light); border-radius:8px; padding:10px 12px; margin-bottom:14px;"></div>
         <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-bottom:14px; cursor:pointer;">
           <input type="checkbox" id="import-csv-opt-in-confirm-checkbox" style="margin-top:2px;">
           <span>I confirm the statement above.</span>

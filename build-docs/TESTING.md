@@ -1,5 +1,31 @@
 # Testing
 
+## astryx-inspired-redesign, 2026-12-01
+- themeAndVisualRefresh.test.js 13/13 (no DB): AC1 control height / table
+  headers / hairline cards; AC2 contrast (primary 5.1:1 light, 7.7:1 dark;
+  text and secondary text >= 4.5:1 both themes); AC3 default light, cycle
+  Light -> Dark -> System, OS change followed, persists, applied before first
+  paint, blocked/invalid storage falls back to light, CRM/admin scripts
+  identical, flow editor reads the key; AC4 every colour token has a dark
+  value, no literal white surface left in the app stylesheets; AC5 charts.
+- Failures found and fixed: tabular-nums on every table cell spaced out
+  hyphens in Inter (kept on numbers only); dark block in flow-editor
+  styles.css used hex literals, breaking flowEditorSharedTokens (now routed
+  through shared tokens); my own white-surface check matched the safety-net
+  selectors (test narrowed to declarations - selectors declare nothing).
+- Regression, local embedded Postgres: all 28 Playwright UI files 151/153.
+  The 2 failures fail identically with the HEAD versions of every changed
+  front-end file (pre-existing): errorDialogUI "multi-reason" expects Create
+  Template to open its form directly (it now opens a type chooser first);
+  googleLogin "coupon (UI)" needs a WASIMR10 coupon the local DB lacks.
+  chatUiPass needs `--require dotenv/config` (file loads no .env): 15/15.
+  Source-reading tests (flowEditorSharedTokens, templateCategoryChange,
+  androidNoInAppCheckout, walletTopUpRemoved, apiV1TemplateMedia...) 32/32.
+- Visual check (screenshots, both themes): login, chat list + open chat,
+  contacts, campaigns, templates, create-template modal, add-contact drawer,
+  settings, analytics, automation; admin dashboard, clients, statistics,
+  templates review. Flow editor production build OK, theme script kept.
+
 ## send-retry-queue, 2026-11-25
 - sendRetryQueue.test.js 6/6: classification, inline recovery (201), queued
   (202, pending, stored call without token), runner sends it, reschedule /
