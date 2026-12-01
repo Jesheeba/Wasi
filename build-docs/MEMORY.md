@@ -223,3 +223,11 @@ further since the account was confirmed working.
   keeps the two copies identical. (5) A `[style*=...]` dark safety net in
   design-system.css covers legacy inline styles; new markup must use tokens.
   (6) Marketing site not themed (public brand pages, own palette).
+
+- 2026-12-01 pro-redesign-program approved ("yes start building"): port
+  Astryx into the existing code (owner chose this over a React rewrite),
+  Wasi luxury brand, all four areas. Phase 1: brand previews live behind
+  localStorage `wasi-brand`; Classic stays the default until the owner picks
+  Emerald or Graphite on /design/. Still owed by the owner before phases 3/5:
+  Home as the landing page (yes/no), support WhatsApp number + hours, who
+  reviews help text.

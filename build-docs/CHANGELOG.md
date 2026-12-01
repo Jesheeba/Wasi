@@ -1,4 +1,16 @@
 # Changelog
+## feat(pro-redesign-program): phase 1 - brand previews, component library, /design/ style guide
+- Two premium brand previews (Emerald: deep emerald, ivory, champagne;
+  Graphite: Astryx-like neutrals) beside Classic, light + dark, switchable on
+  `/design/` and applied to the real CRM/admin for preview. Classic stays
+  default until the owner picks. Manrope display face for landmarks.
+- Astryx components Wasi lacked: icon button, field + errors, input group,
+  choices, segmented control, tag, avatar sizes, card header/footer, stat
+  delta, description list, sortable/sticky/compact tables, breadcrumb,
+  tooltip, banner, progress, stepper, kbd.
+- `/design/` style guide (static, noindex) with live-measured contrast;
+  THIRD_PARTY_NOTICES.md keeps the Astryx MIT notice.
+
 ## fix(astryx-inspired-redesign): theme switch moved to an icon in the sidebar header corner
 - One sun / moon / monitor icon next to the logo (CRM and admin) instead of a
   "Theme: Light" row in the sidebar footer, at the owner request.

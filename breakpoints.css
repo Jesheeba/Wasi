@@ -187,20 +187,148 @@ html[data-theme="dark"] {
   --wa-variable-ink: #86DB90;
 
   /* Legacy names from index.css's :root, restated so dark wins over them. */
-  --color-primary-50: rgba(74, 201, 89, 0.14);
+  --color-primary-50: var(--brand-soft);
   --color-primary-100: rgba(74, 201, 89, 0.24);
   --color-primary-300: #4F8F58;
   --color-primary-600: #5CD46A;
   --color-primary-700: #6ED47A;
   --color-primary-800: #86DB90;
   --color-primary-900: #A8E5AE;
-  --color-dark: #86DB90;
-  --color-heading: #DDE5E0;
-  --text-main: #E7ECE9;
-  --border-light: #26302A;
-  --border-tertiary: #34403A;
+  --color-dark: var(--brand-dark);
+  --color-heading: var(--text);
+  --text-main: var(--text);
+  --border-light: var(--border);
+  --border-tertiary: var(--border-strong);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-login: none;
+}
+
+/* ---- Brand previews (build-docs/features/pro-redesign-program.md, phase 1).
+   Set by the <head> script from localStorage 'wasi-brand' (classic | emerald |
+   graphite). Classic = the values above. The owner picks one; it then becomes
+   the default. html[data-brand] ties html[data-theme] on specificity, so the
+   dark variant of each brand uses both attributes and wins over the generic
+   dark block above. Every text pair here is >= 4.5:1 (test-enforced). */
+:root { --font-display: 'Inter', 'Poppins', sans-serif; --accent-gold: var(--brand-dark); --accent-gold-soft: var(--brand-soft); }
+
+/* Emerald: deep emerald primary, warm ivory canvas, champagne highlights. */
+html[data-brand="emerald"] {
+  --font-display: 'Manrope', 'Inter', sans-serif;
+  --brand: #23A160;
+  --brand-hover: #1C8C53;
+  --brand-soft: #E8F2EC;
+  --brand-dark: #0E5C3A;
+  --brand-strong: #0E5C3A;
+  --brand-strong-hover: #0B4A2F;
+  --on-brand: #FFFFFF;
+  --inverse-bg: #0E2A1D;
+  --inverse-text: #FFFFFF;
+  --accent-gold: #7A5C24;
+  --accent-gold-soft: #F5EEDF;
+  --bg-app: #FAF9F6;
+  --bg-card: #FFFFFF;
+  --bg-raised: #FFFFFF;
+  --bg-subtle: #F6F4EF;
+  --bg-sidebar: #F3F1EB;
+  --bg-muted: #EEEBE3;
+  --bg-input: #FFFFFF;
+  --border: #E8E4DB;
+  --border-strong: #D8D2C6;
+  --text: #17201B;
+  --text-muted: #5C665F;
+  --text-faint: #8C918B;
+  --focus-ring: 0 0 0 2px #0E5C3A;
+  --focus-color: #0E5C3A;
+  --color-primary-50: var(--brand-soft);
+  --color-dark: var(--brand-dark);
+  --color-heading: var(--text);
+}
+html[data-brand="emerald"][data-theme="dark"] {
+  --brand: #5FD08A;
+  --brand-hover: #79DA9D;
+  --brand-soft: rgba(95, 208, 138, 0.14);
+  --brand-dark: #8FE0AE;
+  --brand-strong: #5FD08A;
+  --brand-strong-hover: #79DA9D;
+  --on-brand: #04140B;
+  --inverse-bg: #ECEFEA;
+  --inverse-text: #0D1411;
+  --accent-gold: #D9B97A;
+  --accent-gold-soft: rgba(217, 185, 122, 0.14);
+  --bg-app: #0D1411;
+  --bg-card: #141B17;
+  --bg-raised: #19211D;
+  --bg-subtle: #17201B;
+  --bg-sidebar: #101714;
+  --bg-muted: #1D2621;
+  --bg-input: #0F1613;
+  --border: #252F29;
+  --border-strong: #33403A;
+  --text: #ECEFEA;
+  --text-muted: #A4ADA6;
+  --text-faint: #78827B;
+  --focus-ring: 0 0 0 2px #8FE0AE;
+  --focus-color: #8FE0AE;
+}
+
+/* Graphite: Astryx-like neutrals, near-black primary, Wasi green as accent. */
+html[data-brand="graphite"] {
+  --font-display: 'Manrope', 'Inter', sans-serif;
+  --brand: #2E9E3B;      /* logo leaf green; 3.5:1 on white for bars and indicators */
+  --brand-hover: #2A9437;
+  --brand-soft: #EEF7EF;
+  --brand-dark: #1D7F34;
+  --brand-strong: #1B1B1B;
+  --brand-strong-hover: #303030;
+  --on-brand: #FFFFFF;
+  --inverse-bg: #1B1B1B;
+  --inverse-text: #FFFFFF;
+  --accent-gold: #1D7F34;
+  --accent-gold-soft: #EEF7EF;
+  --bg-app: #F5F5F5;
+  --bg-card: #FFFFFF;
+  --bg-raised: #FFFFFF;
+  --bg-subtle: #F7F7F7;
+  --bg-sidebar: #F5F5F5;
+  --bg-muted: #EDEDED;
+  --bg-input: #FFFFFF;
+  --border: #E4E4E4;
+  --border-strong: #D4D4D4;
+  --text: #111111;
+  --text-muted: #5E5E5E;
+  --text-faint: #919191;
+  --focus-ring: 0 0 0 2px #111111;
+  --focus-color: #111111;
+  --color-primary-50: var(--brand-soft);
+  --color-dark: var(--brand-dark);
+  --color-heading: var(--text);
+}
+html[data-brand="graphite"][data-theme="dark"] {
+  --brand: #4AC959;
+  --brand-hover: #5CD46A;
+  --brand-soft: rgba(74, 201, 89, 0.14);
+  --brand-dark: #86DB90;
+  --brand-strong: #F1F1F1;
+  --brand-strong-hover: #FFFFFF;
+  --on-brand: #111111;
+  --inverse-bg: #F1F1F1;
+  --inverse-text: #111111;
+  --accent-gold: #86DB90;
+  --accent-gold-soft: rgba(74, 201, 89, 0.14);
+  --bg-app: #111111;
+  --bg-card: #1B1B1B;
+  --bg-raised: #262626;
+  --bg-subtle: #1F1F1F;
+  --bg-sidebar: #151515;
+  --bg-muted: #262626;
+  --bg-input: #161616;
+  --border: #2E2E2E;
+  --border-strong: #3B3B3B;
+  --text: #F1F1F1;
+  --text-muted: #A3A3A3;
+  --text-faint: #777777;
+  --focus-ring: 0 0 0 2px #F1F1F1;
+  --focus-color: #F1F1F1;
 }
 
 :focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }

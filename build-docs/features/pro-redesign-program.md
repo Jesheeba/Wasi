@@ -1,4 +1,7 @@
-# Professional rebuild on Astryx craft (proposal, awaiting approval)
+# Professional rebuild on Astryx craft (approved 2026-12-01, in progress)
+
+Status: phase 1 built + verified locally (2026-12-01), waiting for the owner to
+pick a brand on `/design/`. Phases 2-6 not started.
 
 Owner request 2026-12-01: rebuild Wasi to the level of Meta's enterprise apps:
 the complete Astryx design system and its charts, professional and premium
@@ -68,6 +71,16 @@ documented `/design-system.css` 500 lesson); no JS behaviour change.
 
 **Edge cases.** Long text in every component (truncation, wrapping), RTL not
 in scope, 200% zoom, keyboard focus on every control, reduced motion.
+
+**Built (2026-12-01).** Brand previews are token overrides on
+`html[data-brand]` (classic | emerald | graphite), read from localStorage
+`wasi-brand` by the shared head script (now in CRM, admin and `/design/`,
+test-enforced identical). Classic stays the default until the owner picks.
+The guide's Brand switch writes the same key, so `/app` and `/admin/` can be
+previewed in each brand. Manrope added for display text. Fixes found by the
+tests: graphite accent `#4AC959` was 2.15:1 on white (graphics need 3:1),
+now the logo leaf `#2E9E3B` (3.5:1); emerald gold `#8A6A2F` was 4.3:1 on its
+soft fill, now `#7A5C24` (5.4:1).
 
 **Acceptance.** Style guide renders every component and state in both themes;
 contrast test passes for every documented pair; existing 151 UI tests still

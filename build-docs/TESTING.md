@@ -1,5 +1,21 @@
 # Testing
 
+## pro-redesign-program phase 1, 2026-12-01
+- designSystemPhase1.test.js 18/18 (no DB): contrast of 9 text pairs +
+  accent 3:1 for emerald/graphite in light and dark (cascade reproduced from
+  breakpoints.css); brand token sets complete in dark; head script identical
+  in CRM/admin/design; brand applies before paint, persists, CRM reads it,
+  bad value -> classic; /design/ served + in Dockerfile + all sections;
+  every new class defined and shown; guide renders error-free per brand and
+  theme with all swatches at their minimum; dialog Escape + focus return;
+  MIT notice kept.
+- Failures found and fixed: graphite accent 2.15:1 (now #2E9E3B, 3.5:1);
+  emerald gold 4.3:1 (now #7A5C24); demo toasts invisible (missing .show);
+  a swatch judged a graphics colour by the text threshold.
+- Regression: all Playwright UI files + flowEditorSharedTokens 169/171 on
+  local Postgres; the 2 failures are the known pre-existing ones
+  (errorDialogUI multi-reason, googleLogin coupon), identical on HEAD.
+
 ## astryx-inspired-redesign, 2026-12-01
 - themeAndVisualRefresh.test.js 13/13 (no DB): AC1 control height / table
   headers / hairline cards; AC2 contrast (primary 5.1:1 light, 7.7:1 dark;

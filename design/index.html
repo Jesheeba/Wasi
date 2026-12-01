@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <title>Wasi Design System</title>
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'classic';
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'classic';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/index.css" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/design/design.css" />
+  <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js"></script>
+</head>
+<body class="ds-page">
+  <a class="ds-skip" href="#ds-main">Skip to content</a>
+  <header class="ds-top">
+    <div class="ds-top-inner">
+      <div class="logo-container">
+        <svg width="30" height="21" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+        <span class="ds-display ds-wordmark">Wasi Design System</span>
+      </div>
+      <div class="cluster">
+        <div class="segmented" role="group" aria-label="Brand preview" id="ds-brand">
+          <button type="button" data-brand-option="classic">Classic</button>
+          <button type="button" data-brand-option="emerald">Emerald</button>
+          <button type="button" data-brand-option="graphite">Graphite</button>
+        </div>
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a class="btn-secondary btn-sm" href="/app">Open the CRM in this brand</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="ds-layout">
+    <nav class="ds-nav" aria-label="Sections">
+      <a href="#brand">Brand &amp; colour</a>
+      <a href="#type">Typography</a>
+      <a href="#buttons">Buttons</a>
+      <a href="#forms">Forms</a>
+      <a href="#labels">Badges, tags, avatars</a>
+      <a href="#cards">Cards &amp; stats</a>
+      <a href="#tables">Tables</a>
+      <a href="#detail">Detail pages</a>
+      <a href="#feedback">Feedback</a>
+      <a href="#overlays">Dialogs &amp; menus</a>
+      <a href="#progress">Progress &amp; steps</a>
+    </nav>
+
+    <main id="ds-main" class="ds-main" tabindex="-1">
+      <div class="page-header">
+        <div class="page-header-text">
+          <h1 class="page-title">Design system</h1>
+          <p class="page-subtitle">Every component Wasi uses, in every state. Switch Brand and Theme above to compare. Built on the principles of Meta's Astryx design system.</p>
+        </div>
+      </div>
+
+      <!-- Brand -->
+      <section class="ds-section" id="brand" aria-labelledby="h-brand">
+        <h2 class="section-title" id="h-brand">Brand &amp; colour</h2>
+        <p class="section-lede">Semantic colours: each name has one job and a light and dark value. Numbers show the measured contrast of text on that surface (4.5 or more passes).</p>
+        <div class="ds-swatches" id="ds-swatches"></div>
+      </section>
+
+      <!-- Type -->
+      <section class="ds-section" id="type" aria-labelledby="h-type">
+        <h2 class="section-title" id="h-type">Typography</h2>
+        <p class="section-lede">Display face for landmarks only; Inter for everything people read and act on.</p>
+        <div class="card stack-3">
+          <div class="page-title">Page title - Campaigns</div>
+          <div class="section-title">Section heading - Recent activity</div>
+          <div class="card-title" style="font-weight:600">Card title - Delivery this week</div>
+          <p style="margin:0; max-width:70ch; line-height:1.6">Body text. Your campaign reached 1,240 customers. Most replies arrived within two hours of sending, so morning sends get answered fastest.</p>
+          <div class="form-label">Label - Phone number</div>
+          <div class="form-hint">Supporting text - Include the country code.</div>
+          <div class="stat-tile-value">₹12,480</div>
+          <code>wasi_order_update</code>
+        </div>
+      </section>
+
+      <!-- Buttons -->
+      <section class="ds-section" id="buttons" aria-labelledby="h-buttons">
+        <h2 class="section-title" id="h-buttons">Buttons</h2>
+        <p class="section-lede">One filled primary per group. Secondary and ghost for everything else. Danger only for actions that destroy data.</p>
+        <div class="card stack-4">
+          <div class="cluster">
+            <button class="btn-primary btn-auto"><i data-lucide="plus"></i> New campaign</button>
+            <button class="btn-secondary"><i data-lucide="upload"></i> Import CSV</button>
+            <button class="btn-ghost">Cancel</button>
+            <button class="btn-danger">Delete contact</button>
+          </div>
+          <div class="cluster">
+            <button class="btn-primary btn-auto btn-sm">Small</button>
+            <button class="btn-primary btn-auto">Medium</button>
+            <button class="btn-primary btn-auto btn-lg">Large</button>
+            <button class="btn-primary btn-auto" disabled>Disabled</button>
+            <button class="btn-secondary" disabled>Disabled</button>
+          </div>
+          <div class="cluster">
+            <button class="icon-btn" aria-label="Search"><i data-lucide="search"></i></button>
+            <button class="icon-btn outline" aria-label="Filters"><i data-lucide="sliders-horizontal"></i></button>
+            <button class="icon-btn sm" aria-label="More actions"><i data-lucide="more-horizontal"></i></button>
+            <span data-tooltip="Copies the link to this chat"><button class="icon-btn outline" aria-label="Copy link"><i data-lucide="link"></i></button></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Forms -->
+      <section class="ds-section" id="forms" aria-labelledby="h-forms">
+        <h2 class="section-title" id="h-forms">Forms</h2>
+        <p class="section-lede">Label above the control, hint below, error replaces the hint. Tightest gap inside a field, larger between fields.</p>
+        <div class="card">
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="f-name">Full name <span class="req" aria-hidden="true">*</span></label>
+              <input class="form-input" id="f-name" placeholder="e.g. Rahul Sharma" />
+              <span class="form-hint">As your customer knows you.</span>
+            </div>
+            <div class="field has-error">
+              <label class="field-label" for="f-phone">WhatsApp number</label>
+              <input class="form-input" id="f-phone" value="98765" aria-invalid="true" aria-describedby="f-phone-err" />
+              <span class="field-error" id="f-phone-err">Include the country code, e.g. +91 98765 43210.</span>
+            </div>
+          </div>
+          <div class="field-row" style="margin-top: var(--sp-4)">
+            <div class="field">
+              <label class="field-label" for="f-cat">Category</label>
+              <select class="form-input" id="f-cat"><option>Marketing</option><option>Utility</option><option>Authentication</option></select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f-search">Search</label>
+              <div class="input-group"><i data-lucide="search"></i><input class="form-input" id="f-search" placeholder="Search contacts" /></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f-dis">Disabled</label>
+              <input class="form-input" id="f-dis" value="Read only" disabled />
+            </div>
+          </div>
+          <div class="field" style="margin-top: var(--sp-4)">
+            <label class="field-label" for="f-msg">Message</label>
+            <textarea class="form-input" id="f-msg" placeholder="Hi {{name}}, your order is on its way."></textarea>
+          </div>
+          <div class="field-row" style="margin-top: var(--sp-4)">
+            <fieldset class="field" style="border:0;padding:0;margin:0">
+              <legend class="field-label" style="margin-bottom:6px">Send to</legend>
+              <label class="choice"><input type="radio" name="aud" checked /><span>Everyone with a tag</span></label>
+              <label class="choice"><input type="radio" name="aud" /><span>An uploaded list</span></label>
+              <label class="choice"><input type="radio" name="aud" disabled /><span>A saved segment</span></label>
+            </fieldset>
+            <div class="field">
+              <span class="field-label">Options</span>
+              <label class="choice"><input type="checkbox" checked /><span>Skip contacts who opted out</span></label>
+              <label class="choice"><input type="checkbox" /><span>Send a test to me first</span></label>
+              <label class="wasi-toggle"><input type="checkbox" checked aria-label="Smart sending" /><span class="wasi-toggle-label">Smart sending</span></label>
+            </div>
+            <div class="field">
+              <span class="field-label" id="seg-label">Date range</span>
+              <div class="segmented" role="group" aria-labelledby="seg-label">
+                <button type="button" aria-pressed="false">7 days</button>
+                <button type="button" aria-pressed="true">30 days</button>
+                <button type="button" aria-pressed="false">90 days</button>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <button class="btn-ghost">Cancel</button>
+            <button class="btn-primary btn-auto">Save contact</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Labels -->
+      <section class="ds-section" id="labels" aria-labelledby="h-labels">
+        <h2 class="section-title" id="h-labels">Badges, tags, avatars</h2>
+        <p class="section-lede">Badges show status (the word carries the meaning, colour supports it). Tags are user labels.</p>
+        <div class="card stack-4">
+          <div class="cluster">
+            <span class="badge badge-success badge-status">Delivered</span>
+            <span class="badge badge-info badge-status">Sending</span>
+            <span class="badge badge-warning badge-status">Pending review</span>
+            <span class="badge badge-danger badge-status">Failed</span>
+            <span class="badge badge-neutral">Draft</span>
+            <span class="badge badge-gold">Pro plan</span>
+          </div>
+          <div class="cluster">
+            <span class="tag">VIP</span>
+            <span class="tag">Lead <button type="button" aria-label="Remove tag Lead">&times;</button></span>
+            <span class="tag">Chennai</span>
+          </div>
+          <div class="cluster">
+            <span class="avatar-initials sm" aria-hidden="true">RS</span>
+            <span class="avatar-initials" aria-hidden="true">PK</span>
+            <span class="avatar-initials lg" aria-hidden="true">AM</span>
+            <span class="avatar-stack" aria-label="3 team members"><span class="avatar-initials">JS</span><span class="avatar-initials">MK</span><span class="avatar-initials">+4</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cards -->
+      <section class="ds-section" id="cards" aria-labelledby="h-cards">
+        <h2 class="section-title" id="h-cards">Cards &amp; stats</h2>
+        <p class="section-lede">Hairline edge, no shadow. Big numbers use the display face; the change against the previous period has an arrow and words, not just colour.</p>
+        <div class="stat-tiles">
+          <div class="stat-tile"><div class="stat-tile-label"><i data-lucide="send"></i> Messages sent</div><div class="stat-tile-value">12,480</div><div class="stat-delta up">12.4% <span class="stat-delta-note">vs last 30 days</span></div></div>
+          <div class="stat-tile"><div class="stat-tile-label"><i data-lucide="check-check"></i> Delivery rate</div><div class="stat-tile-value">97.8%</div><div class="stat-delta flat">0.1 pts <span class="stat-delta-note">vs last 30 days</span></div></div>
+          <div class="stat-tile"><div class="stat-tile-label"><i data-lucide="eye"></i> Read rate</div><div class="stat-tile-value">71.2%</div><div class="stat-delta down">3.6 pts <span class="stat-delta-note">vs last 30 days</span></div></div>
+          <div class="stat-tile"><div class="stat-tile-label"><i data-lucide="message-circle-reply"></i> Replies</div><div class="stat-tile-value">2,104</div><div class="stat-delta up">8.0% <span class="stat-delta-note">vs last 30 days</span></div></div>
+        </div>
+        <div class="grid-auto">
+          <div class="card">
+            <div class="card-header"><div><h3>Messaging limit</h3><p>Unique customers you can start a chat with in 24 hours.</p></div><span class="badge badge-neutral">Tier 2</span></div>
+            <div class="progress-label"><span>1,640 of 2,000 used</span><span>82%</span></div>
+            <div class="progress warning" role="progressbar" aria-label="Messaging limit used" aria-valuenow="82" aria-valuemin="0" aria-valuemax="100"><span style="width:82%"></span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><h3>WhatsApp number</h3><p>+91 98765 43210 · Wasi Demo</p></div><span class="badge badge-success badge-status">Connected</span></div>
+            <dl class="desc-list"><dt>Quality</dt><dd>High</dd><dt>Display name</dt><dd>Approved</dd></dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tables -->
+      <section class="ds-section" id="tables" aria-labelledby="h-tables">
+        <h2 class="section-title" id="h-tables">Tables</h2>
+        <p class="section-lede">Sentence-case headers, sortable where it helps, numbers right-aligned, one selected-row colour, and real loading, empty and error rows.</p>
+        <div class="table-card">
+          <div class="table-header-tools">
+            <div class="input-group" style="flex:1 1 240px"><i data-lucide="search"></i><input class="form-input" placeholder="Search campaigns" aria-label="Search campaigns" /></div>
+            <select class="form-input" style="width:auto" aria-label="Status"><option>All statuses</option></select>
+          </div>
+          <div class="table-sticky">
+            <table class="data-table">
+              <thead><tr>
+                <th scope="col"><input type="checkbox" aria-label="Select all" /></th>
+                <th scope="col" aria-sort="ascending"><button type="button" class="th-sort">Campaign</button></th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num" aria-sort="none"><button type="button" class="th-sort">Sent</button></th>
+                <th scope="col" class="num">Read rate</th>
+                <th scope="col">Date</th>
+              </tr></thead>
+              <tbody>
+                <tr><td><input type="checkbox" aria-label="Select Diwali offer" /></td><td><strong>Diwali offer</strong><span class="cell-sub">festive_offer_v2</span></td><td><span class="badge badge-success badge-status">Completed</span></td><td class="num">4,120</td><td class="num">74.1%</td><td>2026-11-12</td></tr>
+                <tr aria-selected="true"><td><input type="checkbox" checked aria-label="Select Order reminders" /></td><td><strong>Order reminders</strong><span class="cell-sub">order_update</span></td><td><span class="badge badge-info badge-status">Sending</span></td><td class="num">980</td><td class="num">68.9%</td><td>2026-11-28</td></tr>
+                <tr><td><input type="checkbox" aria-label="Select New year" /></td><td><strong>New year</strong><span class="cell-sub">greetings_2027</span></td><td><span class="badge badge-neutral">Scheduled</span></td><td class="num">-</td><td class="num">-</td><td>2026-12-31</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination"><span>1-3 of 42</span><div class="pagination-btns"><button class="btn-secondary btn-sm" disabled>Previous</button><button class="btn-secondary btn-sm">Next</button></div></div>
+        </div>
+        <div class="grid-auto" style="margin-top: var(--sp-4)">
+          <div class="table-card"><table class="data-table"><thead><tr><th>Loading</th></tr></thead><tbody>
+            <tr><td><span class="skeleton" style="width:70%"></span></td></tr><tr><td><span class="skeleton" style="width:50%"></span></td></tr></tbody></table></div>
+          <div class="table-card"><div class="empty-state"><i data-lucide="users" class="empty-icon"></i><div class="empty-title">No contacts yet</div><div>Import a CSV or add your first contact.</div><button class="btn-primary btn-auto">Add contact</button></div></div>
+          <div class="table-card"><div class="error-state" role="alert">Couldn't load campaigns. Check your connection.<br /><button class="btn-secondary">Try again</button></div></div>
+        </div>
+      </section>
+
+      <!-- Detail -->
+      <section class="ds-section" id="detail" aria-labelledby="h-detail">
+        <h2 class="section-title" id="h-detail">Detail pages</h2>
+        <p class="section-lede">Breadcrumb, a header with status and actions, tabs, then label and value pairs.</p>
+        <div class="card">
+          <ol class="breadcrumb"><li><a href="#detail">Contacts</a></li><li><span aria-current="page">Priya Sharma</span></li></ol>
+          <div class="card-header">
+            <div class="cluster"><span class="avatar-initials lg" aria-hidden="true">PS</span><div><h3>Priya Sharma</h3><p>+91 98123 45678 · Added 24 Jul 2026</p></div></div>
+            <div class="cluster"><button class="btn-secondary btn-sm">Edit</button><button class="btn-primary btn-auto btn-sm">Message</button></div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Contact">
+            <button class="tab" role="tab" aria-selected="true">Overview</button>
+            <button class="tab" role="tab" aria-selected="false">Activity</button>
+            <button class="tab" role="tab" aria-selected="false">Notes</button>
+          </div>
+          <dl class="desc-list" style="margin-top: var(--sp-3)">
+            <dt>Status</dt><dd><span class="badge badge-success badge-status">Active</span></dd>
+            <dt>Tags</dt><dd><span class="tag">Customer</span> <span class="tag">Chennai</span></dd>
+            <dt>Marketing consent</dt><dd>Opted in on 3 Aug 2026 (CSV import)</dd>
+            <dt>Last message</dt><dd>"Thanks, received the invoice." · 2 days ago</dd>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Feedback -->
+      <section class="ds-section" id="feedback" aria-labelledby="h-feedback">
+        <h2 class="section-title" id="h-feedback">Feedback</h2>
+        <p class="section-lede">Banners for page-level news, alerts inside forms, toasts for things that just happened.</p>
+        <div class="stack-3">
+          <div class="banner info"><i data-lucide="info"></i><div class="banner-body"><div class="banner-title">Connect WhatsApp to start sending</div>It takes about 5 minutes with your Facebook login.</div><div class="banner-actions"><button class="btn-primary btn-auto btn-sm">Connect</button></div></div>
+          <div class="banner success"><i data-lucide="check-circle-2"></i><div class="banner-body"><div class="banner-title">Template approved</div>order_update can now be sent.</div></div>
+          <div class="banner warning"><i data-lucide="alert-triangle"></i><div class="banner-body"><div class="banner-title">82% of today's messaging limit used</div>New conversations may be refused after 2,000.</div></div>
+          <div class="banner danger"><i data-lucide="x-circle"></i><div class="banner-body"><div class="banner-title">Sending blocked</div>Your WhatsApp number was flagged by Meta. Contact support.</div><div class="banner-actions"><button class="btn-secondary btn-sm">Get help</button></div></div>
+          <div class="cluster">
+            <div class="toast toast-success show" style="position:static"><span class="toast-msg">Contact saved</span></div>
+            <div class="toast toast-error show" style="position:static"><span class="toast-msg">Couldn't send - number not on WhatsApp</span></div>
+            <div class="toast toast-info show" style="position:static"><span class="toast-msg">Sync started</span></div>
+          </div>
+          <p class="form-hint">Press <kbd>/</kbd> in the reply box to insert a saved reply.</p>
+        </div>
+      </section>
+
+      <!-- Overlays -->
+      <section class="ds-section" id="overlays" aria-labelledby="h-overlays">
+        <h2 class="section-title" id="h-overlays">Dialogs &amp; menus</h2>
+        <p class="section-lede">Dialogs for decisions, drawers for forms with three or more fields, menus for secondary actions.</p>
+        <div class="card cluster">
+          <button class="btn-secondary" data-open="ds-dialog">Open dialog</button>
+          <button class="btn-secondary" data-open="ds-drawer">Open drawer</button>
+          <div class="menu" id="ds-menu">
+            <button class="btn-secondary" aria-haspopup="true" aria-expanded="false" id="ds-menu-btn">More <i data-lucide="chevron-down"></i></button>
+            <div class="menu-list" role="menu">
+              <button class="menu-item" role="menuitem"><i data-lucide="copy" class="icon-16"></i> Duplicate</button>
+              <button class="menu-item" role="menuitem"><i data-lucide="archive" class="icon-16"></i> Archive</button>
+              <button class="menu-item danger" role="menuitem"><i data-lucide="trash-2" class="icon-16"></i> Delete</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Progress -->
+      <section class="ds-section" id="progress" aria-labelledby="h-progress">
+        <h2 class="section-title" id="h-progress">Progress &amp; steps</h2>
+        <p class="section-lede">Steps for multi-part tasks; the current step is marked in words for screen readers.</p>
+        <div class="card">
+          <ol class="stepper">
+            <li class="done">Audience</li>
+            <li class="done">Template</li>
+            <li aria-current="step">Personalise</li>
+            <li>Schedule</li>
+            <li>Review</li>
+          </ol>
+          <div class="progress-label"><span>Sending to 4,120 customers</span><span>36%</span></div>
+          <div class="progress" role="progressbar" aria-label="Campaign progress" aria-valuenow="36" aria-valuemin="0" aria-valuemax="100"><span style="width:36%"></span></div>
+        </div>
+      </section>
+
+      <p class="ds-credit">Built on the principles of <a href="https://github.com/meta/astryx">Astryx</a> by Meta (MIT). See THIRD_PARTY_NOTICES.md.</p>
+    </main>
+  </div>
+
+  <!-- Demo overlays -->
+  <div class="modal-overlay" id="ds-dialog" role="dialog" aria-modal="true" aria-labelledby="ds-dialog-title">
+    <div class="modal-box" style="max-width:440px">
+      <div class="modal-header"><h2 class="modal-title" id="ds-dialog-title">Delete this contact?</h2></div>
+      <p style="margin:var(--sp-3) 0 0; color:var(--text-muted)">Priya Sharma and her message history will be removed. This can't be undone.</p>
+      <div class="modal-footer"><button class="btn-ghost" data-close>Cancel</button><button class="btn-danger" data-close>Delete contact</button></div>
+    </div>
+  </div>
+  <div class="modal-overlay as-drawer" id="ds-drawer" role="dialog" aria-modal="true" aria-labelledby="ds-drawer-title">
+    <div class="modal-box">
+      <div class="modal-header"><div><h2 class="modal-title" id="ds-drawer-title">Add contact</h2><p class="modal-subtitle">Save someone you'll message on WhatsApp</p></div><button class="icon-btn" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+      <div class="drawer-content">
+        <div class="field"><label class="field-label" for="d-name">Full name</label><input class="form-input" id="d-name" /></div>
+        <div class="field"><label class="field-label" for="d-phone">WhatsApp number</label><input class="form-input" id="d-phone" /><span class="form-hint">Include the country code.</span></div>
+      </div>
+      <div class="modal-footer"><button class="btn-ghost" data-close>Cancel</button><button class="btn-primary btn-auto" data-close>Save contact</button></div>
+    </div>
+  </div>
+
+  <script src="/design/design.js"></script>
+</body>
+</html>

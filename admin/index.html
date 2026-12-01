@@ -18,6 +18,10 @@
       var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
       var pref = 'light';
       try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'classic';
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
       function apply() {
         var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
         root.classList.add('theme-switching');
@@ -38,6 +42,13 @@
       }
       window.wasiTheme = {
         get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'classic';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
         set: set,
         cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
       };

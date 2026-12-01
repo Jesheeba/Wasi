@@ -24,4 +24,6 @@ AISENSY_END_TO_END_ARCHITECTURE_AND_FLOWS.md
 # root .md files (CLAUDE.md, DEPLOY.md, PLAN.md, etc.) or anything under a
 # subdirectory.
 /*.md
+# Intentional, required by the Astryx MIT license (pro-redesign-program).
+!/THIRD_PARTY_NOTICES.md
 /*.docx

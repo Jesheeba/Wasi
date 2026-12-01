@@ -40,6 +40,7 @@ COPY index.html index.css breakpoints.css design-system.css app.js embeddedSignu
 COPY img ./img
 COPY marketing ./marketing
 COPY admin ./admin
+COPY design ./design
 COPY --from=flow-editor-build /build/dist ./flow-editor/dist
 
 WORKDIR /app/server

@@ -281,6 +281,8 @@ function createApp() {
   app.get('/sendabilityMessages.js', (req, res) => res.sendFile(path.join(__dirname, 'utils', 'sendabilityMessages.js')));
   app.use('/marketing', express.static(path.join(REPO_ROOT, 'marketing')));
   app.use('/admin', express.static(path.join(REPO_ROOT, 'admin')));
+  // Style guide (pro-redesign-program phase 1): static, no data, no auth.
+  app.use('/design', express.static(path.join(REPO_ROOT, 'design')));
   // Postman collection + environment template for the admin panel's API
   // Guide view to link to directly - static files, no auth needed (no
   // secrets in them, placeholders only; see postman/README.md).
