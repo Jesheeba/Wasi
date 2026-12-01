@@ -4,6 +4,13 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed (awaiting approval) - professional rebuild on Astryx craft, 2026-12-01
+Full design: `features/pro-redesign-program.md`. Owner chose: port Astryx
+into the existing code (no React rewrite), Wasi luxury brand on Astryx craft,
+all four areas. Build order: 1 brand + components + style guide, 2 chart kit +
+per-day data API, 3 Home dashboard + admin Statistics, 4 first-time guidance,
+5 support access, 6 every screen on one system. About 3 weeks.
+
 ## Done
 
 - [client-suspension-paywall](features/client-suspension-paywall.md) — built, tested, committed 2026-11-16.

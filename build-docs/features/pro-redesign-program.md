@@ -1,0 +1,212 @@
+# Professional rebuild on Astryx craft (proposal, awaiting approval)
+
+Owner request 2026-12-01: rebuild Wasi to the level of Meta's enterprise apps:
+the complete Astryx design system and its charts, professional and premium
+("luxury brand"), easy to navigate, accessible for first-time users, and
+with easy access to help from the Wasi team. Not just a theme change.
+
+Owner decisions (2026-12-01):
+- **Approach: port Astryx into Wasi's existing code**, not a React rewrite.
+  Astryx is MIT-licensed (copying allowed, with its notice kept). Its
+  components and charts are React 19 + StyleX, and the charts are only
+  published as an unstable preview, so the system is re-implemented in
+  Wasi's vanilla CSS/JS. Wasi keeps no build step.
+- **Brand: Wasi luxury on Astryx craft.** Astryx structure, spacing, component
+  and chart rules; a more premium Wasi finish.
+- **Scope, in this order:** dashboard + charts, first-time guidance, support
+  access, every screen on one system.
+
+Builds on `astryx-inspired-redesign.md` (tokens, dark mode, theme switch),
+which stays.
+
+## Phases (each ships, is tested and is committed on its own)
+
+| # | Phase | Size | Needs from owner |
+|---|---|---|---|
+| 1 | Brand + component system + style guide | 3-4 days | Pick 1 of 2 brand previews |
+| 2 | Chart kit + per-day data API | 3 days | - |
+| 3 | Home dashboard (CRM) + admin Statistics | 2-3 days | OK to make Home the landing page |
+| 4 | First-time guidance | 2-3 days | Review help text |
+| 5 | Support access | 1-2 days | Support WhatsApp number / hours |
+| 6 | All screens on one system | 4-5 days | - |
+
+Total roughly 3 weeks of build time. Phases 1-3 give the biggest visible jump.
+
+---
+
+## Phase 1 - Brand + component system + style guide
+
+**Purpose.** One complete, premium component set that every page uses, so
+the app looks designed rather than assembled.
+
+**Architecture.**
+- Brand tokens (in `breakpoints.css`), two previews to choose from before
+  rollout:
+  - A "Emerald": deep emerald primary (#0F5132 range), warm ivory canvas,
+    soft champagne accent used only for highlights; a refined display face
+    for page titles (e.g. Instrument Sans / Manrope), Inter for UI text.
+  - B "Graphite": near-black neutrals like Astryx Neutral, Wasi green only as
+    the accent; same type pairing.
+  Both: light and dark, all text pairs 4.5:1 or better (test-enforced).
+- Components ported from Astryx's specs into `design-system.css`, one
+  section each, existing class names kept (no JS or test breakage): Button
+  (primary / secondary / ghost / danger / icon, sm-md-lg), Input, Select,
+  Textarea, Checkbox, Radio, Switch, Field (label, hint, error), Search,
+  Badge, Tag, Avatar, Tabs, Segmented control, Card, Stat tile (with trend
+  delta), Description list (detail pages), Table (sortable headers, sticky
+  header, row selection, density, loading / empty / error rows), Pagination,
+  Breadcrumb, Dialog, Drawer, Popover / Menu, Tooltip, Toast, Banner, Progress,
+  Skeleton, Empty state, Stepper.
+- `/design/` style-guide page (static, no auth, no data): every component in
+  every state, light and dark. It is the acceptance surface and the
+  reference for later phases.
+- `THIRD_PARTY_NOTICES.md` with Astryx's MIT notice.
+
+**Impact map.** `breakpoints.css`, `design-system.css` (all pages);
+new `design/index.html` (Dockerfile COPY + `app.js` static route, the
+documented `/design-system.css` 500 lesson); no JS behaviour change.
+
+**Edge cases.** Long text in every component (truncation, wrapping), RTL not
+in scope, 200% zoom, keyboard focus on every control, reduced motion.
+
+**Acceptance.** Style guide renders every component and state in both themes;
+contrast test passes for every documented pair; existing 151 UI tests still
+pass; owner picks a brand preview.
+
+## Phase 2 - Chart kit + per-day data API
+
+**Purpose.** Charts at Astryx quality, fed by real numbers (Analytics has no
+per-day data today, so it shows an empty state).
+
+**Architecture.**
+- `charts.js` (shared by CRM and admin, served like `templateParams.js`):
+  a thin layer over Chart.js (already used by admin, version pinned) applying
+  Astryx chart rules: validated categorical palette in both themes, quiet
+  axes and grid, one-line tooltips, formatted numbers (Indian grouping,
+  %, currency), legend only when 2+ series, line / area / bar / stacked bar /
+  donut / sparkline, loading / empty / error states, and a visually hidden
+  data table for screen readers. Redraws on theme change.
+- `GET /api/analytics/daily?days=7|30|90`: per day sent, delivered, read,
+  failed, received, new contacts, new conversations, replies; plus period
+  totals and the previous period for deltas. Read-only queries on
+  `messages`, `contacts`, `chats`; scoped by tenant (`req.db`).
+- Migration: index `messages (client_id, sent_at)` created concurrently (the
+  table is large; today only `(chat_id, sent_at)` exists). Number taken at
+  build time.
+- Median first-reply time per day, from `chats.last_inbound_at` /
+  `last_agent_reply_at` where present (labelled "approx." where data is thin).
+
+**Impact map.** new route, new migration, `app.js` Analytics view, admin
+Statistics, Chart.js loaded in CRM (CDN, pinned). Webhook forward key set
+unaffected (no `messages` column added).
+
+**Edge cases.** New account with no data (empty state, not a flat zero line),
+gaps between days (zero-filled server-side with `generate_series`),
+timezone (IST day boundaries), 90 days on a busy tenant (index + timing test),
+tenant isolation (test).
+
+**Acceptance.** Endpoint numbers match a hand count on seeded data; isolation
+test; chart kit renders every chart type in the style guide in both themes;
+screen-reader table present.
+
+## Phase 3 - Home dashboard (CRM) + admin Statistics
+
+**Purpose.** A first screen that tells the owner how the business is doing
+and what needs attention, instead of landing in Chat.
+
+**Architecture.** New "Home" view, first in the nav:
+- KPI tiles with change vs previous period: messages sent, delivery rate,
+  read rate, replies, new contacts.
+- Trends: sent vs delivered vs read (line), received per day (bar).
+- Needs attention: unassigned chats, chats needing a person (AI handover),
+  failed sends today, templates rejected or recategorised, messaging-limit
+  usage, WhatsApp not connected.
+- Recent campaigns with delivery / read bars.
+- Setup checklist card for new accounts (phase 4).
+Admin Statistics rebuilt on the chart kit with the same layout rules.
+
+**Impact map.** `index.html` nav + view, `app.js` router (`VALID_VIEWS`,
+default view), existing endpoints for attention items, phase 2 endpoint.
+Agent role: Home shows only what the agent may see (existing role rules).
+
+**Edge cases.** Not connected yet, zero data, Agent role, slow endpoint
+(skeletons, each card loads independently so one failure does not blank the
+page).
+
+**Acceptance.** Every number traces to an endpoint; reload keeps the view;
+Agent sees no management data; cards show loading / empty / error states.
+
+## Phase 4 - First-time guidance
+
+**Purpose.** A new client can get from signup to first campaign without help.
+
+**Architecture.**
+- Setup checklist from real state (no new table): WhatsApp connected,
+  first template approved, contacts added, first message sent, team invited,
+  marketing consent attested. Dismissible; reappears from the Help menu.
+- Guided empty states on every list page: what it is, why it matters, the
+  one next action.
+- Page help: a "?" next to each page title opens a short help drawer for that
+  page (content in one `help-content.js` file, so it is edited in one place).
+- Optional first-login tour, 4-5 steps, skippable, keyboard accessible,
+  remembered in `localStorage`; no tour library.
+
+**Impact map.** `app.js` views' empty states, onboarding status endpoint
+(existing), new static content file (Dockerfile + route).
+
+**Edge cases.** Agent role (checklist hidden), returning users (tour shown
+once), screen readers (tour uses a dialog with focus trap).
+
+**Acceptance.** Fresh account sees the checklist with correct ticks; each
+list page has a guided empty state; every page has help; tour can be skipped
+and never reappears.
+
+## Phase 5 - Support access
+
+**Purpose.** Help from the Wasi team is one click away from anywhere.
+
+**Architecture.** A help icon in the top corner next to the theme icon opens a
+panel: search help articles (phase 4 content), "Message the Wasi team"
+(creates a ticket through the existing `supportTickets` route, with the
+current page attached), WhatsApp the support number, my tickets and their
+status, support hours. Admin Tickets already exists and receives them.
+
+**Impact map.** `index.html` header, `routes/supportTickets.js` (existing,
+add page context field if its schema allows), admin Tickets list.
+
+**Edge cases.** Ticket while offline (error kept in the form), no support
+number configured (link hidden), Agent role can raise tickets.
+
+**Acceptance.** Ticket raised from any page appears in admin Tickets with the
+page name; help search finds articles; keyboard and screen reader usable.
+
+## Phase 6 - All screens on one system
+
+**Purpose.** Every page follows the same three patterns, so the whole app
+feels like one product.
+
+**Architecture.** List pattern (title + actions, filter bar, table, bulk bar,
+pagination), detail pattern (header with status and actions, description
+list, tabs, side panel), form pattern (sections, field rules, sticky footer,
+drawer for 3+ fields). Applied to all 15 CRM views and 14 admin views; the
+~480 inline styles in `index.html` replaced by classes; the dark-mode
+`[style*=...]` safety net removed once no inline colour remains.
+
+**Impact map.** `index.html`, `admin/index.html`, `app.js`, `admin/app.js`
+render functions, every UI test (selectors kept; re-run all).
+
+**Acceptance.** No inline colour styles left; every view passes a visual
+check in both themes and at 375px; all UI tests pass.
+
+---
+
+## Out of scope (say if you want them)
+- Marketing site and signup pages (could follow the same brand after phase 1).
+- Mobile app changes (it loads the live site, so it gets all of this free).
+- React rewrite (rejected: weeks of risk, Astryx charts are preview-only).
+
+## Risks
+- Phase 6 touches every screen: done view by view, each with its UI tests.
+- The messages index must be created concurrently; if the deploy script
+  runs migrations in a transaction, it needs the no-transaction form.
+- Two sessions edit some shared files; commits stage only this work.
