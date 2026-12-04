@@ -63,7 +63,7 @@
   /* ---- Text ---- */
   --text: #1C2420;
   --text-muted: #5D6B63;          /* 5.6:1 on white */
-  --text-faint: #8A948E;
+  --text-faint: #646D67;   /* 4.5:1+ on every light surface (a11y pass) */
 
   /* ---- Semantic status (replaces scattered #B91C1C / #92400E hex) ---- */
   --success: #15803D;  --success-bg: #ECFDF3;  --success-border: #A7E8BE;
@@ -160,7 +160,7 @@ html[data-theme="dark"] {
 
   --text: #E7ECE9;
   --text-muted: #A3ADA7;
-  --text-faint: #7A857F;
+  --text-faint: #8A958F;
 
   --success: #4ADE80;  --success-bg: rgba(74, 222, 128, 0.12);  --success-border: rgba(74, 222, 128, 0.32);
   --warning: #FBBF24;  --warning-bg: rgba(251, 191, 36, 0.12);  --warning-border: rgba(251, 191, 36, 0.32);
@@ -274,7 +274,7 @@ html[data-brand="emerald"] {
   --border-strong: #CED5CD;
   --text: #18271D;
   --text-muted: #566357;
-  --text-faint: #87938A;
+  --text-faint: #626D66;
   --shadow-card: 0 1px 2px rgba(20, 53, 24, 0.05), 0 2px 8px -2px rgba(20, 53, 24, 0.06);
   --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #143518;
   --focus-color: #143518;
@@ -308,7 +308,7 @@ html[data-brand="emerald"][data-theme="dark"] {
   --border-strong: #334136;
   --text: #E8EFE9;
   --text-muted: #A3B2A6;
-  --text-faint: #7A887D;
+  --text-faint: #8B998E;
   --shadow-card: none;
   --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #86DB90;
   --focus-color: #86DB90;
@@ -341,7 +341,7 @@ html[data-brand="graphite"] {
   --border-strong: #D4D4D4;
   --text: #111111;
   --text-muted: #5E5E5E;
-  --text-faint: #919191;
+  --text-faint: #676767;
   --focus-ring: 0 0 0 2px #111111;
   --focus-color: #111111;
   --color-primary-50: var(--brand-soft);
@@ -373,7 +373,7 @@ html[data-brand="graphite"][data-theme="dark"] {
   --border-strong: #3B3B3B;
   --text: #F1F1F1;
   --text-muted: #A3A3A3;
-  --text-faint: #777777;
+  --text-faint: #8E8E8E;
   --focus-ring: 0 0 0 2px #F1F1F1;
   --focus-color: #F1F1F1;
 }

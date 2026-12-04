@@ -3716,6 +3716,11 @@ function initEventListeners() {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
     });
   });
+  // Skip link: move focus without touching the URL hash, which drives routing.
+  document.querySelector('.skip-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector(e.currentTarget.getAttribute('href'))?.focus();
+  });
 
   // Mobile sidebar drawer (below the 900px tablet breakpoint) - same
   // pattern as the root app's app.js; the actual show/hide rules live in

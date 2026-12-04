@@ -519,6 +519,8 @@ document.addEventListener('DOMContentLoaded', () => {
   togglePwdBtn?.addEventListener('click', () => {
     const type = loginPwdInput.getAttribute('type') === 'password' ? 'text' : 'password';
     loginPwdInput.setAttribute('type', type);
+    togglePwdBtn.setAttribute('aria-pressed', String(type === 'text'));
+    togglePwdBtn.setAttribute('aria-label', type === 'text' ? 'Hide password' : 'Show password');
   });
 
   // No WebSocket/SSE in v1 - short-interval polling while the chat view is
@@ -1139,6 +1141,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Skip link: move focus without touching the URL hash, which drives routing.
+  document.querySelector('.skip-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector(e.currentTarget.getAttribute('href'))?.focus();
+  });
   // Keyboard access (Enter/Space) for the role="button" nav items and the
   // profile item - they're <a>/<div> without href, so not natively activatable.
   document.querySelectorAll('.nav-item[role="button"]').forEach((el) => {
@@ -3092,7 +3099,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const unread = Number(chat.count) > 0;
       const isActive = state.activeChatId === chat.id;
       return `
-        <div class="chat-item${isActive ? ' active' : ''}${unread ? ' has-unread' : ''}" data-chat-id="${esc(chat.id)}" role="button" tabindex="0" aria-label="${esc(chat.name)}${unread ? ', ' + esc(chat.count) + ' unread' : ''}">
+        <div class="chat-item${isActive ? ' active' : ''}${unread ? ' has-unread' : ''}" data-chat-id="${esc(chat.id)}" role="button" tabindex="0">
           <div class="chat-avatar" aria-hidden="true">${esc(initialsFor(chat.name))}</div>
           <div class="chat-item-main">
             <div class="chat-item-name">${esc(chat.name)}</div>
@@ -3100,7 +3107,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="chat-item-side">
             <span class="chat-item-time">${esc(chatListTimeLabel(chat.time))}</span>
-            ${unread ? `<span class="chat-unread-badge">${esc(chat.count)}</span>` : ''}
+            ${unread ? `<span class="chat-unread-badge">${esc(chat.count)}<span class="sr-only"> unread</span></span>` : ''}
           </div>
         </div>
       `;

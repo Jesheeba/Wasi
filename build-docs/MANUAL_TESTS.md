@@ -434,6 +434,13 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+15. Phase 8 (after deploy): on the app, admin and website press Tab once:
+   "Skip to main content" appears top left; Enter jumps into the page (the
+   app stays on the same page). Use only the keyboard to open Contacts and
+   Templates from the menu (Tab, then Enter or Space). Captions and hints
+   are a little darker than before; nothing should look wrong. Optional:
+   turn on a screen reader (Windows Narrator: Ctrl+Win+Enter) and move
+   through Chat: each conversation reads its number and unread count.
 14. Phase 7 (after deploy): open the website (logged out). Same emerald look
    and serif headlines as the app. Click the sun/moon icon in the header:
    the site turns dark; open the app, it is dark too. Go through signup in

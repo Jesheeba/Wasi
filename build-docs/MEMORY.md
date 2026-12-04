@@ -290,6 +290,13 @@ further since the account was confirmed working.
   the docs page stay dark in both themes on purpose. Razorpay's checkout
   stays light (theirs). The unused `marketing/img/*.webp` were deleted
   (recoverable from git; the film brief already advised fresh screenshots).
+- 2026-12-04 phase 8 (owner chose the accessibility pass): WCAG 2.2 AA via
+  axe-core (root devDependency, not in the Docker image) is test-enforced
+  on every page and dialog. Rules that follow: every field needs a `<label
+  for>` or `aria-label`; an aria-label must contain the visible text; text
+  colours pass 4.5:1 (`--text-faint` is the lightest allowed for text); an
+  SVG with focusable parts is `role="group"`, not `img`; the CRM/admin skip
+  link focuses in JS (never change the hash - it routes).
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field

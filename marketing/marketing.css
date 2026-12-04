@@ -187,7 +187,7 @@ section { padding: 88px 0; }
 .bubble.out { align-self: flex-end; background: var(--chat-bubble-out); border-bottom-right-radius: 3px; color: var(--chat-ink); }
 .bubble.auto { align-self: flex-start; background: var(--color-primary-50); border: 1px dashed var(--color-primary-300); color: var(--color-primary-800); font-size: 0.7rem; }
 .mock-compose { display: flex; gap: 8px; padding: 10px 14px; background: var(--bg-card); border-top: 1px solid var(--border-light); align-items: center; }
-.mock-input { flex: 1; height: 30px; border-radius: 8px; background: var(--bg-muted); font-size: 0.7rem; color: var(--text-faint); display: flex; align-items: center; padding: 0 10px; }
+.mock-input { flex: 1; height: 30px; border-radius: 8px; background: var(--bg-muted); font-size: 0.7rem; color: var(--text-muted); display: flex; align-items: center; padding: 0 10px; }
 .mock-send { width: 30px; height: 30px; border-radius: 8px; background: var(--brand-strong); display: flex; align-items: center; justify-content: center; color: var(--on-brand); }
 .mock-send svg { width: 14px; height: 14px; }
 .mock-caption { text-align: center; font-size: 0.72rem; color: var(--text-muted); margin-top: 12px; }

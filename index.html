@@ -66,7 +66,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261123a" />
+  <link rel="stylesheet" href="index.css?v=20261204a" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -107,15 +107,15 @@
         </div>
         <form id="login-form">
           <div class="form-group">
-            <label class="form-label">Email</label>
+            <label class="form-label" for="login-email">Email</label>
             <input type="email" id="login-email" class="form-input" placeholder="you@example.com" required />
           </div>
           <div class="form-group">
             <label class="form-label">Password</label>
             <div class="input-password-wrapper">
               <input type="password" id="login-password" class="form-input" placeholder="Password" required />
-              <button type="button" id="toggle-pwd-btn" class="password-toggle-btn">
-                <i data-lucide="eye"></i>
+              <button type="button" id="toggle-pwd-btn" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password">
+                <i data-lucide="eye" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -139,15 +139,15 @@
         <h3 class="auth-title">Team Member Login</h3>
         <form id="team-login-form">
           <div class="form-group">
-            <label class="form-label">Organization ID</label>
+            <label class="form-label" for="team-login-tenant-slug">Organization ID</label>
             <input type="text" id="team-login-tenant-slug" class="form-input" placeholder="your-company" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Email</label>
+            <label class="form-label" for="team-login-email">Email</label>
             <input type="email" id="team-login-email" class="form-input" placeholder="you@example.com" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Password</label>
+            <label class="form-label" for="team-login-password">Password</label>
             <input type="password" id="team-login-password" class="form-input" placeholder="Password" required />
           </div>
           <button type="submit" class="btn-primary">Login</button>
@@ -196,6 +196,7 @@
 
   <!-- ================= MAIN APPLICATION SHELL ================= -->
   <div id="app-shell" style="display: none;">
+    <a class="skip-link" href="#main">Skip to main content</a>
 
     <!-- Mobile-only (below the 900px tablet breakpoint, see index.css):
          opens/closes the sidebar as an off-canvas drawer. Both hidden by
@@ -303,9 +304,9 @@
           <i data-lucide="settings"></i>
           <span class="nav-text">Settings</span>
         </a>
-        <div class="nav-item is-clickable" id="user-profile-item" role="button" tabindex="0" aria-label="Account menu - log out">
-          <div class="avatar avatar-sm">M</div>
-          <span class="nav-text text-body fw-600">Mohamed</span>
+        <div class="nav-item is-clickable" id="user-profile-item" role="button" tabindex="0">
+          <div class="avatar avatar-sm" aria-hidden="true">M</div>
+          <span class="nav-text text-body fw-600">Mohamed</span><span class="sr-only">, account menu: log out</span>
         </div>
       </div>
     </aside>
@@ -314,7 +315,7 @@
     <div class="main-wrapper">
 
       <!-- Dynamic View Containers -->
-      <main class="main-content main-full">
+      <main class="main-content main-full" id="main" tabindex="-1">
 
         <!-- 0. HOME (pro-redesign-program phase 3): what needs you now, then how
              WhatsApp is doing. Agents see only their own work. -->
@@ -400,7 +401,7 @@
                 <h2 class="chat-list-title">Conversations</h2>
                 <div class="chat-list-header-actions">
                   <div class="filter-dropdown">
-                    <button type="button" class="btn-secondary chat-tool-btn" id="chat-filters-btn" aria-haspopup="true" aria-expanded="false" aria-label="Filter conversations by tag">
+                    <button type="button" class="btn-secondary chat-tool-btn" id="chat-filters-btn" aria-haspopup="true" aria-expanded="false" aria-label="Filters: filter conversations by tag">
                       <i data-lucide="sliders-horizontal" class="icon-14"></i> <span>Filters</span>
                     </button>
                     <div class="filter-dropdown-panel" id="chat-filters-panel">
@@ -732,7 +733,7 @@
                 <summary class="details-section-title">Tags</summary>
                 <div class="contact-tags-wrapper" id="contact-detail-tags-wrapper">
                   <div class="contact-tags-chips cluster" id="contact-detail-tags-chips"></div>
-                  <select class="form-input contact-tags-select select-compact mt-2" id="contact-detail-tags-select">
+                  <select class="form-input contact-tags-select select-compact mt-2" id="contact-detail-tags-select" aria-label="Add a tag to this contact">
                     <option value="">+ Add tag…</option>
                   </select>
                 </div>
@@ -2457,7 +2458,7 @@
       <div id="broadcast-detail-strip" class="broadcast-stat-row"></div>
 
       <div class="broadcast-detail-toolbar">
-        <select id="broadcast-detail-status-filter" class="form-input broadcast-detail-status-filter">
+        <select id="broadcast-detail-status-filter" class="form-input broadcast-detail-status-filter" aria-label="Filter recipients by status">
           <option value="">All statuses</option>
           <option value="pending">Pending</option>
           <option value="sent">Sent</option>
@@ -2546,12 +2547,12 @@
         <div class="form-section">
           <div class="form-section-eyebrow">Template details</div>
           <div class="form-group">
-            <label class="form-label">Template Name</label>
+            <label class="form-label" for="new-template-name">Template Name</label>
             <input type="text" id="new-template-name" class="form-input" placeholder="e.g. shipping_update_v2" pattern="[a-z0-9_]+" title="Lowercase letters, numbers, and underscores only" required />
           </div>
 
           <div class="form-group">
-            <label class="form-label">Category</label>
+            <label class="form-label" for="new-template-category">Category</label>
             <select id="new-template-category" class="form-input">
               <option value="Utility" selected>Utility</option>
               <option value="Marketing">Marketing</option>
@@ -2561,7 +2562,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Language</label>
+            <label class="form-label" for="new-template-language">Language</label>
             <select id="new-template-language" class="form-input"></select>
           </div>
         </div>
@@ -2570,7 +2571,7 @@
         <div class="form-section-eyebrow">Content</div>
         <div id="template-fields-standard">
           <div class="form-group">
-            <label class="form-label">Header <span class="form-hint-inline">(optional)</span></label>
+            <label class="form-label" for="new-template-header-type">Header <span class="form-hint-inline">(optional)</span></label>
             <select id="new-template-header-type" class="form-input">
               <option value="NONE" selected>None</option>
               <option value="TEXT">Text</option>
@@ -2631,7 +2632,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Body <span id="template-body-charcount" class="form-hint-inline"></span></label>
+            <label class="form-label" for="new-template-body">Body <span id="template-body-charcount" class="form-hint-inline"></span></label>
             <textarea id="new-template-body" class="form-input textarea-body" maxlength="1024" placeholder="Hi {{customer_name}}, ..."></textarea>
             <div id="template-body-warning" class="template-inline-warning" style="display:none;"></div>
           </div>
@@ -2642,7 +2643,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Footer <span class="form-hint-inline">(optional)</span> <span id="template-footer-charcount" class="form-hint-inline"></span></label>
+            <label class="form-label" for="new-template-footer">Footer <span class="form-hint-inline">(optional)</span> <span id="template-footer-charcount" class="form-hint-inline"></span></label>
             <input type="text" id="new-template-footer" class="form-input" maxlength="60" placeholder="e.g. Reply STOP to unsubscribe" />
           </div>
 
@@ -2660,7 +2661,7 @@
 
         <div id="template-fields-auth" style="display:none;">
           <div class="form-group">
-            <label class="form-label">Code Expiration <span class="form-hint-inline">(minutes, optional)</span></label>
+            <label class="form-label" for="new-template-auth-expiration">Code Expiration <span class="form-hint-inline">(minutes, optional)</span></label>
             <input type="number" id="new-template-auth-expiration" class="form-input" min="1" max="90" placeholder="e.g. 10" />
           </div>
           <div class="form-group template-checkbox-row">
@@ -2744,7 +2745,7 @@
         <div class="msg-bubble msg-out template-preview-bubble" id="meta-use-preview-bubble"></div>
       </div>
       <div class="form-group mt-4">
-        <label class="form-label">Template Name</label>
+        <label class="form-label" for="meta-use-template-name">Template Name</label>
         <input type="text" id="meta-use-template-name" class="form-input">
       </div>
       <div id="meta-use-button-inputs"></div>
@@ -2764,11 +2765,11 @@
       </div>
       <form id="add-tag-form">
         <div class="form-group">
-          <label class="form-label">Tag Name</label>
+          <label class="form-label" for="new-tag-name">Tag Name</label>
           <input type="text" id="new-tag-name" class="form-input" placeholder="e.g. Wholesale" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Color</label>
+          <label class="form-label" for="new-tag-color">Color</label>
           <input type="color" id="new-tag-color" class="form-input color-input" value="#4AC959" />
         </div>
         <div class="modal-footer">
@@ -3254,7 +3255,7 @@
       </div>
       <form id="create-bot-flow-form">
         <div class="form-group">
-          <label class="form-label">Flow Name</label>
+          <label class="form-label" for="new-bot-flow-name">Flow Name</label>
           <input type="text" id="new-bot-flow-name" class="form-input" placeholder="e.g. Order Support" required />
         </div>
         <div class="modal-footer">
@@ -3283,7 +3284,7 @@
           <button type="button" class="tab flow-view-btn" role="tab" aria-selected="false" data-flow-view="canvas">Visual Editor</button>
         </div>
         <div class="flow-editor-actions">
-          <button type="button" class="btn-secondary btn-sm btn-auto" id="bot-flow-editor-toggle-status-btn"></button>
+          <button type="button" class="btn-secondary btn-sm btn-auto" id="bot-flow-editor-toggle-status-btn">Activate Flow</button>
           <button type="button" class="btn-ghost btn-sm flow-editor-delete" id="bot-flow-editor-delete-btn" title="Delete this flow" aria-label="Delete flow"><i data-lucide="trash-2" class="icon-14"></i><span class="flow-editor-delete-label"> Delete Flow</span></button>
         </div>
       </header>
@@ -3311,7 +3312,7 @@
       </div>
       <form id="add-bot-flow-node-form">
         <div class="form-group">
-          <label class="form-label">Node Type</label>
+          <label class="form-label" for="new-bot-flow-node-type">Node Type</label>
           <select id="new-bot-flow-node-type" class="form-input">
             <option value="send_text">Send Text</option>
             <option value="send_interactive_buttons">Send Buttons</option>
@@ -3341,15 +3342,15 @@
       </div>
       <form id="add-bot-flow-edge-form">
         <div class="form-group">
-          <label class="form-label">When</label>
+          <label class="form-label" for="new-bot-flow-edge-condition-type">When</label>
           <select id="new-bot-flow-edge-condition-type" class="form-input"></select>
         </div>
         <div class="form-group" id="new-bot-flow-edge-value-group">
-          <label class="form-label" id="new-bot-flow-edge-value-label">Value</label>
+          <label class="form-label" id="new-bot-flow-edge-value-label" for="new-bot-flow-edge-condition-value">Value</label>
           <input type="text" id="new-bot-flow-edge-condition-value" class="form-input" />
         </div>
         <div class="form-group">
-          <label class="form-label">Go to node</label>
+          <label class="form-label" for="new-bot-flow-edge-to-node">Go to node</label>
           <select id="new-bot-flow-edge-to-node" class="form-input"></select>
         </div>
         <div class="modal-footer">
@@ -3375,7 +3376,7 @@
 
       <div id="new-conversation-step-who">
         <div class="form-group">
-          <label class="form-label">Search contacts</label>
+          <label class="form-label" for="new-conversation-contact-search">Search contacts</label>
           <input type="text" class="form-input" id="new-conversation-contact-search" placeholder="Search by name or phone…" autocomplete="off" />
         </div>
         <div id="new-conversation-contact-results" class="modal-inner-scroll list-box scroll-sm mb-4" style="display:none;"></div>
@@ -3387,11 +3388,11 @@
         </button>
         <div class="mt-4" id="new-conversation-new-number-fields" style="display:none;">
           <div class="form-group">
-            <label class="form-label">Full Name</label>
+            <label class="form-label" for="new-conversation-new-name">Full Name</label>
             <input type="text" class="form-input" id="new-conversation-new-name" placeholder="e.g. Rahul Sharma" />
           </div>
           <div class="form-group">
-            <label class="form-label">Phone Number</label>
+            <label class="form-label" for="new-conversation-new-phone">Phone Number</label>
             <input type="text" class="form-input" id="new-conversation-new-phone" placeholder="+91 9876543210" />
           </div>
           <button type="button" class="btn-primary btn-auto" id="new-conversation-new-number-continue">Continue</button>
@@ -3417,7 +3418,7 @@
       </div>
       <div class="alert alert-danger mb-4" id="send-chat-template-error" style="display:none;"></div>
       <div id="send-chat-template-media" style="display: none;" class="form-group">
-        <label class="form-label">Header file</label>
+        <label class="form-label" for="send-chat-template-media-file">Header file</label>
         <input type="file" class="form-input" id="send-chat-template-media-file" />
         <div class="fs-label text-muted mt-1" id="send-chat-template-media-status"></div>
       </div>
@@ -3427,7 +3428,7 @@
            requires a fresh expiry on every send, not baked into the
            template itself. -->
       <div id="send-chat-template-lto" style="display:none;" class="form-group">
-        <label class="form-label">Offer expires in</label>
+        <label class="form-label" for="send-chat-template-lto-hours">Offer expires in</label>
         <select class="form-input" id="send-chat-template-lto-hours">
           <option value="1">1 hour</option>
           <option value="6">6 hours</option>
@@ -3513,7 +3514,7 @@
         <input class="mt-px" type="checkbox" id="modal-bulk-opt-in-confirm-checkbox">
         <span>I confirm the statement above.</span>
       </label>
-      <label class="label-block">How was this permission collected?</label>
+      <label class="label-block" for="modal-bulk-opt-in-method">How was this permission collected?</label>
       <select class="form-input mb-3" id="modal-bulk-opt-in-method">
         <option value="">Select a method…</option>
         <option value="website_form">Website sign-up form</option>
@@ -3521,7 +3522,7 @@
         <option value="existing_customer_agreement">Existing customer agreement</option>
         <option value="other">Other</option>
       </select>
-      <label class="label-block">Note (optional)</label>
+      <label class="label-block" for="modal-bulk-opt-in-note">Note (optional)</label>
       <textarea class="form-input mb-3 resize-y" id="modal-bulk-opt-in-note" rows="2" placeholder="Anything worth recording alongside this confirmation…"></textarea>
       <div class="actions-end">
         <button type="button" class="btn-secondary" data-close-modal="modal-bulk-opt-in">Cancel</button>
@@ -3555,7 +3556,7 @@
           <input class="mt-px" type="checkbox" id="import-csv-opt-in-confirm-checkbox">
           <span>I confirm the statement above.</span>
         </label>
-        <label class="label-block">How was this permission collected?</label>
+        <label class="label-block" for="import-csv-opt-in-method">How was this permission collected?</label>
         <select class="form-input mb-3" id="import-csv-opt-in-method">
           <option value="">Select a method…</option>
           <option value="website_form">Website sign-up form</option>
@@ -3639,7 +3640,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261204c"></script>
+  <script src="app.js?v=20261204d"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

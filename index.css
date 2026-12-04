@@ -10,7 +10,7 @@
   --color-primary-400: #6ED47A;
   --color-primary-500: #4AC959;
   --color-primary-600: #43B751;
-  --color-primary-700: #358F3F;
+  --color-primary-700: #27772F; /* 4.5:1+ on the -50 tint (a11y pass) */
   --color-primary-800: #296F31;
   --color-primary-900: #1F5425;
   --color-dark: #143518;
@@ -3392,7 +3392,8 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .wa-form-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .wa-form-field { border: 1px solid var(--border-light); border-radius: 10px; padding: 12px; margin: 0 0 12px; min-width: 0; }
 .wa-form-field .form-group:last-of-type { margin-bottom: 8px; }
-.wa-form-required { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-muted); }
+.wa-form-required { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 0.85rem; color: var(--text-muted); }
+.wa-form-required input[type="radio"], .wa-form-required input[type="checkbox"] { width: 18px; height: 18px; }
 #wa-form-errors[hidden] { display: none; }
 #wa-form-errors ul { margin: 0; padding-left: 1.1rem; }
 .wa-form-preview { max-width: 320px; margin: 0 auto; padding: 14px; border-radius: 14px; background: var(--neutral-bg, #F1F5F9); display: flex; flex-direction: column; gap: 10px; }

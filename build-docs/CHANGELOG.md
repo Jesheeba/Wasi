@@ -1,4 +1,11 @@
 # Changelog
+## feat(pro-redesign-program): phase 8 - accessibility pass
+- Every app, admin and website page and every pop-up now passes an automatic
+  WCAG 2.2 AA check in light and dark; a test keeps it that way.
+- Fixed: unlabelled fields and icon buttons, faint grey text too light to
+  read (now 4.5:1), tag badges, the login link, chart keyboard reading.
+- "Skip to main content" link on every page for keyboard users.
+
 ## feat(pro-redesign-program): phase 7 - marketing site and signup on the same brand
 - Landing page, signup, password reset, email verify, team invite, developer
   docs and legal pages now look like the app: Wasi's emerald brand, serif

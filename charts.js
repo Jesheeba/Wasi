@@ -137,7 +137,7 @@
     const n = data.labels.length;
     const x = (i) => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : (i * (W - pad.l - pad.r)) / (n - 1));
     const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / yMax);
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': data.title || 'Line chart' }, plot);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'group', 'aria-label': data.title || 'Line chart' }, plot);
     yt.forEach((v) => {
       el('line', { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), class: v === 0 ? 'chart-axis' : 'chart-grid' }, svg);
       const t = el('text', { x: pad.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'chart-tick' }, svg);
@@ -190,7 +190,7 @@
     // Crosshair + one tooltip listing every series; keyboard: focus the plot, arrows move.
     const cross = el('line', { y1: pad.t, y2: H - pad.b, class: 'chart-cross', visibility: 'hidden' }, svg);
     const dots = data.series.map((s, si) => el('circle', { r: 4, fill: series(si), stroke: css('--bg-card'), 'stroke-width': 2, visibility: 'hidden' }, svg));
-    const hit = el('rect', { x: pad.l, y: pad.t, width: W - pad.l - pad.r, height: H - pad.t - pad.b, fill: 'transparent', tabindex: 0, 'aria-label': `${data.title || 'Chart'}: use left and right arrows to read values` }, svg);
+    const hit = el('rect', { x: pad.l, y: pad.t, width: W - pad.l - pad.r, height: H - pad.t - pad.b, fill: 'transparent', tabindex: 0, role: 'slider', 'aria-valuemin': 0, 'aria-valuemax': n - 1, 'aria-valuenow': n - 1, 'aria-label': `${data.title || 'Chart'}: use left and right arrows to read values` }, svg);
     let idx = n - 1;
     const point = (i) => {
       idx = Math.max(0, Math.min(n - 1, i));
@@ -200,6 +200,8 @@
         dots[si].setAttribute('visibility', v == null ? 'hidden' : 'visible');
         if (v != null) { dots[si].setAttribute('cx', x(idx)); dots[si].setAttribute('cy', y(v)); }
       });
+      hit.setAttribute('aria-valuenow', idx);
+      hit.setAttribute('aria-valuetext', `${data.labels[idx]}: ${data.series.map((s) => `${s.name} ${s.values[idx] == null ? 'no data' : fmtV(s.values[idx])}`).join(', ')}`);
       const scale = svg.getBoundingClientRect().width / W;
       showTip(tip, host, x(idx) * scale, pad.t * scale + 8,
         data.labels[idx] + (data.partialLast && idx === n - 1 ? ' - so far' : ''),
@@ -238,7 +240,7 @@
     const band = (W - pad.l - pad.r) / n;
     const bw = Math.min(24, band * 0.62);
     const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / yMax);
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': data.title || 'Column chart' }, plot);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'group', 'aria-label': data.title || 'Column chart' }, plot);
     yt.forEach((v) => {
       el('line', { x1: pad.l, x2: W - pad.r, y1: y(v), y2: y(v), class: v === 0 ? 'chart-axis' : 'chart-grid' }, svg);
       const t = el('text', { x: pad.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'chart-tick' }, svg);

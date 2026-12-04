@@ -12,6 +12,7 @@ Phase 4 built (setup checklist, page help, optional tour, guided empty states).
 Phase 5 built (help and support panel: help search, ticket with page, WhatsApp, my tickets).
 Phase 6 built (all screens on one system: inline styles to classes, dark safety net removed).
 Phase 7 built (marketing site + signup on the Signature brand, dark mode, serif headlines).
+Phase 8 built (accessibility pass: zero WCAG 2.2 AA axe findings on every page and dialog, skip links, test-enforced).
 Full design: `features/pro-redesign-program.md`. Owner chose: port Astryx
 into the existing code (no React rewrite), Wasi luxury brand on Astryx craft,
 all four areas. Build order: 1 brand + components + style guide, 2 chart kit +

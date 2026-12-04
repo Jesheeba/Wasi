@@ -115,6 +115,7 @@
 
   <!-- ===================== APP SHELL ===================== -->
   <div id="app-shell" style="display:none;">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <!-- Mobile-only sidebar drawer controls - same pattern as the root app's
          index.html, see ../index.css for the shared media-query rules. -->
     <button type="button" id="mobile-sidebar-toggle-btn" class="mobile-sidebar-toggle" aria-label="Open menu">
@@ -1014,7 +1015,7 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
               <button class="btn-secondary" id="audit-clear-filter-btn">Clear Filter</button>
               <div class="toolbar-count" id="audit-count" aria-live="polite"></div>
             </div>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="title-audit-log">
               <table class="data-table stack-mobile">
                 <thead>
                   <tr>

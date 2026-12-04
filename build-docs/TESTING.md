@@ -1,5 +1,20 @@
 # Testing
 
+## pro-redesign-program phase 8, 2026-12-04
+- accessibility.test.js 11/11 (local Postgres, :4000): AC1 axe-core 4.14
+  (wcag2a/aa, 21a/aa, 22aa) zero violations on CRM sign-in + every CRM nav
+  page (disposable client with a tagged contact), every admin page, all 9
+  site pages, light and dark. AC2 every `.modal-overlay` in CRM and admin
+  opened in turn and scanned, both themes. AC3 skip link is the first Tab
+  stop and focuses main (CRM, admin, 4 site pages); nav opens with Enter and
+  Space; focused nav item draws a ring; password toggle name + aria-pressed.
+- Mutations, each caught: emerald faint back to #87938A; broadcast filter
+  label removed; column chart back to role img (nested focusables); Audit Log
+  scroller not focusable; skip link handler not focusing; aria-pressed not
+  updated.
+- Manual scan against the demo account (more data) also zero: pages and
+  dialogs, both themes.
+
 ## pro-redesign-program phase 7, 2026-12-04
 - marketingBrand.test.js 9/9 (no DB; ephemeral port): AC1 no hex outside
   marketing.css's token block, legacy names map to shared tokens, no Poppins,

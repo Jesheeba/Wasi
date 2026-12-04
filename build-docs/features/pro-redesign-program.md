@@ -80,6 +80,7 @@ which stays.
 | 5 | Support access | 1-2 days | Support WhatsApp number / hours |
 | 6 | All screens on one system | 4-5 days | - |
 | 7 | Marketing site + signup on the same brand (approved 2026-12-04: dark mode yes, serif headlines) | 2-3 days | - |
+| 8 | Accessibility pass, WCAG 2.2 AA (chosen 2026-12-04) | 2-3 days | Built 2026-12-04 |
 
 Total roughly 3 weeks of build time. Phases 1-3 give the biggest visible jump.
 
@@ -395,6 +396,74 @@ status tokens; code blocks stay dark in both themes. Google's sign-in button
 (signup and CRM login) draws `filled_black` in dark and redraws on a theme
 change. Dark step badges use a muted tile (a near-white tile was the one
 dark-mode white surface found in review). 11 unused `.webp` deleted.
+
+## Phase 8 - Accessibility pass, WCAG 2.2 AA (chosen by owner 2026-12-04)
+
+**Purpose.** People who use a keyboard, a screen reader, zoom or high
+contrast must be able to run their WhatsApp business in Wasi. Until now
+accessibility was checked feature by feature (dialogs, toasts, focus rings)
+but never across the whole product, so gaps hid in places nobody re-tested.
+
+**Architecture.** No new UI. Three parts:
+1. Automated: axe-core (dev dependency, root `package.json`, not in the
+   Docker image) runs the WCAG 2.0/2.1/2.2 A+AA rules on every CRM page,
+   admin page and website page, light and dark, plus each CRM dialog and
+   drawer opened. First scan (2026-12-04): ~35 distinct problems - 9 selects
+   and 3 inputs with no label (template, flow, tag, opt-in, broadcast filter
+   fields), 2 icon buttons with no name (show password, flow status), 6 names
+   that don't contain the visible text (profile, Filters, chat rows), 10
+   low-contrast texts (login link 2.6:1, tag badges 3.6:1, notes/hints in
+   faint grey 3.0:1, hero mock placeholder), chart `rect`s with
+   `aria-label` and no role, focusable items inside admin chart SVGs, and a
+   scrolling table with no keyboard access (admin Audit Log).
+2. Keyboard walk: skip link to main content on CRM/admin/site, every nav
+   item works with Enter and Space, focus always visible and never lost
+   behind a dialog, logical tab order through login, signup and a chat send.
+3. Fixes at the shared layer where possible (one label pattern, one faint-
+   text token that passes 4.5:1, the chart kit) so new screens inherit them.
+
+**Impact map.** `index.html`, `admin/index.html`, `marketing/*.html`,
+`app.js`, `admin/app.js`, `charts.js` (chart marks/roles), `breakpoints.css`
+(`--text-faint` values, tag badge colours), `design-system.css`. No server,
+API or DB change. Risk: `--text-faint` darkening shifts many captions; UI
+tests asserting text or selectors re-run in full.
+
+**Edge cases.** User data colours (a tag's own chosen colour in Settings >
+Tags) are the client's choice and stay as chosen; the list/table tag badge
+uses the brand tint, whose text token was darkened. Third-party frames
+(Google button, Razorpay, Meta signup popup) are out of our control and
+excluded from the scan. Decorative SVG/illustrations get `aria-hidden`.
+
+**Acceptance.** axe reports zero WCAG A/AA violations on every CRM, admin
+and website page and every CRM dialog, in light and dark (test-enforced, so
+it cannot regress); every page has a working skip link; every nav item
+opens with Enter and Space; focus is visible on every focusable element
+checked; full UI suite passes.
+
+**Built (2026-12-04).** First scan ~35 problems, now zero on every page and
+dialog in both themes.
+- Labels: 27 `<label>`s gained `for=`; the broadcast status filter and the
+  contact tag picker got `aria-label`s; the flow status button has default
+  text; the show-password button says "Show/Hide password" and
+  `aria-pressed`.
+- Names that contain the visible text: profile item (avatar letter hidden,
+  ", account menu: log out" for screen readers), "Filters: ..." button, chat
+  rows read their own content (unread count gets " unread").
+- Contrast: `--text-faint` darkened in every brand to >= 4.5:1 on cards and
+  muted surfaces (light #646D67 / #626D66 / #676767, dark #8A958F / #8B998E /
+  #8E8E8E); `--color-primary-700` #27772F (tag badges 5.2:1); login link uses
+  `--brand-strong` (light); WhatsApp preview placeholder mixes the bubble ink
+  85% instead of WhatsApp's own grey; site mock placeholder uses muted.
+- Charts (`charts.js`): chart SVGs are `role="group"` (they hold focusable
+  parts); the line chart's keyboard plot is a `role="slider"` whose
+  `aria-valuetext` reads the date and every value as the arrows move.
+- Keyboard: skip link first on every CRM/admin/site page (CRM and admin
+  focus the main area in JS, because the URL hash drives their routing);
+  every site page now has a `<main>`; admin Audit Log's table scroller is
+  focusable; form-template radios 18px with 32px rows (target size).
+- `server/test/accessibility.test.js` keeps it: axe on every page and
+  dialog, light and dark, plus skip link, Enter/Space nav, visible focus,
+  password toggle state.
 
 ---
 
