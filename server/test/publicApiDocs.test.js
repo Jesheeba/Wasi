@@ -77,7 +77,7 @@ test('AC5: every send and API error code is documented', () => {
     for (const m of read(path.join(ROUTES, '..', f)).matchAll(/'([a-z]+_[a-z_]+)'/g)) codes.add(m[1]);
   }
   // Retry-only codes from the inbox's own retry action, never reachable via the API.
-  for (const internal of ['not_failed', 'cannot_retry_form', 'cannot_retry_template', 'pending_setup', 'message_not_found_in_chat']) codes.delete(internal);
+  for (const internal of ['not_failed', 'cannot_retry_form', 'cannot_retry_template', 'cannot_retry_media', 'pending_setup', 'message_not_found_in_chat']) codes.delete(internal);
   const missing = [...codes].filter((c) => !text.includes(c));
   assert.deepEqual(missing, [], `undocumented error codes: ${missing.join(', ')}`);
 });

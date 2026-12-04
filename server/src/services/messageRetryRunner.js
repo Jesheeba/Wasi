@@ -23,7 +23,7 @@ const MAX_RETRIES = BACKOFF_SECONDS.length + 1;
 
 // Only these metaClient functions may be replayed from a stored row.
 const REPLAYABLE = new Set([
-  'sendTextMessage', 'sendTemplateMessage', 'sendInteractiveMessage', 'sendListMessage', 'sendFlowMessage', 'sendProductMessage',
+  'sendTextMessage', 'sendTemplateMessage', 'sendInteractiveMessage', 'sendListMessage', 'sendFlowMessage', 'sendProductMessage', 'sendMediaMessage',
 ]);
 
 async function processRow(row) {

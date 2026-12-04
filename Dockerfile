@@ -24,6 +24,14 @@ RUN npm install
 COPY flow-editor/ ./
 RUN npm run build
 
+# MCP server tarball (mcp-server/), served at /downloads instead of the npm
+# registry, where its name is unclaimed. Only src + README are packed.
+FROM node:20-alpine AS mcp-pack
+WORKDIR /pack
+COPY mcp-server/package.json mcp-server/README.md ./
+COPY mcp-server/src ./src
+RUN mkdir /out && npm pack --pack-destination /out
+
 FROM node:20-alpine
 
 WORKDIR /app
@@ -42,6 +50,7 @@ COPY marketing ./marketing
 COPY admin ./admin
 COPY design ./design
 COPY --from=flow-editor-build /build/dist ./flow-editor/dist
+COPY --from=mcp-pack /out ./downloads
 
 WORKDIR /app/server
 

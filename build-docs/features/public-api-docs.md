@@ -14,6 +14,7 @@
 - Auth, base URL, errors, rate limits, versioning policy.
 - Endpoints: messages (send, status), templates (list, get, create incl. media headers), conversations (list, messages), contacts (search, consent), account (status + messaging limit, rate limit), subscriptions (REST hooks), automation (marked "enabled per account on request").
 - Webhooks: setup in Settings > Webhook, envelope, 4 event types, signature verification, retry schedule, at-least-once delivery.
+- Common questions (2026-12-04, from a client review): image/poster, `client_id`, message id, webhooks, errors, official API. Media sends: `build-docs/features/hub-api-media-messages.md`. `/api` redirects here.
 - Excluded on purpose: admin routes, client names, env var names, repo file paths, internal ids.
 
 ## Impact map

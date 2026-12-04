@@ -781,7 +781,7 @@
   "mcpServers": {
     "wasi": {
       "command": "npx",
-      "args": ["-y", "@wasi/mcp-server"],
+      "args": ["-y", "https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz"],
       "env": {
         "WASI_API_KEY": "wasi_...",
         "WASI_API_BASE_URL": "&lt;this Wasi deployment's URL&gt;"
@@ -791,7 +791,7 @@
 }</pre>
                 <button type="button" class="btn-secondary btn-sm copy-btn" data-copy-value-target="mcp-config-prompt-text"><i data-lucide="copy" class="icon-14"></i> Copy Config</button>
               </div>
-              <p class="p-spaced">Full tool list, example prompts, and troubleshooting are in the server's own <code>README.md</code> (<code>mcp-server/</code> in this repository). Same security posture as any other API key use: the key lives only in the MCP client's own config, is never logged, and is scoped to exactly this client's data.</p>
+              <p class="p-spaced">The package is served from Wasi's own site, not npm (the npm name is unclaimed - never tell a client to install it from npm). Full tool list, example prompts, and troubleshooting are in the server's own <code>README.md</code> (<code>mcp-server/</code> in this repository), and the public docs at <code>/developers</code>. Same security posture as any other API key use: the key lives only in the MCP client's own config, is never logged, and is scoped to exactly this client's data.</p>
             </div>
 
             <div class="detail-card detail-card-accent">

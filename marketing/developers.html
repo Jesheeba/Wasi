@@ -39,12 +39,14 @@
         <ul>
           <li><a href="#overview">Overview</a></li>
           <li><a href="#quickstart">Quick start</a></li>
+          <li><a href="#faq">Common questions</a></li>
           <li><a href="#auth">Authentication</a></li>
           <li><a href="#conventions">Conventions</a></li>
           <li><a href="#errors">Errors</a></li>
           <li><a href="#rate-limits">Rate limits</a></li>
           <li class="docs-toc-group">Endpoints</li>
           <li><a href="#send-message">Send a message</a></li>
+          <li><a href="#send-media">Images &amp; documents</a></li>
           <li><a href="#message-status">Message status</a></li>
           <li><a href="#templates">Templates</a></li>
           <li><a href="#conversations">Conversations</a></li>
@@ -97,6 +99,28 @@
     "params": { "customer_name": "Priya", "order_id": "4821" }
   }'</code></pre>
           <p>A <code>201</code> response means Meta accepted the message. Delivered and read receipts arrive later, through <a href="#webhooks">webhooks</a> or <a href="#message-status">message status</a>.</p>
+        </section>
+
+        <section id="faq" class="docs-section">
+          <h2>Common questions</h2>
+
+          <h3>Can I send an image, such as a daily poster?</h3>
+          <p>Yes, two ways. To people who have not written to you in the last 24 hours (the usual case for a broadcast), use an approved <strong>template with an image header</strong> and pass the day's file as <code>headerMediaUrl</code> on each send. To someone who wrote to you in the last 24 hours, you can also send a plain image with <code>"type": "image"</code> and <code>mediaUrl</code>. Either way the same file is uploaded to WhatsApp once and reused for every recipient. See <a href="#send-media">Images &amp; documents</a>.</p>
+
+          <h3>What is <code>client_id</code>? Do I need it?</h3>
+          <p>No. <code>client_id</code> is your Wasi account's id: one fixed value, the same for every send, not a per-contact id. Your API key already identifies the account, so you can leave it out. If you send it, it must match the key's account. <code>GET /api/v1/account</code> returns it. Contacts never need to be created first: sending to a new number creates the contact and conversation automatically.</p>
+
+          <h3>Which field is the message ID?</h3>
+          <p>The send response has two: <code>id</code> is Wasi's id (use it with <code>GET /api/v1/messages/{id}/status</code>), and <code>meta_message_id</code> is WhatsApp's id (<code>wamid...</code>), which is what delivery webhooks refer to. Store both; most integrations key deliveries on <code>meta_message_id</code>.</p>
+
+          <h3>How do I get "delivered" and "read", and customer replies?</h3>
+          <p>Add a webhook URL in the Wasi app under <strong>Settings &gt; Webhook</strong> and tick <code>message.status</code> (sent, delivered, read, failed) and <code>message.received</code> (replies). Every request is signed with HMAC-SHA256 in the <code>x-wasi-signature-256</code> header. Payloads and verification code are in <a href="#webhooks">Webhooks</a>.</p>
+
+          <h3>Where are the error codes and rate limits?</h3>
+          <p>Every error has a stable <code>error.code</code>; the complete list is in <a href="#error-codes">Error code list</a>. The API allows 300 requests per minute and reports the live count in <code>X-RateLimit-*</code> headers; see <a href="#rate-limits">Rate limits</a>.</p>
+
+          <h3>Is this the official WhatsApp API?</h3>
+          <p>Yes. Wasi sends through Meta's official WhatsApp Cloud API, on your own number connected with Meta's Embedded Signup. There is no unofficial WhatsApp Web automation involved, so there is no QR session to expire and no ban risk from unofficial clients.</p>
         </section>
 
         <section id="auth" class="docs-section">
@@ -167,7 +191,7 @@ X-RateLimit-Reset: 41</code></pre>
           <h3>Which message type to use</h3>
           <ul>
             <li><strong><code>template</code></strong>: an approved template. Required to message someone who has not written to you in the last 24 hours.</li>
-            <li><strong><code>text</code></strong>, <strong><code>interactive</code></strong>: free-form. Only within 24 hours of the customer's last message to you (WhatsApp's customer service window). Outside the window the request is refused with <code>session_window_closed</code>; it is never silently turned into something else.</li>
+            <li><strong><code>text</code></strong>, <strong><code>interactive</code></strong>, <strong><code>image</code></strong>, <strong><code>video</code></strong>, <strong><code>document</code></strong>: free-form. Only within 24 hours of the customer's last message to you (WhatsApp's customer service window). Outside the window the request is refused with <code>session_window_closed</code>; it is never silently turned into something else.</li>
           </ul>
 
           <h3>Request body</h3>
@@ -175,11 +199,14 @@ X-RateLimit-Reset: 41</code></pre>
             <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
             <tbody>
               <tr><td><code>to</code></td><td>string, required</td><td>Recipient phone number with country code.</td></tr>
-              <tr><td><code>type</code></td><td>string</td><td><code>text</code> (default), <code>template</code> or <code>interactive</code>.</td></tr>
+              <tr><td><code>type</code></td><td>string</td><td><code>text</code> (default), <code>template</code>, <code>interactive</code>, <code>image</code>, <code>video</code> or <code>document</code>.</td></tr>
               <tr><td><code>body</code></td><td>string</td><td>Message text. Required for <code>text</code> and <code>interactive</code> (max 1024 characters for interactive).</td></tr>
               <tr><td><code>template</code></td><td>string</td><td>Template name. Required for <code>template</code>. The template's approved language is used automatically.</td></tr>
               <tr><td><code>params</code></td><td>object</td><td>Template variables by name: <code>{{customer_name}}</code> in the template becomes <code>"customer_name": "Priya"</code>. Must match the template exactly: none missing, none extra, none empty. Omit for a template with no variables.</td></tr>
               <tr><td><code>headerMediaUrl</code></td><td>string</td><td>For a template with an image, video or document header: a public <code>https://</code> URL to the file for this send (for example an invoice PDF). Omit to use the template's default header file.</td></tr>
+              <tr><td><code>mediaUrl</code></td><td>string</td><td><code>image</code>, <code>video</code>, <code>document</code> only, required: a public <code>https://</code> URL to the file. See <a href="#send-media">Images &amp; documents</a>.</td></tr>
+              <tr><td><code>caption</code></td><td>string</td><td><code>image</code>, <code>video</code>, <code>document</code> only. Up to 1024 characters.</td></tr>
+              <tr><td><code>filename</code></td><td>string</td><td><code>document</code> only: the file name the recipient sees, for example <code>Invoice 4821.pdf</code>.</td></tr>
               <tr><td><code>limitedTimeOfferExpirationMs</code></td><td>integer</td><td>For a limited-time-offer template with an expiry: the offer's end time in Unix milliseconds.</td></tr>
               <tr><td><code>header</code>, <code>footer</code></td><td>string</td><td>Interactive only. Max 60 characters each.</td></tr>
               <tr><td><code>buttons</code></td><td>array</td><td>Interactive reply buttons: 1 to 3 of <code>{ "id": "...", "title": "..." }</code> (title max 20 characters, id max 256).</td></tr>
@@ -246,6 +273,59 @@ X-RateLimit-Reset: 41</code></pre>
             <li><strong>Only approved templates send.</strong> A template that is pending review, rejected, paused or disabled is refused with <code>template_not_approved</code>. An approved template you edited stays sendable while Meta reviews the change.</li>
             <li><strong>Marketing consent</strong> (Marketing templates only). A contact who opted out (for example by replying STOP) is always refused with <code>contact_opted_out</code>; only the contact can opt back in. A contact with no recorded choice receives Marketing templates only after the business has confirmed, in Settings &gt; Marketing consent, that it collects opt-in; otherwise <code>consent_required</code>.</li>
             <li><strong>Plan limits</strong>: <code>plan_limit_reached</code> when your plan's message allowance is used up.</li>
+          </ul>
+        </section>
+
+        <section id="send-media" class="docs-section">
+          <h2>Images &amp; documents</h2>
+
+          <h3>Daily poster to many people (template with an image header)</h3>
+          <p>WhatsApp only allows templates when you message someone who has not written to you in the last 24 hours. For a poster you send every day:</p>
+          <ol>
+            <li>Create a Marketing template once, with an <strong>Image</strong> header and your standard text (in the Wasi app, or with <a href="#templates"><code>POST /api/v1/templates</code></a>). Meta reviews it once.</li>
+            <li>Each day, send that template to each recipient with that day's poster as <code>headerMediaUrl</code>:</li>
+          </ol>
+<pre class="docs-code"><code>curl -X POST https://wasi.sirahagents.com/api/v1/messages \
+  -H "Authorization: Bearer wasi_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "919876543210",
+    "type": "template",
+    "template": "daily_poster",
+    "params": { "customer_name": "Priya" },
+    "headerMediaUrl": "https://yourdomain.example.com/posters/2026-12-04.jpg"
+  }'</code></pre>
+          <p>The poster is fetched and uploaded to WhatsApp <strong>once per file</strong>, then reused for every recipient, so sending it to 500 people does not upload it 500 times. Wasi recognises the file by its content, so reusing the same URL for a new poster each day is safe. Without <code>headerMediaUrl</code>, the image submitted with the template is used.</p>
+
+          <h3>Image, video or document inside the 24-hour window</h3>
+          <p>To someone who wrote to you in the last 24 hours you can send a file directly, no template needed:</p>
+<pre class="docs-code"><code>{
+  "to": "919876543210",
+  "type": "image",
+  "mediaUrl": "https://yourdomain.example.com/posters/2026-12-04.jpg",
+  "caption": "Today's offer - valid till 9 pm"
+}</code></pre>
+<pre class="docs-code"><code>{
+  "to": "919876543210",
+  "type": "document",
+  "mediaUrl": "https://yourdomain.example.com/invoices/4821.pdf",
+  "filename": "Invoice 4821.pdf",
+  "caption": "Your invoice"
+}</code></pre>
+          <p>Outside the window these are refused with <code>session_window_closed</code>; use the template method above.</p>
+
+          <h3>File rules</h3>
+          <table class="docs-table">
+            <thead><tr><th>Type</th><th>Formats</th><th>Max size</th></tr></thead>
+            <tbody>
+              <tr><td>Image</td><td>JPEG, PNG</td><td>5 MB</td></tr>
+              <tr><td>Video</td><td>MP4</td><td>16 MB</td></tr>
+              <tr><td>Document</td><td>PDF</td><td>100 MB</td></tr>
+            </tbody>
+          </table>
+          <ul>
+            <li>The URL must be <code>https://</code>, public (no login, no private network address), and return the file with the right <code>Content-Type</code> (for example <code>image/jpeg</code>). Wasi downloads it within 15 seconds.</li>
+            <li>A file that can't be fetched, or breaks these rules, is refused with <code>media_resolution_failed</code> and a message saying why. Nothing is sent and no message is created.</li>
           </ul>
         </section>
 
@@ -602,7 +682,21 @@ X-Wasi-API-Deprecation-Info: what to use instead</code></pre>
         <section id="support" class="docs-section">
           <h2>Support</h2>
           <p>Email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> with the request time, the endpoint, and the <code>error.code</code> you received. Never send your API key or webhook secret; we will never ask for them.</p>
-          <p>Prefer AI assistants? Wasi also has an MCP server so tools like Claude can use this API through your key. Ask support for setup.</p>
+          <h3>Using an AI assistant (MCP)</h3>
+          <p>Wasi has an MCP server so assistants such as Claude can send messages and read conversations through your API key. It is downloaded from Wasi's own site, <strong>not from the npm registry</strong>:</p>
+<pre class="docs-code"><code>{
+  "mcpServers": {
+    "wasi": {
+      "command": "npx",
+      "args": ["-y", "https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz"],
+      "env": {
+        "WASI_API_KEY": "wasi_YOUR_API_KEY",
+        "WASI_API_BASE_URL": "https://wasi.sirahagents.com"
+      }
+    }
+  }
+}</code></pre>
+          <p class="docs-note">Do not install any npm package that claims to be the Wasi MCP server. Wasi does not publish one to npm; the only official copy is the download above.</p>
         </section>
       </main>
     </div>

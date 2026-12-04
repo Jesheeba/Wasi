@@ -166,13 +166,18 @@ async function assertWithinPlanLimit(db, clientId) {
 // connection right before the Meta network call below and reacquire()
 // opens a fresh one only for the final result write, so a slow Meta response
 // never pins a connection the pool's other concurrent requests need.
-async function sendChatMessage(db, clientId, chat, { type, body, buttons, header, footer, button, sections, templateName, templateLanguage, templateComponents, headerMediaAssetId, headerMediaUrl, limitedTimeOfferExpirationMs, apiKeyId, flow, product, replyToMessageId, retryTransient = true }, connectionHooks = {}) {
+// type 'image' | 'video' | 'document' (Hub API): a plain media message from
+// a public https `mediaUrl`, optional `caption` (and `filename` for a
+// document) - free-form, so 24h window only.
+const MEDIA_MESSAGE_TYPES = new Set(['image', 'video', 'document']);
+
+async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, caption, filename, buttons, header, footer, button, sections, templateName, templateLanguage, templateComponents, headerMediaAssetId, headerMediaUrl, limitedTimeOfferExpirationMs, apiKeyId, flow, product, replyToMessageId, retryTransient = true }, connectionHooks = {}) {
   // type 'flow' (WhatsApp Flows / "Forms") is a free-form interactive message
   // too, so it shares the 24h window rule. flow = { metaFlowId, flowToken,
   // cta, screen, mode, name } - see routes/whatsappFlows.js.
   // type 'product' (catalog product messages) likewise; product =
   // { interactive, summary } from utils/productMessages.js.
-  if ((type === 'text' || type === 'interactive' || type === 'flow' || type === 'product') && !(await canSendFreeform(db, clientId, chat.id))) {
+  if ((type === 'text' || type === 'interactive' || type === 'flow' || type === 'product' || MEDIA_MESSAGE_TYPES.has(type)) && !(await canSendFreeform(db, clientId, chat.id))) {
     throw new MessagingError(
       'This chat is outside the 24-hour customer service window - send a template message instead.',
       'session_window_closed'
@@ -192,7 +197,8 @@ async function sendChatMessage(db, clientId, chat, { type, body, buttons, header
   if (type === 'template') template = await assertTemplateSendable(db, template, accessToken);
   const toPhone = chat.phone;
   const displayBody = type === 'template' ? `[template: ${templateName}]` : type === 'flow' ? `[form: ${flow.name}] ${body}`
-    : type === 'product' ? `[products: ${product.summary}] ${body || ''}`.trim() : body;
+    : type === 'product' ? `[products: ${product.summary}] ${body || ''}`.trim()
+    : MEDIA_MESSAGE_TYPES.has(type) ? `[${type}] ${caption || ''}`.trim() : body;
 
   // Resolved before the pending message row exists - same treatment as
   // consent_required/session_window_closed above: a media id that can't be
@@ -307,6 +313,20 @@ async function sendChatMessage(db, clientId, chat, { type, body, buttons, header
   // silently treated as "not a reply" rather than rejecting the whole
   // send - replying is a nice-to-have on top of an otherwise-normal
   // message, not a hard requirement of it.
+  // Plain media message: fetched and uploaded pre-flight, like a template
+  // header, so a bad URL never creates a message row.
+  let messageMedia = null;
+  if (MEDIA_MESSAGE_TYPES.has(type)) {
+    try {
+      messageMedia = await mediaHeaderService.resolveMessageMediaFromUrl(waba, accessToken, type, mediaUrl);
+    } catch (err) {
+      if (err instanceof mediaHeaderService.MediaResolutionError) {
+        throw new MessagingError(err.message, 'media_resolution_failed');
+      }
+      throw err;
+    }
+  }
+
   let replyContextMessageId = null;
   if (type === 'text' && replyToMessageId) {
     const replyTarget = await chatsRepo.findMessageByIdForClient(db, clientId, replyToMessageId);
@@ -327,6 +347,14 @@ async function sendChatMessage(db, clientId, chat, { type, body, buttons, header
     call = { fn: 'sendTextMessage', args: [toPhone, body, replyContextMessageId] };
   } else if (type === 'product') {
     call = { fn: 'sendProductMessage', args: [toPhone, product.interactive] };
+  } else if (messageMedia) {
+    call = {
+      fn: 'sendMediaMessage',
+      args: [toPhone, {
+        kind: type, mediaId: messageMedia.mediaId, caption: caption || undefined,
+        filename: type === 'document' ? (filename || messageMedia.originalname || undefined) : undefined,
+      }],
+    };
   } else if (type === 'flow') {
     call = {
       fn: 'sendFlowMessage',
@@ -451,6 +479,15 @@ async function retryMessage(db, clientId, chat, message, connectionHooks = {}) {
   // Same trap for a failed form send: its body is the "[form: <name>] ..."
   // placeholder, which must never go out as plain text.
   const formMatch = /^\[(?:form|products): ([^\]]+)\]/.exec(message.body || '');
+  // And a media message: its body is "[image] caption" - the file itself
+  // isn't stored, so it can't be resent from here.
+  const mediaMatch = /^\[(image|video|document)\]/.exec(message.body || '');
+  if (mediaMatch && message.direction === 'out') {
+    throw new MessagingError(
+      `This was ${mediaMatch[1] === 'image' ? 'an' : 'a'} ${mediaMatch[1]} message, not plain text - Retry can't resend the file. Send it again from your system instead.`,
+      'cannot_retry_media'
+    );
+  }
   if (formMatch) {
     throw new MessagingError(
       `This was a form or product message ("${formMatch[1]}"), not plain text - Retry can't resend it. Send it again from the chat menu instead.`,

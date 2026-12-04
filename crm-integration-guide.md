@@ -87,6 +87,16 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   within 24 hours of the customer's last inbound message (WhatsApp's
   session-message rule). Outside that window this call is rejected, not
   silently downgraded.
+- `type: "image" | "video" | "document"` with an https `"mediaUrl"`
+  (optional `"caption"`, and `"filename"` for documents) - same 24h rule
+  as text. The file is fetched and uploaded to Meta once per number (a
+  sha256 cache), so the same poster to many recipients is one upload. A bad
+  file is `media_resolution_failed`. Outside 24h use an image-header
+  template + `headerMediaUrl` (cached the same way).
+- MCP server: install only from
+  `https://wasi.sirahagents.com/downloads/wasi-mcp-server-<version>.tgz`
+  (built by the Dockerfile's `mcp-pack` stage). Never npm: `@wasi/mcp-server`
+  is unclaimed there.
 - **Authentication (OTP / Copy code) templates**: pass the one-time code as
   the only param, under any key — `"params": { "code": "123456" }`. Wasi
   sends it as both the body parameter and the Copy code button's parameter,

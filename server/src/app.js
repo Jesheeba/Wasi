@@ -254,6 +254,11 @@ function createApp() {
   // point there (marketing/index.html, marketing/signup.html).
   app.get('/', (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'index.html')));
   // Public API reference (build-docs/features/public-api-docs.md) - no auth.
+  // Bare /api is where developers guess first - send them to the docs.
+  app.get(['/api', '/api/'], (req, res) => res.redirect(302, '/developers'));
+  // MCP server tarball, packed from mcp-server/ by the Dockerfile's mcp-pack
+  // stage. Served from our own domain because the npm name is unclaimed.
+  app.use('/downloads', express.static(path.join(REPO_ROOT, 'downloads')));
   app.get(['/developers', '/developers/', '/docs', '/docs/api'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'developers.html')));
   app.get(['/app', '/app/', '/app/index.html'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.html')));
   app.get('/index.html', (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.html')));

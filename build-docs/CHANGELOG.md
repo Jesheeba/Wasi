@@ -1,4 +1,10 @@
 # Changelog
+## feat(hub-api-media-messages): send images and documents, MCP from our own site
+- Hub API sends image/video/document by URL; the same file is uploaded to
+  WhatsApp once per number, so a daily poster to many is one upload.
+- MCP server installed from wasi.sirahagents.com/downloads, never npm.
+- /api points to the docs; docs answer the common integration questions.
+
 ## feat(public-api-docs): public API reference at /developers
 - One page for outside developers: every /api/v1 endpoint, webhooks with
   signature checks, error codes, versioning. Linked from the landing footer.

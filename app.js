@@ -8711,7 +8711,9 @@ document.addEventListener('DOMContentLoaded', () => {
       mcpServers: {
         wasi: {
           command: 'npx',
-          args: ['-y', '@wasi/mcp-server'],
+          // Our own download, never the npm registry: @wasi/mcp-server is
+          // unclaimed there (build-docs/features/public-api-docs.md).
+          args: ['-y', `${location.origin}/downloads/wasi-mcp-server-0.1.0.tgz`],
           env: {
             WASI_API_KEY: 'your-api-key-here',
             WASI_API_BASE_URL: backendOrigin,

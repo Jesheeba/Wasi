@@ -15,6 +15,7 @@
 // execution that hits the same template, not one upload per recipient/
 // contact - that reuse is the whole point of caching by template_id rather
 // than resolving fresh on every send.
+const crypto = require('crypto');
 const dns = require('dns').promises;
 const net = require('net');
 const metaClient = require('../utils/metaClient');
@@ -89,28 +90,30 @@ async function uploadTemplateHeaderMedia(waba, accessToken, headerType, file, mi
 // Downloads a caller-supplied public https file (SSRF-guarded, size- and
 // type-checked against the header type) into a multer-shaped object:
 // { buffer, mimetype, size, originalname }. Throws MediaResolutionError.
-async function fetchPublicMediaFile(mediaUrl, headerType) {
-  const parsed = await assertPublicHttpsUrl(mediaUrl);
+// label: the request field name used in error messages (headerMediaUrl for a
+// template header, mediaUrl for a plain media message).
+async function fetchPublicMediaFile(mediaUrl, headerType, label = 'headerMediaUrl') {
+  const parsed = await assertPublicHttpsUrl(mediaUrl, label);
   const limits = MEDIA_HEADER_LIMITS[headerType];
   const tooLarge = () => new MediaResolutionError(
-    `headerMediaUrl's file is too large for a ${headerType.toLowerCase()} header (limit ${Math.round(limits.maxBytes / (1024 * 1024))}MB).`
+    `${label}'s file is too large for ${headerType.toLowerCase()} ${label === 'headerMediaUrl' ? 'headers' : 'messages'} (limit ${Math.round(limits.maxBytes / (1024 * 1024))}MB).`
   );
 
   let res;
   try {
     res = await fetch(parsed, { signal: AbortSignal.timeout(15000) });
   } catch (err) {
-    throw new MediaResolutionError(`Could not fetch headerMediaUrl: ${err.message}`);
+    throw new MediaResolutionError(`Could not fetch ${label}: ${err.message}`);
   }
   if (!res.ok) {
-    throw new MediaResolutionError(`headerMediaUrl responded with ${res.status} ${res.statusText}.`);
+    throw new MediaResolutionError(`${label} responded with ${res.status} ${res.statusText}.`);
   }
   const contentLength = Number(res.headers.get('content-length') || 0);
   if (contentLength && contentLength > limits.maxBytes) throw tooLarge();
   const rawContentType = (res.headers.get('content-type') || '').split(';')[0].trim();
   if (!limits.mimeTypes[rawContentType]) {
     throw new MediaResolutionError(
-      `headerMediaUrl's Content-Type ("${rawContentType || 'unknown'}") isn't accepted for a ${headerType} header - expected: ${Object.keys(limits.mimeTypes).join(', ')}.`
+      `${label}'s Content-Type ("${rawContentType || 'unknown'}") isn't accepted for ${headerType.toLowerCase()} - expected: ${Object.keys(limits.mimeTypes).join(', ')}.`
     );
   }
   const buffer = Buffer.from(await res.arrayBuffer());
@@ -243,7 +246,7 @@ function isBlockedAddress(ip) {
 // a cloud metadata endpoint) on a CRM's behalf. Resolves the hostname itself
 // rather than trusting fetch()'s own resolution, since the check has to run
 // before any request goes out.
-async function assertPublicHttpsUrl(rawUrl) {
+async function assertPublicHttpsUrl(rawUrl, label = 'headerMediaUrl') {
   let parsed;
   try {
     parsed = new URL(rawUrl);
@@ -251,7 +254,7 @@ async function assertPublicHttpsUrl(rawUrl) {
     throw new MediaResolutionError(`"${rawUrl}" is not a valid URL.`);
   }
   if (parsed.protocol !== 'https:') {
-    throw new MediaResolutionError('headerMediaUrl must be an https:// URL.');
+    throw new MediaResolutionError(`${label} must be an https:// URL.`);
   }
   let addresses;
   try {
@@ -282,13 +285,62 @@ async function resolveMediaIdFromUrl(db, clientId, waba, accessToken, template, 
 
   let uploaded;
   try {
-    uploaded = await metaClient.uploadMedia(waba.phone_number_id, accessToken, buffer, mimeType, resolvedFilename || undefined);
+    uploaded = await uploadOnce(waba, accessToken, buffer, mimeType, resolvedFilename || undefined);
   } catch (err) {
     throw new MediaResolutionError(`Could not upload headerMediaUrl's file to Meta: ${err.message}`);
   }
+  // Same file already uploaded for this number (e.g. one poster to 500
+  // people): reuse the id, no new asset row per recipient.
+  if (!uploaded.fresh) return { mediaId: uploaded.mediaId, filename: resolvedFilename };
 
-  const asset = await templateMediaCacheRepo.insertAsset(db, clientId, template.id, { mediaId: uploaded.id, filename: resolvedFilename });
+  const asset = await templateMediaCacheRepo.insertAsset(db, clientId, template.id, { mediaId: uploaded.mediaId, filename: resolvedFilename });
   return { mediaId: asset.media_id, filename: asset.filename };
+}
+
+// Per-number upload cache keyed by the file's SHA-256, so the same poster
+// sent to many people is uploaded to Meta once, not once per recipient.
+// Keyed on content, not URL: a client who overwrites poster.jpg each day still
+// gets the new image. In memory only (one app process); a restart just means
+// one fresh upload. Meta media ids live 30 days; reuse is capped well below.
+// Concurrent sends of the same file share one in-flight upload.
+const UPLOAD_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const UPLOAD_CACHE_MAX = 500;
+const uploadCache = new Map();
+
+async function uploadOnce(waba, accessToken, buffer, mimeType, filename) {
+  const key = `${waba.phone_number_id}:${crypto.createHash('sha256').update(buffer).digest('hex')}`;
+  const hit = uploadCache.get(key);
+  if (hit && Date.now() - hit.at < UPLOAD_CACHE_TTL_MS) {
+    return { mediaId: await hit.promise, fresh: false };
+  }
+  const entry = {
+    at: Date.now(),
+    promise: metaClient.uploadMedia(waba.phone_number_id, accessToken, buffer, mimeType, filename).then((r) => {
+      if (!r?.id) throw new Error('Meta did not return a media id');
+      return r.id;
+    }),
+  };
+  uploadCache.delete(key);
+  uploadCache.set(key, entry);
+  // A failed upload must not be served to the next caller.
+  entry.promise.catch(() => { if (uploadCache.get(key) === entry) uploadCache.delete(key); });
+  while (uploadCache.size > UPLOAD_CACHE_MAX) uploadCache.delete(uploadCache.keys().next().value);
+  return { mediaId: await entry.promise, fresh: true };
+}
+
+// A plain image/video/document message's file (Hub API `mediaUrl`): fetched
+// with the same SSRF guard and type/size limits as a template header, then
+// uploaded once per number via uploadOnce. kind: 'image' | 'video' | 'document'.
+async function resolveMessageMediaFromUrl(waba, accessToken, kind, mediaUrl) {
+  const headerType = kind.toUpperCase();
+  const file = await fetchPublicMediaFile(mediaUrl, headerType, 'mediaUrl');
+  const mimeType = MEDIA_HEADER_LIMITS[headerType].mimeTypes[file.mimetype];
+  try {
+    const uploaded = await uploadOnce(waba, accessToken, file.buffer, mimeType, file.originalname || undefined);
+    return { mediaId: uploaded.mediaId, originalname: file.originalname };
+  } catch (err) {
+    throw new MediaResolutionError(`Could not upload mediaUrl's file to Meta: ${err.message}`);
+  }
 }
 
 // Meta's send-time header parameter shape - lowercase type key, matching a
@@ -307,6 +359,8 @@ module.exports = {
   resolveMediaId,
   resolveCarouselMediaIds,
   resolveMediaIdFromUrl,
+  resolveMessageMediaFromUrl,
+  _uploadCache: uploadCache,
   checkHeaderFile,
   uploadTemplateHeaderMedia,
   fetchPublicMediaFile,

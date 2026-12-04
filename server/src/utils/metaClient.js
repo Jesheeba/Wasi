@@ -432,6 +432,23 @@ async function sendTextMessage(phoneNumberId, accessToken, toPhone, body, contex
   return data.messages?.[0]?.id;
 }
 
+// A plain image/video/document message (Meta's `type: 'image' | 'video' |
+// 'document'` shape), sent by an uploaded media id - free-form, so only
+// inside the 24h customer service window (messagingService enforces it).
+// `caption` is optional on all three; `filename` (documents only) is what
+// the recipient sees instead of an opaque name.
+async function sendMediaMessage(phoneNumberId, accessToken, toPhone, { kind, mediaId, caption, filename }) {
+  const media = { id: mediaId };
+  if (caption) media.caption = caption;
+  if (kind === 'document' && filename) media.filename = filename;
+  const data = await graphFetch(`/${phoneNumberId}/messages`, {
+    method: 'POST',
+    accessToken,
+    body: { messaging_product: 'whatsapp', to: toPhone, type: kind, [kind]: media },
+  });
+  return data.messages?.[0]?.id;
+}
+
 // Sends an emoji reaction to a specific message (Meta's documented
 // `type: 'reaction'` message shape) - messageId is the target's wamid.
 // An empty-string emoji REMOVES a previously-sent reaction (Meta's own
@@ -1398,6 +1415,7 @@ async function getAdInsights(adAccountId, accessToken, { since, until }) {
 }
 
 module.exports = {
+  sendMediaMessage,
   exchangeAdsCode,
   listAdAccounts,
   getAdInsights,

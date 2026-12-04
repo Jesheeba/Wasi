@@ -1,5 +1,22 @@
 # Testing
 
+## hub-api-media-messages, 2026-12-04
+- hubApiMediaMessages.test.js 9/9, no database (Meta and the file host faked
+  via global.fetch, media URL a public IP literal): AC1 schema, AC2 Meta media
+  shape, AC3 upload once per file+number (sequential and 5 concurrent), changed
+  file re-uploads, failure not cached, AC4 wrong type refused before upload, AC5
+  `cannot_retry_media` + replayable, AC6 `/api` 302, AC7 MCP snippets/Dockerfile.
+- publicApiDocs.test.js: `cannot_retry_media` added to the inbox-only exclusions.
+- Mutation: cache hit disabled -> both AC3 fail; `sendMediaMessage` removed from
+  the replay list -> AC5 fails. Restored.
+- Regression: publicApiDocs, mediaHeaderService, designSystemPhase1, chartKit,
+  adminRoleEnforcement, templateParams + this file: 123/123.
+- Manual: `npm pack` tarball served by the real app at `/downloads`, run with
+  `npx -y http://localhost:.../wasi-mcp-server-0.1.0.tgz`: MCP initialize and
+  tools/list answered. Docs page screenshots (desktop + 375px): no overflow,
+  no script errors.
+- Not verified live: a real image send (MANUAL_TESTS #31).
+
 ## public-api-docs, 2026-12-04
 - publicApiDocs.test.js 6/6, no database: AC1 /developers and /docs/api serve
   the page without auth; AC2 every router.<verb> path in routes/apiV1*.js is on

@@ -5,6 +5,7 @@
   "private": true,
   "type": "commonjs",
   "main": "src/index.js",
+  "files": ["src", "README.md"],
   "bin": {
     "wasi-mcp-server": "src/index.js"
   },

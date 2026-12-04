@@ -127,6 +127,9 @@ router.post('/', asyncHandler(async (req, res) => {
     const message = await messagingService.sendChatMessage(pool, req.clientId, chat, {
       type: data.type,
       body: data.body,
+      mediaUrl: data.mediaUrl,
+      caption: data.caption,
+      filename: data.filename,
       templateName: data.template,
       templateLanguage,
       templateComponents,

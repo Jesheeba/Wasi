@@ -1,4 +1,6 @@
-# @wasi/mcp-server
+# Wasi MCP server
+
+> Install it only from `https://wasi.sirahagents.com/downloads/`. It is **not** published to npm: the name `@wasi/mcp-server` there is unclaimed, and anything published under it later would not be ours.
 
 An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server for Wasi's WhatsApp Hub API. Connect it to Claude Desktop, Claude Code, or any other MCP-compatible client and your AI assistant can send WhatsApp messages, check delivery status, manage templates, and read conversations - through your own Wasi account, with zero custom integration code.
 
@@ -19,10 +21,10 @@ Add this to your MCP client's config (`claude_desktop_config.json` for Claude De
   "mcpServers": {
     "wasi": {
       "command": "npx",
-      "args": ["-y", "@wasi/mcp-server"],
+      "args": ["-y", "https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz"],
       "env": {
         "WASI_API_KEY": "your-hub-api-key-here",
-        "WASI_API_BASE_URL": "https://your-wasi-domain.example"
+        "WASI_API_BASE_URL": "https://wasi.sirahagents.com"
       }
     }
   }

@@ -479,3 +479,16 @@ Status: PENDING
 4. Share the link with one client developer and ask if anything is unclear.
 
 Status: PENDING
+
+## 31. Image message + MCP download (after deploy)
+
+1. Ask before sending. With the demo account's API key, send to 9092766740 only
+   (after it has messaged the demo number in the last 24h):
+   `{"to":"919092766740","type":"image","mediaUrl":"<public https png>","caption":"Test"}`.
+   The image arrives with the caption; the response has `id` and `meta_message_id`.
+2. Send it again: arrives again (logs show no second upload).
+3. https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz downloads;
+   https://wasi.sirahagents.com/api opens the API docs.
+4. In Claude Desktop, use the config from Settings > Developer: the Wasi tools appear.
+
+Status: PENDING

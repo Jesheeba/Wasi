@@ -840,7 +840,7 @@ const apiMessageSendSchema = z.object({
   // match (apiV1Messages.js, 403 client_id_mismatch).
   client_id: uuid.optional(),
   to: z.string().min(1),
-  type: z.enum(['text', 'template', 'interactive']).default('text'),
+  type: z.enum(['text', 'template', 'interactive', 'image', 'video', 'document']).default('text'),
   template: z.string().optional(),
   params: z.record(z.any()).optional(),
   body: z.string().optional(),
@@ -870,8 +870,23 @@ const apiMessageSendSchema = z.object({
   sections: z.array(listSectionSchema).min(1).max(10).optional(),
   // Optional: record this contact's marketing opt-in before sending.
   optIn: apiOptInSchema.optional(),
+  // image/video/document only: a public https file, an optional caption, and
+  // (documents) the file name the recipient sees.
+  mediaUrl: z.string().url().startsWith('https://', 'mediaUrl must be an https:// URL').optional(),
+  caption: z.string().min(1).max(1024).optional(),
+  filename: z.string().min(1).max(240).optional(),
 }).refine(
+  (data) => !['image', 'video', 'document'].includes(data.type) || Boolean(data.mediaUrl),
+  { message: "mediaUrl is required for type 'image', 'video' or 'document'", path: ['mediaUrl'] }
+).refine(
+  (data) => ['image', 'video', 'document'].includes(data.type) || (!data.mediaUrl && !data.caption && !data.filename),
+  { message: "mediaUrl, caption and filename are only for type 'image', 'video' or 'document' (for a template's image header use headerMediaUrl)", path: ['mediaUrl'] }
+).refine(
+  (data) => data.type === 'document' || !data.filename,
+  { message: "filename is only for type 'document'", path: ['filename'] }
+).refine(
   (data) => {
+    if (['image', 'video', 'document'].includes(data.type)) return true;
     if (data.type === 'text') return Boolean(data.body);
     if (data.type === 'template') return Boolean(data.template);
     // interactive: exactly one of buttons/sections, never both, never neither.
