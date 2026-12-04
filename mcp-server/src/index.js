@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Wasi MCP server - stdio transport entry point (build plan §2/§10: local
-// first, no OAuth needed). Run via `npx @wasi/mcp-server` (once published)
+// first, no OAuth needed). Run via `npx @sirahdigital/wasi-mcp-server` (once published)
 // or `node src/index.js` from a checkout, with WASI_API_KEY set in the
 // environment. See README.md for full setup instructions.
 //

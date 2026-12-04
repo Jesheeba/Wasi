@@ -61,3 +61,4 @@ that is unclaimed on npm (anyone could publish under it, and `npx -y` would run 
 6. `/api` redirects to `/developers`.
 7. Every MCP snippet points at `/downloads/wasi-mcp-server-<version>.tgz`; none
    runs `npx -y @wasi/mcp-server`; Dockerfile builds the tarball.
+- 2026-12-04: package renamed `@sirahdigital/wasi-mcp-server` (owner's npm scope), ready for `npm publish`; Docker renames the packed file so `/downloads/wasi-mcp-server-<v>.tgz` is unchanged. Snippets stay on the download until it is published.

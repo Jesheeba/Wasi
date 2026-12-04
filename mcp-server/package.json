@@ -1,11 +1,12 @@
 {
-  "name": "@wasi/mcp-server",
+  "name": "@sirahdigital/wasi-mcp-server",
   "version": "0.1.0",
   "description": "MCP (Model Context Protocol) server for Wasi's WhatsApp Hub API - send messages, manage templates, and read conversations from any MCP-compatible AI client.",
-  "private": true,
   "type": "commonjs",
   "main": "src/index.js",
   "files": ["src", "README.md"],
+  "publishConfig": { "access": "public" },
+  "homepage": "https://wasi.sirahagents.com/developers",
   "bin": {
     "wasi-mcp-server": "src/index.js"
   },

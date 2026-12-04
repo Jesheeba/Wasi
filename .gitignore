@@ -28,3 +28,6 @@ AISENSY_END_TO_END_ARCHITECTURE_AND_FLOWS.md
 !/THIRD_PARTY_NOTICES.md
 /*.docx
 /downloads/
+
+# npm auth tokens (n8n-nodes-wasi/.npmrc holds a publish token)
+.npmrc

@@ -30,7 +30,9 @@ FROM node:20-alpine AS mcp-pack
 WORKDIR /pack
 COPY mcp-server/package.json mcp-server/README.md ./
 COPY mcp-server/src ./src
-RUN mkdir /out && npm pack --pack-destination /out
+# npm names a scoped tarball sirahdigital-wasi-mcp-server-<v>.tgz; keep the
+# published download URL wasi-mcp-server-<v>.tgz.
+RUN mkdir /out && npm pack --pack-destination /out && cd /out && for f in *.tgz; do mv "$f" "wasi-mcp-server-${f##*-}"; done
 
 FROM node:20-alpine
 
