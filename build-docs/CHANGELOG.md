@@ -1,4 +1,15 @@
 # Changelog
+## feat(pro-redesign-program): phase 7 - marketing site and signup on the same brand
+- Landing page, signup, password reset, email verify, team invite, developer
+  docs and legal pages now look like the app: Wasi's emerald brand, serif
+  headlines, the same buttons.
+- Light / Dark / System on every page; the choice carries into the app.
+- Google's sign-in button turns dark in dark mode (signup and app login).
+- Removed 11 unused screenshot files.
+
+## fix(pro-redesign-program): no error icon under empty form fields
+- Signup no longer shows a red "!" under every field before anything is typed.
+
 ## feat(pro-redesign-program): phase 6 - all screens on one system
 - Inline styles in the CRM and admin replaced by shared classes; the dark-mode
   safety net that patched inline colours is gone.

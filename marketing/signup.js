@@ -212,9 +212,18 @@
     }
     if (!(window.google && google.accounts && google.accounts.id)) return;
     google.accounts.id.initialize({ client_id: clientId, callback: (r) => onGoogleCredential(r.credential), ux_mode: 'popup' });
-    google.accounts.id.renderButton(document.getElementById('google-signin-button'), {
-      theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 320,
-    });
+    // Google draws this button in an iframe: pick its dark style to match the
+    // theme, and redraw it when the theme changes.
+    const drawGoogleButton = () => {
+      const el = document.getElementById('google-signin-button');
+      el.innerHTML = '';
+      google.accounts.id.renderButton(el, {
+        theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
+        size: 'large', text: 'continue_with', shape: 'pill', width: 320,
+      });
+    };
+    drawGoogleButton();
+    window.addEventListener('wasi-themechange', drawGoogleButton);
     document.getElementById('google-signin').hidden = false;
   }
 

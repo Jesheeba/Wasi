@@ -1,5 +1,31 @@
 # Testing
 
+## pro-redesign-program phase 7, 2026-12-04
+- marketingBrand.test.js 9/9 (no DB; ephemeral port): AC1 no hex outside
+  marketing.css's token block, legacy names map to shared tokens, no Poppins,
+  serif headlines at weight 400, Inter + Instrument Serif linked, .webp gone.
+  AC2 every page has the CRM's identical theme script before the first
+  stylesheet and one toggle; toggle sets dark + wasi-theme, Signature brand,
+  and /app opens dark. AC3 every page in dark has no near-white surface;
+  every page at 375px (light + dark) has no element cut off past the right
+  edge (body clips overflow, so document width alone is not enough). AC4
+  body/muted text >= 4.5:1 in both themes (hero, sections, cards, prices,
+  footer, FAQ, wizard, docs, legal). AC5 signup draws Google's button
+  filled_black in dark and redraws it outline after the toggle (Google
+  script stubbed).
+- Mutations, each caught: a hex in a rule; dark step badge fix removed (white
+  tile); muted lede set to faint (contrast); a 600px element in the hero
+  (first version of the phone check missed it - fixed the check, not the
+  test's expectation); Google theme forced to outline.
+- fix (same day): designSystemPhase1 19/19 incl. new "!" icon only with a
+  message; mutation (rule removed) caught.
+- Regression: marketingBrand, marketingBannersGroup5, googleLogin,
+  publicApiDocs, hubApiMediaMessages, designSystemPhase1,
+  themeAndVisualRefresh, oneSystem, supportPanel: 88/89; the 1 failure is the
+  known pre-existing signup coupon UI test.
+- Visual review: contact sheets of all 9 pages, desktop light/dark, 375px
+  light/dark, full landing page in dark.
+
 ## pro-redesign-program phase 6, 2026-12-04
 - oneSystem.test.js 8/8 (local Postgres, :4000): AC1 static - index.html
   keeps only display:none inline; no inline colour in CRM/admin markup or

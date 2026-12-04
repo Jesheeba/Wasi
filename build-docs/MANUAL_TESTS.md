@@ -434,6 +434,12 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+14. Phase 7 (after deploy): open the website (logged out). Same emerald look
+   and serif headlines as the app. Click the sun/moon icon in the header:
+   the site turns dark; open the app, it is dark too. Go through signup in
+   Dark: no white boxes, and "Continue with Google" (if shown) is the dark
+   button. Check on a phone: nothing cut off. Reset-password and
+   verify-email links from an email also open in the chosen theme.
 13. Phase 6 (after deploy): click through every page in Light and Dark and
    on a phone. Nothing bright white in Dark, nothing cut off or scrolling
    sideways on the phone. Analytics title sits beside (not under) the menu

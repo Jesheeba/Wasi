@@ -825,9 +825,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       },
     });
-    google.accounts.id.renderButton(document.getElementById('google-login-button'), {
-      theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 300,
-    });
+    // Google draws this button in an iframe: pick its dark style to match the
+    // theme, and redraw it when the theme changes.
+    const drawGoogleButton = () => {
+      const el = document.getElementById('google-login-button');
+      el.innerHTML = '';
+      google.accounts.id.renderButton(el, {
+        theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
+        size: 'large', text: 'continue_with', shape: 'pill', width: 300,
+      });
+    };
+    drawGoogleButton();
+    window.addEventListener('wasi-themechange', drawGoogleButton);
     document.getElementById('google-login').hidden = false;
   }
   initGoogleLogin();

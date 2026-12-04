@@ -5,7 +5,7 @@ direction below. Signature is the default brand. Phase 2 built + verified
 locally (2026-12-01; chart placement approved the same day). Phase 3 built +
 verified locally (2026-12-01). Phase 4 built + verified locally (2026-12-01).
 Phase 5 built + verified locally (2026-12-04). Phase 6 built + verified
-locally (2026-12-04).
+locally (2026-12-04). Phase 7 built + verified locally (2026-12-04).
 
 ## Wasi colours, not WhatsApp (owner, 2026-12-01)
 "It looks exactly like WhatsApp - at least follow the colour of Wasi." Signature
@@ -79,6 +79,7 @@ which stays.
 | 4 | First-time guidance | 2-3 days | Review help text |
 | 5 | Support access | 1-2 days | Support WhatsApp number / hours |
 | 6 | All screens on one system | 4-5 days | - |
+| 7 | Marketing site + signup on the same brand (approved 2026-12-04: dark mode yes, serif headlines) | 2-3 days | - |
 
 Total roughly 3 weeks of build time. Phases 1-3 give the biggest visible jump.
 
@@ -333,10 +334,71 @@ Payments stacks on phones, its fields escaped); the admin Team page's stale
 "roles are labels only" warning (roles are enforced since 2026-11-23), now a
 note of what each role can do.
 
+## Phase 7 - Marketing site and signup on the same brand (approved 2026-12-04)
+
+**Purpose.** A prospect's first screens (landing, signup, password reset,
+verify email, team invite, developer docs, legal pages) still wear the
+pre-redesign look: Poppins, bright #4AC959 green, marketing.css's own
+palette with 77 hardcoded colours, no dark mode, and a hero mock of the old
+inbox. After signing up they land in a CRM that looks like another product.
+One look from the first visit to the inbox.
+
+**Architecture.**
+- `marketing.css` drops its own `:root` palette and reads the shared tokens
+  (`breakpoints.css`, Signature brand: deep emerald #143518 and the logo
+  greens, no gold). The 77
+  hardcoded colours become tokens. Body font Inter, as in the CRM.
+- Buttons, inputs, badges and alerts come from `design-system.css` (the
+  six-state premium buttons) instead of marketing's own copies.
+- Dark mode: the same no-flash head script and `wasi-theme` key as the CRM
+  (a choice made on the site carries into the app), icon toggle in the header.
+- Landing hero mock redrawn as the current inbox (emerald sidebar, today's
+  chat layout). Still marked "illustrative preview", no real customer data.
+- Signup wizard: same steps, fields and `signup.js` logic; restyle only.
+- Remove the 11 unreferenced `marketing/img/*.webp` (checked: nothing links
+  them). The 2 remaining inline styles are JS-toggled `display:none` (state,
+  kept, as in phase 6).
+
+**Impact map.** `marketing/*.html` (10 pages), `marketing.css`,
+`marketing.js` (toggle), `signup.js` (Google button theme only), `plans.js`
+untouched; no server, API or DB change; Dockerfile unchanged (no new
+files). Tests to re-run: `marketingBannersGroup5`, `googleLogin`,
+`publicApiDocs`, `hubApiMediaMessages` (docs page), the signup coupon UI
+test, `designSystemPhase1`.
+
+**Edge cases.** Google's sign-in button is an iframe Google draws: use its
+`filled_black` theme in dark mode, otherwise it stays white. Razorpay's
+checkout window is theirs and stays light (accepted). Email links to
+verify/reset/invite pages open logged-out: theme must still apply from
+localStorage or the OS. Fonts failing to load fall back to system fonts.
+`prefers-reduced-motion` respected. SEO tags and page URLs unchanged.
+
+**Acceptance.** No hardcoded hex colour in `marketing.css` except token
+fallbacks; every marketing page in dark has no white surface (images,
+Google button and QR excepted) and fits 375px in both themes; body text
+4.5:1 in both themes (test-enforced like phase 1); signup, Google login,
+coupon and docs tests pass; visual check of every page, desktop and phone.
+
+**Built (2026-12-04).** All 9 pages carry the CRM's theme script (identical
+copy, before the first stylesheet, test-enforced) and a Light / Dark / System
+icon in the header; Signature brand applies on the site too. Fonts: Inter +
+Instrument Serif (Poppins removed). `marketing.css`: a token block maps the
+old names onto the shared tokens (`--color-primary: var(--brand)`, ...);
+hex colours exist only there. Headlines (hero, sections, CTA, legal/auth
+titles, docs title, wizard, prices) use the display serif at weight 400;
+"customers." in italic logo green. Buttons are design-system's six-state
+buttons at the site's 40/48px sizes; on the emerald CTA band and footer the
+primary turns bright logo green (scoped token override) so it never vanishes
+into the band. Hero mock uses the inbox tokens (`--chat-*`, emerald sidebar
+with the active bar). Developer docs: verb badges and the warning note use
+status tokens; code blocks stay dark in both themes. Google's sign-in button
+(signup and CRM login) draws `filled_black` in dark and redraws on a theme
+change. Dark step badges use a muted tile (a near-white tile was the one
+dark-mode white surface found in review). 11 unused `.webp` deleted.
+
 ---
 
 ## Out of scope (say if you want them)
-- Marketing site and signup pages (could follow the same brand after phase 1).
 - Mobile app changes (it loads the live site, so it gets all of this free).
 - React rewrite (rejected: weeks of risk, Astryx charts are preview-only).
 

@@ -282,6 +282,14 @@ further since the account was confirmed working.
   `design-system.css` (loaded last, so one class beats component rules); add
   there, never a new inline style. The `[style*=...]` safety net is removed and
   a test forbids it returning.
+- 2026-12-04 phase 7 decisions (owner): marketing + signup move to the CRM's
+  Signature brand; dark mode yes (same `wasi-theme` key, so the choice
+  carries into the app); serif headlines like the CRM. marketing.css keeps
+  its legacy variable names as a thin map onto shared tokens (fewer edits
+  than renaming every rule); hex only in that token block. Code blocks on
+  the docs page stay dark in both themes on purpose. Razorpay's checkout
+  stays light (theirs). The unused `marketing/img/*.webp` were deleted
+  (recoverable from git; the film brief already advised fresh screenshots).
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field
