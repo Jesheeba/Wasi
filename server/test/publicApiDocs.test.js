@@ -85,3 +85,8 @@ test('AC5: every send and API error code is documented', () => {
 test('AC6: landing page footer links to the API docs', () => {
   assert.match(read(path.join(ROOT, 'marketing', 'index.html')), /href="\/developers"/);
 });
+
+test('AC7: the official n8n package is named, and only @sirahdigital is presented as ours on npm', () => {
+  assert.ok(text.includes('@sirahdigital/n8n-nodes-wasi'));
+  assert.ok(!/does not publish (one|anything|any package) to npm/i.test(text), 'must not claim Wasi has nothing on npm');
+});

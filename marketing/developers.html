@@ -696,7 +696,9 @@ X-Wasi-API-Deprecation-Info: what to use instead</code></pre>
     }
   }
 }</code></pre>
-          <p class="docs-note">Do not install any npm package that claims to be the Wasi MCP server. Wasi does not publish one to npm; the only official copy is the download above.</p>
+          <h3>n8n</h3>
+          <p>Wasi has an official n8n community node, <code>@sirahdigital/n8n-nodes-wasi</code>, published to npm by Sirah Digital. In n8n open <strong>Settings &gt; Community Nodes &gt; Install</strong> and enter that name, then add a <strong>Wasi API</strong> credential: Base URL <code>https://wasi.sirahagents.com</code>, your API key, and your client id (Settings &gt; Developer, or <code>GET /api/v1/account</code>). n8n Cloud does not allow community nodes; there, call the API with n8n's built-in HTTP Request node.</p>
+          <p class="docs-note">Wasi's npm packages are published only under the <code>@sirahdigital</code> scope. The MCP server is not on npm: use the download above. Anything else on npm that claims to be Wasi (for example <code>@wasi/mcp-server</code>) is not ours.</p>
         </section>
       </main>
     </div>
