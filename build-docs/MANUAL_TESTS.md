@@ -469,3 +469,13 @@ Status: PENDING
    "limit unknown".
 
 Status: PENDING
+
+## 30. Public API docs (after deploy)
+
+1. Open https://wasi.sirahagents.com/developers in a private window (no login).
+   The API reference opens; the landing page footer has an "API docs" link.
+2. Click a few entries in "On this page"; each jumps to its section.
+3. On a phone: no sideways scrolling, code blocks scroll on their own, Copy works.
+4. Share the link with one client developer and ask if anything is unclear.
+
+Status: PENDING

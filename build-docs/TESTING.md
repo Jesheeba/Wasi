@@ -1,5 +1,23 @@
 # Testing
 
+## public-api-docs, 2026-12-04
+- publicApiDocs.test.js 6/6, no database: AC1 /developers and /docs/api serve
+  the page without auth; AC2 every router.<verb> path in routes/apiV1*.js is on
+  the page; AC3 no /api/admin, env var names, repo paths or real-looking keys;
+  AC4 every WEBHOOK_EVENT_TYPES event + signature header; AC5 every MessagingError
+  and sendApiError code; AC6 landing footer links to /developers.
+- Mutation checks: renaming one endpoint path or one error code on the page
+  fails AC2/AC5. Found: the first AC5 regex silently matched only 6 of 15
+  MessagingError codes (multi-line arguments) - rewritten, now asserts it finds
+  session_window_closed and plan_limit_reached so it can't go blind again.
+- Browser (Playwright, 1366 and 375 wide): 0px sideways overflow, 26 copy
+  buttons, no console errors. Found and fixed: the global `section` padding left
+  88px gaps under every docs section; a deep link (#webhooks) stopped short
+  after web fonts loaded (re-aligned on document.fonts.ready); doubled scroll
+  offset (80px) removed. Deep links now land at the header line on both widths.
+- Regression: publicApiDocs, designSystemPhase1, chartKit, adminRoleEnforcement,
+  templateParams 103/103.
+
 ## pro-redesign-program phase 4, 2026-12-01
 - firstTimeGuidance.test.js 9/9 (local Postgres, :4000): AC1 fresh account
   0 of 6, WhatsApp first and opens Settings > WhatsApp; ticks from real state,

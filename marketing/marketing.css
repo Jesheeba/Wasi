@@ -423,3 +423,50 @@ footer.site-footer { background: var(--color-dark); color: rgba(255, 255, 255, 0
 .or-divider { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--text-muted, #667085); font-size: 0.8125rem; }
 .or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-light, #e4e7ec); }
 #password-group[hidden] { display: none; }
+
+/* ---- Public API reference (marketing/developers.html) ---- */
+.docs-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
+.docs-toc { position: sticky; top: 88px; max-height: calc(100vh - 110px); overflow-y: auto; font-size: 0.86rem; }
+.docs-toc-title { font-weight: 600; margin-bottom: 8px; }
+.docs-toc ul { list-style: none; padding: 0; margin: 0; }
+.docs-toc li { margin: 0; }
+.docs-toc a { display: block; padding: 4px 10px; border-left: 2px solid var(--border-light); color: var(--text-muted); text-decoration: none; }
+.docs-toc a:hover, .docs-toc a:focus-visible { color: var(--color-primary-700); }
+.docs-toc a[aria-current="true"] { border-left-color: var(--color-primary-700); color: var(--color-primary-700); font-weight: 500; }
+.docs-toc-group { margin: 14px 0 4px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.docs-main { min-width: 0; }
+.docs-main h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+.docs-main .page-lede { color: var(--text-muted); margin-bottom: 8px; }
+.docs-section { padding: 28px 0 0; border-top: 1px solid var(--border-light); margin-top: 28px; }
+.docs-section h2 { font-size: 1.4rem; font-weight: 600; margin-bottom: 12px; }
+.docs-section h3 { font-size: 1.02rem; font-weight: 600; margin: 22px 0 8px; }
+.docs-section p, .docs-section li { font-size: 0.94rem; line-height: 1.65; color: var(--text); margin-bottom: 10px; }
+.docs-section ul, .docs-section ol { padding-left: 22px; margin-bottom: 12px; }
+.docs-section ul { list-style: disc; }
+.docs-section ol { list-style: decimal; }
+.docs-section a { color: var(--color-primary-700); }
+.docs-endpoint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; background: var(--neutral-bg, #f3f4f6); border: 1px solid var(--border-light); border-radius: 8px; padding: 8px 12px; margin: 18px 0 10px; overflow-wrap: anywhere; }
+.docs-verb { display: inline-block; min-width: 58px; font-weight: 700; font-size: 0.78rem; text-align: center; padding: 2px 6px; border-radius: 4px; margin-right: 6px; color: #fff; }
+.docs-verb-get { background: #1d6fb8; }
+.docs-verb-post { background: #1d7f34; }
+.docs-verb-patch { background: #8a5a00; }
+.docs-verb-delete { background: #b42318; }
+.docs-code { position: relative; background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 16px 18px; margin: 10px 0 16px; overflow-x: auto; font-size: 0.83rem; line-height: 1.55; }
+.docs-code code { background: none; color: inherit; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+.docs-copy { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 0.74rem; color: #e2e8f0; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.docs-copy:hover, .docs-copy:focus-visible { background: rgba(255,255,255,0.18); }
+.docs-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 0.88rem; display: block; overflow-x: auto; }
+.docs-table th, .docs-table td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--border-light); }
+.docs-table th { font-weight: 600; background: var(--neutral-bg, #f9fafb); white-space: nowrap; }
+.docs-table td:first-child { white-space: nowrap; }
+.docs-note { background: #fff8e6; border: 1px solid #f3d58a; border-radius: 8px; padding: 10px 14px; color: #5c4400 !important; }
+@media (max-width: 900px) {
+  .docs-layout { grid-template-columns: 1fr; gap: 16px; }
+  .docs-toc { position: static; max-height: none; border: 1px solid var(--border-light); border-radius: 10px; padding: 12px; }
+  .docs-toc ul { columns: 2; column-gap: 16px; }
+  .docs-toc-group { break-after: avoid; }
+}
+@media (max-width: 640px) {
+  .docs-toc ul { columns: 1; }
+  .docs-main h1 { font-size: 1.6rem; }
+}

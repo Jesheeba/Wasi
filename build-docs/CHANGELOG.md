@@ -1,4 +1,9 @@
 # Changelog
+## feat(public-api-docs): public API reference at /developers
+- One page for outside developers: every /api/v1 endpoint, webhooks with
+  signature checks, error codes, versioning. Linked from the landing footer.
+- A test fails if an endpoint, webhook event or error code is missing.
+
 ## feat(pro-redesign-program): phase 4 - first-time guidance
 - Home setup checklist (6 steps, ticks itself from `GET /api/analytics/setup`,
   hideable per person, Agents never see it).

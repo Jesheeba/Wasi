@@ -1,5 +1,9 @@
 # Connecting a Client's CRM to Wasi
 
+> Public developer docs (for clients' developers, no login):
+> https://wasi.sirahagents.com/developers (`marketing/developers.html`).
+> This file stays the internal guide; keep both in step.
+
 How to let a client's own CRM send WhatsApp messages through Wasi's Meta
 connection, and receive replies/status updates back. This is the "Hub
 capability" from `wasi-build-plan.md` Phase 5 — already built and running

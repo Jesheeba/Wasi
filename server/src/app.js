@@ -253,6 +253,8 @@ function createApp() {
   // index.html/app.js) is reachable at /app; marketing's own "Log in" links
   // point there (marketing/index.html, marketing/signup.html).
   app.get('/', (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'index.html')));
+  // Public API reference (build-docs/features/public-api-docs.md) - no auth.
+  app.get(['/developers', '/developers/', '/docs', '/docs/api'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'developers.html')));
   app.get(['/app', '/app/', '/app/index.html'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.html')));
   app.get('/index.html', (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.html')));
   app.get('/index.css', (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.css')));

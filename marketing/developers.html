@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wasi API Reference - WhatsApp Cloud API for developers</title>
+  <meta name="description" content="Wasi Hub API reference: send WhatsApp messages and templates, read conversations, manage templates and contacts, and receive signed webhooks. Built on Meta's official WhatsApp Cloud API." />
+  <link rel="canonical" href="https://wasi.sirahagents.com/developers" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css" />
+  <link rel="stylesheet" href="/design-system.css" />
+</head>
+<body>
+
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
+      <div class="nav-actions">
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Start Free Trial</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="section-tight">
+    <div class="container docs-layout">
+
+      <nav class="docs-toc" aria-label="On this page">
+        <p class="docs-toc-title">On this page</p>
+        <ul>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#quickstart">Quick start</a></li>
+          <li><a href="#auth">Authentication</a></li>
+          <li><a href="#conventions">Conventions</a></li>
+          <li><a href="#errors">Errors</a></li>
+          <li><a href="#rate-limits">Rate limits</a></li>
+          <li class="docs-toc-group">Endpoints</li>
+          <li><a href="#send-message">Send a message</a></li>
+          <li><a href="#message-status">Message status</a></li>
+          <li><a href="#templates">Templates</a></li>
+          <li><a href="#conversations">Conversations</a></li>
+          <li><a href="#contacts">Contacts &amp; consent</a></li>
+          <li><a href="#account">Account &amp; limits</a></li>
+          <li><a href="#subscriptions">Webhook subscriptions</a></li>
+          <li><a href="#automation">Automation</a></li>
+          <li class="docs-toc-group">Receiving events</li>
+          <li><a href="#webhooks">Webhooks</a></li>
+          <li><a href="#signatures">Verifying signatures</a></li>
+          <li><a href="#events">Event reference</a></li>
+          <li class="docs-toc-group">More</li>
+          <li><a href="#error-codes">Error code list</a></li>
+          <li><a href="#versioning">Versioning</a></li>
+          <li><a href="#support">Support</a></li>
+        </ul>
+      </nav>
+
+      <main class="docs-main" id="docs-main">
+        <h1>Wasi API Reference</h1>
+        <p class="page-lede">Version 1 &middot; Base URL <code>https://wasi.sirahagents.com/api/v1</code></p>
+
+        <section id="overview" class="docs-section">
+          <h2>Overview</h2>
+          <p>The Wasi API lets your own software (a CRM, an e-commerce store, an internal tool, an automation platform such as n8n or Make) send WhatsApp messages and read conversations through your Wasi account.</p>
+          <p>Wasi is built on <strong>Meta's official WhatsApp Cloud API</strong>. Messages are sent from your own WhatsApp Business number, connected to Wasi through Meta's Embedded Signup. You never handle a Meta access token: you authenticate to Wasi with a Wasi API key, and Wasi sends through your connection.</p>
+          <p>Every send through the API passes the same checks as a send from the Wasi inbox: the 24-hour customer service window, template approval, marketing consent and your plan limits.</p>
+          <ul>
+            <li>JSON over HTTPS, one consistent error shape.</li>
+            <li>Template, text, button and list messages, including image, video and document headers.</li>
+            <li>Signed webhooks for incoming messages, delivery status, template reviews and account changes.</li>
+          </ul>
+        </section>
+
+        <section id="quickstart" class="docs-section">
+          <h2>Quick start</h2>
+          <ol>
+            <li><a href="/marketing/signup.html">Create a Wasi account</a> and connect your WhatsApp Business number (Settings &gt; WhatsApp).</li>
+            <li>Create an API key: <strong>Settings &gt; Developer / API</strong> in the Wasi app. The key is shown once; store it in your server's secret store.</li>
+            <li>Create a message template in Wasi (Templates) and wait for Meta to approve it, or use one that is already approved.</li>
+            <li>Send your first message:</li>
+          </ol>
+<pre class="docs-code"><code>curl -X POST https://wasi.sirahagents.com/api/v1/messages \
+  -H "Authorization: Bearer wasi_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "919876543210",
+    "type": "template",
+    "template": "order_confirmation",
+    "params": { "customer_name": "Priya", "order_id": "4821" }
+  }'</code></pre>
+          <p>A <code>201</code> response means Meta accepted the message. Delivered and read receipts arrive later, through <a href="#webhooks">webhooks</a> or <a href="#message-status">message status</a>.</p>
+        </section>
+
+        <section id="auth" class="docs-section">
+          <h2>Authentication</h2>
+          <p>Send your API key as a bearer token on every request:</p>
+<pre class="docs-code"><code>Authorization: Bearer wasi_YOUR_API_KEY</code></pre>
+          <ul>
+            <li>A key belongs to one Wasi account. It can only read and send for that account.</li>
+            <li>Create one key per integration (for example "Website", "n8n", "Billing system") so you can revoke one without breaking the others. The Wasi inbox shows which key sent each message.</li>
+            <li>Revoke or delete a key in Settings &gt; Developer / API. It stops working immediately.</li>
+            <li><strong>Call the API from your server only.</strong> Never put a key in a web page, a mobile app or a URL.</li>
+          </ul>
+          <table class="docs-table">
+            <thead><tr><th>Status</th><th>Code</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>401</td><td><code>missing_bearer_token</code></td><td>No <code>Authorization: Bearer ...</code> header.</td></tr>
+              <tr><td>401</td><td><code>invalid_api_key</code></td><td>The key is wrong, revoked or deleted.</td></tr>
+              <tr><td>402</td><td><code>payment_required</code></td><td>The account has not completed payment.</td></tr>
+              <tr><td>402</td><td><code>subscription_suspended</code></td><td>The account is suspended. Renew in Wasi to use the API.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="conventions" class="docs-section">
+          <h2>Conventions</h2>
+          <ul>
+            <li><strong>Phone numbers</strong> include the country code, with no <code>+</code>: <code>919876543210</code>. Spaces, dashes, brackets and a leading <code>+</code> are removed for you; what remains must be 10 to 15 digits, otherwise the request is refused with <code>invalid_phone</code>.</li>
+            <li><strong>IDs</strong> are UUIDs. A message's <code>id</code> is Wasi's id; <code>meta_message_id</code> is WhatsApp's id (<code>wamid...</code>), which is what webhook status events refer to.</li>
+            <li><strong>Times</strong> are ISO 8601 in UTC, for example <code>2026-12-04T09:30:00.000Z</code>.</li>
+            <li><strong>Unknown fields.</strong> Responses may gain new fields at any time. Ignore fields you do not recognise.</li>
+          </ul>
+        </section>
+
+        <section id="errors" class="docs-section">
+          <h2>Errors</h2>
+          <p>Every error from <code>/api/v1</code> has the same shape. Branch on <code>error.code</code>, which is stable; <code>error.message</code> is written for people and may change.</p>
+<pre class="docs-code"><code>{
+  "error": {
+    "code": "send_failed",
+    "message": "Meta rejected the send.",
+    "metaError": { "code": 131047, "message": "Re-engagement message" }
+  }
+}</code></pre>
+          <ul>
+            <li><code>details</code>: a list of problems when a request fails validation (<code>validation_failed</code>, <code>invalid_template_body</code>).</li>
+            <li><code>metaError</code>: Meta's own error, included when the rejection came from Meta, so you can look the code up in Meta's documentation.</li>
+          </ul>
+          <p>The full list is in <a href="#error-codes">Error code list</a>.</p>
+        </section>
+
+        <section id="rate-limits" class="docs-section">
+          <h2>Rate limits</h2>
+          <p>The API allows <strong>300 requests per minute</strong>, counted per source IP address across all <code>/api/v1</code> endpoints. Every response carries the live count:</p>
+<pre class="docs-code"><code>X-RateLimit-Limit: 300
+X-RateLimit-Remaining: 287
+X-RateLimit-Reset: 41</code></pre>
+          <p>Over the limit the API answers <code>429</code> with code <code>rate_limited</code>. Slow down until the reset.</p>
+          <p>Separately, WhatsApp limits each number. Sends are paced at about 15 per second per number; a larger burst is queued, not refused. Meta also caps how many people a number can start conversations with per 24 hours; see <a href="#account">Account &amp; limits</a>.</p>
+        </section>
+
+        <!-- ================= ENDPOINTS ================= -->
+
+        <section id="send-message" class="docs-section">
+          <h2>Send a message</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-post">POST</span> /api/v1/messages</p>
+          <p>Sends one WhatsApp message. The contact and conversation are created in Wasi if they do not exist yet.</p>
+
+          <h3>Which message type to use</h3>
+          <ul>
+            <li><strong><code>template</code></strong>: an approved template. Required to message someone who has not written to you in the last 24 hours.</li>
+            <li><strong><code>text</code></strong>, <strong><code>interactive</code></strong>: free-form. Only within 24 hours of the customer's last message to you (WhatsApp's customer service window). Outside the window the request is refused with <code>session_window_closed</code>; it is never silently turned into something else.</li>
+          </ul>
+
+          <h3>Request body</h3>
+          <table class="docs-table">
+            <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>to</code></td><td>string, required</td><td>Recipient phone number with country code.</td></tr>
+              <tr><td><code>type</code></td><td>string</td><td><code>text</code> (default), <code>template</code> or <code>interactive</code>.</td></tr>
+              <tr><td><code>body</code></td><td>string</td><td>Message text. Required for <code>text</code> and <code>interactive</code> (max 1024 characters for interactive).</td></tr>
+              <tr><td><code>template</code></td><td>string</td><td>Template name. Required for <code>template</code>. The template's approved language is used automatically.</td></tr>
+              <tr><td><code>params</code></td><td>object</td><td>Template variables by name: <code>{{customer_name}}</code> in the template becomes <code>"customer_name": "Priya"</code>. Must match the template exactly: none missing, none extra, none empty. Omit for a template with no variables.</td></tr>
+              <tr><td><code>headerMediaUrl</code></td><td>string</td><td>For a template with an image, video or document header: a public <code>https://</code> URL to the file for this send (for example an invoice PDF). Omit to use the template's default header file.</td></tr>
+              <tr><td><code>limitedTimeOfferExpirationMs</code></td><td>integer</td><td>For a limited-time-offer template with an expiry: the offer's end time in Unix milliseconds.</td></tr>
+              <tr><td><code>header</code>, <code>footer</code></td><td>string</td><td>Interactive only. Max 60 characters each.</td></tr>
+              <tr><td><code>buttons</code></td><td>array</td><td>Interactive reply buttons: 1 to 3 of <code>{ "id": "...", "title": "..." }</code> (title max 20 characters, id max 256).</td></tr>
+              <tr><td><code>button</code>, <code>sections</code></td><td>string, array</td><td>Interactive list: the label of the button that opens the list (max 20 characters), and up to 10 sections of rows <code>{ "id", "title", "description" }</code>, at most 10 rows in total. Send either <code>buttons</code> or <code>sections</code>, never both.</td></tr>
+              <tr><td><code>optIn</code></td><td>object</td><td>Record this contact's marketing opt-in before sending: <code>{ "method": "website_form", "note": "optional" }</code>. See <a href="#contacts">Consent</a>.</td></tr>
+              <tr><td><code>client_id</code></td><td>UUID</td><td>Optional. Your key already identifies your account. If sent, it must match, or the request fails with <code>client_id_mismatch</code>.</td></tr>
+            </tbody>
+          </table>
+
+          <h3>Examples</h3>
+          <p>Template with a document header (one file per send):</p>
+<pre class="docs-code"><code>{
+  "to": "919876543210",
+  "type": "template",
+  "template": "invoice_ready",
+  "params": { "customer_name": "Priya" },
+  "headerMediaUrl": "https://yourstore.example.com/invoices/4821.pdf"
+}</code></pre>
+          <p>Header file limits: image JPEG/PNG up to 5 MB, video MP4 up to 16 MB, document PDF up to 100 MB. The URL must be reachable without a login.</p>
+          <p>Text reply inside the 24-hour window:</p>
+<pre class="docs-code"><code>{ "to": "919876543210", "type": "text", "body": "Your order has shipped." }</code></pre>
+          <p>Reply buttons:</p>
+<pre class="docs-code"><code>{
+  "to": "919876543210",
+  "type": "interactive",
+  "body": "Confirm your appointment for Monday 10 am?",
+  "buttons": [
+    { "id": "confirm", "title": "Confirm" },
+    { "id": "reschedule", "title": "Reschedule" }
+  ]
+}</code></pre>
+          <p>List:</p>
+<pre class="docs-code"><code>{
+  "to": "919876543210",
+  "type": "interactive",
+  "body": "Which batch would you like?",
+  "button": "See batches",
+  "sections": [
+    { "title": "Weekday", "rows": [
+      { "id": "wd_morning", "title": "Morning", "description": "7 am - 9 am" },
+      { "id": "wd_evening", "title": "Evening", "description": "6 pm - 8 pm" }
+    ] }
+  ]
+}</code></pre>
+          <p>The customer's tap comes back as a <code>message.received</code> webhook whose <code>message.interactive</code> holds the button or row <code>id</code>.</p>
+
+          <h3>One-time passwords (Authentication templates)</h3>
+          <p>Pass the code as the only parameter, under any name: <code>"params": { "code": "123456" }</code>. Wasi fills both the message body and the Copy code button, which Meta requires. The code must be a non-empty string or number of at most 15 characters, otherwise the request fails with <code>auth_code_invalid</code> and nothing is sent.</p>
+
+          <h3>Response</h3>
+          <p><code>201 Created</code> when Meta accepted the message. The body is the stored message; the fields you will use:</p>
+<pre class="docs-code"><code>{
+  "id": "6f1c2c8e-1b7a-4c0e-9d3b-2f9a7e5b1c44",
+  "chat_id": "0b9d6a51-8f4e-4c63-a1d2-7e0f5c3b9a12",
+  "direction": "out",
+  "status": "sent",
+  "meta_message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAERgS...",
+  "sent_at": "2026-12-04T09:30:00.000Z"
+}</code></pre>
+          <p><code>202 Accepted</code> with <code>"status": "pending"</code> and <code>"queued": true</code> when Wasi could not reach Meta (a network problem or a temporary Meta error). The message is not lost: Wasi retries it in the background for about 70 minutes. <strong>Do not resend it yourself</strong>, or the customer may receive it twice. Follow it with <a href="#message-status">message status</a>.</p>
+
+          <h3>Checks before sending</h3>
+          <ul>
+            <li><strong>Only approved templates send.</strong> A template that is pending review, rejected, paused or disabled is refused with <code>template_not_approved</code>. An approved template you edited stays sendable while Meta reviews the change.</li>
+            <li><strong>Marketing consent</strong> (Marketing templates only). A contact who opted out (for example by replying STOP) is always refused with <code>contact_opted_out</code>; only the contact can opt back in. A contact with no recorded choice receives Marketing templates only after the business has confirmed, in Settings &gt; Marketing consent, that it collects opt-in; otherwise <code>consent_required</code>.</li>
+            <li><strong>Plan limits</strong>: <code>plan_limit_reached</code> when your plan's message allowance is used up.</li>
+          </ul>
+        </section>
+
+        <section id="message-status" class="docs-section">
+          <h2>Message status</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/messages/{id}/status</p>
+          <p><code>{id}</code> is the Wasi message <code>id</code> from the send response.</p>
+<pre class="docs-code"><code>{
+  "id": "6f1c2c8e-1b7a-4c0e-9d3b-2f9a7e5b1c44",
+  "chat_id": "0b9d6a51-8f4e-4c63-a1d2-7e0f5c3b9a12",
+  "direction": "out",
+  "status": "delivered",
+  "error_reason": null,
+  "meta_error_code": null,
+  "meta_message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAERgS...",
+  "sent_at": "2026-12-04T09:30:00.000Z",
+  "next_retry_at": null,
+  "retry_count": 0
+}</code></pre>
+          <p><code>status</code> moves through <code>pending</code> &rarr; <code>sent</code> &rarr; <code>delivered</code> &rarr; <code>read</code>, or ends at <code>failed</code> with <code>error_reason</code> and Meta's <code>meta_error_code</code>. <code>read</code> is reported only when the customer has read receipts turned on. For real-time updates, use the <code>message.status</code> webhook instead of polling.</p>
+        </section>
+
+        <section id="templates" class="docs-section">
+          <h2>Templates</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/templates</p>
+          <p>All templates on your account, newest first. Each has <code>id</code>, <code>name</code>, <code>category</code> (<code>Marketing</code>, <code>Utility</code>, <code>Authentication</code>), <code>language</code>, <code>status</code> (<code>pending</code>, <code>approved</code>, <code>rejected</code>, <code>paused</code>, <code>disabled</code>), <code>body</code>, <code>header</code>, <code>footer</code>, <code>buttons</code> and <code>bodyParamExamples</code>.</p>
+          <p>If Meta approved a template in a different category from the one submitted (most often Utility approved as Marketing), the template also carries <code>previous_category</code> and <code>category_changed_at</code>. If Meta has announced a change that has not happened yet: <code>upcoming_category</code> and <code>upcoming_category_at</code>.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/templates/{id}</p>
+          <p>One template, with everything needed to send it: the body's variables, header type and buttons.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-post">POST</span> /api/v1/templates</p>
+          <p>Submits a new template to Meta for review. Review usually takes minutes but can take up to a day. Do not build a flow that expects approval in the same request: check <code>status</code> later, or listen for the <code>message_template_status_update</code> webhook.</p>
+          <table class="docs-table">
+            <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>name</code></td><td>string, required</td><td>Lowercase letters, numbers and underscores. Unique per language.</td></tr>
+              <tr><td><code>category</code></td><td>string, required</td><td><code>Marketing</code>, <code>Utility</code> or <code>Authentication</code>.</td></tr>
+              <tr><td><code>language</code></td><td>string</td><td>Default <code>en_US</code>.</td></tr>
+              <tr><td><code>body</code></td><td>string</td><td>Up to 1024 characters. Variables are named: <code>Hi {{customer_name}}, your order {{order_id}} has shipped.</code> Numbered variables (<code>{{1}}</code>) are not accepted for new templates. A variable cannot be the very first or very last thing in the body.</td></tr>
+              <tr><td><code>bodyParamExamples</code></td><td>object</td><td>A sample value for every variable, which Meta requires for review: <code>{ "customer_name": "Priya", "order_id": "4821" }</code>.</td></tr>
+              <tr><td><code>header</code></td><td>object</td><td><code>{ "type": "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT", "text": "..." }</code>. Text max 60 characters.</td></tr>
+              <tr><td><code>footer</code></td><td>string</td><td>Max 60 characters.</td></tr>
+              <tr><td><code>buttons</code></td><td>array</td><td>Up to 10 of <code>{ "type": "QUICK_REPLY" | "URL" | "PHONE_NUMBER", "text": "...", "url": "...", "phone_number": "..." }</code>. Button text max 25 characters. Links to whatsapp.com or wa.me are blocked by Meta.</td></tr>
+              <tr><td><code>codeExpirationMinutes</code>, <code>addSecurityDisclaimer</code></td><td>integer, boolean</td><td>Authentication templates only (max 90 minutes). Meta writes the body of an Authentication template itself, so <code>body</code>, <code>header</code>, <code>footer</code> and <code>buttons</code> are not allowed for that category.</td></tr>
+            </tbody>
+          </table>
+<pre class="docs-code"><code>curl -X POST https://wasi.sirahagents.com/api/v1/templates \
+  -H "Authorization: Bearer wasi_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "order_shipped",
+    "category": "Utility",
+    "language": "en_US",
+    "body": "Hi {{customer_name}}, your order {{order_id}} has shipped. Thank you for shopping with us.",
+    "bodyParamExamples": { "customer_name": "Priya", "order_id": "4821" },
+    "buttons": [{ "type": "URL", "text": "Track order", "url": "https://yourstore.example.com/track" }]
+  }'</code></pre>
+
+          <h3>Image, video and document headers</h3>
+          <p>Meta reviews the header file, so send it with the submission, one of two ways:</p>
+          <ul>
+            <li><strong>Upload</strong>: <code>multipart/form-data</code> with the file in a <code>file</code> part and the template JSON in a <code>data</code> part.</li>
+            <li><strong>URL</strong>: plain JSON with <code>"headerMediaUrl": "https://..."</code>, a public file Wasi downloads.</li>
+          </ul>
+<pre class="docs-code"><code>curl -X POST https://wasi.sirahagents.com/api/v1/templates \
+  -H "Authorization: Bearer wasi_YOUR_API_KEY" \
+  -F 'data={"name":"event_reminder","category":"Marketing","language":"en_US","header":{"type":"IMAGE"},"body":"See you at the event on 12 December. Bring this message to the front desk."}' \
+  -F "file=@poster.jpg;type=image/jpeg"</code></pre>
+          <p>The file also becomes the template's default header for sends, so nothing more is needed once Meta approves it. Your WhatsApp number must be connected first (<code>whatsapp_not_connected</code> otherwise). Carousel templates cannot be created through the API yet; create them in the Wasi app.</p>
+
+          <h3>Response</h3>
+          <p><code>201 Created</code> with the stored template. If Meta changed the category on submission, the response also has <code>"warnings": ["..."]</code> explaining it. Marketing templates follow the consent rules in <a href="#send-message">Send a message</a>.</p>
+        </section>
+
+        <section id="conversations" class="docs-section">
+          <h2>Conversations</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/conversations</p>
+          <p>Conversations with the most recent activity first. Each has <code>id</code>, <code>contact_id</code>, <code>name</code>, <code>phone</code>, <code>last_message_at</code>, <code>unread_count</code> and <code>status</code> (<code>open</code> or <code>resolved</code>).</p>
+          <table class="docs-table">
+            <thead><tr><th>Query</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>limit</code></td><td>1 to 100, default 20.</td></tr>
+              <tr><td><code>offset</code></td><td>Default 0. Page with <code>offset=0</code>, <code>100</code>, <code>200</code>... until fewer than <code>limit</code> come back.</td></tr>
+              <tr><td><code>updated_after</code></td><td>ISO time. Only conversations with a message after it. For polling, pass the time of your previous poll. <code>since</code> is accepted as an alias.</td></tr>
+            </tbody>
+          </table>
+          <p>Any other parameter (for example <code>page</code>) is refused with <code>validation_failed</code> rather than ignored.</p>
+<pre class="docs-code"><code>curl "https://wasi.sirahagents.com/api/v1/conversations?limit=100&amp;updated_after=2026-12-04T09:00:00Z" \
+  -H "Authorization: Bearer wasi_YOUR_API_KEY"</code></pre>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/conversations/{id}/messages</p>
+          <p>The most recent messages in one conversation, oldest first. <code>limit</code> 1 to 200, default 50. Each message has <code>id</code>, <code>direction</code> (<code>in</code> or <code>out</code>), <code>body</code>, <code>status</code>, <code>sent_at</code> and, for messages sent through the API, <code>sent_via_app</code> (the API key's name).</p>
+        </section>
+
+        <section id="contacts" class="docs-section">
+          <h2>Contacts &amp; consent</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/contacts</p>
+          <p>Search contacts. <code>phone</code> is an exact match (formatting is cleaned, so <code>+91 98765-43210</code> finds <code>919876543210</code>). <code>q</code> matches part of a name or number. <code>limit</code> 1 to 100, default 20. Each contact includes <code>opt_in_status</code>: <code>opted_in</code>, <code>opted_out</code> or <code>unknown</code>.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-post">POST</span> /api/v1/contacts/consent</p>
+          <p>Record a marketing opt-in or opt-out that you collected outside Wasi, for example on your website. Creates the contact if it is new.</p>
+<pre class="docs-code"><code>{ "phone": "919876543210", "status": "opted_in", "method": "website_form", "note": "Checkout checkbox" }</code></pre>
+          <ul>
+            <li><code>status</code>: <code>opted_in</code> or <code>opted_out</code>.</li>
+            <li><code>method</code>, required for an opt-in: <code>website_form</code>, <code>in_store</code>, <code>existing_customer_agreement</code> or <code>other</code>.</li>
+            <li>Opt-out is final from the API's side: an opt-in for a contact who opted out is refused with <code>contact_opted_out</code>. Only the contact can reverse it, by replying START.</li>
+          </ul>
+          <p>Response: <code>id</code>, <code>phone</code>, <code>opt_in_status</code>, <code>opt_in_at</code>, <code>opt_out_at</code>.</p>
+          <p class="docs-note">By recording an opt-in you confirm that this person agreed to receive WhatsApp marketing from your business and that you can show evidence of it if asked.</p>
+        </section>
+
+        <section id="account" class="docs-section">
+          <h2>Account &amp; limits</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/account</p>
+          <p>Your WhatsApp connection and daily sending limit. Useful to check before a large batch, or to explain a failed send.</p>
+<pre class="docs-code"><code>{
+  "client_id": "3c5e8a10-6d2b-4f7e-9a41-0c8b2d7e6f55",
+  "connected": true,
+  "status": "connected",
+  "display_name": "Your Business",
+  "phone_number_id": "123456789012345",
+  "waba_id": "987654321098765",
+  "quality_rating": "GREEN",
+  "verified_at": "2026-10-01T06:12:00.000Z",
+  "messaging_limit": {
+    "tier": "TIER_1K",
+    "unlimited": false,
+    "limit_per_24h": 1000,
+    "used_last_24h": 214,
+    "remaining": 786,
+    "checked_at": "2026-12-04T08:00:00.000Z"
+  }
+}</code></pre>
+          <p>Meta caps how many different people a number can message first (outside an open 24-hour window) per rolling 24 hours, and rejects sends over the cap. <code>used_last_24h</code> is Wasi's estimate from messages sent through Wasi; send in batches that fit <code>remaining</code>.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/account/rate-limit</p>
+          <p>The API's request limit as a fixed reference (<code>limit_per_minute</code>, <code>window_seconds</code>). Prefer the <code>X-RateLimit-*</code> headers, which are live.</p>
+        </section>
+
+        <section id="subscriptions" class="docs-section">
+          <h2>Webhook subscriptions</h2>
+          <p>Most integrations set one webhook URL in the Wasi app (see <a href="#webhooks">Webhooks</a>). Automation platforms that create a subscription per workflow (REST hooks, as Zapier does) can manage their own instead:</p>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-post">POST</span> /api/v1/subscriptions</p>
+<pre class="docs-code"><code>{ "target_url": "https://hooks.example.com/abc123", "event": "message.received" }</code></pre>
+          <p><code>201 Created</code> returns the subscription's <code>id</code> and its signing <code>secret</code>, shown only in this response. Subscribing the same URL again returns the existing subscription. Only <code>message.received</code> is available through subscriptions.</p>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-delete">DELETE</span> /api/v1/subscriptions/{id}</p>
+          <p>Stops deliveries to that URL. Revoking the API key that created a subscription also removes it.</p>
+        </section>
+
+        <section id="automation" class="docs-section">
+          <h2>Automation</h2>
+          <p class="docs-note">Enabled per account on request. On other accounts these endpoints answer <code>403 feature_not_enabled</code>. Ask <a href="mailto:support@sirahdigital.in">support</a> to turn them on.</p>
+          <p>Switch the rules and flows on Wasi's Automation page on or off from your own system. Rules and flows are still created and edited in Wasi.</p>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/automation/rules</p>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-patch">PATCH</span> /api/v1/automation/rules/{id}</p>
+<pre class="docs-code"><code>{ "status": "Disabled" }</code></pre>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/automation/flows</p>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-patch">PATCH</span> /api/v1/automation/flows/{id}</p>
+<pre class="docs-code"><code>{ "status": "active" }</code></pre>
+          <ul>
+            <li>Lists come wrapped in <code>data</code>. A rule is <code>{ id, title, trigger, responds_with ("flow" | "text"), reply_text, status, flow, will_run, created_at }</code>.</li>
+            <li><code>will_run</code> is what actually happens: a rule that starts a flow does nothing unless that flow is <code>active</code>. Enabling such a rule returns a <code>warning</code>.</li>
+            <li>Rule status: <code>Enabled</code> or <code>Disabled</code>. Flow status: <code>active</code>, <code>draft</code> or <code>archived</code>. A flow with problems cannot be activated: <code>400 flow_invalid</code> with the list in <code>error.issues</code>.</li>
+            <li>Turning a rule off stops new matches; a flow already running in a chat finishes. Every switch is recorded in your account's audit log under the API key's name.</li>
+          </ul>
+        </section>
+
+        <!-- ================= WEBHOOKS ================= -->
+
+        <section id="webhooks" class="docs-section">
+          <h2>Webhooks</h2>
+          <p>Wasi posts events to your server as they happen, so you do not need to poll.</p>
+          <ol>
+            <li>In the Wasi app open <strong>Settings &gt; Webhook</strong>.</li>
+            <li>Enter your HTTPS endpoint and tick the events you want.</li>
+            <li>Save. The signing secret is shown once; store it next to your API key.</li>
+          </ol>
+          <p>Every delivery is an HTTP <code>POST</code> with a JSON body:</p>
+<pre class="docs-code"><code>POST /your/webhook HTTP/1.1
+Content-Type: application/json
+x-wasi-signature-256: sha256=5d41402abc4b2a76b9719d911017c592...
+
+{
+  "event": "message.received",
+  "data": { ... }
+}</code></pre>
+          <h3>Delivery rules</h3>
+          <ul>
+            <li>Answer with any <code>2xx</code> within <strong>10 seconds</strong>. Do slow work after responding.</li>
+            <li>A failed delivery is retried after 1 minute, 5 minutes, 30 minutes and 2 hours: up to 5 attempts in all, then dropped.</li>
+            <li>Delivery is at least once, and order is not guaranteed. Make your handler safe to run twice: de-duplicate on <code>data.message_id</code> plus <code>event</code> (and <code>data.status</code> for status events).</li>
+            <li>Every event carries <code>data.waba_id</code> (your WhatsApp Business Account) and <code>data.enqueued_at</code> (when Wasi received it; unchanged across retries).</li>
+          </ul>
+        </section>
+
+        <section id="signatures" class="docs-section">
+          <h2>Verifying signatures</h2>
+          <p><code>x-wasi-signature-256</code> is <code>sha256=</code> followed by the hex HMAC-SHA256 of the <strong>raw request body</strong>, keyed with your signing secret. Compute it over the exact bytes you received, before parsing the JSON, and compare in constant time. Reject the request if it does not match.</p>
+          <p>Node.js (Express):</p>
+<pre class="docs-code"><code>const crypto = require('crypto');
+const express = require('express');
+const app = express();
+
+app.post('/webhooks/wasi', express.raw({ type: 'application/json' }), (req, res) =&gt; {
+  const expected = 'sha256=' + crypto
+    .createHmac('sha256', process.env.WASI_WEBHOOK_SECRET)
+    .update(req.body)
+    .digest('hex');
+  const received = req.get('x-wasi-signature-256') || '';
+  const ok = received.length === expected.length &amp;&amp;
+    crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));
+  if (!ok) return res.status(401).end();
+
+  const { event, data } = JSON.parse(req.body);
+  res.sendStatus(200);          // answer first
+  handleEvent(event, data);     // then do the work
+});</code></pre>
+          <p>Python (Flask):</p>
+<pre class="docs-code"><code>import hmac, hashlib, os
+from flask import Flask, request, abort
+
+app = Flask(__name__)
+
+@app.post("/webhooks/wasi")
+def wasi_webhook():
+    secret = os.environ["WASI_WEBHOOK_SECRET"].encode()
+    expected = "sha256=" + hmac.new(secret, request.get_data(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, request.headers.get("x-wasi-signature-256", "")):
+        abort(401)
+    payload = request.get_json()
+    # handle payload["event"], payload["data"]
+    return "", 200</code></pre>
+          <p>PHP:</p>
+<pre class="docs-code"><code>$raw = file_get_contents('php://input');
+$expected = 'sha256=' . hash_hmac('sha256', $raw, getenv('WASI_WEBHOOK_SECRET'));
+if (!hash_equals($expected, $_SERVER['HTTP_X_WASI_SIGNATURE_256'] ?? '')) {
+    http_response_code(401);
+    exit;
+}
+$payload = json_decode($raw, true);
+http_response_code(200);</code></pre>
+        </section>
+
+        <section id="events" class="docs-section">
+          <h2>Event reference</h2>
+
+          <h3><code>message.received</code></h3>
+          <p>A customer sent you a message.</p>
+<pre class="docs-code"><code>{
+  "event": "message.received",
+  "data": {
+    "chat_id": "0b9d6a51-8f4e-4c63-a1d2-7e0f5c3b9a12",
+    "message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAEhgU...",
+    "message_type": "text",
+    "contact": { "wa_id": "919876543210", "name": "Priya" },
+    "message": {
+      "body": "Is the evening batch still open?",
+      "sent_at": "2026-12-04T09:31:12.000Z",
+      "interactive": null
+    },
+    "waba_id": "987654321098765",
+    "enqueued_at": "2026-12-04T09:31:13.204Z"
+  }
+}</code></pre>
+          <ul>
+            <li><code>message_type</code> is WhatsApp's type: <code>text</code>, <code>image</code>, <code>document</code>, <code>audio</code>, <code>video</code>, <code>location</code>, <code>interactive</code>, <code>button</code> and so on. For media and other non-text messages, <code>body</code> is a placeholder such as <code>[image]</code>; for a button or list reply it is the tapped title.</li>
+            <li><strong>Button and list replies</strong>: <code>message.interactive</code> holds the tapped button or row, including the <code>id</code> you set when sending.</li>
+            <li><strong>Completed WhatsApp Forms</strong>: <code>body</code> is readable text ("Form submitted: ..." then one "Label: answer" line per field), and <code>message.interactive</code> is <code>{ "type": "nfm_reply", "flow_token": "...", "response": { ... } }</code> with the raw answers. Dropdown answers in <code>response</code> are option ids; <code>body</code> already shows the option text.</li>
+          </ul>
+
+          <h3><code>message.status</code></h3>
+          <p>A message you sent changed status.</p>
+<pre class="docs-code"><code>{
+  "event": "message.status",
+  "data": {
+    "message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAERgS...",
+    "status": "failed",
+    "error": { "code": 131047, "message": "Re-engagement message" },
+    "waba_id": "987654321098765",
+    "enqueued_at": "2026-12-04T09:30:04.118Z"
+  }
+}</code></pre>
+          <p><code>message_id</code> is WhatsApp's id: match it to <code>meta_message_id</code> from the send response. <code>status</code> is <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>; <code>error</code> is <code>null</code> unless the status is <code>failed</code>. Each transition is delivered once.</p>
+
+          <h3><code>message_template_status_update</code></h3>
+          <p>Meta approved, rejected, paused or disabled one of your templates. <code>data</code> is Meta's notification as sent, plus <code>waba_id</code> and <code>enqueued_at</code>:</p>
+<pre class="docs-code"><code>{
+  "event": "message_template_status_update",
+  "data": {
+    "event": "REJECTED",
+    "message_template_id": 1234567890123456,
+    "message_template_name": "order_shipped",
+    "message_template_language": "en_US",
+    "reason": "INCORRECT_CATEGORY",
+    "waba_id": "987654321098765",
+    "enqueued_at": "2026-12-04T10:02:41.550Z"
+  }
+}</code></pre>
+
+          <h3><code>account_update</code></h3>
+          <p>Meta changed something about your WhatsApp Business Account, such as a restriction, a policy violation or a quality change. <code>data</code> is Meta's notification as sent, plus <code>waba_id</code> and <code>enqueued_at</code>. Treat any event you do not recognise as informational, and alert a person.</p>
+        </section>
+
+        <section id="error-codes" class="docs-section">
+          <h2>Error code list</h2>
+          <table class="docs-table">
+            <thead><tr><th>Status</th><th>Code</th><th>What to do</th></tr></thead>
+            <tbody>
+              <tr><td>400</td><td><code>validation_failed</code></td><td>The request is malformed. <code>details</code> lists each problem.</td></tr>
+              <tr><td>400</td><td><code>invalid_phone</code></td><td>Send the number with country code, 10 to 15 digits. An empty value or the text "undefined" usually means your automation is reading a field that does not exist.</td></tr>
+              <tr><td>400</td><td><code>params_mismatch</code></td><td><code>params</code> does not match the template's variables. The message names what is missing or extra.</td></tr>
+              <tr><td>400</td><td><code>invalid_template_body</code></td><td>The template text breaks a WhatsApp rule. See <code>details</code>.</td></tr>
+              <tr><td>400</td><td><code>header_media_required</code>, <code>invalid_header_media</code>, <code>unexpected_header_media</code>, <code>invalid_upload</code></td><td>Header file missing, wrong type or too large, or sent for a template without a media header.</td></tr>
+              <tr><td>400</td><td><code>invalid_request</code>, <code>invalid_reference</code></td><td>The request body could not be read, or refers to something that does not exist.</td></tr>
+              <tr><td>400</td><td><code>flow_invalid</code></td><td>The flow has problems (<code>error.issues</code>). Fix it in Wasi, then activate.</td></tr>
+              <tr><td>401</td><td><code>missing_bearer_token</code>, <code>invalid_api_key</code></td><td>Check the <code>Authorization</code> header and that the key is active.</td></tr>
+              <tr><td>402</td><td><code>payment_required</code>, <code>subscription_suspended</code></td><td>The Wasi account is unpaid or suspended.</td></tr>
+              <tr><td>403</td><td><code>client_id_mismatch</code></td><td>The <code>client_id</code> you sent is not this key's account. Remove it.</td></tr>
+              <tr><td>403</td><td><code>feature_not_enabled</code></td><td>This feature is not turned on for your account.</td></tr>
+              <tr><td>404</td><td><code>not_found</code>, <code>template_not_found</code>, <code>message_not_found</code>, <code>conversation_not_found</code>, <code>contact_not_found</code>, <code>subscription_not_found</code></td><td>Wrong id or name, or it belongs to another account. For a template made directly in Meta's tools, open Templates in Wasi and sync first.</td></tr>
+              <tr><td>409</td><td><code>session_window_closed</code></td><td>More than 24 hours since the customer last wrote. Send a template instead.</td></tr>
+              <tr><td>409</td><td><code>template_not_approved</code></td><td>Wait for Meta's approval, or use an approved template.</td></tr>
+              <tr><td>409</td><td><code>consent_required</code></td><td>Marketing template to a contact with no recorded opt-in. Record the opt-in, or confirm consent collection in Settings &gt; Marketing consent.</td></tr>
+              <tr><td>409</td><td><code>contact_opted_out</code></td><td>The contact opted out. Do not retry.</td></tr>
+              <tr><td>409</td><td><code>auth_code_invalid</code>, <code>auth_code_required</code></td><td>Authentication template: pass exactly one code of at most 15 characters.</td></tr>
+              <tr><td>409</td><td><code>limited_time_offer_expiration_required</code></td><td>Send <code>limitedTimeOfferExpirationMs</code> for this offer template.</td></tr>
+              <tr><td>409</td><td><code>media_resolution_failed</code></td><td>The header file could not be fetched or uploaded. Check that <code>headerMediaUrl</code> is public and within the size limits.</td></tr>
+              <tr><td>409</td><td><code>plan_limit_reached</code></td><td>Your plan's message allowance is used up. Upgrade in Wasi.</td></tr>
+              <tr><td>409</td><td><code>waba_not_connected</code>, <code>whatsapp_not_connected</code></td><td>Connect your WhatsApp number in Wasi first.</td></tr>
+              <tr><td>409</td><td><code>template_name_taken</code>, <code>conflict</code></td><td>Something with that name already exists. Use another name.</td></tr>
+              <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests. Wait for <code>X-RateLimit-Reset</code>.</td></tr>
+              <tr><td>502</td><td><code>send_failed</code></td><td>Meta refused the message. See <code>metaError</code>.</td></tr>
+              <tr><td>502</td><td><code>meta_template_rejected</code>, <code>header_media_upload_failed</code></td><td>Meta refused the template or its header file. See <code>detail</code> and <code>metaError</code>.</td></tr>
+              <tr><td>500</td><td><code>internal_error</code>, <code>token_decrypt_failed</code></td><td>A problem on our side. Retry later; contact support if it continues.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="versioning" class="docs-section">
+          <h2>Versioning</h2>
+          <p>The version is in the path (<code>/api/v1</code>). Within a version:</p>
+          <ul>
+            <li><strong>May change without notice:</strong> new endpoints, new optional request fields, new response fields, and accepting input that used to be refused.</li>
+            <li><strong>Never changes without notice:</strong> removing or renaming a field or endpoint, changing a field's type or meaning, making an optional field required, or refusing input that used to be accepted.</li>
+          </ul>
+          <p>When a breaking change is unavoidable, the old behaviour keeps working for at least <strong>90 days</strong>, and every response from the affected endpoint carries:</p>
+<pre class="docs-code"><code>X-Wasi-API-Deprecation: true
+X-Wasi-API-Deprecation-Sunset: 2027-06-30
+X-Wasi-API-Deprecation-Info: what to use instead</code></pre>
+          <p>Log these headers when you see them. Nothing in v1 is deprecated today.</p>
+        </section>
+
+        <section id="support" class="docs-section">
+          <h2>Support</h2>
+          <p>Email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> with the request time, the endpoint, and the <code>error.code</code> you received. Never send your API key or webhook secret; we will never ask for them.</p>
+          <p>Prefer AI assistants? Wasi also has an MCP server so tools like Claude can use this API through your key. Ask support for setup.</p>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API. <a href="/marketing/privacy.html">Privacy</a> &middot; <a href="/marketing/terms.html">Terms</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Copy buttons on code blocks, and highlight the current section in the
+    // table of contents. The page is complete without this script.
+    (function () {
+      document.querySelectorAll('pre.docs-code').forEach(function (pre) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'docs-copy';
+        btn.textContent = 'Copy';
+        btn.setAttribute('aria-label', 'Copy code');
+        btn.addEventListener('click', function () {
+          var text = pre.querySelector('code').innerText;
+          var done = function (label) { btn.textContent = label; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+          if (!navigator.clipboard) return done('Copy failed');
+          navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done('Copy failed'); });
+        });
+        pre.appendChild(btn);
+      });
+
+      // A deep link (/developers#webhooks) scrolls before the web fonts load;
+      // the text then reflows and the section ends up off screen. Re-align once.
+      var target = location.hash && document.getElementById(location.hash.slice(1));
+      if (target && document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { target.scrollIntoView({ behavior: 'auto' }); });
+      }
+
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.docs-section').forEach(function (s) { observer.observe(s); });
+    })();
+  </script>
+</body>
+</html>
