@@ -491,4 +491,5 @@ Status: PENDING
    https://wasi.sirahagents.com/api opens the API docs.
 4. In Claude Desktop, use the config from Settings > Developer: the Wasi tools appear.
 
-Status: PENDING
+Status: 1-3 PASSED 2026-12-04 (two image sends to 9092766740 delivered and read,
+one Meta upload for both; tarball and /api checked live). 4 PENDING (owner).
