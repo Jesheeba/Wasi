@@ -3444,6 +3444,7 @@ function ticketsFiltered() {
   return state.ticketRows.filter((t) =>
     (t.client_name || '').toLowerCase().includes(q) ||
     (t.subject || '').toLowerCase().includes(q) ||
+    (t.page || '').toLowerCase().includes(q) ||
     (t.message || '').toLowerCase().includes(q));
 }
 
@@ -3461,7 +3462,7 @@ function renderTickets() {
   tbody.innerHTML = rows.map((t) => `
     <tr>
       <td data-label="Client">${esc(t.client_name)}</td>
-      <td data-label="Subject">${esc(t.subject)}</td>
+      <td data-label="Subject">${esc(t.subject)}${t.page ? `<div class="cell-sub">From the ${esc(t.page)} page</div>` : ''}</td>
       <td data-label="Message"><div class="cell-clamp" title="${esc(t.message)}">${esc(t.message)}</div></td>
       <td data-label="Status">${statusBadge(t.status)}</td>
       <td data-label="Created">${formatDateTime(t.created_at)}</td>

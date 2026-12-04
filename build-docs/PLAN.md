@@ -9,6 +9,7 @@ Chart placement approved 2026-12-01 (`features/chart-placement.md`).
 Phase 2 built (daily analytics API, IST admin stats, index migration 116).
 Phase 3 built (Home landing page, Analytics/campaign/admin charts, Wasi colours).
 Phase 4 built (setup checklist, page help, optional tour, guided empty states).
+Phase 5 built (help and support panel: help search, ticket with page, WhatsApp, my tickets).
 Full design: `features/pro-redesign-program.md`. Owner chose: port Astryx
 into the existing code (no React rewrite), Wasi luxury brand on Astryx craft,
 all four areas. Build order: 1 brand + components + style guide, 2 chart kit +

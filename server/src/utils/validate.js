@@ -612,8 +612,9 @@ const messageTemplateUpdateSchema = z.object({
 });
 
 const supportTicketCreateSchema = z.object({
-  subject: z.string().min(1),
-  message: z.string().min(1),
+  subject: z.string().trim().min(1).max(150),
+  message: z.string().trim().min(1).max(5000),
+  page: z.string().trim().max(60).optional(),
 });
 
 const ticketStatusUpdateSchema = z.object({

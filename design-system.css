@@ -578,21 +578,23 @@ html[data-theme="dark"] .nav-item.active svg { color: var(--brand); }
 /* Theme switch: one icon button in the top corner of the sidebar header,
    showing the current choice (sun = Light, moon = Dark, monitor = System).
    Clicking cycles to the next; the label is in aria-label and the tooltip. */
-.theme-icon-btn {
+.sidebar-header-actions { display: flex; align-items: center; gap: var(--sp-2); }
+.theme-icon-btn, .header-icon-btn {
   flex-shrink: 0; width: var(--h-sm); height: var(--h-sm); display: inline-grid; place-items: center;
   padding: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-card);
   color: var(--text-muted); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-.theme-icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-subtle); }
-.theme-icon-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.theme-icon-btn:hover, .header-icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg-subtle); }
+.theme-icon-btn:focus-visible, .header-icon-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.header-icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme-icon-btn .ti { display: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 html:not([data-theme-pref]) .theme-icon-btn .ti-light,
 html[data-theme-pref="light"] .theme-icon-btn .ti-light,
 html[data-theme-pref="dark"] .theme-icon-btn .ti-dark,
 html[data-theme-pref="system"] .theme-icon-btn .ti-system { display: block; }
 /* Touch widths: 40px target. */
-@media (max-width: 900px) { .theme-icon-btn { width: var(--h-lg); height: var(--h-lg); } }
+@media (max-width: 900px) { .theme-icon-btn, .header-icon-btn { width: var(--h-lg); height: var(--h-lg); } }
 
 /* Top header, view canvas and section text pick up the theme. */
 .top-header { background: var(--bg-card); border-bottom-color: var(--border); }
@@ -1007,6 +1009,27 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 .page-help-heading { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
 .page-help-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--sp-2); color: var(--text); line-height: 1.55; }
 .page-help-footer { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* Help and support panel (phase 5) */
+.support-panel .page-help-heading { margin-top: 0; }
+.support-results, .support-tickets { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.support-results:empty, .support-tickets:empty { display: none; }
+.support-result {
+  width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--bg-card); color: var(--text); cursor: pointer; font: inherit;
+}
+.support-result:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
+.support-result:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.support-result-title { display: block; font-weight: 600; }
+.support-result-intro { display: block; font-size: var(--fs-caption); color: var(--text-muted); margin-top: 2px; }
+.support-copy { margin: 0 0 var(--sp-3); color: var(--text); line-height: 1.5; }
+.support-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-2); }
+.support-ticket-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.support-ticket-row:last-child { border-bottom: 0; }
+.support-ticket-row > div { min-width: 0; }
+.support-ticket-row .support-ticket-subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.support-ticket-row .support-ticket-date { display: block; font-size: var(--fs-caption); color: var(--text-muted); }
+#support-whatsapp[hidden], #support-hours[hidden], #new-ticket-error[hidden] { display: none !important; }
 
 .tour-overlay { background: transparent; }
 .tour-overlay.no-spot { background: var(--scrim); }

@@ -216,11 +216,16 @@
           </svg>
           <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--brand-dark);">Wasi</span>
         </div>
+        <div class="sidebar-header-actions">
+        <button type="button" class="header-icon-btn" id="support-panel-btn" aria-label="Help and support" title="Help and support" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 14.83l4.24 4.24M14.83 9.17l4.24-4.24M4.93 19.07l4.24-4.24"/></svg>
+        </button>
         <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
           <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </button>
+        </div>
       </div>
 
       <nav class="sidebar-nav" aria-label="Main navigation">
@@ -2144,6 +2149,42 @@
        items 7/8 already built. -->
   <!-- Page help drawer (phase 4): filled by app.js openPageHelp from
        help-content.js. -->
+  <!-- Help and support (phase 5): opened from the header button. Comes
+       before the page-help and ticket drawers so those open on top of it. -->
+  <div id="modal-support" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Help and support</h3>
+          <p class="modal-subtitle">Find an answer, or ask the Wasi team</p>
+        </div>
+        <button class="close-modal-btn" data-close-modal="modal-support"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-content support-panel">
+        <section class="drawer-section">
+          <label class="form-label" for="support-search">Search help</label>
+          <input type="search" id="support-search" class="form-input" placeholder="e.g. send a campaign" autocomplete="off" data-no-dirty aria-describedby="support-search-status" />
+          <p id="support-search-status" class="form-hint" role="status" aria-live="polite"></p>
+          <ul id="support-search-results" class="support-results" aria-label="Help articles"></ul>
+        </section>
+        <section class="drawer-section" aria-labelledby="support-ask-heading">
+          <h4 class="page-help-heading" id="support-ask-heading">Ask the Wasi team</h4>
+          <p class="support-copy">Your message reaches the Wasi team, with the page you are on: <strong id="support-current-page"></strong>.</p>
+          <div class="support-actions">
+            <button type="button" class="btn-primary btn-auto" id="support-message-btn">Message the Wasi team</button>
+            <a id="support-whatsapp" class="btn-secondary btn-auto" target="_blank" rel="noopener" hidden></a>
+          </div>
+          <p id="support-hours" class="form-hint" hidden></p>
+        </section>
+        <section class="drawer-section" aria-labelledby="support-tickets-heading">
+          <h4 class="page-help-heading" id="support-tickets-heading">My tickets</h4>
+          <ul id="support-my-tickets" class="support-tickets"></ul>
+          <button type="button" class="btn-ghost btn-auto" id="support-all-tickets">See all tickets</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-page-help" class="modal-overlay as-drawer">
     <div class="modal-box">
       <div class="modal-header">
@@ -2197,8 +2238,10 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="new-ticket-message">What happened?</label>
-              <textarea id="new-ticket-message" class="form-input" rows="7" placeholder="Describe the issue…" required></textarea>
+              <textarea id="new-ticket-message" class="form-input" rows="7" placeholder="Describe the issue…" maxlength="5000" required></textarea>
             </div>
+            <p class="form-hint" id="new-ticket-page"></p>
+            <p class="form-error" id="new-ticket-error" role="alert" hidden></p>
           </div>
           <div class="side-note">
             <h3><i data-lucide="lightbulb"></i> Helps us fix it faster</h3>

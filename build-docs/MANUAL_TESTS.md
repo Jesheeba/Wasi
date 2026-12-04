@@ -434,6 +434,13 @@ Status: PENDING
    should show a bright white box or unreadable text. Note any that do.
 5. Automation > open a bot flow > Visual Editor: it is dark too.
 6. Admin (/admin/): same icon next to "Wasi Admin"; Statistics charts readable in Dark.
+12. Phase 5 (after deploy; migration 117 runs in deploy.sh): the round
+   life-buoy button beside the sun/moon icon opens "Help and support". Type
+   "campaign" - Campaigns help is listed; open it. "Message the Wasi team"
+   from the Campaigns page: send a test ticket; it shows under My tickets.
+   Admin > Tickets shows it with "From the Campaigns page". "WhatsApp us on
+   <number>" shows the demo account's connected number and opens WhatsApp.
+   (Support hours appear only after SUPPORT_HOURS is set on the server.)
 11. Phase 4 (after deploy): a NEW signup lands on Home and sees "Get set up,
    0 of 6 done" with Connect as the green button; each button opens the right
    page; "Hide for now" hides it, the ? on Home brings it back. Press the ?

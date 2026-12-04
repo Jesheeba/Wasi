@@ -1,4 +1,11 @@
 # Changelog
+## feat(pro-redesign-program): phase 5 - help and support panel
+- Help button beside the theme icon on every page: search help, message the
+  Wasi team (the page you are on goes with the ticket), WhatsApp us, support
+  hours, your recent tickets and their status.
+- Admin Tickets shows which page a ticket came from (migration 117).
+- A ticket that fails to send keeps what you typed and says why.
+
 ## feat(hub-api-media-messages): send images and documents, MCP from our own site
 - Hub API sends image/video/document by URL; the same file is uploaded to
   WhatsApp once per number, so a daily poster to many is one upload.

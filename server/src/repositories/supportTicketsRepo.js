@@ -21,12 +21,12 @@ async function listAll(db, status) {
   return rows;
 }
 
-async function create(db, clientId, { subject, message }) {
+async function create(db, clientId, { subject, message, page }) {
   const { rows } = await db.query(
-    `insert into support_tickets (client_id, subject, message)
-     values ($1, $2, $3)
+    `insert into support_tickets (client_id, subject, message, page)
+     values ($1, $2, $3, $4)
      returning *`,
-    [clientId, subject, message]
+    [clientId, subject, message, page || null]
   );
   return rows[0];
 }

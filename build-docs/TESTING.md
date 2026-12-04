@@ -1,5 +1,24 @@
 # Testing
 
+## pro-redesign-program phase 5, 2026-12-04
+- supportPanel.test.js 8/8 (local Postgres, :4000): AC1 ticket from the panel
+  on Campaigns stores page=Campaigns, shows in My tickets with status, admin
+  Tickets shows "From the Campaigns page"; page validated (max 60, optional),
+  blank subject 400. Edge: Agent raises a ticket (201) and reads the contact;
+  no connected demo WABA -> link and hours hidden; connected demo WABA ->
+  wa.me link from display_phone_number, only {whatsapp, hours} returned,
+  SUPPORT_WHATSAPP_NUMBER wins; offline (aborted POST) keeps both fields,
+  form open, error in role=alert. AC2 search finds Campaigns, no-match
+  message, a result opens page help on top, Escape back to panel, then closes
+  with no discard prompt. AC3 named button, dialog labelled, focus in on
+  Enter, back to the button on Escape, aria-live status, labelled search.
+- Mutation checks, each caught: page not sent; search input marks the drawer
+  dirty; failed send clears the form; extra field in the contact response;
+  WhatsApp link shown with no number.
+- Local note: `.env` sets TEST_ADMIN_EMAIL to the production admin, so local
+  runs must also export TEST_ADMIN_EMAIL=admin@wasi.local; the local admin's
+  password had drifted from the seed default and was reset (local DB only).
+
 ## hub-api-media-messages, 2026-12-04
 - hubApiMediaMessages.test.js 9/9, no database (Meta and the file host faked
   via global.fetch, media URL a public IP literal): AC1 schema, AC2 Meta media

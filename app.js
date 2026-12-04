@@ -7603,9 +7603,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --- Create Ticket Modal ---
-  document.getElementById('open-create-ticket-modal')?.addEventListener('click', () => {
+  // The page a ticket is raised from goes with it, so the Wasi team sees
+  // where the client was stuck (admin Tickets shows it under the subject).
+  function currentPageName() {
+    const help = window.WasiHelp && window.WasiHelp.HELP[state.currentView];
+    return help ? help.title : String(state.currentView || '');
+  }
+  function openTicketForm() {
+    document.getElementById('new-ticket-page').textContent = `Sent with the page you are on: ${currentPageName()}.`;
+    document.getElementById('new-ticket-error').hidden = true;
     document.getElementById('modal-create-ticket')?.classList.add('open');
-  });
+  }
+  document.getElementById('open-create-ticket-modal')?.addEventListener('click', openTicketForm);
 
   document.getElementById('create-ticket-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -7614,18 +7623,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!subject || !message) return;
 
     const restoreSubmit = withSubmitLoading(e.target, 'Submitting…');
+    const errorEl = document.getElementById('new-ticket-error');
+    errorEl.hidden = true;
     try {
       await authFetch('/api/support-tickets', {
         method: 'POST',
-        body: JSON.stringify({ subject, message })
+        body: JSON.stringify({ subject, message, page: currentPageName() })
       });
-      await refreshTickets();
-      renderTickets();
       e.target.reset();
       document.getElementById('modal-create-ticket')?.classList.remove('open');
-      showToast('Support ticket submitted.');
+      showToast('Support ticket submitted.', 'success');
+      // The ticket is saved; a failed list refresh must not read as a failed send.
+      try { await refreshTickets(); renderTickets(); renderSupportTickets(); } catch { /* next load shows it */ }
     } catch (err) {
-      reportError(err);
+      // Keep what they typed (offline, server error) and say why, in the form.
+      errorEl.textContent = `Not sent: ${err.message || 'please try again'}. Your message is still here.`;
+      errorEl.hidden = false;
     } finally {
       restoreSubmit();
     }
@@ -9490,6 +9503,108 @@ document.addEventListener('DOMContentLoaded', () => {
     startTour();
   });
   addPageHelpButtons();
+
+  // Help and support panel (phase 5): help search, a ticket to the Wasi
+  // team, WhatsApp, hours and the person's recent tickets, from any page.
+  const supportPanel = document.getElementById('modal-support');
+  let supportContact = null; // fetched once per session
+  function renderSupportTickets() {
+    const list = document.getElementById('support-my-tickets');
+    if (!list) return;
+    list.replaceChildren();
+    if (!state.tickets.length) {
+      const li = document.createElement('li');
+      li.className = 'form-hint';
+      li.textContent = 'No tickets yet.';
+      list.append(li);
+      return;
+    }
+    state.tickets.slice(0, 5).forEach((t) => {
+      const li = document.createElement('li');
+      li.className = 'support-ticket-row';
+      const text = document.createElement('div');
+      const subject = document.createElement('span');
+      subject.className = 'support-ticket-subject';
+      subject.textContent = t.subject;
+      const date = document.createElement('span');
+      date.className = 'support-ticket-date';
+      date.textContent = `Raised ${new Date(t.created_at).toLocaleDateString()}${t.page ? ` from ${t.page}` : ''}`;
+      text.append(subject, date);
+      const badge = document.createElement('span');
+      badge.className = `badge badge-${TICKET_STATUS_TONE[t.status] || 'warning'}`;
+      badge.textContent = String(t.status).replace('_', ' ');
+      li.append(text, badge);
+      list.append(li);
+    });
+  }
+  function renderSupportContact() {
+    const link = document.getElementById('support-whatsapp');
+    const hours = document.getElementById('support-hours');
+    const digits = String(supportContact?.whatsapp || '').replace(/\D/g, '');
+    link.hidden = !digits;
+    if (digits) {
+      link.href = `https://wa.me/${digits}`;
+      link.textContent = `WhatsApp us on ${supportContact.whatsapp}`;
+    }
+    hours.hidden = !supportContact?.hours;
+    hours.textContent = supportContact?.hours ? `Support hours: ${supportContact.hours}` : '';
+  }
+  function searchHelp(query) {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length || !window.WasiHelp) return [];
+    return Object.entries(window.WasiHelp.HELP).filter(([, h]) => {
+      const text = [h.title, h.intro, ...h.steps, ...h.notes].join(' ').toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }
+  function renderSupportSearch() {
+    const query = document.getElementById('support-search').value.trim();
+    const results = document.getElementById('support-search-results');
+    const status = document.getElementById('support-search-status');
+    const found = searchHelp(query);
+    results.replaceChildren();
+    found.forEach(([view, h]) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'support-result';
+      btn.dataset.helpView = view;
+      const title = document.createElement('span');
+      title.className = 'support-result-title';
+      title.textContent = h.title;
+      const intro = document.createElement('span');
+      intro.className = 'support-result-intro';
+      intro.textContent = h.intro;
+      btn.append(title, intro);
+      li.append(btn);
+      results.append(li);
+    });
+    status.textContent = !query ? ''
+      : found.length ? `${found.length} help article${found.length === 1 ? '' : 's'} found.`
+      : 'No help article matches. Ask the Wasi team below.';
+  }
+  async function openSupportPanel() {
+    document.getElementById('support-current-page').textContent = currentPageName();
+    renderSupportTickets();
+    renderSupportContact();
+    supportPanel.classList.add('open');
+    if (!supportContact) {
+      try { supportContact = await authFetch('/api/support-tickets/contact'); } catch { supportContact = null; }
+      renderSupportContact();
+    }
+    try { await refreshTickets(); renderSupportTickets(); } catch { /* keep the list already shown */ }
+  }
+  document.getElementById('support-panel-btn')?.addEventListener('click', openSupportPanel);
+  document.getElementById('support-search')?.addEventListener('input', renderSupportSearch);
+  document.getElementById('support-search-results')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-help-view]');
+    if (btn) openPageHelp(btn.dataset.helpView);
+  });
+  document.getElementById('support-message-btn')?.addEventListener('click', openTicketForm);
+  document.getElementById('support-all-tickets')?.addEventListener('click', () => {
+    supportPanel.classList.remove('open');
+    switchView('support');
+  });
 
   // Tour: offered on Home until taken or declined, never opened on its own,
   // so it never stands between someone and what they logged in to do.
@@ -12059,7 +12174,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // successful submit closes via classList directly, never through a
   // [data-close-modal] button, so it is never interrupted by this.
   document.querySelectorAll('.modal-overlay.as-drawer').forEach((overlay) => {
-    overlay.addEventListener('input', () => { overlay.dataset.dirty = '1'; });
+    overlay.addEventListener('input', (e) => {
+      if (e.target.closest('[data-no-dirty]')) return; // e.g. a search box: nothing to lose
+      overlay.dataset.dirty = '1';
+    });
     new MutationObserver(() => { delete overlay.dataset.dirty; })
       .observe(overlay, { attributes: true, attributeFilter: ['class'] });
     overlay.addEventListener('click', (e) => {

@@ -4,7 +4,7 @@ Status: phase 1 built + verified locally (2026-12-01), including the premium
 direction below. Signature is the default brand. Phase 2 built + verified
 locally (2026-12-01; chart placement approved the same day). Phase 3 built +
 verified locally (2026-12-01). Phase 4 built + verified locally (2026-12-01).
-Phases 5-6 not started.
+Phase 5 built + verified locally (2026-12-04). Phase 6 not started.
 
 ## Wasi colours, not WhatsApp (owner, 2026-12-01)
 "It looks exactly like WhatsApp - at least follow the colour of Wasi." Signature
@@ -277,6 +277,22 @@ add page context field if its schema allows), admin Tickets list.
 
 **Edge cases.** Ticket while offline (error kept in the form), no support
 number configured (link hidden), Agent role can raise tickets.
+
+**Built (2026-12-04).** Life-buoy button beside the theme icon (CRM sidebar
+header) opens a "Help and support" drawer: search over `help-content.js`
+(every word must match; a result opens that page's help on top), "Message the
+Wasi team" (opens the existing ticket drawer; the page name goes with it), a
+WhatsApp link, support hours, and My tickets (last 5, with status, then "See
+all"). Page stored in a new nullable `support_tickets.page` (migration 117,
+table-level grant already covers it); admin Tickets shows "From the X page"
+under the subject and searches it. Support number: `GET
+/api/support-tickets/contact` returns the Wasi Demo Client's connected WABA
+`display_phone_number` (same resolver as billing sends), or
+`SUPPORT_WHATSAPP_NUMBER` if set; hours only from `SUPPORT_HOURS`; nothing
+else about the WABA is returned. Unset or not connected = link/hours hidden.
+A failed ticket keeps the text and shows the reason inside the form
+(`role=alert`). Search input is `data-no-dirty`, so closing the panel after
+searching never asks "discard changes?".
 
 **Acceptance.** Ticket raised from any page appears in admin Tickets with the
 page name; help search finds articles; keyboard and screen reader usable.

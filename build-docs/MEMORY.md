@@ -267,6 +267,14 @@ further since the account was confirmed working.
   are per person in localStorage (`wasi-setup-hidden:<actorId>`,
   `wasi-tour-done:<actorId>`), so a shared browser does not hide them for
   someone else.
+- 2026-12-04 phase 5 decisions: support WhatsApp number = the Wasi Demo
+  Client's connected number (owner, 2026-12-04), read live from its WABA via
+  `clientNotifier.resolveSenderWaba` so it follows a reconnect;
+  `SUPPORT_WHATSAPP_NUMBER` can override. Support hours were not given:
+  shown only when `SUPPORT_HOURS` is set, never invented. The ticket page is a
+  real column (migration 117), not text appended to the message, so admin can
+  show and search it and the client's own words stay untouched. The panel
+  reuses the existing ticket drawer instead of a second form.
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field
