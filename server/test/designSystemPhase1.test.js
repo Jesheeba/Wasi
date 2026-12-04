@@ -257,3 +257,13 @@ test('AC premium: Signature sidebar text passes on the emerald sidebar, gold mar
   assert.match(read('index.css'), /Instrument\+Serif/);
   assert.match(read('flow-editor/index.html'), /localStorage\.getItem\('wasi-brand'\)/);
 });
+
+test('AC field error: the "!" icon shows only with a message, never under an empty field (signup)', async () => {
+  const page = await browser.newPage();
+  await page.goto(base + '/marketing/signup.html');
+  const err = page.locator('.field-error[data-error-for="email"]');
+  assert.equal(await err.evaluate((e) => getComputedStyle(e, '::before').content), 'none', 'empty error draws no icon');
+  await err.evaluate((e) => { e.textContent = 'Enter a valid email.'; });
+  assert.equal(await err.evaluate((e) => getComputedStyle(e, '::before').content), '"!"', 'a real error keeps its icon');
+  await page.close();
+});
