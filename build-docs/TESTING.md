@@ -1,5 +1,22 @@
 # Testing
 
+## pro-redesign-program phase 6, 2026-12-04
+- oneSystem.test.js 8/8 (local Postgres, :4000): AC1 static - index.html
+  keeps only display:none inline; no inline colour in CRM/admin markup or
+  render code except tag/swatch user data; no runtime colour/cssText; no
+  `[style*=` in any stylesheet; phase-6 classes used and defined. AC2 browser -
+  every CRM nav page in dark has no near-white surface; every CRM page fits
+  375px in light and dark (view and panes measured, not just the document);
+  every admin page in dark and at 375px. Review test: Analytics title clear of
+  the phone menu button; Payments/Forms empty state has icon and its action,
+  which opens the create drawer.
+- Mutations, each caught: a white box in dark; a 600px-wide element on a
+  phone; Analytics phone indent removed; Payments empty action removed.
+- Full UI regression (33 Playwright files + oneSystem, supportPanel,
+  adminSummaryRedesign):
+  217/219; the 2 failures are the known pre-existing ones (errorDialogUI details list, signup coupon), unchanged by this phase.
+- Visual review: contact sheets of every page, desktop light/dark and 375px.
+
 ## pro-redesign-program phase 5, 2026-12-04
 - supportPanel.test.js 8/8 (local Postgres, :4000): AC1 ticket from the panel
   on Campaigns stores page=Campaigns, shows in My tickets with status, admin

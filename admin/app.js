@@ -231,7 +231,7 @@ function stuckAtBadge(stuckAt) {
    --------------------------------------------------------------- */
 function skeletonRows(cols, n = 4) {
   return [60, 45, 55, 40, 50].slice(0, n).map((w) =>
-    `<tr class="table-state" aria-hidden="true"><td colspan="${cols}" class="state-cell skel-row"><span class="skeleton" style="height:16px;width:${w}%;"></span></td></tr>`
+    `<tr class="table-state" aria-hidden="true"><td colspan="${cols}" class="state-cell skel-row"><span class="skeleton sk-title" style="width:${w}%;"></span></td></tr>`
   ).join('');
 }
 
@@ -817,10 +817,10 @@ async function loadDashboard() {
   setInlineError('dashboard-error', null);
   const grid = document.getElementById('dashboard-stats');
   grid.innerHTML = Array.from({ length: 5 }, () =>
-    '<div class="kpi-tile" aria-hidden="true"><span class="skeleton" style="height:28px;width:50%;"></span><span class="skeleton" style="height:14px;width:70%;"></span></div>'
+    '<div class="kpi-tile" aria-hidden="true"><span class="skeleton sk-kpi w-50"></span><span class="skeleton sk-text w-70"></span></div>'
   ).join('');
   document.getElementById('clients-by-status-bars').innerHTML =
-    '<span class="skeleton" style="height:14px;width:80%;display:block;margin-bottom:12px;"></span><span class="skeleton" style="height:14px;width:60%;display:block;"></span>';
+    '<span class="skeleton sk-text w-80 d-block mb-3"></span><span class="skeleton sk-text w-60 d-block"></span>';
 
   try {
     const overview = await apiFetch('/api/admin/overview');
@@ -1368,7 +1368,7 @@ async function loadClientDetail(clientId, { quiet = false } = {}) {
     errEl.style.display = 'block';
     errEl.innerHTML = `
       <div>${esc(err.message)}</div>
-      <div class="row-actions-inline" style="justify-content:center; margin-top:0.75rem;">
+      <div class="row-actions-inline justify-center mt-3">
         <button type="button" class="btn-secondary" id="client-detail-retry-btn">Try again</button>
         <button type="button" class="btn-ghost" id="client-detail-back-btn">Back to clients</button>
       </div>`;
@@ -1633,7 +1633,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
         ` : ''}
         <label class="sr-only" for="hub-forward-url">Webhook URL</label>
         <input type="url" id="hub-forward-url" class="form-input" placeholder="https://client-crm.example.com/webhooks/wasi" value="${esc(waba.forward_to_url || '')}">
-        <fieldset class="hub-event-list" style="border:none; padding:0;">
+        <fieldset class="hub-event-list fieldset-plain">
           <legend class="sr-only">Events to forward</legend>
           ${HUB_FORWARD_EVENTS.map((ev) => `
             <label class="hub-event-label">
@@ -1833,7 +1833,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
           </div>
           <div id="status-editor-result"></div>
           <div class="detail-sub">
-            <button class="btn-secondary btn-sm btn-block-center" id="reset-client-password-btn" style="margin-top:0;">
+            <button class="btn-secondary btn-sm btn-block-center mt-0" id="reset-client-password-btn">
               <i data-lucide="key-round" class="icon-14"></i> Reset Password
             </button>
             <div id="reset-client-password-result"></div>
@@ -2320,7 +2320,7 @@ async function resetClientPassword(client) {
   const resultEl = document.getElementById('reset-client-password-result');
   const data = await apiFetch(`/api/clients/${client.id}/reset-password`, { method: 'POST' }); // throws -> dialog shows the error
   resultEl.innerHTML = `
-    <div class="inline-success" style="margin-top:0.75rem;">Password reset - shown once, copy it now.</div>
+    <div class="inline-success mt-3">Password reset - shown once, copy it now.</div>
     ${secretRowsHtml([
       ['Login URL', data.loginUrl],
       ['Email', data.email],
@@ -2652,7 +2652,7 @@ async function loadPaymentSchedules() {
       <div class="schedule-row">
         <div class="schedule-when"><strong>${ordinal(sc.day_of_month)} of every month</strong> at ${((sc.send_hour + 11) % 12) + 1}:00 ${sc.send_hour < 12 ? 'AM' : 'PM'} IST</div>
         <div class="schedule-last">${sc.last_run_on ? `Last run ${esc(String(sc.last_run_on).slice(0, 10))} · ${esc(sc.last_run_summary || '')}` : 'Has not run yet'}</div>
-        <label class="hub-event-label"><input type="checkbox" data-sched-toggle="${esc(sc.id)}" ${sc.enabled ? 'checked' : ''}> <span style="font-family:inherit;">Enabled</span></label>
+        <label class="hub-event-label"><input type="checkbox" data-sched-toggle="${esc(sc.id)}" ${sc.enabled ? 'checked' : ''}> <span>Enabled</span></label>
         <button class="btn-secondary btn-sm" data-sched-delete="${esc(sc.id)}">Delete</button>
       </div>`).join('');
     box.querySelectorAll('[data-sched-toggle]').forEach((el) => el.addEventListener('change', async () => {
@@ -2789,7 +2789,7 @@ async function confirmSendRemindersToAllActive() {
     body: active.length
       ? `<p>This sends the <strong>wasi_payment_reminder</strong> WhatsApp message, right now, to these <strong>${active.length}</strong> client${active.length === 1 ? '' : 's'} (status: active). It cannot be recalled once sent.</p>
          ${listHtml}
-         <p class="muted-text" style="margin-top:0.6rem;">Every attempt, delivery and read receipt is recorded on this page.</p>`
+         <p class="muted-text mt-2">Every attempt, delivery and read receipt is recorded on this page.</p>`
       : '<p>There are no active clients right now, so nothing would be sent.</p>',
     confirmLabel: active.length ? `Send to ${active.length} client${active.length === 1 ? '' : 's'}` : 'Send',
     danger: false,
@@ -3015,7 +3015,7 @@ async function loadBilling() {
   setInlineError('billing-error', null);
   const grid = document.getElementById('billing-stats');
   grid.innerHTML = Array.from({ length: 3 }, () =>
-    '<div class="kpi-tile" aria-hidden="true"><span class="skeleton" style="height:28px;width:50%;"></span><span class="skeleton" style="height:14px;width:70%;"></span></div>'
+    '<div class="kpi-tile" aria-hidden="true"><span class="skeleton sk-kpi w-50"></span><span class="skeleton sk-text w-70"></span></div>'
   ).join('');
   showTableLoading('billing-table-body', 5);
 
@@ -3595,7 +3595,7 @@ async function loadMetaTemplateLibraryStatus() {
     el.innerHTML = `
       Last refreshed: <strong>${esc(lastRefreshed)}</strong>
       &middot; ${esc(status.cached_zero_variable_count)} usable (variable-free) of ${esc(status.cached_total_count)} cached Utility entries
-      ${status.last_refresh_error ? `<div class="inline-error" role="alert" style="margin-top:0.6rem; margin-bottom:0;">Last refresh error: ${esc(status.last_refresh_error)}</div>` : ''}
+      ${status.last_refresh_error ? `<div class="inline-error mt-2 mb-0" role="alert">Last refresh error: ${esc(status.last_refresh_error)}</div>` : ''}
     `;
   } catch (err) {
     if (err.status === 401) return;

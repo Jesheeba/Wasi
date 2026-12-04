@@ -275,6 +275,13 @@ further since the account was confirmed working.
   real column (migration 117), not text appended to the message, so admin can
   show and search it and the client's own words stay untouched. The panel
   reuses the existing ticket drawer instead of a second form.
+- 2026-12-04 phase 6 decisions: `display:none` that JS toggles stays inline -
+  it is state, and moving it to classes would touch every show/hide call for
+  no visual gain. Colours allowed inline only when they are user data (tag
+  colours, swatch). Shared utilities live in one block at the end of
+  `design-system.css` (loaded last, so one class beats component rules); add
+  there, never a new inline style. The `[style*=...]` safety net is removed and
+  a test forbids it returning.
 
 - 2026-12-01 messaging limit: read `whatsapp_business_manager_messaging_limit`
   (Meta's replacement; `messaging_limit_tier` is deprecated) with the old field

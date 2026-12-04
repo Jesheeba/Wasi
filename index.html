@@ -82,7 +82,7 @@
             <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/>
             <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/>
           </svg>
-          <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--text);">Wasi</span>
+          <span class="wordmark">Wasi</span>
         </div>
         <svg width="280" height="220" viewBox="0 0 315 258" fill="none">
           <path d="M159.883 48.6539L230.185 158.122C161.754 149.629 135.485 167.929 135.485 167.929L111.194 130.105C111.194 130.105 138.905 114.05 159.883 48.6532V48.6539Z" fill="#4AC959"></path>
@@ -91,7 +91,7 @@
           <circle cx="194" cy="221" r="26" fill="#E1B6D5"/>
           <path d="M205.444 224.446L194.094 233.502C191.513 235.561 187.687 233.732 187.687 230.44V212.328C187.687 209.035 191.513 207.206 194.094 209.265L205.444 218.321C207.414 219.892 207.414 222.875 205.444 224.446Z" fill="white"></path>
         </svg>
-        <h2 style="font-size: 1.75rem; font-weight: 700; color: var(--text); line-height: 1.3;">Welcome Back to Smart<br/>Conversations</h2>
+        <h2 class="auth-title">Welcome Back to Smart<br/>Conversations</h2>
       </div>
     </div>
 
@@ -119,15 +119,15 @@
               </button>
             </div>
           </div>
-          <div style="display: flex; justify-content: flex-end; margin-bottom: 1.5rem;">
-            <a href="#" id="forgot-password-link" style="font-size: 0.75rem; font-weight: 600; color: var(--text-main); text-decoration: none;">Forget Password ?</a>
+          <div class="actions-end mb-5">
+            <a class="auth-link fs-caption" href="#" id="forgot-password-link">Forget Password ?</a>
           </div>
           <button type="submit" class="btn-primary">Login</button>
-          <div style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-main);">
-            New to Wasi? <a href="/marketing/signup.html" style="color: var(--color-primary-600); font-weight: 600; text-decoration: none;">Signup</a>
+          <div class="auth-foot">
+            New to Wasi? <a class="auth-link auth-link-brand" href="/marketing/signup.html">Signup</a>
           </div>
-          <div style="text-align: center; margin-top: 0.75rem; font-size: 0.8rem;">
-            <a href="#" id="show-team-login-link" style="color: var(--text-main); font-weight: 600; text-decoration: none;">Log in as a team member</a>
+          <div class="text-center mt-3 fs-label">
+            <a class="auth-link" href="#" id="show-team-login-link">Log in as a team member</a>
           </div>
         </form>
       </div>
@@ -151,8 +151,8 @@
             <input type="password" id="team-login-password" class="form-input" placeholder="Password" required />
           </div>
           <button type="submit" class="btn-primary">Login</button>
-          <div style="text-align: center; margin-top: 1.5rem; font-size: 0.8rem;">
-            <a href="#" id="show-owner-login-link" style="color: var(--text-main); font-weight: 600; text-decoration: none;">Back to owner login</a>
+          <div class="text-center mt-5 fs-label">
+            <a class="auth-link" href="#" id="show-owner-login-link">Back to owner login</a>
           </div>
         </form>
       </div>
@@ -168,18 +168,18 @@
        auth-view's own centered-card layout, just without the banner half. -->
   <div id="suspended-view" class="auth-container" style="display: none;">
     <div class="auth-card-container">
-      <div class="auth-card" style="text-align: center;">
+      <div class="auth-card text-center">
         <h3 class="auth-title" id="suspended-view-title">Your subscription has ended</h3>
-        <p class="settings-muted" style="margin-bottom: 1.5rem;" id="suspended-view-message">
+        <p class="settings-muted mb-5" id="suspended-view-message">
           Pay to continue using Wasi.
         </p>
-        <button type="button" class="btn-primary btn-auto" id="suspended-view-pay-btn" style="width: 100%; margin-bottom: 0.75rem;">
+        <button type="button" class="btn-primary btn-auto btn-block mb-3" id="suspended-view-pay-btn">
           Pay to continue
         </button>
-        <button type="button" class="btn-secondary btn-auto" id="suspended-view-logout-btn" style="width: 100%;">
+        <button type="button" class="btn-secondary btn-auto btn-block" id="suspended-view-logout-btn">
           Log out
         </button>
-        <p class="settings-muted" style="margin-top: 1rem; font-size: 0.85rem;">Need help? Email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a></p>
+        <p class="settings-muted mt-4 fs-label">Need help? Email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a></p>
       </div>
     </div>
   </div>
@@ -214,7 +214,7 @@
             <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/>
             <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/>
           </svg>
-          <span style="font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--brand-dark);">Wasi</span>
+          <span class="wordmark wordmark-brand">Wasi</span>
         </div>
         <div class="sidebar-header-actions">
         <button type="button" class="header-icon-btn" id="support-panel-btn" aria-label="Help and support" title="Help and support" aria-haspopup="dialog">
@@ -303,9 +303,9 @@
           <i data-lucide="settings"></i>
           <span class="nav-text">Settings</span>
         </a>
-        <div class="nav-item" id="user-profile-item" style="cursor: pointer;" role="button" tabindex="0" aria-label="Account menu - log out">
-          <div class="avatar" style="width: 26px; height: 26px; font-size: 0.75rem; background: #4AC959; color: #0E2916;">M</div>
-          <span class="nav-text" style="font-weight: 600; color: var(--text);">Mohamed</span>
+        <div class="nav-item is-clickable" id="user-profile-item" role="button" tabindex="0" aria-label="Account menu - log out">
+          <div class="avatar avatar-sm">M</div>
+          <span class="nav-text text-body fw-600">Mohamed</span>
         </div>
       </div>
     </aside>
@@ -314,11 +314,11 @@
     <div class="main-wrapper">
 
       <!-- Dynamic View Containers -->
-      <main class="main-content" style="padding: 0; height: 100%;">
+      <main class="main-content main-full">
 
         <!-- 0. HOME (pro-redesign-program phase 3): what needs you now, then how
              WhatsApp is doing. Agents see only their own work. -->
-        <div id="view-home" class="view-container home-view" style="padding: 1.5rem;">
+        <div id="view-home" class="view-container home-view view-pad">
           <div class="page-header">
             <div class="page-header-text">
               <h1 class="page-title" id="home-greeting">Home</h1>
@@ -628,7 +628,7 @@
         </div>
 
         <!-- 2. CONTACTS VIEW -->
-        <div id="view-contacts" class="view-container" style="padding: 1.5rem;">
+        <div id="view-contacts" class="view-container view-pad">
           <div class="page-title-bar contacts-page-header">
             <div>
               <h1 class="page-title">Contacts</h1>
@@ -648,7 +648,7 @@
           <div class="table-card">
             <div class="table-toolbar contacts-toolbar">
               <div class="search-box grow">
-                <i data-lucide="search" style="width: 16px; color: var(--text-muted);"></i>
+                <i class="icon-16 text-muted" data-lucide="search"></i>
                 <input type="text" id="contact-search" placeholder="Search by name, phone or tag" aria-label="Search contacts" />
               </div>
               <select class="form-input contacts-filter" id="contacts-tag-filter" aria-label="Filter by tag">
@@ -689,9 +689,9 @@
                 </tr>
               </thead>
               <tbody id="contacts-table-body">
-                <tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton" style="height:16px;width:60%;"></span></td></tr>
-                <tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton" style="height:16px;width:45%;"></span></td></tr>
-                <tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton" style="height:16px;width:55%;"></span></td></tr>
+                <tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton sk-title w-60"></span></td></tr>
+                <tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton sk-title w-45"></span></td></tr>
+                <tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton sk-title w-55"></span></td></tr>
               </tbody>
             </table>
             <div class="pagination" id="contacts-pagination" hidden>
@@ -725,14 +725,14 @@
 
               <details class="contact-drawer-section" open>
                 <summary class="details-section-title">Opt-In Status</summary>
-                <div id="contact-detail-optin" style="font-size: 0.825rem;"></div>
+                <div class="fs-label" id="contact-detail-optin"></div>
               </details>
 
               <details class="contact-drawer-section" open>
                 <summary class="details-section-title">Tags</summary>
                 <div class="contact-tags-wrapper" id="contact-detail-tags-wrapper">
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap;" class="contact-tags-chips" id="contact-detail-tags-chips"></div>
-                  <select class="form-input contact-tags-select" id="contact-detail-tags-select" style="font-size: 0.75rem; padding: 3px 6px; height: auto; margin-top: 6px;">
+                  <div class="contact-tags-chips cluster" id="contact-detail-tags-chips"></div>
+                  <select class="form-input contact-tags-select select-compact mt-2" id="contact-detail-tags-select">
                     <option value="">+ Add tag…</option>
                   </select>
                 </div>
@@ -740,12 +740,12 @@
 
               <details class="contact-drawer-section" open>
                 <summary class="details-section-title">Attributes</summary>
-                <div id="contact-detail-attributes" style="font-size: 0.825rem; color: var(--text-faint);"></div>
+                <div class="fs-label text-faint" id="contact-detail-attributes"></div>
               </details>
 
               <details class="contact-drawer-section" open>
                 <summary class="details-section-title">Activity</summary>
-                <div id="contact-detail-timeline" class="modal-inner-scroll" style="font-size: 0.8rem; color: var(--text-faint);"></div>
+                <div id="contact-detail-timeline" class="modal-inner-scroll fs-label text-faint"></div>
               </details>
               </div>
             </div>
@@ -754,7 +754,7 @@
         </div>
 
         <!-- 3. CAMPAIGNS VIEW -->
-        <div id="view-campaigns" class="view-container" style="padding: 1.5rem;">
+        <div id="view-campaigns" class="view-container view-pad">
           <div class="page-title-bar campaigns-page-header">
             <div>
               <h1 class="page-title">Campaigns</h1>
@@ -782,7 +782,7 @@
           <div class="table-card">
             <div class="table-toolbar campaigns-toolbar">
               <div class="search-box grow">
-                <i data-lucide="search" style="width: 16px; color: var(--text-muted);"></i>
+                <i class="icon-16 text-muted" data-lucide="search"></i>
                 <input type="text" id="campaign-search" placeholder="Search campaigns" aria-label="Search campaigns" />
               </div>
               <select class="form-input campaigns-filter" id="campaign-status-filter" aria-label="Filter by status">
@@ -809,9 +809,9 @@
                 </tr>
               </thead>
               <tbody id="broadcasts-table-body">
-                <tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton" style="height:16px;width:60%;"></span></td></tr>
-                <tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton" style="height:16px;width:45%;"></span></td></tr>
-                <tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton" style="height:16px;width:55%;"></span></td></tr>
+                <tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton sk-title w-60"></span></td></tr>
+                <tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton sk-title w-45"></span></td></tr>
+                <tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton sk-title w-55"></span></td></tr>
               </tbody>
             </table>
             <div class="pagination" id="campaigns-pagination" hidden>
@@ -825,7 +825,7 @@
         </div>
 
         <!-- 4. TEMPLATE VIEW -->
-        <div id="view-template" class="view-container" style="padding: 1.5rem;">
+        <div id="view-template" class="view-container view-pad">
           <div class="page-title-bar templates-page-header">
             <div>
               <h1 class="page-title">Templates</h1>
@@ -839,7 +839,7 @@
           <div class="templates-shell">
             <div class="table-toolbar templates-toolbar">
               <div class="search-box grow">
-                <i data-lucide="search" style="width: 16px; color: var(--text-muted);"></i>
+                <i class="icon-16 text-muted" data-lucide="search"></i>
                 <input type="text" id="template-search" placeholder="Search templates" aria-label="Search templates" />
               </div>
               <select class="form-input templates-filter" id="template-status-filter" aria-label="Filter by status">
@@ -860,15 +860,15 @@
               </select>
             </div>
             <div class="templates-grid" id="templates-grid" aria-live="polite">
-              <div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:55%;"></span><span class="skeleton" style="height:12px;width:90%;"></span><span class="skeleton" style="height:12px;width:70%;"></span></div>
-              <div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:45%;"></span><span class="skeleton" style="height:12px;width:85%;"></span><span class="skeleton" style="height:12px;width:60%;"></span></div>
-              <div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:60%;"></span><span class="skeleton" style="height:12px;width:80%;"></span><span class="skeleton" style="height:12px;width:50%;"></span></div>
+              <div class="template-card template-skeleton"><span class="skeleton sk-title w-55"></span><span class="skeleton sk-line w-90"></span><span class="skeleton sk-line w-70"></span></div>
+              <div class="template-card template-skeleton"><span class="skeleton sk-title w-45"></span><span class="skeleton sk-line w-85"></span><span class="skeleton sk-line w-60"></span></div>
+              <div class="template-card template-skeleton"><span class="skeleton sk-title w-60"></span><span class="skeleton sk-line w-80"></span><span class="skeleton sk-line w-50"></span></div>
             </div>
           </div>
         </div>
 
         <!-- 4b. TEMPLATE LIBRARY VIEW -->
-        <div id="view-template-library" class="view-container" style="padding: 1.5rem;">
+        <div id="view-template-library" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Template Library</h1>
@@ -907,7 +907,7 @@
                      own heading), same layout for every industry. Category/use-
                      case dropdowns above still narrow within/across sections. -->
                 <div id="library-grid">
-                  <div class="templates-grid"><div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:55%;"></span><span class="skeleton" style="height:12px;width:90%;"></span></div><div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:45%;"></span><span class="skeleton" style="height:12px;width:85%;"></span></div></div>
+                  <div class="templates-grid"><div class="template-card template-skeleton"><span class="skeleton sk-title w-55"></span><span class="skeleton sk-line w-90"></span></div><div class="template-card template-skeleton"><span class="skeleton sk-title w-45"></span><span class="skeleton sk-line w-85"></span></div></div>
                 </div>
               </div>
               <div class="table-card library-preview-card" id="library-preview-panel">
@@ -925,7 +925,7 @@
             <div class="library-filters">
               <div class="table-toolbar">
                 <div class="search-box grow">
-                  <i data-lucide="search" style="width: 16px; color: var(--text-muted);"></i>
+                  <i class="icon-16 text-muted" data-lucide="search"></i>
                   <input type="text" id="meta-library-search" placeholder="Search by name…" aria-label="Search Meta library by name">
                 </div>
                 <select id="meta-library-filter-usecase" class="form-input templates-filter" aria-label="Filter by use case">
@@ -945,7 +945,7 @@
         </div>
 
         <!-- 5. AUTOMATION VIEW -->
-        <div id="view-automation" class="view-container" style="padding: 1.5rem;">
+        <div id="view-automation" class="view-container view-pad">
           <div class="page-title-bar automation-page-header">
             <div>
               <h1 class="page-title">Automation</h1>
@@ -984,13 +984,13 @@
         </div>
 
         <!-- SUPPORT VIEW -->
-        <div id="view-support" class="view-container" style="padding: 1.5rem;">
+        <div id="view-support" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Support</h1>
               <p class="page-subtitle">Get help from the Wasi CRM team</p>
             </div>
-            <button class="btn-primary" style="width: auto; padding: 0 18px;" id="open-create-ticket-modal">
+            <button class="btn-primary btn-auto" id="open-create-ticket-modal">
               <i data-lucide="plus"></i> New Ticket
             </button>
           </div>
@@ -1000,7 +1000,7 @@
         <!-- 6. ECOMMERCE VIEW -->
         <!-- Ecommerce: WooCommerce order messages (build-docs/features/woocommerce-integration.md).
              Rendered by renderEcommerce() in app.js from GET /api/ecommerce/woocommerce. -->
-        <div id="view-ecommerce" class="view-container" style="padding: 1.5rem;">
+        <div id="view-ecommerce" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Ecommerce</h1>
@@ -1089,7 +1089,7 @@
         <!-- WhatsApp Flows, shown as "Forms" (build-docs/features/whatsapp-flows.md).
              Not the Automation flow builder: these are Meta's native in-chat
              forms. Rendered by renderWaForms() in app.js. -->
-        <div id="view-whatsapp-flows" class="view-container" style="padding: 1.5rem;">
+        <div id="view-whatsapp-flows" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Forms</h1>
@@ -1110,7 +1110,7 @@
 
         <!-- Coming soon (PLAN.md 2026-11-23, build-docs/features). No fake data:
              this page is listed in the nav so clients know it is planned. -->
-        <div id="view-instagram" class="view-container" style="padding: 1.5rem;">
+        <div id="view-instagram" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Instagram <span class="badge badge-info">Coming soon</span></h1>
@@ -1134,7 +1134,7 @@
         <!-- Coming soon (owner, 2026-11-26): the working page below is kept but
              hidden (#ctwa-live) until Meta approves ad reporting; app.js's
              CTWA_COMING_SOON switch turns it back on. -->
-        <div id="view-ctwa" class="view-container" style="padding: 1.5rem;">
+        <div id="view-ctwa" class="view-container view-pad">
           <div id="ctwa-coming-soon">
             <div class="page-title-bar">
               <div>
@@ -1191,7 +1191,7 @@
         <!-- Integrations (build-docs/features/integrations-page.md): live status
              of integrations that already work elsewhere, from
              GET /api/integrations/status. Shopify is the one planned card. -->
-        <div id="view-integrations" class="view-container" style="padding: 1.5rem;">
+        <div id="view-integrations" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Integrations</h1>
@@ -1203,7 +1203,7 @@
         </div>
 
         <!-- 11. PAYMENTS VIEW -->
-        <div id="view-payments" class="view-container" style="padding: 1.5rem;">
+        <div id="view-payments" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
               <h1 class="page-title">Payments & UPI</h1>
@@ -1219,7 +1219,7 @@
                what this is; dropped both (was an inline-styled h3 + inline
                padding override, not part of the shared design system). -->
           <div class="table-card">
-            <table class="data-table">
+            <table class="data-table stack-mobile">
               <thead>
                 <tr>
                   <th>Transaction ID</th>
@@ -1237,7 +1237,7 @@
                    WhatsApp channel card and Billing/Subscription tabs
                    before their fix. -->
               <tbody id="payments-table-body">
-                <tr><td colspan="5" class="contacts-state-row" style="text-align:center;color:var(--text-muted);">Loading…</td></tr>
+                <tr><td colspan="5" class="contacts-state-row text-center text-muted">Loading…</td></tr>
               </tbody>
             </table>
           </div>
@@ -2471,7 +2471,7 @@
       </div>
 
       <div class="broadcast-recipients-card">
-        <div class="modal-inner-scroll" style="--modal-inner-scroll-height: 420px;">
+        <div class="modal-inner-scroll scroll-lg">
           <table class="data-table broadcast-recipients-table">
             <thead>
               <tr>
@@ -2502,7 +2502,7 @@
         <h3 class="modal-title">Create Template</h3>
         <button class="close-modal-btn" data-close-modal="modal-template-type-picker"><i data-lucide="x"></i></button>
       </div>
-      <div class="form-hint" style="margin-bottom: 14px;">Choose what kind of message this template sends - each type gets its own form, with only the fields it actually needs.</div>
+      <div class="form-hint mb-3">Choose what kind of message this template sends - each type gets its own form, with only the fields it actually needs.</div>
       <div class="template-type-grid">
         <button type="button" class="template-type-card" data-template-type="standard">
           <i data-lucide="message-square" class="template-type-icon"></i>
@@ -2578,9 +2578,9 @@
               <option value="VIDEO">Video</option>
               <option value="DOCUMENT">Document</option>
             </select>
-            <div id="template-header-connect-hint" class="form-hint" style="display:none; color:var(--warning);">Connect WhatsApp to use media headers.</div>
-            <input type="text" id="new-template-header-text" class="form-input template-conditional-field" maxlength="60" placeholder="e.g. Your order has shipped, {{customer_name}}" style="display:none; margin-top: 8px;" />
-            <input type="file" id="new-template-header-file" class="form-input template-conditional-field" style="display:none; margin-top: 8px;" />
+            <div id="template-header-connect-hint" class="form-hint text-warning" style="display:none;">Connect WhatsApp to use media headers.</div>
+            <input type="text" id="new-template-header-text" class="form-input template-conditional-field mt-2" maxlength="60" placeholder="e.g. Your order has shipped, {{customer_name}}" style="display:none;" />
+            <input type="file" id="new-template-header-file" class="form-input template-conditional-field mt-2" style="display:none;" />
             <div id="template-header-media-hint" class="form-hint" style="display:none;"></div>
             <div id="template-header-warning" class="template-inline-warning" style="display:none;"></div>
           </div>
@@ -2599,12 +2599,12 @@
               <input type="checkbox" id="new-template-lto-enabled" />
               <label class="form-label" for="new-template-lto-enabled">This is a Limited-Time-Offer (coupon/countdown strip)</label>
             </div>
-            <div id="template-lto-fields" style="display:none; margin-top: 8px;">
+            <div class="mt-2" id="template-lto-fields" style="display:none;">
               <input type="text" id="new-template-lto-text" class="form-input" maxlength="16" placeholder="Offer text shown in the strip, e.g. Flash Sale! (max 16 chars)" />
-              <input type="text" id="new-template-lto-code" class="form-input" maxlength="15" placeholder="Coupon code the customer copies, e.g. 25OFF (max 15 chars)" style="margin-top: 8px;" />
-              <input type="url" id="new-template-lto-url" class="form-input" placeholder="Shop link - Meta requires a \"Shop Now\" button with an offer" style="margin-top: 8px;" />
+              <input type="text" id="new-template-lto-code" class="form-input mt-2" maxlength="15" placeholder="Coupon code the customer copies, e.g. 25OFF (max 15 chars)" />
+              <input type="url" id="new-template-lto-url" class="form-input mt-2" placeholder="Shop link - Meta requires a \"Shop Now\" button with an offer" />
               <span id="new-template-lto-url-status" class="form-hint-inline"></span>
-              <div class="template-checkbox-row" style="margin-top: 8px;">
+              <div class="template-checkbox-row mt-2">
                 <input type="checkbox" id="new-template-lto-expiration" checked />
                 <label class="form-label" for="new-template-lto-expiration">Show a countdown (expiry set at send time)</label>
               </div>
@@ -2621,7 +2621,7 @@
               <input type="checkbox" id="new-template-carousel-enabled" />
               <label class="form-label" for="new-template-carousel-enabled">This is a Carousel (2-10 swipeable cards)</label>
             </div>
-            <div id="template-carousel-fields" style="display:none; margin-top: 8px;">
+            <div class="mt-2" id="template-carousel-fields" style="display:none;">
               <div id="template-cards-list"></div>
               <div class="template-button-add-row">
                 <button type="button" class="btn-secondary" id="template-add-card-btn">+ Add Card</button>
@@ -2632,7 +2632,7 @@
 
           <div class="form-group">
             <label class="form-label">Body <span id="template-body-charcount" class="form-hint-inline"></span></label>
-            <textarea id="new-template-body" class="form-input" style="height: 90px; padding: 10px; line-height: 1.4;" maxlength="1024" placeholder="Hi {{customer_name}}, ..."></textarea>
+            <textarea id="new-template-body" class="form-input textarea-body" maxlength="1024" placeholder="Hi {{customer_name}}, ..."></textarea>
             <div id="template-body-warning" class="template-inline-warning" style="display:none;"></div>
           </div>
 
@@ -2701,7 +2701,7 @@
         <h3 class="modal-title">Preview: <span id="template-chat-preview-name"></span></h3>
         <button class="close-modal-btn" data-close-modal="modal-template-chat-preview"><i data-lucide="x"></i></button>
       </div>
-      <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.75rem;">How this template renders in a WhatsApp chat, using its saved sample values.</p>
+      <p class="note">How this template renders in a WhatsApp chat, using its saved sample values.</p>
       <div class="template-preview-frame">
         <div class="template-preview-bubble msg-bubble msg-out" id="template-chat-preview-bubble"></div>
       </div>
@@ -2723,7 +2723,7 @@
         <h3 class="modal-title">Manage Images: <span id="carousel-media-template-name"></span></h3>
         <button class="close-modal-btn" data-close-modal="modal-carousel-media"><i data-lucide="x"></i></button>
       </div>
-      <p class="form-hint" style="margin-bottom: 12px;">Upload a new image/video for a card - it becomes that card's default immediately, no re-approval needed. The card's text and buttons stay the same.</p>
+      <p class="form-hint mb-3">Upload a new image/video for a card - it becomes that card's default immediately, no re-approval needed. The card's text and buttons stay the same.</p>
       <div id="carousel-media-cards-list"></div>
     </div>
   </div>
@@ -2739,16 +2739,16 @@
         <h3 class="modal-title">Use Meta Official Template</h3>
         <button class="close-modal-btn" data-close-modal="modal-use-meta-library-template"><i data-lucide="x"></i></button>
       </div>
-      <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.75rem;">This content is written and pre-approved by Meta - it can't be edited. Skips the normal review wait entirely.</p>
+      <p class="note">This content is written and pre-approved by Meta - it can't be edited. Skips the normal review wait entirely.</p>
       <div class="template-preview-frame">
         <div class="msg-bubble msg-out template-preview-bubble" id="meta-use-preview-bubble"></div>
       </div>
-      <div class="form-group" style="margin-top:1rem;">
+      <div class="form-group mt-4">
         <label class="form-label">Template Name</label>
         <input type="text" id="meta-use-template-name" class="form-input">
       </div>
       <div id="meta-use-button-inputs"></div>
-      <div id="meta-use-error" class="inline-error" style="display:none; margin-top:0.5rem;"></div>
+      <div id="meta-use-error" class="inline-error mt-2" style="display:none;"></div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" data-close-modal="modal-use-meta-library-template">Cancel</button>
         <button type="button" class="btn-primary btn-auto" id="meta-use-submit-btn">Submit to Meta</button>
@@ -2769,7 +2769,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Color</label>
-          <input type="color" id="new-tag-color" class="form-input" style="height: 42px; padding: 4px;" value="#4AC959" />
+          <input type="color" id="new-tag-color" class="form-input color-input" value="#4AC959" />
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" data-close-modal="modal-add-tag">Cancel</button>
@@ -3134,13 +3134,13 @@
         <button class="close-modal-btn" data-close-modal="modal-choose-plan"><i data-lucide="x"></i></button>
       </div>
       <div id="choose-plan-options" class="settings-loading"><span class="skeleton settings-skeleton-line"></span></div>
-      <div class="form-group" style="margin-top: 1rem;">
+      <div class="form-group mt-4">
         <label class="form-label">Coupon code (optional)</label>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="choose-plan-coupon-input" class="form-input" placeholder="Enter coupon code" style="text-transform: uppercase;" />
-          <button type="button" id="choose-plan-coupon-apply-btn" class="btn-secondary" style="width: auto; padding: 0 16px; white-space: nowrap;">Apply</button>
+        <div class="row-gap">
+          <input type="text" id="choose-plan-coupon-input" class="form-input uppercase" placeholder="Enter coupon code" />
+          <button type="button" id="choose-plan-coupon-apply-btn" class="btn-secondary btn-auto nowrap">Apply</button>
         </div>
-        <div id="choose-plan-coupon-status" class="channel-meta" style="margin-top: 6px;"></div>
+        <div id="choose-plan-coupon-status" class="channel-meta mt-2"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" data-close-modal="modal-choose-plan">Cancel</button>
@@ -3378,14 +3378,14 @@
           <label class="form-label">Search contacts</label>
           <input type="text" class="form-input" id="new-conversation-contact-search" placeholder="Search by name or phone…" autocomplete="off" />
         </div>
-        <div id="new-conversation-contact-results" class="modal-inner-scroll" style="display:none; border:1px solid var(--border-light); border-radius:8px; margin-bottom:1rem; --modal-inner-scroll-height: 220px;"></div>
+        <div id="new-conversation-contact-results" class="modal-inner-scroll list-box scroll-sm mb-4" style="display:none;"></div>
 
-        <div style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin:0.75rem 0;">or</div>
+        <div class="or-divider">or</div>
 
-        <button type="button" class="btn-secondary" id="new-conversation-toggle-new-number" style="width:100%; justify-content:center;">
+        <button type="button" class="btn-secondary btn-block" id="new-conversation-toggle-new-number">
           <i data-lucide="plus"></i> Enter a new number
         </button>
-        <div id="new-conversation-new-number-fields" style="display:none; margin-top:1rem;">
+        <div class="mt-4" id="new-conversation-new-number-fields" style="display:none;">
           <div class="form-group">
             <label class="form-label">Full Name</label>
             <input type="text" class="form-input" id="new-conversation-new-name" placeholder="e.g. Rahul Sharma" />
@@ -3394,14 +3394,14 @@
             <label class="form-label">Phone Number</label>
             <input type="text" class="form-input" id="new-conversation-new-phone" placeholder="+91 9876543210" />
           </div>
-          <button type="button" class="btn-primary" id="new-conversation-new-number-continue" style="width:auto; padding:0 20px;">Continue</button>
+          <button type="button" class="btn-primary btn-auto" id="new-conversation-new-number-continue">Continue</button>
         </div>
       </div>
 
       <div id="new-conversation-step-template" style="display:none;">
-        <div id="new-conversation-template-intro" style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;"></div>
-        <div id="new-conversation-template-list" class="modal-inner-scroll" style="border:1px solid var(--border-light); border-radius:8px; --modal-inner-scroll-height: 280px;"></div>
-        <div style="margin-top:1rem;">
+        <div class="note" id="new-conversation-template-intro"></div>
+        <div id="new-conversation-template-list" class="modal-inner-scroll list-box scroll-md"></div>
+        <div class="mt-4">
           <button type="button" class="btn-secondary" id="new-conversation-back-btn">Back</button>
         </div>
       </div>
@@ -3415,11 +3415,11 @@
         <h3 class="modal-title">Send Template: <span id="send-chat-template-name"></span></h3>
         <button class="close-modal-btn" data-close-modal="modal-send-chat-template"><i data-lucide="x"></i></button>
       </div>
-      <div id="send-chat-template-error" style="display: none; background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border); border-radius:8px; padding:10px 14px; font-size:0.85rem; margin-bottom:1rem;"></div>
+      <div class="alert alert-danger mb-4" id="send-chat-template-error" style="display:none;"></div>
       <div id="send-chat-template-media" style="display: none;" class="form-group">
         <label class="form-label">Header file</label>
         <input type="file" class="form-input" id="send-chat-template-media-file" />
-        <div id="send-chat-template-media-status" style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;"></div>
+        <div class="fs-label text-muted mt-1" id="send-chat-template-media-status"></div>
       </div>
       <div id="send-chat-template-params"></div>
       <!-- Only shown for a Limited-Time-Offer template with an expiration
@@ -3461,10 +3461,10 @@
         <h3 class="modal-title" id="modal-confirm-title">Are you sure?</h3>
         <button class="close-modal-btn" data-close-modal="modal-confirm"><i data-lucide="x"></i></button>
       </div>
-      <div id="modal-confirm-body" style="font-size:0.9rem; color:var(--text-main); line-height:1.5; margin-bottom:1.5rem;"></div>
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <div class="dialog-body" id="modal-confirm-body"></div>
+      <div class="actions-end">
         <button type="button" class="btn-secondary" data-close-modal="modal-confirm">Cancel</button>
-        <button type="button" class="btn-primary" id="modal-confirm-action-btn" style="width:auto; padding:0 20px;">Confirm</button>
+        <button type="button" class="btn-primary btn-auto" id="modal-confirm-action-btn">Confirm</button>
       </div>
     </div>
   </div>
@@ -3486,17 +3486,17 @@
         <h3 class="modal-title">Tag selected contacts</h3>
         <button class="close-modal-btn" data-close-modal="modal-bulk-tags" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
-      <p id="bulk-tags-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin:-8px 0 14px;"></p>
-      <label for="bulk-tags-select" style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Tag</label>
-      <select class="form-input" id="bulk-tags-select" style="margin-bottom:14px;"></select>
+      <p class="note note-tight" id="bulk-tags-subtitle"></p>
+      <label class="label-block" for="bulk-tags-select">Tag</label>
+      <select class="form-input mb-3" id="bulk-tags-select"></select>
       <div id="bulk-tags-new-wrap">
-        <label for="bulk-tags-new" style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Or create a new tag</label>
-        <input type="text" class="form-input" id="bulk-tags-new" maxlength="60" placeholder="e.g. VIP" style="margin-bottom:14px;">
+        <label class="label-block" for="bulk-tags-new">Or create a new tag</label>
+        <input type="text" class="form-input mb-3" id="bulk-tags-new" maxlength="60" placeholder="e.g. VIP">
       </div>
-      <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+      <div class="actions-end">
         <button type="button" class="btn-secondary" data-close-modal="modal-bulk-tags">Cancel</button>
-        <button type="button" class="btn-secondary" data-bulk-tag-action="remove" style="width:auto; padding:0 16px;">Remove tag</button>
-        <button type="button" class="btn-primary" data-bulk-tag-action="add" style="width:auto; padding:0 20px;">Add tag</button>
+        <button type="button" class="btn-secondary btn-auto" data-bulk-tag-action="remove">Remove tag</button>
+        <button type="button" class="btn-primary btn-auto" data-bulk-tag-action="add">Add tag</button>
       </div>
     </div>
   </div>
@@ -3507,25 +3507,25 @@
         <h3 class="modal-title" id="modal-bulk-opt-in-title">Mark as opted in</h3>
         <button class="close-modal-btn" data-close-modal="modal-bulk-opt-in"><i data-lucide="x"></i></button>
       </div>
-      <p id="modal-bulk-opt-in-subtitle" style="font-size:0.85rem; color:var(--text-muted); margin:-8px 0 14px;"></p>
-      <div id="modal-bulk-opt-in-statement" style="font-size:0.85rem; color:var(--text-main); line-height:1.5; background:var(--bg-subtle); border:1px solid var(--border-light); border-radius:8px; padding:10px 12px; margin-bottom:14px;"></div>
-      <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-bottom:14px; cursor:pointer;">
-        <input type="checkbox" id="modal-bulk-opt-in-confirm-checkbox" style="margin-top:2px;">
+      <p class="note note-tight" id="modal-bulk-opt-in-subtitle"></p>
+      <div class="statement-box" id="modal-bulk-opt-in-statement"></div>
+      <label class="check-row">
+        <input class="mt-px" type="checkbox" id="modal-bulk-opt-in-confirm-checkbox">
         <span>I confirm the statement above.</span>
       </label>
-      <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">How was this permission collected?</label>
-      <select class="form-input" id="modal-bulk-opt-in-method" style="margin-bottom:14px;">
+      <label class="label-block">How was this permission collected?</label>
+      <select class="form-input mb-3" id="modal-bulk-opt-in-method">
         <option value="">Select a method…</option>
         <option value="website_form">Website sign-up form</option>
         <option value="in_store">In-store / in-person</option>
         <option value="existing_customer_agreement">Existing customer agreement</option>
         <option value="other">Other</option>
       </select>
-      <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">Note (optional)</label>
-      <textarea class="form-input" id="modal-bulk-opt-in-note" rows="2" style="margin-bottom:14px; resize:vertical;" placeholder="Anything worth recording alongside this confirmation…"></textarea>
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <label class="label-block">Note (optional)</label>
+      <textarea class="form-input mb-3 resize-y" id="modal-bulk-opt-in-note" rows="2" placeholder="Anything worth recording alongside this confirmation…"></textarea>
+      <div class="actions-end">
         <button type="button" class="btn-secondary" data-close-modal="modal-bulk-opt-in">Cancel</button>
-        <button type="button" class="btn-primary" id="modal-bulk-opt-in-confirm-btn" style="width:auto; padding:0 20px;" disabled>Confirm</button>
+        <button type="button" class="btn-primary btn-auto" id="modal-bulk-opt-in-confirm-btn" disabled>Confirm</button>
       </div>
     </div>
   </div>
@@ -3544,31 +3544,31 @@
         <h3 class="modal-title">Import Contacts</h3>
         <button class="close-modal-btn" data-close-modal="modal-import-contacts-csv"><i data-lucide="x"></i></button>
       </div>
-      <p id="modal-import-contacts-csv-filename" style="font-size:0.85rem; color:var(--text-muted); margin:-8px 0 14px;"></p>
-      <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-bottom:14px; cursor:pointer;">
-        <input type="checkbox" id="import-csv-opt-in-enable" style="margin-top:2px;">
+      <p class="note note-tight" id="modal-import-contacts-csv-filename"></p>
+      <label class="check-row">
+        <input class="mt-px" type="checkbox" id="import-csv-opt-in-enable">
         <span>Mark contacts as opted in from this import</span>
       </label>
       <div id="import-csv-opt-in-fields" style="display:none;">
-        <div id="import-csv-opt-in-statement" style="font-size:0.85rem; color:var(--text-main); line-height:1.5; background:var(--bg-subtle); border:1px solid var(--border-light); border-radius:8px; padding:10px 12px; margin-bottom:14px;"></div>
-        <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-bottom:14px; cursor:pointer;">
-          <input type="checkbox" id="import-csv-opt-in-confirm-checkbox" style="margin-top:2px;">
+        <div class="statement-box" id="import-csv-opt-in-statement"></div>
+        <label class="check-row">
+          <input class="mt-px" type="checkbox" id="import-csv-opt-in-confirm-checkbox">
           <span>I confirm the statement above.</span>
         </label>
-        <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px;">How was this permission collected?</label>
-        <select class="form-input" id="import-csv-opt-in-method" style="margin-bottom:14px;">
+        <label class="label-block">How was this permission collected?</label>
+        <select class="form-input mb-3" id="import-csv-opt-in-method">
           <option value="">Select a method…</option>
           <option value="website_form">Website sign-up form</option>
           <option value="in_store">In-store / in-person</option>
           <option value="existing_customer_agreement">Existing customer agreement</option>
           <option value="other">Other</option>
         </select>
-        <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.85rem; margin-bottom:14px; cursor:pointer;">
+        <label class="check-row">
           <input type="checkbox" id="import-csv-opt-in-all-rows">
           <span>Every row in this file is opted in (otherwise, only rows with an "opt_in" column value of yes/true/1 are marked opted in)</span>
         </label>
       </div>
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <div class="actions-end">
         <button type="button" class="btn-secondary" data-close-modal="modal-import-contacts-csv">Cancel</button>
         <button type="button" class="btn-primary btn-auto" id="import-csv-confirm-btn">Import</button>
       </div>
@@ -3587,10 +3587,10 @@
         <h3 class="modal-title" id="modal-error-dialog-title">Something went wrong</h3>
         <button class="close-modal-btn" data-close-modal="modal-error-dialog"><i data-lucide="x"></i></button>
       </div>
-      <div id="modal-error-dialog-body" class="modal-inner-scroll" style="font-size:0.9rem; color:var(--text-main); line-height:1.5; white-space:pre-line; margin-bottom:1.5rem;"></div>
-      <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <div id="modal-error-dialog-body" class="modal-inner-scroll dialog-body pre-line"></div>
+      <div class="actions-end">
         <button type="button" class="btn-secondary" id="modal-error-dialog-copy-btn">Copy details</button>
-        <button type="button" class="btn-primary" data-close-modal="modal-error-dialog" style="width:auto; padding:0 20px;">Close</button>
+        <button type="button" class="btn-primary btn-auto" data-close-modal="modal-error-dialog">Close</button>
       </div>
     </div>
   </div>
@@ -3639,7 +3639,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261126a"></script>
+  <script src="app.js?v=20261204b"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

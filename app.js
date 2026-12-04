@@ -1823,7 +1823,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const matches = state.teamMembers.filter(m => m.name.toLowerCase().includes(filterText.toLowerCase()));
     if (!matches.length) { closeMentionPicker(); return; }
     mentionPicker.innerHTML = matches.map(m => `
-      <div class="mention-picker-item" data-member-id="${m.id}" data-member-name="${escapeHtml(m.name)}" style="padding:8px 12px; cursor:pointer; font-size:0.8rem;">${escapeHtml(m.name)} <span style="color: var(--text-faint);">(${escapeHtml(m.role)})</span></div>
+      <div class="mention-picker-item pick-row-sm" data-member-id="${m.id}" data-member-name="${escapeHtml(m.name)}">${escapeHtml(m.name)} <span class="text-faint">(${escapeHtml(m.role)})</span></div>
     `).join('');
     mentionPicker.style.display = '';
     mentionPicker.querySelectorAll('.mention-picker-item').forEach(item => {
@@ -1883,19 +1883,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!container) return;
     container.dataset.contactId = contactId || '';
     if (!contactId) {
-      container.innerHTML = '<span style="font-size:0.8rem;color: var(--text-faint);">No linked contact record.</span>';
+      container.innerHTML = '<span class="fs-label text-faint">No linked contact record.</span>';
       return;
     }
     if (!state.contactAttributes.length) {
-      container.innerHTML = '<span style="font-size:0.8rem;color: var(--text-faint);">No custom attributes defined yet - add one in Settings &gt; Attributes.</span>';
+      container.innerHTML = '<span class="fs-label text-faint">No custom attributes defined yet - add one in Settings &gt; Attributes.</span>';
       return;
     }
-    container.innerHTML = '<span style="font-size:0.8rem;color: var(--text-faint);">Loading…</span>';
+    container.innerHTML = '<span class="fs-label text-faint">Loading…</span>';
     let values;
     try {
       values = (await authFetch(`/api/contacts/${contactId}/attributes`)).values;
     } catch (err) {
-      container.innerHTML = `<span style="font-size:0.8rem;color: var(--danger);">${escapeHtml(err.message)}</span>`;
+      container.innerHTML = `<span class="fs-label text-danger">${escapeHtml(err.message)}</span>`;
       return;
     }
     if (isStale()) return;
@@ -1904,17 +1904,17 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = state.contactAttributes.map(attr => {
       const current = valueByAttrId[attr.id] ?? '';
       const inputHtml = attr.type === 'boolean'
-        ? `<select class="form-input contact-attr-input" data-attribute-id="${attr.id}" style="font-size:0.78rem; padding:4px 6px; height:auto;">
+        ? `<select class="form-input contact-attr-input select-compact" data-attribute-id="${attr.id}">
              <option value=""${current === '' ? ' selected' : ''}>-</option>
              <option value="true"${current === 'true' ? ' selected' : ''}>True</option>
              <option value="false"${current === 'false' ? ' selected' : ''}>False</option>
            </select>`
-        : `<input type="${attr.type === 'number' ? 'number' : attr.type === 'date' ? 'date' : 'text'}" class="form-input contact-attr-input" data-attribute-id="${attr.id}" value="${escapeHtml(current)}" style="font-size:0.78rem; padding:4px 6px; height:auto;" />`;
+        : `<input type="${attr.type === 'number' ? 'number' : attr.type === 'date' ? 'date' : 'text'}" class="form-input contact-attr-input select-compact" data-attribute-id="${attr.id}" value="${escapeHtml(current)}" />`;
       return `
-        <div style="margin-bottom:8px;">
-          <div style="font-size:0.72rem; color: var(--text-muted); margin-bottom:2px;">${escapeHtml(attr.name)}</div>
+        <div class="mb-2">
+          <div class="fs-caption text-muted mb-px">${escapeHtml(attr.name)}</div>
           ${inputHtml}
-          <div class="contact-attr-status" data-attribute-id="${attr.id}" style="font-size:0.7rem; margin-top:2px;"></div>
+          <div class="contact-attr-status fs-caption mt-px" data-attribute-id="${attr.id}"></div>
         </div>
       `;
     }).join('');
@@ -1935,18 +1935,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const value = input.value;
     if (value === '') { if (status) status.textContent = ''; return; }
 
-    if (status) { status.textContent = 'Saving…'; status.style.color = 'var(--text-muted)'; }
+    if (status) { status.textContent = 'Saving…'; setTone(status, 'muted'); }
     try {
       await authFetch(`/api/contacts/${contactId}/attributes/${attributeId}`, {
         method: 'PUT', body: JSON.stringify({ value }),
       });
       if (status) {
-        status.style.color = 'var(--success)';
+        setTone(status, 'success');
         status.textContent = 'Saved';
         setTimeout(() => { if (status.textContent === 'Saved') status.textContent = ''; }, 1500);
       }
     } catch (err) {
-      if (status) { status.style.color = 'var(--danger)'; status.textContent = err.message; }
+      if (status) { setTone(status, 'danger'); status.textContent = err.message; }
     }
   });
 
@@ -1973,15 +1973,15 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       tags = (await authFetch(`/api/contacts/${contactId}/tags`)).tags;
     } catch (err) {
-      chipsContainer.innerHTML = `<span style="font-size:0.78rem;color: var(--danger);">${escapeHtml(err.message)}</span>`;
+      chipsContainer.innerHTML = `<span class="fs-caption text-danger">${escapeHtml(err.message)}</span>`;
       return;
     }
     if (isStale()) return;
 
     chipsContainer.innerHTML = tags.map(t => `
-      <span class="tag-badge" data-tag-id="${t.id}" style="display:inline-flex; align-items:center; gap:4px;">
+      <span class="tag-badge inline-row" data-tag-id="${t.id}">
         ${escapeHtml(t.name)}
-        <span class="drawer-remove-extra-tag-btn" data-tag-id="${t.id}" style="cursor:pointer; font-weight:700;" title="Remove tag">&times;</span>
+        <span class="drawer-remove-extra-tag-btn is-clickable fw-700" data-tag-id="${t.id}" title="Remove tag">&times;</span>
       </span>
     `).join('');
 
@@ -2081,16 +2081,16 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       events = (await authFetch(`/api/contacts/${contactId}/timeline`)).events;
     } catch (err) {
-      container.innerHTML = `<span style="color: var(--danger);">${escapeHtml(err.message)}</span>`;
+      container.innerHTML = `<span class="text-danger">${escapeHtml(err.message)}</span>`;
       return;
     }
     if (isStale()) return;
     container.innerHTML = events.length
       ? events.map(e => `
-        <div style="padding:6px 0; border-bottom:1px solid var(--border-light);">
-          <div style="font-weight:600; color: var(--text); font-size:0.78rem;">${escapeHtml(TIMELINE_EVENT_LABELS[e.type] || e.type)}</div>
-          <div style="color: var(--text-muted); font-size:0.76rem;">${escapeHtml(timelineEventDetailText(e))}</div>
-          <div style="color: var(--text-faint); font-size:0.7rem; margin-top:2px;">${escapeHtml(new Date(e.at).toLocaleString())}</div>
+        <div class="timeline-item">
+          <div class="fs-caption fw-600 text-body">${escapeHtml(TIMELINE_EVENT_LABELS[e.type] || e.type)}</div>
+          <div class="fs-caption text-muted">${escapeHtml(timelineEventDetailText(e))}</div>
+          <div class="fs-caption text-faint mt-px">${escapeHtml(new Date(e.at).toLocaleString())}</div>
         </div>
       `).join('')
       : '<span>No activity yet.</span>';
@@ -2148,17 +2148,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const canOptIn = state.actorRole !== 'Agent';
     let actionsHtml = '';
     if (contact.optInStatus === 'opted_out') {
-      actionsHtml = `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">Opted-out contacts can only opt back in themselves (e.g. replying START) - this can't be overridden here.</div>`;
+      actionsHtml = `<div class="fs-caption text-muted mt-2">Opted-out contacts can only opt back in themselves (e.g. replying START) - this can't be overridden here.</div>`;
     } else {
       if (contact.optInStatus !== 'opted_in' && canOptIn) {
-        actionsHtml += `<button type="button" class="btn-secondary" style="margin-top:8px; margin-right:8px; padding:4px 12px; font-size:0.78rem;" id="contact-detail-mark-opted-in-btn">Mark opted in</button>`;
+        actionsHtml += `<button type="button" class="btn-secondary btn-auto btn-xs mt-2 mr-2" id="contact-detail-mark-opted-in-btn">Mark opted in</button>`;
       }
-      actionsHtml += `<button type="button" class="btn-secondary" style="margin-top:8px; padding:4px 12px; font-size:0.78rem;" id="contact-detail-mark-opted-out-btn">Mark opted out</button>`;
+      actionsHtml += `<button type="button" class="btn-secondary btn-auto btn-xs mt-2" id="contact-detail-mark-opted-out-btn">Mark opted out</button>`;
     }
 
     container.innerHTML = `
       <span class="badge ${badge.cls}">${esc(badge.label)}</span>
-      <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">${esc(detail)}</div>
+      <div class="fs-caption text-muted mt-1">${esc(detail)}</div>
       ${actionsHtml}
     `;
     refreshIcons();
@@ -2253,12 +2253,12 @@ document.addEventListener('DOMContentLoaded', () => {
     resultsEl.style.display = '';
     resultsEl.innerHTML = matches.length
       ? matches.map(c => `
-          <div class="new-conversation-contact-item" data-contact-id="${c.id}" style="padding:10px 16px; cursor:pointer; border-bottom:1px solid var(--border-light); display:flex; justify-content:space-between; gap:10px;">
-            <span style="font-weight:600; font-size:0.85rem;">${escapeHtml(c.name)}</span>
-            <span style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(c.phone)}</span>
+          <div class="new-conversation-contact-item pick-row pick-row-split" data-contact-id="${c.id}">
+            <span class="fs-label fw-600">${escapeHtml(c.name)}</span>
+            <span class="fs-label text-muted">${escapeHtml(c.phone)}</span>
           </div>
         `).join('')
-      : '<div style="padding:10px 16px; font-size:0.85rem; color:var(--text-muted);">No contacts match.</div>';
+      : '<div class="pick-empty">No contacts match.</div>';
     resultsEl.querySelectorAll('.new-conversation-contact-item').forEach(item => {
       item.addEventListener('click', () => {
         const contact = state.contacts.find(c => c.id === item.dataset.contactId);
@@ -2349,13 +2349,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const approved = (state.templates || []).filter(t => t.status === 'approved');
     if (!approved.length) {
-      listEl.innerHTML = '<div style="padding:12px 16px; font-size:0.85rem; color:var(--text-muted);">No approved templates on this account yet.</div>';
+      listEl.innerHTML = '<div class="pick-empty">No approved templates on this account yet.</div>';
       return;
     }
     listEl.innerHTML = approved.map(t => `
-      <div class="new-conversation-template-item" data-template-name="${escapeHtml(t.name)}" style="padding:10px 16px; cursor:pointer; border-bottom:1px solid var(--border-light);">
-        <div style="font-weight:600; font-size:0.85rem;">${escapeHtml(t.name)}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(t.category)} &middot; ${escapeHtml((t.body || '').slice(0, 60))}</div>
+      <div class="new-conversation-template-item pick-row" data-template-name="${escapeHtml(t.name)}">
+        <div class="fs-label fw-600">${escapeHtml(t.name)}</div>
+        <div class="fs-caption text-muted">${escapeHtml(t.category)} &middot; ${escapeHtml((t.body || '').slice(0, 60))}</div>
       </div>
     `).join('');
     listEl.querySelectorAll('.new-conversation-template-item').forEach(item => {
@@ -2519,8 +2519,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!cannedMatches.length && !templateMatches.length) {
       slashPicker.innerHTML = approved.length || (state.cannedResponses || []).length
-        ? '<div style="padding:12px 16px; font-size:0.85rem; color:var(--text-muted);">No matches.</div>'
-        : '<div style="padding:12px 16px; font-size:0.85rem; color:var(--text-muted);">No approved templates or canned responses on this account yet.</div>';
+        ? '<div class="pick-empty">No matches.</div>'
+        : '<div class="pick-empty">No approved templates or canned responses on this account yet.</div>';
       slashPicker.style.display = '';
       return;
     }
@@ -2529,20 +2529,18 @@ document.addEventListener('DOMContentLoaded', () => {
     let index = 0;
     const cannedHTML = cannedMatches.map((c) => {
       const html = `
-        <div class="slash-picker-item" data-kind="canned" data-canned-id="${c.id}" data-index="${index}"
-             style="padding:10px 16px; cursor:pointer; ${index === 0 ? 'background:var(--color-primary-50, #F0FDF4);' : ''}">
-          <div style="font-weight:600; font-size:0.85rem;">${escapeHtml(c.shortcut)}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml((c.body || '').slice(0, 60))}</div>
+        <div class="slash-picker-item${index === 0 ? ' is-active' : ''}" data-kind="canned" data-canned-id="${c.id}" data-index="${index}">
+          <div class="fs-label fw-600">${escapeHtml(c.shortcut)}</div>
+          <div class="fs-caption text-muted">${escapeHtml((c.body || '').slice(0, 60))}</div>
         </div>`;
       index += 1;
       return html;
     }).join('');
     const templateHTML = templateMatches.map((t) => {
       const html = `
-        <div class="slash-picker-item" data-kind="template" data-template-name="${escapeHtml(t.name)}" data-index="${index}"
-             style="padding:10px 16px; cursor:pointer; ${index === 0 ? 'background:var(--color-primary-50, #F0FDF4);' : ''}">
-          <div style="font-weight:600; font-size:0.85rem;">${escapeHtml(t.name)}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(t.category)} &middot; ${escapeHtml((t.body || '').slice(0, 60))}</div>
+        <div class="slash-picker-item${index === 0 ? ' is-active' : ''}" data-kind="template" data-template-name="${escapeHtml(t.name)}" data-index="${index}">
+          <div class="fs-label fw-600">${escapeHtml(t.name)}</div>
+          <div class="fs-caption text-muted">${escapeHtml(t.category)} &middot; ${escapeHtml((t.body || '').slice(0, 60))}</div>
         </div>`;
       index += 1;
       return html;
@@ -2662,7 +2660,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <input type="text" class="form-input send-chat-template-param-input" data-param="${escapeHtml(p)}" />
           </div>
         `).join('')
-      : '<div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">This template has no parameters.</div>';
+      : '<div class="note">This template has no parameters.</div>';
 
     paramsContainer.querySelectorAll('.send-chat-template-param-input').forEach(input => {
       input.addEventListener('input', updateSendTemplatePreview);
@@ -2766,7 +2764,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       assets = await authFetch(`/api/templates/${template.id}/header-media`);
     } catch (err) {
-      container.innerHTML = `<div class="form-hint" style="color: var(--danger);">Could not load current images: ${escapeHtml(err.message)}</div>`;
+      container.innerHTML = `<div class="form-hint text-danger">Could not load current images: ${escapeHtml(err.message)}</div>`;
       return;
     }
 
@@ -2775,7 +2773,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cardAssets = assets.filter((a) => a.cardIndex === i);
         const current = cardAssets.find((a) => a.isDefault);
         return `
-          <div class="template-button-row" style="flex-direction:column; align-items:stretch; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border-light);">
+          <div class="template-button-row stacked-row">
             <strong>Card ${i + 1}</strong>
             <div class="form-hint">Current: ${current ? escapeHtml(current.filename || 'uploaded ' + card.headerType.toLowerCase()) : 'approval-time sample (never replaced)'}</div>
             <input type="file" class="form-input" data-replace-card="${i}" accept="${card.headerType === 'VIDEO' ? '.mp4' : '.jpg,.jpeg,.png'}" />
@@ -2791,7 +2789,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const statusEl = container.querySelector(`[data-replace-card-status="${i}"]`);
           if (!file) return;
           statusEl.textContent = 'Uploading…';
-          statusEl.style.color = 'var(--text-muted)';
+          setTone(statusEl, 'muted');
           try {
             const form = new FormData();
             form.append('file', file);
@@ -2809,7 +2807,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast(`Card ${i + 1}'s image replaced - future sends use it immediately, no re-approval needed.`);
           } catch (err) {
             statusEl.textContent = `Failed: ${escapeHtml(extractApiErrorDetail(err) || err.message)}`;
-            statusEl.style.color = 'var(--danger)';
+            setTone(statusEl, 'danger');
           }
         });
       });
@@ -3228,7 +3226,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (contactsView.loadState === 'loading') {
       if (pager) pager.hidden = true;
       body.innerHTML = [60, 45, 55, 40].map((w) =>
-        `<tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton" style="height:16px;width:${w}%;"></span></td></tr>`).join('');
+        `<tr class="contacts-skeleton-row"><td colspan="8"><span class="skeleton sk-title" style="width:${w}%;"></span></td></tr>`).join('');
       return;
     }
     if (contactsView.loadState === 'error') {
@@ -3567,7 +3565,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (campaignsView.loadState === 'loading') {
       if (pager) pager.hidden = true;
       broadcastsTableBody.innerHTML = [60, 45, 55, 40].map((w) =>
-        `<tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton" style="height:16px;width:${w}%;"></span></td></tr>`).join('');
+        `<tr class="campaigns-skeleton-row"><td colspan="9"><span class="skeleton sk-title" style="width:${w}%;"></span></td></tr>`).join('');
       return;
     }
     if (campaignsView.loadState === 'error') {
@@ -3928,7 +3926,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function automationLoadingRows(colspan) {
     return [60, 45, 55].map((w) =>
-      `<tr class="automation-skeleton-row"><td colspan="${colspan}"><span class="skeleton" style="height:16px;width:${w}%;"></span></td></tr>`).join('');
+      `<tr class="automation-skeleton-row"><td colspan="${colspan}"><span class="skeleton sk-title" style="width:${w}%;"></span></td></tr>`).join('');
   }
 
   function automationErrorRow(colspan, what) {
@@ -4331,41 +4329,41 @@ document.addEventListener('DOMContentLoaded', () => {
         const idxInReorderable = reorderableEdges.findIndex(r => r.id === e.id);
         const canReorder = idxInReorderable !== -1;
         const moveButtons = canReorder ? `
-          <button type="button" class="move-flow-edge-btn" data-edge-id="${e.id}" data-direction="up" ${idxInReorderable === 0 ? 'disabled' : ''} title="Move up" style="border: none; background: none; color: ${idxInReorderable === 0 ? '#CBD5E1' : '#475569'}; cursor: ${idxInReorderable === 0 ? 'default' : 'pointer'}; font-size: 0.75rem; padding: 0 2px;">&uarr;</button>
-          <button type="button" class="move-flow-edge-btn" data-edge-id="${e.id}" data-direction="down" ${idxInReorderable === reorderableEdges.length - 1 ? 'disabled' : ''} title="Move down" style="border: none; background: none; color: ${idxInReorderable === reorderableEdges.length - 1 ? '#CBD5E1' : '#475569'}; cursor: ${idxInReorderable === reorderableEdges.length - 1 ? 'default' : 'pointer'}; font-size: 0.75rem; padding: 0 2px;">&darr;</button>
+          <button type="button" class="move-flow-edge-btn" data-edge-id="${e.id}" data-direction="up" ${idxInReorderable === 0 ? 'disabled' : ''} title="Move up">&uarr;</button>
+          <button type="button" class="move-flow-edge-btn" data-edge-id="${e.id}" data-direction="down" ${idxInReorderable === reorderableEdges.length - 1 ? 'disabled' : ''} title="Move down">&darr;</button>
         ` : '';
         return `
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0.6rem; background: var(--bg-subtle); border-radius: 6px; margin-top: 0.4rem; font-size: 0.8rem;">
+        <div class="edge-row">
           <span>${escapeHtml(flowEdgeTypeLabel(findNode(e.from_node_id)?.type, e.condition_type))}${e.condition_value ? ` "${escapeHtml(e.condition_value)}"` : ''} &rarr; ${escapeHtml(findNode(e.to_node_id) ? FLOW_NODE_TYPE_LABELS[findNode(e.to_node_id).type] : '-')}</span>
-          <span style="display: flex; align-items: center; gap: 4px;">
+          <span class="row-gap-xs">
             ${moveButtons}
-            <button type="button" class="delete-flow-edge-btn" data-edge-id="${e.id}" style="border: none; background: none; color: var(--danger); cursor: pointer; font-size: 0.75rem;">Remove</button>
+            <button type="button" class="delete-flow-edge-btn link-btn link-danger fs-caption" data-edge-id="${e.id}">Remove</button>
           </span>
         </div>
       `;
       }).join('');
       const canAddEdge = (FLOW_EDGE_TYPES_BY_NODE_TYPE[node.type] || []).length > 0;
       const issueRows = nodeIssues.length ? `
-        <div style="background: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; font-size: 0.78rem; color: var(--danger);">
+        <div class="issue-box">
           ${nodeIssues.map(i => `<div>${escapeHtml(i.message)}</div>`).join('')}
         </div>
       ` : '';
       return `
-        <div style="border: 1px solid ${nodeIssues.length ? 'var(--danger-border)' : 'var(--border-light)'}; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem;" data-node-id="${node.id}">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="flow-node-card${nodeIssues.length ? ' has-issues' : ''}" data-node-id="${node.id}">
+          <div class="row-between">
             <div>
-              <span style="font-weight: 700;">${FLOW_NODE_TYPE_LABELS[node.type] || node.type}</span>
-              ${isEntry ? '<span class="status-badge active" style="margin-left: 8px; font-size: 0.7rem;">Entry</span>' : ''}
+              <span class="fw-700">${FLOW_NODE_TYPE_LABELS[node.type] || node.type}</span>
+              ${isEntry ? '<span class="status-badge active ml-2 fs-caption">Entry</span>' : ''}
             </div>
-            <div style="display: flex; gap: 8px;">
-              ${!isEntry ? `<button type="button" class="set-entry-node-btn btn-secondary" data-node-id="${node.id}" style="width: auto; padding: 2px 10px; font-size: 0.75rem;">Set as Entry</button>` : ''}
-              <button type="button" class="delete-flow-node-btn" data-node-id="${node.id}" style="border: none; background: none; color: var(--danger); cursor: pointer; font-size: 0.8rem;"><i data-lucide="trash-2" style="width: 14px;"></i></button>
+            <div class="row-gap">
+              ${!isEntry ? `<button type="button" class="set-entry-node-btn btn-secondary btn-auto btn-xs" data-node-id="${node.id}">Set as Entry</button>` : ''}
+              <button type="button" class="delete-flow-node-btn link-btn link-danger fs-label" data-node-id="${node.id}"><i class="icon-14" data-lucide="trash-2"></i></button>
             </div>
           </div>
-          <div style="font-size: 0.85rem; color: var(--text-muted); margin: 0.5rem 0;">${nodeConfigSummary(node)}</div>
+          <div class="fs-label text-muted my-2">${nodeConfigSummary(node)}</div>
           ${issueRows}
           ${edgeRows}
-          ${canAddEdge ? `<button type="button" class="add-flow-edge-btn btn-secondary" data-node-id="${node.id}" style="width: auto; padding: 2px 10px; font-size: 0.75rem; margin-top: 0.5rem;"><i data-lucide="plus" style="width: 12px;"></i> Add Branch</button>` : ''}
+          ${canAddEdge ? `<button type="button" class="add-flow-edge-btn btn-secondary btn-auto btn-xs mt-2" data-node-id="${node.id}"><i class="icon-12" data-lucide="plus"></i> Add Branch</button>` : ''}
         </div>
       `;
     }).join('');
@@ -4505,7 +4503,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <label class="form-label">Save the reply as</label>
           ${state.contactAttributes.length
             ? `<select id="new-bot-flow-node-attribute-id" class="form-input" required><option value="">Choose an attribute…</option>${attrOptions}</select>`
-            : `<div style="font-size: 0.8rem; color: var(--text-muted);">No contact attributes exist yet - create one in Settings &gt; Contact Attributes first.</div>`}
+            : `<div class="fs-label text-muted">No contact attributes exist yet - create one in Settings &gt; Contact Attributes first.</div>`}
         </div>
         <div class="form-group"><label class="form-label">Timeout, minutes (optional - only used if a "no reply" branch is added)</label><input type="number" id="new-bot-flow-node-timeout" class="form-input" min="1" step="any" /></div>
       `;
@@ -4524,7 +4522,7 @@ document.addEventListener('DOMContentLoaded', () => {
           : '<div class="form-hint">No form is ready to send yet. Create one on the Forms page first.</div>';
       });
     } else {
-      container.innerHTML = '<div style="font-size: 0.85rem; color: var(--text-muted);">Ends the flow - nothing further to configure.</div>';
+      container.innerHTML = '<div class="fs-label text-muted">Ends the flow - nothing further to configure.</div>';
     }
   }
 
@@ -4537,7 +4535,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (template.header_type === 'TEXT' && template.header_content) {
       extractTemplateParams(template.header_content).forEach(p => { if (!params.includes(p)) params.push(p); });
     }
-    if (!params.length) { container.innerHTML = '<div style="font-size: 0.8rem; color: var(--text-muted);">This template has no parameters.</div>'; return; }
+    if (!params.length) { container.innerHTML = '<div class="fs-label text-muted">This template has no parameters.</div>'; return; }
     container.innerHTML = params.map(p => `
       <div class="form-group param-map-row" data-param="${escapeHtml(p)}">
         <label class="form-label">{{${escapeHtml(p)}}}</label>
@@ -4546,7 +4544,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <option value="contact_field:phone">Contact Phone</option>
           <option value="static">Static Value</option>
         </select>
-        <input type="text" class="form-input param-map-static-value" placeholder="Value" style="display: none; margin-top: 6px;" />
+        <input type="text" class="form-input param-map-static-value mt-2" placeholder="Value" style="display: none;" />
       </div>
     `).join('');
     container.querySelectorAll('.param-map-source').forEach(sel => {
@@ -4806,7 +4804,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (templatesView.loadState === 'loading') {
       templatesGrid.className = 'templates-grid';
       templatesGrid.innerHTML = [55, 45, 60].map((w) =>
-        `<div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:${w}%;"></span><span class="skeleton" style="height:12px;width:90%;"></span><span class="skeleton" style="height:12px;width:65%;"></span></div>`).join('');
+        `<div class="template-card template-skeleton"><span class="skeleton sk-title" style="width:${w}%;"></span><span class="skeleton sk-line w-90"></span><span class="skeleton sk-line w-65"></span></div>`).join('');
       return;
     }
     if (templatesView.loadState === 'error') {
@@ -5138,7 +5136,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (grid) {
         grid.innerHTML = '<div class="error-state"><div>Couldn\'t load the template library.</div><button type="button" class="btn-secondary" id="library-retry-btn">Try again</button></div>';
         document.getElementById('library-retry-btn')?.addEventListener('click', () => {
-          grid.innerHTML = '<div class="templates-grid"><div class="template-card template-skeleton"><span class="skeleton" style="height:16px;width:55%;"></span><span class="skeleton" style="height:12px;width:90%;"></span></div></div>';
+          grid.innerHTML = '<div class="templates-grid"><div class="template-card template-skeleton"><span class="skeleton sk-title w-55"></span><span class="skeleton sk-line w-90"></span></div></div>';
           loadTemplateLibrary();
         });
       }
@@ -5306,14 +5304,14 @@ document.addEventListener('DOMContentLoaded', () => {
     inputsContainer.innerHTML = editableButtons.map((b, i) => {
       if (b.type === 'URL') {
         return `
-          <div class="form-group" style="margin-top:0.75rem;">
+          <div class="form-group mt-3">
             <label class="form-label">Button "${escapeHtml(b.text || 'Link')}" - your website URL</label>
             <input type="text" class="form-input meta-use-button-input" data-button-index="${i}" data-button-type="URL" placeholder="https://your-site.example.com">
           </div>
         `;
       }
       return `
-        <div class="form-group" style="margin-top:0.75rem;">
+        <div class="form-group mt-3">
           <label class="form-label">Button "${escapeHtml(b.text || 'Call')}" - your phone number</label>
           <input type="text" class="form-input meta-use-button-input" data-button-index="${i}" data-button-type="PHONE_NUMBER" placeholder="+919876543210">
         </div>
@@ -5699,15 +5697,15 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = `
       <label class="form-label">Message Variables</label>
       ${params.map(p => `
-        <div class="form-group param-map-row" data-param="${escapeHtml(p)}" style="margin-bottom:8px;">
-          <label class="form-label" style="font-size:0.8rem;">{{${escapeHtml(p)}}}</label>
+        <div class="form-group param-map-row mb-2" data-param="${escapeHtml(p)}">
+          <label class="form-label fs-label">{{${escapeHtml(p)}}}</label>
           <select class="form-input param-map-source">
             <option value="contact_field:name">Contact Name</option>
             <option value="contact_field:phone">Contact Phone</option>
             ${attrOptions}
             <option value="static">Static Value</option>
           </select>
-          <input type="text" class="form-input param-map-static-value" placeholder="Value" style="display: none; margin-top: 6px;" />
+          <input type="text" class="form-input param-map-static-value mt-2" placeholder="Value" style="display: none;" />
         </div>
       `).join('')}
     `;
@@ -5954,10 +5952,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (field === 'tag') {
       const options = (state.tagsById ? Object.values(state.tagsById) : [])
         .map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
-      return `<select class="form-input segment-cond-tag" style="flex:2;"><option value="">Choose a tag…</option>${options}</select>`;
+      return `<select class="form-input segment-cond-tag flex-2"><option value="">Choose a tag…</option>${options}</select>`;
     }
     if (field === 'opt_in_status') {
-      return `<select class="form-input segment-cond-value" style="flex:2;">
+      return `<select class="form-input segment-cond-value flex-2">
         <option value="opted_in">Opted in</option>
         <option value="opted_out">Opted out</option>
         <option value="unknown">Unknown</option>
@@ -5966,9 +5964,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // attribute
     const attrOptions = state.contactAttributes.map(a => `<option value="${a.id}" data-type="${a.type}">${escapeHtml(a.name)}</option>`).join('');
     return `
-      <select class="form-input segment-cond-attribute" style="flex:1;"><option value="">Choose an attribute…</option>${attrOptions}</select>
-      <select class="form-input segment-cond-op" style="flex:1;"></select>
-      <span class="segment-cond-value-wrap" style="flex:1;"></span>
+      <select class="form-input segment-cond-attribute flex-1"><option value="">Choose an attribute…</option>${attrOptions}</select>
+      <select class="form-input segment-cond-op flex-1"></select>
+      <span class="segment-cond-value-wrap flex-1"></span>
     `;
   }
 
@@ -5996,15 +5994,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const list = document.getElementById('segment-conditions-list');
     const row = document.createElement('div');
     row.className = 'segment-condition-row';
-    row.style.cssText = 'display:flex; gap:6px; align-items:center; margin-bottom:6px;';
     row.innerHTML = `
-      <select class="form-input segment-cond-field" style="flex:1;">
+      <select class="form-input segment-cond-field flex-1">
         <option value="tag">Tag</option>
         <option value="attribute">Attribute</option>
         <option value="opt_in_status">Opt-in status</option>
       </select>
-      <span class="segment-cond-target-wrap" style="flex:2; display:flex; gap:6px;">${segmentConditionTargetHtml('tag')}</span>
-      <button type="button" class="btn-secondary segment-cond-remove-btn" style="width:auto; padding:0 8px;">&times;</button>
+      <span class="segment-cond-target-wrap flex-2 row-gap-sm">${segmentConditionTargetHtml('tag')}</span>
+      <button type="button" class="btn-secondary segment-cond-remove-btn btn-auto btn-tight">&times;</button>
     `;
     list.appendChild(row);
   }
@@ -6072,16 +6069,16 @@ document.addEventListener('DOMContentLoaded', () => {
     segmentPreviewDebounceTimer = setTimeout(async () => {
       const filterJson = collectSegmentFilterFromUI();
       if (!filterJson.conditions.length) { status.textContent = ''; return; }
-      status.style.color = 'var(--text-muted)';
+      setTone(status, 'muted');
       status.textContent = 'Checking…';
       try {
         const { matchingCount } = await authFetch('/api/contact-segments/preview', {
           method: 'POST', body: JSON.stringify({ filterJson }),
         });
-        status.style.color = 'var(--success)';
+        setTone(status, 'success');
         status.textContent = `Matches ${matchingCount} contact${matchingCount === 1 ? '' : 's'}.`;
       } catch (err) {
-        status.style.color = 'var(--danger)';
+        setTone(status, 'danger');
         status.textContent = err.message;
       }
     }, 400);
@@ -6092,8 +6089,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('segment-preview-status');
     const name = nameInput.value.trim();
     const filterJson = collectSegmentFilterFromUI();
-    if (!name) { status.style.color = 'var(--danger)'; status.textContent = 'Give the segment a name first.'; return; }
-    if (!filterJson.conditions.length) { status.style.color = 'var(--danger)'; status.textContent = 'Add at least one condition first.'; return; }
+    if (!name) { setTone(status, 'danger'); status.textContent = 'Give the segment a name first.'; return; }
+    if (!filterJson.conditions.length) { setTone(status, 'danger'); status.textContent = 'Add at least one condition first.'; return; }
     try {
       const segment = await authFetch('/api/contact-segments', { method: 'POST', body: JSON.stringify({ name, filterJson }) });
       campaignSegments = await authFetch('/api/contact-segments');
@@ -6101,11 +6098,11 @@ document.addEventListener('DOMContentLoaded', () => {
       populateSegmentSelect(select);
       select.value = segment.id;
       document.getElementById('segment-builder').style.display = 'none';
-      status.style.color = 'var(--success)';
+      setTone(status, 'success');
       status.textContent = `Saved "${escapeHtml(name)}".`;
       nameInput.value = '';
     } catch (err) {
-      status.style.color = 'var(--danger)';
+      setTone(status, 'danger');
       status.textContent = err.message;
     }
   });
@@ -6116,11 +6113,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('campaign-list-import-status');
     const name = nameInput.value.trim();
     const file = fileInput.files[0];
-    if (!name) { status.textContent = 'Give the list a name first.'; status.style.color = 'var(--danger)'; return; }
-    if (!file) { status.textContent = 'Choose a CSV file first.'; status.style.color = 'var(--danger)'; return; }
+    if (!name) { status.textContent = 'Give the list a name first.'; setTone(status, 'danger'); return; }
+    if (!file) { status.textContent = 'Choose a CSV file first.'; setTone(status, 'danger'); return; }
 
     status.textContent = 'Importing…';
-    status.style.color = 'var(--text-muted)';
+    setTone(status, 'muted');
     try {
       const list = await authFetch('/api/contact-lists', { method: 'POST', body: JSON.stringify({ name }) });
       const form = new FormData();
@@ -6137,12 +6134,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const summary = report.rejected > 0
         ? `Imported ${report.imported} of ${report.rows_in_file} rows - ${report.rejected} rejected`
         : `Imported all ${report.imported} contacts into "${escapeHtml(name)}"`;
-      status.style.color = (report.rejected > 0 || report.errors.length) ? 'var(--warning)' : 'var(--success)';
+      setTone(status, (report.rejected > 0 || report.errors.length) ? 'warning' : 'success');
       status.textContent = report.errors.length
         ? `${summary}: ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
         : `${summary}.`;
     } catch (err) {
-      status.style.color = 'var(--danger)';
+      setTone(status, 'danger');
       status.textContent = `Import failed: ${err.message}`;
     }
   });
@@ -6868,9 +6865,9 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = templateButtons.map((b, i) => `
       <div class="template-button-row">
         <span class="template-button-row-type">${typeLabel[b.type]}</span>
-        <input type="text" class="form-input" data-button-field="text" data-index="${i}" placeholder="Button text" maxlength="25" value="${escapeHtml(b.text)}" style="flex:1;" />
-        ${b.type === 'URL' ? `<input type="text" class="form-input" data-button-field="url" data-index="${i}" placeholder="https://..." value="${escapeHtml(b.url || '')}" style="flex:1;" />` : ''}
-        ${b.type === 'PHONE_NUMBER' ? `<input type="text" class="form-input" data-button-field="phone_number" data-index="${i}" placeholder="+919092766740" value="${escapeHtml(b.phone_number || '')}" style="flex:1;" />` : ''}
+        <input type="text" class="form-input flex-1" data-button-field="text" data-index="${i}" placeholder="Button text" maxlength="25" value="${escapeHtml(b.text)}" />
+        ${b.type === 'URL' ? `<input type="text" class="form-input flex-1" data-button-field="url" data-index="${i}" placeholder="https://..." value="${escapeHtml(b.url || '')}" />` : ''}
+        ${b.type === 'PHONE_NUMBER' ? `<input type="text" class="form-input flex-1" data-button-field="phone_number" data-index="${i}" placeholder="+919092766740" value="${escapeHtml(b.phone_number || '')}" />` : ''}
         <button type="button" class="template-row-remove-btn" data-remove-button="${i}"><i data-lucide="x"></i></button>
       </div>
     `).join('');
@@ -6921,16 +6918,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!trimmed) { statusEl.textContent = ''; return; }
     const requestId = ++urlVerifyRequestId;
     statusEl.textContent = 'Checking link…';
-    statusEl.style.color = 'var(--text-muted)';
+    setTone(statusEl, 'muted');
     try {
       const result = await authFetch(`/api/templates/verify-url?url=${encodeURIComponent(trimmed)}`);
       if (requestId !== urlVerifyRequestId) return; // a newer check superseded this one
       if (result.reachable) {
         statusEl.textContent = '✓ Link reachable';
-        statusEl.style.color = 'var(--color-primary-700, #166534)';
+        setTone(statusEl, 'success');
       } else {
         statusEl.textContent = `⚠ ${result.error || 'Link did not respond'}`;
-        statusEl.style.color = 'var(--warning)';
+        setTone(statusEl, 'warning');
       }
     } catch (err) {
       if (requestId !== urlVerifyRequestId) return;
@@ -6942,8 +6939,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('template-cards-list');
     if (!container) return;
     container.innerHTML = templateCards.map((card, i) => `
-      <div class="template-button-row" style="flex-direction:column; align-items:stretch; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border-light);">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="template-button-row stacked-row">
+        <div class="row-between">
           <strong>Card ${i + 1}</strong>
           <button type="button" class="template-row-remove-btn" data-remove-card="${i}"><i data-lucide="x"></i></button>
         </div>
@@ -7183,7 +7180,7 @@ document.addEventListener('DOMContentLoaded', () => {
       html += headerMediaPreviewHtml(headerType, file, noFileLabel);
     }
     const bodyPreview = substituteTemplateParams(body, samples).trim();
-    html += `<div>${bodyPreview ? escapeHtml(bodyPreview) : '<span style="color:var(--text-muted)">Body preview appears here</span>'}</div>`;
+    html += `<div>${bodyPreview ? escapeHtml(bodyPreview) : '<span class="text-muted">Body preview appears here</span>'}</div>`;
     if (footer.trim()) {
       html += `<div class="template-preview-footer">${escapeHtml(footer)}</div>`;
     }
@@ -7910,8 +7907,11 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const links = await authFetch('/api/payment-links');
       tbody.innerHTML = links.length ? links.map(p => `
-        <tr><td>${p.razorpay_payment_link_id || p.id.slice(0, 8)}</td><td>${p.title}</td><td>₹${p.amount_inr.toFixed ? p.amount_inr.toFixed(2) : p.amount_inr}</td><td>Razorpay</td><td><span class="status-badge ${p.status === 'paid' ? 'active' : ''}">${p.status}</span></td></tr>
-      `).join('') : '<tr><td colspan="5" style="text-align:center;color: var(--text-faint);">No payment links yet</td></tr>';
+        <tr><td data-label="Transaction ID">${esc(p.razorpay_payment_link_id || p.id.slice(0, 8))}</td><td data-label="Customer">${esc(p.title)}</td><td data-label="Amount">₹${esc(p.amount_inr.toFixed ? p.amount_inr.toFixed(2) : p.amount_inr)}</td><td data-label="Gateway">Razorpay</td><td data-label="Status"><span class="status-badge ${p.status === 'paid' ? 'active' : ''}">${esc(p.status)}</span></td></tr>
+      `).join('') : analyticsEmptyRow(5, 'No payment links yet', 'Create a Razorpay link and send it in a chat so a customer can pay by UPI or card.',
+        { icon: 'indian-rupee', action: { id: 'payments-empty-new', label: 'Create Payment Link' } });
+      document.getElementById('payments-empty-new')?.addEventListener('click', () => document.getElementById('open-create-payment-modal')?.click());
+      refreshIcons();
     } catch (err) {
       reportError(err);
     }
@@ -8038,7 +8038,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderPlanPrice(el, planRow) {
     const original = `₹${esc(Number(planRow.price_inr).toLocaleString('en-IN'))}`;
     if (appliedCouponCode && el.dataset.planId === selectedPlanId) {
-      el.innerHTML = `<span style="text-decoration: line-through; color: var(--text-muted); font-weight: 500;">${original}</span> ₹1<small>/mo</small>`;
+      el.innerHTML = `<span class="strike-price">${original}</span> ₹1<small>/mo</small>`;
     } else {
       el.innerHTML = `${original}<small>/mo</small>`;
     }
@@ -8104,13 +8104,13 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const result = await authFetch('/api/billing/coupon', { method: 'POST', body: JSON.stringify({ plan: selectedPlanId, couponCode: code }) });
       appliedCouponCode = result.couponApplied;
-      status.innerHTML = `<span style="color: var(--color-primary-700, #15803D);">Coupon applied - ₹${esc(result.amountInr)}/mo instead of ₹${esc(result.originalAmountInr)}.</span>`;
+      status.innerHTML = `<span class="text-success">Coupon applied - ₹${esc(result.amountInr)}/mo instead of ₹${esc(result.originalAmountInr)}.</span>`;
       const priceEl = document.querySelector(`.plan-option[data-plan-id="${CSS.escape(selectedPlanId)}"] .plan-option-price`);
       const plan = currentPlansForModal.find(p => p.id === selectedPlanId);
       if (priceEl && plan) renderPlanPrice(priceEl, plan);
     } catch (err) {
       appliedCouponCode = null;
-      status.innerHTML = `<span style="color: var(--danger);">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
+      status.innerHTML = `<span class="text-danger">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
     }
   });
 
@@ -8975,7 +8975,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function runContactsImport(file, { optInConfirmed, optInMethod, allRowsOptedIn, optInNote } = {}) {
     const status = document.getElementById('import-contacts-csv-status');
-    status.style.color = 'var(--text-muted)';
+    setTone(status, 'muted');
     status.textContent = 'Importing…';
     try {
       const form = new FormData();
@@ -8999,12 +8999,12 @@ document.addEventListener('DOMContentLoaded', () => {
           (report.optIn.alreadyOptedIn ? `, ${report.optIn.alreadyOptedIn} already opted in` : '') +
           (report.optIn.skippedOptedOut ? `, ${report.optIn.skippedOptedOut} skipped (opted out)` : '') + '.';
       }
-      status.style.color = report.failedCount > 0 ? 'var(--warning)' : (report.errors.length ? 'var(--warning)' : 'var(--success)');
+      setTone(status, report.failedCount > 0 || report.errors.length ? 'warning' : 'success');
       status.textContent = report.errors.length
         ? `${summary} ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
         : summary;
     } catch (err) {
-      status.style.color = 'var(--danger)';
+      setTone(status, 'danger');
       status.textContent = `Import failed: ${err.message}`;
     }
   }
@@ -9120,8 +9120,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function analyticsLoadingRow(cols) {
     return analyticsStateRow(cols, '<span class="skeleton analytics-skeleton"></span>');
   }
-  function analyticsEmptyRow(cols, title, hint) {
-    return analyticsStateRow(cols, `<div class="empty-title">${esc(title)}</div>${hint ? `<div>${esc(hint)}</div>` : ''}`);
+  // opts.icon / opts.action ({id, label}) turn the row into the full empty
+  // pattern (icon + what + why + one action) used by list pages.
+  function analyticsEmptyRow(cols, title, hint, opts = {}) {
+    const icon = opts.icon ? `<i data-lucide="${esc(opts.icon)}" class="empty-icon" aria-hidden="true"></i>` : '';
+    const action = opts.action ? `<button type="button" class="btn-primary btn-auto" id="${esc(opts.action.id)}">${esc(opts.action.label)}</button>` : '';
+    const body = `<div class="empty-title">${esc(title)}</div>${hint ? `<div>${esc(hint)}</div>` : ''}`;
+    return analyticsStateRow(cols, icon || action ? `<div class="empty-state">${icon}${body}${action}</div>` : body);
   }
   function analyticsErrorRow(cols, message, retryId) {
     return analyticsStateRow(cols, `<div class="error-state"><div>${esc(message)}</div><button type="button" class="btn-secondary btn-auto" id="${retryId}">Try again</button></div>`);
@@ -9344,7 +9349,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (sent >= 20) {
         const track = document.createElement('div'); track.className = 'chart-journey-track';
         const fill = document.createElement('div'); fill.className = 'chart-journey-fill';
-        fill.style.width = `${Math.min(100, seenPct)}%`; fill.style.background = 'var(--chart-ord-3)';
+        fill.classList.add('ord-3'); fill.style.width = `${Math.min(100, seenPct)}%`;
         track.append(fill); li.append(track);
       }
       list.append(li);
@@ -9684,7 +9689,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const tags = await authFetch('/api/analytics/tags');
       tbody.innerHTML = tags.length ? tags.map(t => `
         <tr>
-          <td data-label="Tag"><span class="tag-badge" style="background:${esc(t.bg || '#F3F4F6')};color:${esc(t.color || '#374151')};">${esc(t.name)}</span></td>
+          <td data-label="Tag"><span class="tag-badge" style="background:${esc(t.bg || 'var(--bg-subtle)')};color:${esc(t.color || 'var(--text)')};">${esc(t.name)}</span></td>
           <td data-label="Contacts">${esc(formatCount(t.contact_count))}</td>
           <td data-label="Engaged">${esc(t.conversion_rate)}%</td>
         </tr>
@@ -9983,7 +9988,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const manage = canManageForms();
       tbody.innerHTML = waFormState.forms.length
         ? waFormState.forms.map((fm) => waFormRow(fm, manage)).join('')
-        : analyticsEmptyRow(5, 'No forms yet', manage ? 'Build your own form or start from a template, then send it from a chat or a Bot Flow.' : 'Ask an admin to create a form.');
+        : analyticsEmptyRow(5, 'No forms yet', manage ? 'Build your own form or start from a template, then send it from a chat or a Bot Flow.' : 'Ask an admin to create a form.',
+          { icon: 'clipboard-list', action: manage ? { id: 'wa-forms-empty-new', label: 'New form' } : null });
+      document.getElementById('wa-forms-empty-new')?.addEventListener('click', () => document.getElementById('open-wa-form-drawer')?.click());
     } catch (err) {
       tbody.innerHTML = analyticsErrorRow(5, err.message || 'Could not load forms.', 'wa-forms-retry');
       document.getElementById('wa-forms-retry')?.addEventListener('click', renderWaForms);
@@ -12203,14 +12210,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // already uses. showPrompt() reuses the identical #modal-confirm markup
   // (its body is raw innerHTML) by injecting a text <input>, rather than
   // building a second dialog component from scratch.
+  // Status text colour by meaning, through classes - never an inline colour
+  // (phase 6), so both themes stay right without a safety net.
+  function setTone(el, tone) {
+    if (!el) return;
+    ['muted', 'success', 'danger', 'warning'].forEach((t) => el.classList.toggle(`text-${t}`, t === tone));
+  }
+
   function showConfirm({ title, body, confirmLabel = 'Confirm', danger = true, onConfirm }) {
     const modal = document.getElementById('modal-confirm');
     document.getElementById('modal-confirm-title').textContent = title;
     document.getElementById('modal-confirm-body').innerHTML = body;
     const actionBtn = document.getElementById('modal-confirm-action-btn');
     actionBtn.textContent = confirmLabel;
-    actionBtn.style.background = danger ? 'var(--danger-solid, #DC2626)' : 'var(--brand-strong)';
-    actionBtn.style.color = danger ? '#fff' : 'var(--on-brand)';
+    actionBtn.className = `${danger ? 'btn-danger' : 'btn-primary'} btn-auto`;
 
     // Re-cloned on every open so a previous call's click listener never
     // stacks on top of this one (same precedent as admin's showConfirm).
@@ -12317,7 +12330,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // own existing `if (!value) return;` behavior with the native prompt().
   function showPrompt({ title, label, placeholder = '', confirmLabel = 'OK', onConfirm }) {
     const inputId = 'modal-confirm-prompt-input';
-    const labelHtml = label ? `<div style="margin-bottom:0.6rem;">${escapeHtml(label)}</div>` : '';
+    const labelHtml = label ? `<div class="mb-2">${escapeHtml(label)}</div>` : '';
     showConfirm({
       title,
       body: `${labelHtml}<input type="text" id="${inputId}" class="form-input" placeholder="${escapeHtml(placeholder)}" />`,
@@ -12373,7 +12386,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-error-dialog-title').textContent = title;
     const body = document.getElementById('modal-error-dialog-body');
     if (details && details.length) {
-      body.innerHTML = `<ul style="margin:0; padding-left:1.25rem;">${details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`;
+      body.innerHTML = `<ul class="list-indent">${details.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`;
     } else {
       body.textContent = message;
     }

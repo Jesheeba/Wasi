@@ -4,7 +4,8 @@ Status: phase 1 built + verified locally (2026-12-01), including the premium
 direction below. Signature is the default brand. Phase 2 built + verified
 locally (2026-12-01; chart placement approved the same day). Phase 3 built +
 verified locally (2026-12-01). Phase 4 built + verified locally (2026-12-01).
-Phase 5 built + verified locally (2026-12-04). Phase 6 not started.
+Phase 5 built + verified locally (2026-12-04). Phase 6 built + verified
+locally (2026-12-04).
 
 ## Wasi colours, not WhatsApp (owner, 2026-12-01)
 "It looks exactly like WhatsApp - at least follow the colour of Wasi." Signature
@@ -314,6 +315,23 @@ render functions, every UI test (selectors kept; re-run all).
 
 **Acceptance.** No inline colour styles left; every view passes a visual
 check in both themes and at 375px; all UI tests pass.
+
+**Built (2026-12-04).** Every non-state inline style in `index.html` is now a
+class (left: 54 `display:none` that JS toggles, which is state, not styling).
+`app.js`/`admin/app.js` render code likewise; the only inline colours left
+are user data (a tag's chosen colours, the colour-picker swatch) and
+data-driven widths. Runtime `.style.color`/`cssText` replaced by classes
+(`setTone(el, tone)` for status text). A "phase 6: one system" utility block
+at the end of `design-system.css` (layout, text tones, sizes, spacing, rows,
+notes, pickers, flow-editor rows, skeleton sizes) replaced the
+`[style*=...]` dark safety net, now deleted. Visual review (contact sheets of
+every CRM and admin page, light, dark, 375px) found and fixed: Analytics
+title under the phone menu button; Template Library rows squeezed into three
+columns on phones; "Coming soon" title badges in the display serif; Payments
+and Forms empty states without icon/action (now icon + why + one action,
+Payments stacks on phones, its fields escaped); the admin Team page's stale
+"roles are labels only" warning (roles are enforced since 2026-11-23), now a
+note of what each role can do.
 
 ---
 

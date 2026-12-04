@@ -1,4 +1,12 @@
 # Changelog
+## feat(pro-redesign-program): phase 6 - all screens on one system
+- Inline styles in the CRM and admin replaced by shared classes; the dark-mode
+  safety net that patched inline colours is gone.
+- Phone fixes: Analytics title no longer under the menu button, Template
+  Library rows readable, Payments table stacks.
+- Payments and Forms empty states explain why and offer the next step.
+- Admin Team page says what each role can do (the old warning was out of date).
+
 ## feat(pro-redesign-program): phase 5 - help and support panel
 - Help button beside the theme icon on every page: search help, message the
   Wasi team (the page you are on goes with the ticket), WhatsApp us, support
