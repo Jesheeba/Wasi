@@ -93,10 +93,10 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   sha256 cache), so the same poster to many recipients is one upload. A bad
   file is `media_resolution_failed`. Outside 24h use an image-header
   template + `headerMediaUrl` (cached the same way).
-- MCP server: install only from
+- MCP server: `npx -y @sirahdigital/wasi-mcp-server` (npm, Sirah Digital's
+  scope only). The same package is also downloadable from
   `https://wasi.sirahagents.com/downloads/wasi-mcp-server-<version>.tgz`
-  (built by the Dockerfile's `mcp-pack` stage). Never npm: `@wasi/mcp-server`
-  is unclaimed there.
+  (Dockerfile `mcp-pack` stage). `@wasi/mcp-server` is not ours.
 - **Authentication (OTP / Copy code) templates**: pass the one-time code as
   the only param, under any key — `"params": { "code": "123456" }`. Wasi
   sends it as both the body parameter and the Copy code button's parameter,

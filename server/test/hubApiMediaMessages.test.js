@@ -120,13 +120,15 @@ test('AC6: /api redirects to the public docs', async () => {
   } finally { await new Promise((r) => server.close(r)); }
 });
 
-test('AC7: the MCP server is installed from Wasi\'s own download, never npm', () => {
-  const { version } = JSON.parse(read('mcp-server/package.json'));
-  const tarball = `/downloads/wasi-mcp-server-${version}.tgz`;
+// Was "never npm" until @sirahdigital/wasi-mcp-server was published
+// (2026-12-07). The /downloads copy is still built and served.
+test('AC7: the MCP server is installed as @sirahdigital/wasi-mcp-server, never @wasi/mcp-server; the download still builds', () => {
+  const { name } = JSON.parse(read('mcp-server/package.json'));
+  assert.equal(name, '@sirahdigital/wasi-mcp-server');
   for (const f of ['app.js', 'admin/index.html', 'marketing/developers.html', 'mcp-server/README.md']) {
     const src = read(f);
-    assert.ok(src.includes(tarball), `${f} must point at ${tarball}`);
-    assert.ok(!/"-y",\s*"@wasi\/mcp-server"|'-y',\s*'@wasi\/mcp-server'/.test(src), `${f} must not npx the npm name`);
+    assert.ok(/"-y",\s*"@sirahdigital\/wasi-mcp-server"|'-y',\s*'@sirahdigital\/wasi-mcp-server'/.test(src), `${f} must npx ${name}`);
+    assert.ok(!/"-y",\s*"@wasi\/mcp-server"|'-y',\s*'@wasi\/mcp-server'/.test(src), `${f} must not npx @wasi/mcp-server`);
   }
   const docker = read('Dockerfile');
   assert.match(docker, /AS mcp-pack[\s\S]*npm pack/);

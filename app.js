@@ -9096,9 +9096,9 @@ document.addEventListener('DOMContentLoaded', () => {
       mcpServers: {
         wasi: {
           command: 'npx',
-          // Our own download, never the npm registry: @wasi/mcp-server is
-          // unclaimed there (build-docs/features/public-api-docs.md).
-          args: ['-y', `${location.origin}/downloads/wasi-mcp-server-0.1.0.tgz`],
+          // Only ever the @sirahdigital scope on npm: @wasi/mcp-server is
+          // not ours (build-docs/features/hub-api-media-messages.md).
+          args: ['-y', '@sirahdigital/wasi-mcp-server'],
           env: {
             WASI_API_KEY: 'your-api-key-here',
             WASI_API_BASE_URL: backendOrigin,

@@ -514,7 +514,8 @@ Status: PENDING
 2. Send it again: arrives again (logs show no second upload).
 3. https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz downloads;
    https://wasi.sirahagents.com/api opens the API docs.
-4. In Claude Desktop, use the config from Settings > Developer: the Wasi tools appear.
+4. In Claude Desktop, use the config from Settings > Developer (now
+   `npx -y @sirahdigital/wasi-mcp-server`, from npm): the Wasi tools appear.
 
 Status: 1-3 PASSED 2026-12-04 (two image sends to 9092766740 delivered and read,
 one Meta upload for both; tarball and /api checked live). 4 PENDING (owner).

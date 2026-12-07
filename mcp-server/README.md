@@ -21,7 +21,7 @@ Add this to your MCP client's config (`claude_desktop_config.json` for Claude De
   "mcpServers": {
     "wasi": {
       "command": "npx",
-      "args": ["-y", "https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz"],
+      "args": ["-y", "@sirahdigital/wasi-mcp-server"],
       "env": {
         "WASI_API_KEY": "your-hub-api-key-here",
         "WASI_API_BASE_URL": "https://wasi.sirahagents.com"

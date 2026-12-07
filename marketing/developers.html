@@ -746,12 +746,12 @@ X-Wasi-API-Deprecation-Info: what to use instead</code></pre>
           <h2>Support</h2>
           <p>Email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> with the request time, the endpoint, and the <code>error.code</code> you received. Never send your API key or webhook secret; we will never ask for them.</p>
           <h3>Using an AI assistant (MCP)</h3>
-          <p>Wasi has an MCP server so assistants such as Claude can send messages and read conversations through your API key. It is downloaded from Wasi's own site, <strong>not from the npm registry</strong>:</p>
+          <p>Wasi has an MCP server so assistants such as Claude can send messages and read conversations through your API key. Install it from npm as <code>@sirahdigital/wasi-mcp-server</code> (Sirah Digital's scope):</p>
 <pre class="docs-code"><code>{
   "mcpServers": {
     "wasi": {
       "command": "npx",
-      "args": ["-y", "https://wasi.sirahagents.com/downloads/wasi-mcp-server-0.1.0.tgz"],
+      "args": ["-y", "@sirahdigital/wasi-mcp-server"],
       "env": {
         "WASI_API_KEY": "wasi_YOUR_API_KEY",
         "WASI_API_BASE_URL": "https://wasi.sirahagents.com"
@@ -761,7 +761,7 @@ X-Wasi-API-Deprecation-Info: what to use instead</code></pre>
 }</code></pre>
           <h3>n8n</h3>
           <p>Wasi has an official n8n community node, <code>@sirahdigital/n8n-nodes-wasi</code>, published to npm by Sirah Digital. In n8n open <strong>Settings &gt; Community Nodes &gt; Install</strong> and enter that name, then add a <strong>Wasi API</strong> credential: Base URL <code>https://wasi.sirahagents.com</code>, your API key, and your client id (Settings &gt; Developer, or <code>GET /api/v1/account</code>). n8n Cloud does not allow community nodes; there, call the API with n8n's built-in HTTP Request node.</p>
-          <p class="docs-note">Wasi's npm packages are published only under the <code>@sirahdigital</code> scope. The MCP server is not on npm: use the download above. Anything else on npm that claims to be Wasi (for example <code>@wasi/mcp-server</code>) is not ours.</p>
+          <p class="docs-note">Wasi's npm packages are published only under the <code>@sirahdigital</code> scope. Anything else on npm that claims to be Wasi (for example <code>@wasi/mcp-server</code>) is not ours.</p>
         </section>
       </main>
     </div>

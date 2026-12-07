@@ -1,4 +1,9 @@
 # Changelog
+## feat(mcp-npm): MCP server and n8n node published to npm
+- `@sirahdigital/wasi-mcp-server` 0.1.0 and `@sirahdigital/n8n-nodes-wasi`
+  0.3.0 are on npm. The app, admin API guide, developer docs and README now
+  say `npx -y @sirahdigital/wasi-mcp-server`; the download link still works.
+
 ## feat(agentic-onboarding): setup assistant on Home
 - Home has "Set up with the assistant": a chat drawer where you describe your
   business and the assistant suggests tags, contact fields, quick replies,
