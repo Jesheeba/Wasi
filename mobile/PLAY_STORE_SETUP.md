@@ -36,8 +36,9 @@ Done in the repo:
   `EdgeToEdge.enable` with transparent bars over the dark `#0B1C17` window background,
   and Capacitor 8's built-in SystemBars keeps the page clear of the bars; R8 is on
   (`minifyEnabled`/`shrinkResources`, line numbers kept, mapping travels in the bundle).
-  The bundle went from 4.3 MB to 2.6 MB. Not yet uploaded, and not run on a device or
-  emulator yet (no emulator image installed here).
+  The bundle went from 4.3 MB to 2.6 MB. Uploaded to Production (full rollout) and sent
+  for Google review on 2026-12-07; not run on a device or emulator before upload (no
+  emulator image installed here), so check it on a phone once it is live.
 
 Still yours:
 - Read the privacy policy and deletion page once. They describe what the code does today
