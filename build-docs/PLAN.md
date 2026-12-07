@@ -4,6 +4,23 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Approved 2026-12-07 - agentic onboarding + agentic flow builder (step 1 built)
+- Goal: a client describes what they want; Wasi drafts it. The AI proposes,
+  a person applies. It never sends, submits to Meta, activates or consents.
+- Docs: `features/agentic-flow-builder.md`, `features/agentic-onboarding.md`.
+- Build order: 1 flow builder (one structured-output call, reuses flow
+  schemas + `flowValidation`, saves drafts) -> 2 setup-agent core (manual
+  tool-use loop, proposals table, shared monthly meter) -> 3 onboarding
+  assistant on Home (uses 1 as a tool) -> 4 "change this flow with AI"
+  (separate approval).
+- Not in scope: an AI step that runs inside live flows (SPEC decision 15).
+- Decisions (2026-12-07, recommended answers, see MEMORY.md): platform key
+  unless the client has their own, Sonnet 5.5, 30 drafts / 60 turns a month,
+  demo account first (`AI_BUILDER_CLIENT_IDS`), privacy line drafted.
+- Step 1 built 2026-12-07 (`features/agentic-flow-builder.md`); next: step 2.
+- Respects MEMORY/SPEC: no "first agentic" wording; AI consent and the
+  AI assistant's BYOK/allowlist untouched; migration number taken at build time.
+
 ## Approved 2026-12-01 - professional rebuild on Astryx craft (phase 1 built)
 Chart placement approved 2026-12-01 (`features/chart-placement.md`).
 Phase 2 built (daily analytics API, IST admin stats, index migration 116).

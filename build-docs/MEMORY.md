@@ -305,3 +305,16 @@ further since the account was confirmed working.
   verification (lifts a client to 2,000/day) is only for Select and Premier
   Solution Partners; Wasi is a Tech Provider, so clients must verify their own
   business. Wasi shows the limit per number; Meta sets it per business portfolio.
+
+- 2026-12-07 agentic onboarding + agentic flow builder approved ("approve and
+  start building"); the open decisions took the recommended answers: Wasi's
+  platform key (`ANTHROPIC_API_KEY`) unless the client added their own key,
+  `claude-sonnet-5-5`, caps 30 flow drafts and 60 assistant turns per client
+  per month, demo account first via `AI_BUILDER_CLIENT_IDS` (unset = nobody),
+  privacy-policy wording drafted by Claude (not legal-reviewed - owner to
+  decide on a lawyer). Rule for both: the AI proposes, a person applies;
+  never sends, submits to Meta, activates, consents. Runtime "AI step" inside
+  live flows is out of scope (SPEC decision 15).
+- Flow builder: one row per generation in `ai_builder_calls` (both model
+  calls costed); a model/network error is not recorded or counted. Draft
+  saved only after every id is checked against the client's own data.

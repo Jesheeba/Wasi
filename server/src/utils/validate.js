@@ -357,6 +357,11 @@ const flowEdgeCreateSchema = z.object({
   priority: z.number().int().optional(),
 });
 
+// AI flow builder request (build-docs/features/agentic-flow-builder.md).
+const flowGenerateSchema = z.object({
+  description: z.string().trim().min(10, 'Describe the flow in a sentence or two.').max(2000, 'Keep the description under 2,000 characters.'),
+});
+
 // Reordering only - see flowEdgesRepo.update's comment for why this is the
 // one field editable in place rather than delete-and-recreate.
 const flowEdgeUpdateSchema = z.object({
@@ -1001,6 +1006,7 @@ module.exports = {
   automationFlowCreateSchema,
   automationFlowUpdateSchema,
   flowNodeCreateSchema,
+  flowGenerateSchema,
   flowNodeUpdateSchema,
   flowEdgeCreateSchema,
   flowEdgeUpdateSchema,

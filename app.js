@@ -3970,6 +3970,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const flowBtn = document.getElementById('open-create-bot-flow-btn');
     if (ruleBtn) ruleBtn.hidden = automationView.tab !== 'rules';
     if (flowBtn) flowBtn.hidden = automationView.tab !== 'flows';
+    const aiBtn = document.getElementById('open-ai-flow-builder-btn');
+    if (aiBtn) aiBtn.hidden = automationView.tab !== 'flows' || !state.aiFlowBuilder?.enabled;
+    if (automationView.tab === 'flows' && !state.aiFlowBuilder) loadAiFlowBuilderStatus();
   }
 
   document.querySelectorAll('.automation-tab').forEach((btn) => {
@@ -4247,6 +4250,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function openFlowEditor(flowId) {
+    const aiNote = document.getElementById('bot-flow-editor-ai-note');
+    if (aiNote) { aiNote.hidden = true; aiNote.innerHTML = ''; }
     state.currentFlowGraph = await authFetch(`/api/automation-flows/${flowId}`);
     document.getElementById('bot-flow-editor-title').textContent = state.currentFlowGraph.name;
     document.getElementById('modal-bot-flow-editor')?.classList.add('open');
@@ -8392,6 +8397,87 @@ document.addEventListener('DOMContentLoaded', () => {
       openFlowEditor(flow.id);
     } catch (err) {
       reportError(err);
+    } finally {
+      restoreSubmit();
+    }
+  });
+
+  // --- AI flow builder (build-docs/features/agentic-flow-builder.md) ---
+  // The button shows only for accounts on the server's allowlist. The draft is
+  // saved switched off and opened in the editor with a note saying so; a
+  // keyword is only ever suggested, the rule is the person's click.
+  async function loadAiFlowBuilderStatus() {
+    try {
+      state.aiFlowBuilder = await authFetch('/api/automation-flows/ai-builder');
+    } catch {
+      state.aiFlowBuilder = { enabled: false };
+    }
+    const aiBtn = document.getElementById('open-ai-flow-builder-btn');
+    if (aiBtn) aiBtn.hidden = automationView.tab !== 'flows' || !state.aiFlowBuilder.enabled;
+  }
+
+  function renderAiFlowBuilderUsage() {
+    const el = document.getElementById('ai-flow-builder-usage');
+    const s = state.aiFlowBuilder;
+    if (el) el.textContent = s && s.enabled ? `${s.used} of ${s.cap} drafts used this month.` : '';
+  }
+
+  document.getElementById('open-ai-flow-builder-btn')?.addEventListener('click', () => {
+    renderAiFlowBuilderUsage();
+    document.getElementById('modal-ai-flow-builder')?.classList.add('open');
+    document.getElementById('ai-flow-builder-description')?.focus();
+  });
+
+  document.querySelectorAll('.ai-flow-example').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const box = document.getElementById('ai-flow-builder-description');
+      box.value = btn.dataset.example;
+      box.focus();
+    });
+  });
+
+  function showAiDraftNote(result) {
+    const note = document.getElementById('bot-flow-editor-ai-note');
+    if (!note) return;
+    const parts = ['<p><strong>Drafted by AI.</strong> Check every step before you activate it. It is saved switched off.</p>'];
+    if (result.notSupported.length) {
+      parts.push('<p>Not built, because flows cannot do it or your account does not have what it needs:</p>');
+      parts.push(`<ul>${result.notSupported.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
+    }
+    if (result.triggerKeyword && result.keywordInUse) {
+      parts.push(`<p>A rule already uses the keyword "${esc(result.triggerKeyword)}", so no rule was suggested.</p>`);
+    } else if (result.triggerKeyword) {
+      parts.push(`<p><button type="button" class="btn-secondary btn-sm btn-auto" id="ai-draft-make-rule">Start this flow when someone sends "${esc(result.triggerKeyword)}"</button></p>`);
+    }
+    note.innerHTML = parts.join('');
+    note.hidden = false;
+    document.getElementById('ai-draft-make-rule')?.addEventListener('click', () => {
+      openRuleDrawer(null);
+      document.getElementById('new-rule-title').value = result.name;
+      document.getElementById('new-rule-trigger').value = result.triggerKeyword;
+      document.getElementById('new-rule-kind').value = 'flow';
+      document.getElementById('new-rule-flow-id').value = result.flowId;
+      syncRuleKind();
+      updateRuleTriggerWarning();
+    });
+  }
+
+  document.getElementById('ai-flow-builder-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const description = document.getElementById('ai-flow-builder-description').value.trim();
+    if (description.length < 10) return;
+    const restoreSubmit = withSubmitLoading(e.target, 'Drafting... (up to a minute)');
+    try {
+      const result = await authFetch('/api/automation-flows/generate', { method: 'POST', body: JSON.stringify({ description }) });
+      state.aiFlowBuilder = { enabled: true, ...result.usage };
+      e.target.reset();
+      document.getElementById('modal-ai-flow-builder')?.classList.remove('open');
+      await refreshFlows();
+      renderFlowsList();
+      await openFlowEditor(result.flowId);
+      showAiDraftNote(result);
+    } catch (err) {
+      reportError(err, { title: 'The flow could not be drafted' });
     } finally {
       restoreSubmit();
     }

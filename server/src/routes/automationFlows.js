@@ -10,8 +10,10 @@ const flowEdgesRepo = require('../repositories/flowEdgesRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const {
   uuid, automationFlowCreateSchema, automationFlowUpdateSchema,
-  flowNodeCreateSchema, flowNodeUpdateSchema, flowEdgeCreateSchema, flowEdgeUpdateSchema,
+  flowNodeCreateSchema, flowNodeUpdateSchema, flowEdgeCreateSchema, flowEdgeUpdateSchema, flowGenerateSchema,
 } = require('../utils/validate');
+const aiFlowBuilder = require('../services/aiFlowBuilder');
+const model = require('../services/aiAgent/model');
 const { isEdgeTypeLegalForNode } = require('../services/flowEngine');
 const { validateFlow } = require('../services/flowValidation');
 const { requireRole } = require('../middleware/requireRole');
@@ -28,6 +30,77 @@ router.post('/', asyncHandler(async (req, res) => {
   const data = automationFlowCreateSchema.parse(req.body);
   const flow = await automationFlowsRepo.create(req.db, req.clientId, data);
   res.status(201).json(flow);
+}));
+
+// Whether the "Describe a flow" button shows, and this month's count.
+router.get('/ai-builder', asyncHandler(async (req, res) => {
+  if (!aiFlowBuilder.featureEnabled(req.clientId)) return res.json({ enabled: false });
+  res.json({ enabled: true, ...(await aiFlowBuilder.monthlyUsage(req.db, req.clientId)) });
+}));
+
+// AI flow builder (build-docs/features/agentic-flow-builder.md): a plain
+// description in, a DRAFT flow out. Up to two model calls (the second only to
+// repair what checkDraft found); the tenant connection is released while the
+// model works, then the draft and the usage row are written in one
+// transaction. Never activates, sends or creates a keyword rule.
+router.post('/generate', asyncHandler(async (req, res) => {
+  const { description } = flowGenerateSchema.parse(req.body);
+  if (!aiFlowBuilder.featureEnabled(req.clientId)) {
+    return res.status(403).json({ error: 'The AI flow builder is not switched on for this account yet.', code: 'feature_not_enabled' });
+  }
+  const usage = await aiFlowBuilder.monthlyUsage(req.db, req.clientId);
+  if (usage.used >= usage.cap) {
+    return res.status(429).json({ error: `You have used all ${usage.cap} AI flow drafts for this month.`, code: 'monthly_cap_reached', ...usage });
+  }
+  const apiKey = await aiFlowBuilder.resolveApiKey(req.db, req.clientId);
+  if (!apiKey) {
+    return res.status(503).json({ error: 'No AI key is set up. Add one in Settings > AI Assistant.', code: 'no_ai_key' });
+  }
+  const ctx = await aiFlowBuilder.loadContext(req.db, req.clientId);
+  const { system, messages } = aiFlowBuilder.buildRequest(ctx, description);
+
+  await req.commitAndRelease();
+  const spent = { tokensIn: 0, tokensOut: 0, costPaise: 0 };
+  let draft = null;
+  let errors = [];
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const out = await model.callStructured({ apiKey, model: aiFlowBuilder.MODEL, system, messages, schema: aiFlowBuilder.SCHEMA });
+      spent.tokensIn += out.tokensIn; spent.tokensOut += out.tokensOut; spent.costPaise += out.costPaise;
+      if (!out.json) {
+        errors = [out.stopReason === 'refusal' ? 'The AI declined to build this flow.' : 'The AI did not return a complete flow.'];
+        break;
+      }
+      draft = out.json;
+      errors = aiFlowBuilder.checkDraft(draft, ctx);
+      if (errors.length === 0) break;
+      messages.push({ role: 'assistant', content: out.text });
+      messages.push({ role: 'user', content: `The flow has these problems:\n- ${errors.join('\n- ')}\nReturn the whole corrected flow.` });
+    }
+  } catch (err) {
+    console.error('aiFlowBuilder: model call failed:', model.describeError(err));
+    await req.reacquireDb();
+    return res.status(503).json({ error: 'The AI service did not answer. Try again in a minute.', code: model.describeError(err) });
+  }
+  await req.reacquireDb();
+
+  const actor = { clientId: req.clientId, actorType: req.actorType, actorId: req.actorType === 'team_member' ? req.actorId : null, ...spent };
+  if (errors.length > 0) {
+    await aiFlowBuilder.recordCall(req.db, { ...actor, outcome: 'invalid' });
+    return res.status(422).json({ error: 'The AI draft did not pass our checks, so nothing was saved. Try describing the flow differently.', details: errors });
+  }
+  const { flowId, issues } = await aiFlowBuilder.saveDraft(req.db, req.clientId, draft);
+  await aiFlowBuilder.recordCall(req.db, { ...actor, outcome: 'ok', flowId });
+  const keyword = draft.trigger_keyword ? String(draft.trigger_keyword).trim().toLowerCase() : null;
+  res.status(201).json({
+    flowId,
+    name: draft.name,
+    issues,
+    notSupported: draft.not_supported || [],
+    triggerKeyword: keyword,
+    keywordInUse: Boolean(keyword && ctx.keywords.includes(keyword)),
+    usage: { used: usage.used + 1, cap: usage.cap },
+  });
 }));
 
 // Full graph in one call - the editor needs the flow, every node, and

@@ -59,6 +59,33 @@ async function countTokens({ apiKey, model, text }) {
   return res.input_tokens;
 }
 
+// One JSON answer constrained to `schema` (structured outputs), for the AI
+// builders (build-docs/features/agentic-flow-builder.md). Separate from
+// callModel so the assistant's 300-token / 10 s reply settings stay as they
+// are. Server-side fallback covers a safety-classifier decline on Sonnet 5.5.
+// Returns { json: null } on refusal, max_tokens or unparseable text: the
+// caller treats that as invalid output, never as a partial answer.
+async function callStructured({ apiKey, model, system, messages, schema, maxTokens = 8000, timeoutMs = 90000 }) {
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: timeoutMs });
+  const res = await client.beta.messages.create({
+    model,
+    max_tokens: maxTokens,
+    system,
+    messages,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+  });
+  const u = res.usage || {};
+  const tokensIn = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+  const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  let json = null;
+  if (res.stop_reason === 'end_turn') {
+    try { json = JSON.parse(text); } catch { json = null; }
+  }
+  return { json, text, stopReason: res.stop_reason, tokensIn, tokensOut: u.output_tokens || 0, costPaise: costPaise(model, tokensIn, u.output_tokens || 0) };
+}
+
 // Classifies an SDK error for the user without leaking anything from it.
 function describeError(err) {
   if (err instanceof Anthropic.AuthenticationError) return 'invalid_api_key';
@@ -70,4 +97,4 @@ function describeError(err) {
   return 'unknown_error';
 }
 
-module.exports = { callModel, countTokens, describeError, costPaise, ALLOWED_MODELS, MAX_TOKENS };
+module.exports = { callModel, callStructured, countTokens, describeError, costPaise, ALLOWED_MODELS, MAX_TOKENS };

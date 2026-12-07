@@ -518,3 +518,22 @@ Status: PENDING
 
 Status: 1-3 PASSED 2026-12-04 (two image sends to 9092766740 delivered and read,
 one Meta upload for both; tarball and /api checked live). 4 PENDING (owner).
+
+## 32. AI flow builder (after deploy + key)
+
+Setup on the VPS: `AI_BUILDER_CLIENT_IDS=<demo client id>` and either
+`ANTHROPIC_API_KEY` or the demo account's own key in Settings > AI Assistant.
+
+1. Demo account > Automation > Flows: "Describe a flow" shows; it does not show
+   for any other account.
+2. Click "Welcome menu", then Draft the flow. Within a minute the editor opens
+   on a new draft with the "Drafted by AI" note. Status is draft.
+3. Check every step in List and Visual Editor; activate only if it is right.
+   Nothing is sent to anyone by the builder itself.
+4. Describe a flow that names a template that does not exist: the template part
+   is listed under "Not built" or you get a clear error; no broken step saved.
+5. Write the request in Tamil: the messages come out in Tamil.
+6. Eval (AC8): try 20 real-style descriptions (English + Tamil); at least 17
+   should give a usable draft. Note the failures.
+
+Status: PENDING (owner) - needs the Anthropic key.

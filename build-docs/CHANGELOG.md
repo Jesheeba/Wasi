@@ -1,4 +1,13 @@
 # Changelog
+## feat(agentic-flow-builder): describe a flow, get a draft
+- Automation > Flows has "Describe a flow": write what the flow should do and
+  the AI drafts it, using only your own approved templates, contact fields,
+  tags and forms. It opens in the editor switched off, with a note listing
+  anything it could not build and an optional keyword rule to start it.
+- Nothing is sent or switched on by the AI. 30 drafts per account per month.
+- Only for accounts on `AI_BUILDER_CLIENT_IDS` (demo account first).
+- Privacy policy names Anthropic and says what this tool sends.
+
 ## feat(pro-redesign-program): phase 8 - accessibility pass
 - Every app, admin and website page and every pop-up now passes an automatic
   WCAG 2.2 AA check in light and dark; a test keeps it that way.

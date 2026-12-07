@@ -954,6 +954,7 @@
             </div>
             <div class="page-actions">
               <button type="button" class="btn-primary btn-auto" id="open-create-rule-modal"><i data-lucide="plus"></i> New Rule</button>
+              <button type="button" class="btn-secondary btn-auto" id="open-ai-flow-builder-btn" hidden><i data-lucide="sparkles"></i> Describe a flow</button>
               <button type="button" class="btn-primary btn-auto" id="open-create-bot-flow-btn" hidden><i data-lucide="plus"></i> New Flow</button>
             </div>
           </div>
@@ -3266,6 +3267,33 @@
     </div>
   </div>
 
+  <!-- AI flow builder (build-docs/features/agentic-flow-builder.md) -->
+  <div id="modal-ai-flow-builder" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-flow-builder-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="ai-flow-builder-title">Describe a flow</h3>
+        <button type="button" class="close-modal-btn" data-close-modal="modal-ai-flow-builder" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="ai-flow-builder-form">
+        <div class="form-group">
+          <label class="form-label" for="ai-flow-builder-description">What should the flow do?</label>
+          <textarea id="ai-flow-builder-description" class="form-input" rows="5" minlength="10" maxlength="2000" required placeholder="When someone says ADMISSION, ask their name and which class they want, then send the fees template. If they don't reply in 2 hours, hand the chat to a person."></textarea>
+          <div class="form-hint">Name the templates, contact fields and tags you want used. The AI only uses ones that already exist in your account.</div>
+        </div>
+        <div class="chip-row" aria-label="Examples">
+          <button type="button" class="chip-btn ai-flow-example" data-example="Greet new customers, ask with buttons whether they want Prices, Location or to Talk to us. Send a short reply for each, and hand Talk to us to a person.">Welcome menu</button>
+          <button type="button" class="chip-btn ai-flow-example" data-example="Ask the customer for their name and save it, then ask what they are looking for and save that too, then thank them and hand the chat to our team.">Lead capture</button>
+          <button type="button" class="chip-btn ai-flow-example" data-example="Ask the customer to rate us with buttons Good, Okay or Bad. Thank Good replies. For Okay or Bad, ask what went wrong and hand the chat to a person.">Feedback</button>
+        </div>
+        <p class="form-hint">What you type is sent to our AI provider (Anthropic) to draft the flow. The draft is saved switched off; nothing is sent to customers until you activate it. <span id="ai-flow-builder-usage"></span></p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="modal-ai-flow-builder">Cancel</button>
+          <button type="submit" class="btn-primary btn-auto">Draft the flow</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ===================== BOT FLOW EDITOR MODAL ===================== -->
   <!-- Full-viewport layer (not a cramped modal): top bar with flow name, status,
        Activate/Archive, Delete and close; List / Visual Editor tabs; the body fills
@@ -3290,6 +3318,7 @@
       </header>
       <div class="flow-editor-subbar"><span id="bot-flow-editor-entry-label"></span></div>
       <div class="flow-editor-body">
+        <div id="bot-flow-editor-ai-note" class="alert alert-info" role="status" hidden></div>
         <div id="bot-flow-editor-issues-banner"></div>
         <div id="bot-flow-editor-nodes"></div>
         <div id="bot-flow-editor-canvas-wrap" style="display: none;">

@@ -1025,3 +1025,24 @@ Four files failed on master. No app code changed; three tests were stale.
   wabasMessagingTier: 46/46.
 - Not verified live: the new field's real value on production numbers
   (MANUAL_TESTS #29).
+
+## agentic-flow-builder, 2026-12-07
+- `aiFlowBuilder.test.js` 14/14 on local embedded Postgres (migrations 117,
+  118 applied there), model stubbed: AC1 draft saved with engine config shapes,
+  entry and positions, zero editor issues; prompt carries only approved
+  template names and the client's own ids, no contact data; AC2 draft only,
+  no rule, never sends; AC3 one repair call then 422 with zero rows; AC4
+  refusal not repaired; AC5 not_supported + keyword-in-use; AC6 Agent 403,
+  off-allowlist `feature_not_enabled`, Manager allowed; AC7 cap 429, model
+  error not counted; no key 503; short description 400; checkDraft units.
+- Mutation check: removing the attribute-id check makes the tenant test fail.
+- Regression: aiAgent, aiAgentEnqueue, aiAgentUI, apiV1Automation, flowEngine*,
+  flowSendForm(UI), flowValidation, flowEditorSharedTokens: 119 pass.
+  automationRuleViewEdit, oneSystem, settingsRedesign, accessibility: run as
+  temporary copies on `[::1]:4123` because another session's `run-local.js`
+  holds :4000 (copies deleted): 40/42. The 2 failures are admin-only
+  (`scrollable-region-focusable` on Health and Payment Reminders tables, data
+  in the shared local DB makes them overflow); no admin file is touched by
+  this change. The new dialog passed the CRM dialog axe check.
+- Not verified: a live Anthropic call (no key yet) and the AC8 eval set of 20
+  descriptions - both need the owner's key (MANUAL_TESTS #32).
