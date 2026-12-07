@@ -1,6 +1,8 @@
 # Agentic onboarding (setup assistant)
 
-Status: proposed 2026-12-07, awaiting approval. No code.
+Status: approved 2026-12-07. Step 2 (server core) built + tested locally
+2026-12-07, model stubbed: tags, contact fields, quick replies. Step 3 (Home
+drawer + flow/template/business-profile/AI-profile cards) not built.
 
 ## Purpose
 - A new client lands on Home with a 6-step checklist (`GET /api/analytics/setup`)
@@ -57,6 +59,34 @@ payments. The assistant links to those screens and explains them.
 - UI: Home "Set me up with the assistant" card + a drawer (existing
   `.as-drawer`), proposal cards with Apply / Edit / Skip; applied cards show a
   link to the created item. Checklist ticks itself (already state-derived).
+
+## Built in step 2 (2026-12-07) - differences from the design above
+- `services/setupAgent.js` (prompt, 4 strict tools, loop, apply/dismiss,
+  purge) and `routes/setupAgent.js`, mounted at `/api/setup-agent`: `GET /`
+  (enabled, lastSessionId, used/cap), `POST /sessions`, `GET /sessions/:id`
+  (transcript without tool calls + cards), `POST /sessions/:id/messages`,
+  `POST /proposals/:id/apply` (optional edited `input`), `.../dismiss`.
+- Tools: `get_account` (checklist via the shared `setupState`, names of tags,
+  fields, quick replies, approved templates, flows, this chat's cards) and
+  `propose_tags` / `propose_contact_fields` / `propose_quick_replies`. Items
+  already existing or already suggested are skipped and the model is told why.
+- One card per item (`kind` column, not `tool`); apply = the manual route's
+  zod schema + repo inside a savepoint, so no refactor of the routes was
+  needed and validation text is identical.
+- Not streamed: one JSON answer per message (timeout 60 s per model call, max
+  8 rounds). Streaming can come with the drawer if replies feel slow.
+- Session lease (`busy_until`, 3 min) instead of a lock: a second message
+  while one is being answered gets 409 `busy`.
+- Chats over 80 messages: 409 `session_full`, start a new chat (bounds the
+  cost of each turn).
+- Meter: one `ai_builder_calls` row per message (feature `setup`), only if a
+  model call completed. Cap env `AI_SETUP_AGENT_MONTHLY_CAP` (default 60).
+  Same allowlist (`AI_BUILDER_CLIENT_IDS`) and key choice as the flow builder.
+- Retention: `alertRunner` deletes chats not updated for 90 days (cards go
+  with them; applied tags/fields/replies stay).
+- A deploy that changes the tool or prompt text can make an open chat's next
+  message fail on models that check thinking blocks; the chat then needs to
+  be restarted (only if it happens; not seen yet).
 
 ## Data model (one migration, next free number at build time)
 - `setup_agent_sessions`: id, client_id, actor_type, actor_id, kind

@@ -358,6 +358,11 @@ const flowEdgeCreateSchema = z.object({
 });
 
 // AI flow builder request (build-docs/features/agentic-flow-builder.md).
+// Setup assistant (build-docs/features/agentic-onboarding.md): one chat message.
+const setupAgentMessageSchema = z.object({
+  message: z.string().trim().min(1, 'Type a message.').max(2000, 'Keep a message under 2,000 characters.'),
+});
+
 const flowGenerateSchema = z.object({
   description: z.string().trim().min(10, 'Describe the flow in a sentence or two.').max(2000, 'Keep the description under 2,000 characters.'),
 });
@@ -1007,6 +1012,7 @@ module.exports = {
   automationFlowUpdateSchema,
   flowNodeCreateSchema,
   flowGenerateSchema,
+  setupAgentMessageSchema,
   flowNodeUpdateSchema,
   flowEdgeCreateSchema,
   flowEdgeUpdateSchema,

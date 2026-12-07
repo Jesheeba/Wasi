@@ -19,7 +19,12 @@ const flowEdgesRepo = require('../repositories/flowEdgesRepo');
 
 const MODEL = 'claude-sonnet-5-5';
 const MAX_NODES = 25;
-const monthlyCap = () => Number(process.env.AI_FLOW_BUILDER_MONTHLY_CAP) || 30;
+// Monthly caps per client, shared meter in ai_builder_calls (owner decision
+// 2026-12-07): 30 flow drafts, 60 setup-assistant turns.
+const CAPS = {
+  flow: () => Number(process.env.AI_FLOW_BUILDER_MONTHLY_CAP) || 30,
+  setup: () => Number(process.env.AI_SETUP_AGENT_MONTHLY_CAP) || 60,
+};
 
 const NODE_TYPES = ['send_text', 'send_interactive_buttons', 'send_template', 'delay', 'action', 'end', 'capture_reply', 'send_form'];
 const CONDITIONS = ['always', 'button_id', 'keyword', 'default', 'timeout'];
@@ -40,26 +45,25 @@ async function resolveApiKey(db, clientId) {
   return process.env.ANTHROPIC_API_KEY || null;
 }
 
-async function monthlyUsage(db, clientId) {
+async function monthlyUsage(db, clientId, feature = 'flow') {
   const { rows: [r] } = await db.query(
     `select count(*)::int as used from ai_builder_calls
-     where client_id = $1 and feature = 'flow' and created_at >= date_trunc('month', now())`,
-    [clientId]
+     where client_id = $1 and feature = $2 and created_at >= date_trunc('month', now())`,
+    [clientId, feature]
   );
-  return { used: r.used, cap: monthlyCap() };
+  return { used: r.used, cap: CAPS[feature]() };
 }
 
 const unique = (xs) => [...new Set(xs)];
 
 // Names and ids only: no contacts, no messages leave our server.
 async function loadContext(db, clientId) {
-  const [templates, attributes, tags, forms, rules] = await Promise.all([
-    messageTemplatesRepo.listByClientId(db, clientId),
-    contactAttributesRepo.list(db, clientId),
-    tagsRepo.list(db, clientId),
-    whatsappFlowsRepo.list(db, clientId),
-    automationRulesRepo.list(db, clientId),
-  ]);
+  // One connection: queries run one after another (pg 9 rejects overlap).
+  const templates = await messageTemplatesRepo.listByClientId(db, clientId);
+  const attributes = await contactAttributesRepo.list(db, clientId);
+  const tags = await tagsRepo.list(db, clientId);
+  const forms = await whatsappFlowsRepo.list(db, clientId);
+  const rules = await automationRulesRepo.list(db, clientId);
   return {
     templates: templates.filter((t) => t.status === 'approved').map((t) => ({
       name: t.name,
@@ -318,11 +322,11 @@ async function saveDraft(db, clientId, draft) {
   return { flowId: flow.id, issues };
 }
 
-async function recordCall(db, { clientId, actorType, actorId, outcome, flowId = null, tokensIn, tokensOut, costPaise }) {
+async function recordCall(db, { clientId, actorType, actorId, outcome, flowId = null, tokensIn, tokensOut, costPaise, feature = 'flow' }) {
   await db.query(
     `insert into ai_builder_calls (client_id, feature, outcome, actor_type, actor_id, flow_id, model, tokens_in, tokens_out, cost_paise)
-     values ($1, 'flow', $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [clientId, outcome, actorType, actorId, flowId, MODEL, tokensIn, tokensOut, costPaise]
+     values ($1, $10, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [clientId, outcome, actorType, actorId, flowId, MODEL, tokensIn, tokensOut, costPaise, feature]
   );
 }
 

@@ -1046,3 +1046,26 @@ Four files failed on master. No app code changed; three tests were stale.
   this change. The new dialog passed the CRM dialog axe check.
 - Not verified: a live Anthropic call (no key yet) and the AC8 eval set of 20
   descriptions - both need the owner's key (MANUAL_TESTS #32).
+
+## agentic-onboarding step 2 (setup assistant core), 2026-12-07
+- `setupAgent.test.js` 10/10 on local embedded Postgres (migration 119),
+  model stubbed (`model.callTools`), sends stubbed to throw. Covers AC1
+  (cards only, nothing applied; duplicates skipped; no contacts/other
+  tenant in tool results), AC2 (source guard: no send/Meta/rule/consent
+  path, strict tools), AC3/AC5 (apply idempotent, edited input, same
+  validation text as `POST /api/contact-attributes`, failure writes nothing,
+  retry), AC4 (Agent 403, Manager ok, other client 404), AC6 (cap 429 with no
+  call, failed call not counted, chat still usable), 8-round stop, max_tokens
+  tool drop, busy lease, feature off, 90-day purge.
+- Failure found and fixed: card order flaked (2 of 5 combined runs) - all
+  cards of a turn had the same `now()` created_at; default changed to
+  `clock_timestamp()` in migration 119 (not yet deployed anywhere).
+- Mutation: removing the savepoint rollback fails AC3/AC5.
+- Regression: aiAgent, aiAgentEnqueue, analyticsDaily, analyticsTagsMultiTag,
+  cannedResponses, contactAttributeValues, contactTags(+Write),
+  flowValidation, flowEngineOutcome, statementTimeout, crossTabTenantIsolation,
+  aiFlowBuilder, consentHardeningPhase1, dormantClientVisibility,
+  optInKeywordPhase4: all pass. firstTimeGuidance (the shared `/setup` query)
+  passes on a temp copy at [::1]:4123 (port 4000 held by another session).
+  tenantIsolation #3 fails, pre-existing and unrelated: it broadcasts a
+  pending template, which the template approval guard (2026-11-24) refuses.

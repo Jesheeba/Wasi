@@ -417,6 +417,8 @@ async function tick() {
     await maybeSendDailyDigest();
     // Refused Hub API requests are kept 30 days (migration 112).
     await apiRejectionsRepo.purgeOld();
+    // Setup assistant chats are kept 90 days (build-docs/features/agentic-onboarding.md).
+    await require('./setupAgent').purgeOldSessions();
   } catch (err) {
     console.error('alertRunner tick failed:', err.message);
   }

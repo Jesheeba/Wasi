@@ -86,6 +86,20 @@ async function callStructured({ apiKey, model, system, messages, schema, maxToke
   return { json, text, stopReason: res.stop_reason, tokensIn, tokensOut: u.output_tokens || 0, costPaise: costPaise(model, tokensIn, u.output_tokens || 0) };
 }
 
+// One round of a manual tool-use loop, for the setup assistant
+// (build-docs/features/agentic-onboarding.md). Returns the full content array
+// unchanged: the caller must send it back as the assistant turn (tool calls and
+// thinking blocks included).
+async function callTools({ apiKey, model, system, messages, tools, maxTokens = 4000, timeoutMs = 60000 }) {
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: timeoutMs });
+  const res = await client.messages.create({
+    model, max_tokens: maxTokens, system, messages, tools, tool_choice: { type: 'auto' }, output_config: { effort: 'low' },
+  });
+  const u = res.usage || {};
+  const tokensIn = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+  return { content: res.content, stopReason: res.stop_reason, tokensIn, tokensOut: u.output_tokens || 0, costPaise: costPaise(model, tokensIn, u.output_tokens || 0) };
+}
+
 // Classifies an SDK error for the user without leaking anything from it.
 function describeError(err) {
   if (err instanceof Anthropic.AuthenticationError) return 'invalid_api_key';
@@ -97,4 +111,4 @@ function describeError(err) {
   return 'unknown_error';
 }
 
-module.exports = { callModel, callStructured, countTokens, describeError, costPaise, ALLOWED_MODELS, MAX_TOKENS };
+module.exports = { callModel, callStructured, callTools, countTokens, describeError, costPaise, ALLOWED_MODELS, MAX_TOKENS };

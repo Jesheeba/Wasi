@@ -318,3 +318,10 @@ further since the account was confirmed working.
 - Flow builder: one row per generation in `ai_builder_calls` (both model
   calls costed); a model/network error is not recorded or counted. Draft
   saved only after every id is checked against the client's own data.
+- 2026-12-07 setup assistant step 2 (server core): one card per suggested
+  item; apply reuses the manual route's schema + repo inside a savepoint (no
+  route refactor needed, same error text). Not streamed yet. Meter = one
+  `ai_builder_calls` row per message (feature 'setup'), cap
+  `AI_SETUP_AGENT_MONTHLY_CAP` default 60. Chats deleted after 90 days by
+  alertRunner. Cards ordered by `clock_timestamp()` (several are inserted in
+  one transaction, where `now()` ties).

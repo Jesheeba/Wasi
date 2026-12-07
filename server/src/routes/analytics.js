@@ -170,17 +170,22 @@ router.get('/failures', asyncHandler(async (req, res) => {
 
 // Setup checklist on Home (pro-redesign-program phase 4). Read from real
 // account state, so a step ticks itself and nothing needs storing.
-router.get('/setup', asyncHandler(async (req, res) => {
-  const { rows: [r] } = await req.db.query(
+// Also read by the setup assistant (services/setupAgent.js).
+async function setupState(db, clientId) {
+  const { rows: [r] } = await db.query(
     `select
        exists (select 1 from wabas where client_id = $1 and status = 'connected') as whatsapp,
        exists (select 1 from message_templates where client_id = $1 and status = 'approved') as template,
        exists (select 1 from contacts where client_id = $1) as contacts,
        exists (select 1 from messages where client_id = $1 and ${OUT} and status in ('sent', 'delivered', 'read')) as message,
        exists (select 1 from team_members where client_id = $1) as team`,
-    [req.clientId]
+    [clientId]
   );
-  res.json({ ...r, consent: await marketingConsentRepo.isAttested(req.db, req.clientId) });
+  return { ...r, consent: await marketingConsentRepo.isAttested(db, clientId) };
+}
+
+router.get('/setup', asyncHandler(async (req, res) => {
+  res.json(await setupState(req.db, req.clientId));
 }));
 
 // Per-tag contact counts + a "conversion" proxy: share of a tag's contacts
@@ -537,3 +542,4 @@ router.post('/ctwa/chats/:chatId/conversion', asyncHandler(async (req, res) => {
 }));
 
 module.exports = router;
+module.exports.setupState = setupState;

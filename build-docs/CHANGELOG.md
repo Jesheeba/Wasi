@@ -1,4 +1,12 @@
 # Changelog
+## feat(agentic-onboarding): setup assistant core (server)
+- `/api/setup-agent`: chat with a manual tool-use loop (Sonnet 5.5, effort
+  low, max 8 rounds) that reads the account and suggests tags, contact fields
+  and quick replies as cards; a person applies each card (same validation as
+  the manual screens). Migration 119 (`setup_agent_sessions`,
+  `setup_agent_proposals`, RLS). Shared monthly meter (60 messages), 90-day
+  chat retention. No UI yet (step 3).
+
 ## feat(agentic-flow-builder): describe a flow, get a draft
 - Automation > Flows has "Describe a flow": write what the flow should do and
   the AI drafts it, using only your own approved templates, contact fields,
