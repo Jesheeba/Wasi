@@ -1,4 +1,14 @@
 # Changelog
+## feat(agentic-onboarding): setup assistant on Home
+- Home has "Set up with the assistant": a chat drawer where you describe your
+  business and the assistant suggests tags, contact fields, quick replies,
+  templates, a first bot flow, WhatsApp business profile text, and the AI
+  assistant's profile and answers. Each suggestion is a card: Apply, Edit or
+  Skip. Templates and flows open in their own screen to finish there.
+- Nothing is sent, submitted to Meta or switched on by the assistant. Only
+  the account owner can apply a business profile change.
+- Privacy policy says what the setup assistant sends.
+
 ## feat(agentic-onboarding): setup assistant core (server)
 - `/api/setup-agent`: chat with a manual tool-use loop (Sonnet 5.5, effort
   low, max 8 rounds) that reads the account and suggests tags, contact fields

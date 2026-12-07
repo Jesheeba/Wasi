@@ -339,6 +339,13 @@
             </div>
           </div>
           <!-- Setup checklist (phase 4): ticks come from GET /api/analytics/setup. -->
+          <section class="home-section setup-card setup-assistant-card" id="home-setup-assistant" aria-labelledby="home-setup-assistant-title" hidden>
+            <div class="setup-text">
+              <h2 class="section-title" id="home-setup-assistant-title">Set up with the assistant</h2>
+              <p class="setup-why">Tell it about your business. It suggests tags, quick replies, templates, a first flow and more, and you choose what to apply.</p>
+            </div>
+            <button type="button" class="btn-primary btn-auto" id="open-setup-assistant">Set me up</button>
+          </section>
           <section class="home-section setup-card" id="home-setup" aria-labelledby="home-setup-title" hidden>
             <div class="setup-head">
               <div>
@@ -2183,6 +2190,39 @@
           <ul id="support-my-tickets" class="support-tickets"></ul>
           <button type="button" class="btn-ghost btn-auto" id="support-all-tickets">See all tickets</button>
         </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-setup-assistant" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Setup assistant</h3>
+          <p class="modal-subtitle" id="setup-assistant-usage"></p>
+        </div>
+        <div class="setup-assistant-head-actions">
+          <button type="button" class="btn-ghost btn-sm" id="setup-assistant-new">New chat</button>
+          <button class="close-modal-btn" data-close-modal="modal-setup-assistant" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+      <div class="drawer-content setup-assistant">
+        <div class="setup-assistant-scroll" id="setup-assistant-scroll" data-no-dirty>
+          <div class="setup-assistant-log" id="setup-assistant-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+          <section class="setup-assistant-cards-wrap" id="setup-assistant-cards-wrap" aria-labelledby="setup-assistant-cards-title" hidden>
+            <h4 class="page-help-heading" id="setup-assistant-cards-title">Suggestions</h4>
+            <p class="form-hint">Nothing changes until you apply a card. Templates and flows open in their own screen, where you finish them.</p>
+            <ul class="setup-assistant-cards" id="setup-assistant-cards"></ul>
+          </section>
+        </div>
+        <form id="setup-assistant-form" class="setup-assistant-form" data-no-dirty>
+          <p class="form-hint" id="setup-assistant-disclosure">What you type here is processed by an AI provider (Anthropic). Do not type customers' personal details.</p>
+          <label class="sr-only" for="setup-assistant-input">Message to the setup assistant</label>
+          <div class="setup-assistant-compose">
+            <textarea id="setup-assistant-input" class="form-input" rows="2" maxlength="2000" required aria-describedby="setup-assistant-disclosure" placeholder="e.g. We run a coaching centre in Madurai for class 10 and 12"></textarea>
+            <button type="submit" class="btn-primary btn-auto" id="setup-assistant-send">Send</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

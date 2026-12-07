@@ -7,6 +7,7 @@ const { uuid, setupAgentMessageSchema } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
 const aiFlowBuilder = require('../services/aiFlowBuilder');
 const setupAgent = require('../services/setupAgent');
+const businessProfile = require('../services/businessProfileService');
 
 const router = Router();
 router.use(requireRole('Admin', 'Manager'));
@@ -18,7 +19,13 @@ router.get('/', asyncHandler(async (req, res) => {
   const { rows: [last] } = await req.db.query(
     'select id from setup_agent_sessions where client_id = $1 order by updated_at desc limit 1', [req.clientId]
   );
-  res.json({ enabled: true, lastSessionId: last ? last.id : null, ...(await aiFlowBuilder.monthlyUsage(req.db, req.clientId, 'setup')) });
+  res.json({
+    enabled: true,
+    lastSessionId: last ? last.id : null,
+    // Only the owner may change the WhatsApp business profile (same as Settings > WhatsApp).
+    canApplyBusinessProfile: req.actorType === 'owner',
+    ...(await aiFlowBuilder.monthlyUsage(req.db, req.clientId, 'setup')),
+  });
 }));
 
 // Every other route needs the feature switched on for this account.
@@ -96,6 +103,16 @@ router.post('/sessions/:id/messages', asyncHandler(async (req, res) => {
     return res.status(503).json({ error: "The AI service didn't answer. Try again in a minute.", code: turn.error, reply: turn.reply, proposals, usage: used });
   }
   res.json({ reply: turn.reply, proposals, usage: used });
+}));
+
+// The live profile, for the "now" side of a business profile card.
+router.get('/business-profile', asyncHandler(async (req, res) => {
+  try {
+    res.json(await setupAgent.getBusinessProfile(req.clientId));
+  } catch (err) {
+    if (!(err instanceof businessProfile.BusinessProfileError)) throw err;
+    res.status(err.status).json({ error: err.message });
+  }
 }));
 
 router.post('/proposals/:id/apply', asyncHandler(async (req, res) => {

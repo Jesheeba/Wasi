@@ -537,3 +537,27 @@ Setup on the VPS: `AI_BUILDER_CLIENT_IDS=<demo client id>` and either
    should give a usable draft. Note the failures.
 
 Status: PENDING (owner) - needs the Anthropic key.
+
+## 33. Setup assistant on Home (after deploy + key)
+
+Same setup as #32 (`AI_BUILDER_CLIENT_IDS` + a key). Migrations 119 and 120.
+
+1. Demo account > Home: "Set up with the assistant" shows; it does not show
+   for other accounts or for an Agent login.
+2. Set me up: write two lines about the business. Within a minute a reply and
+   cards appear (tags, quick replies, maybe templates). Nothing has changed
+   in Settings yet.
+3. Apply a tag, Edit + Apply a quick reply, Skip one: check Settings > Tags
+   and Quick replies.
+4. Ask for a fee reminder template: its card opens Templates with the form
+   filled in. Do not submit unless you want it on Meta.
+5. Ask for a welcome flow: its card opens "Describe a flow" filled in.
+6. Ask it to improve the WhatsApp profile: the card shows the current text
+   and the suggestion. As owner, Apply, then check the profile on a phone.
+   Logged in as a team Admin, the card says only the owner can apply.
+7. Ask it to set up the AI assistant: apply the profile and an answer card,
+   check Settings > AI Assistant. The assistant stays switched off.
+8. Ask it something unrelated (a poem): it declines.
+9. Close and reopen the drawer: the chat and cards are still there.
+
+Status: PENDING (owner) - needs the Anthropic key.

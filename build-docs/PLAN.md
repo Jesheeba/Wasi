@@ -18,7 +18,9 @@ This file tracks features built under the global build workflow going forward.
   unless the client has their own, Sonnet 5.5, 30 drafts / 60 turns a month,
   demo account first (`AI_BUILDER_CLIENT_IDS`), privacy line drafted.
 - Step 1 built 2026-12-07 (`features/agentic-flow-builder.md`). Step 2 built
-  2026-12-07 (setup-assistant server core, migration 119); next: step 3.
+  2026-12-07 (setup-assistant server core, migration 119). Step 3 built
+  2026-12-07 (Home drawer + template/flow/profile/knowledge cards, migration
+  120). Next: step 4 needs separate approval.
 - Respects MEMORY/SPEC: no "first agentic" wording; AI consent and the
   AI assistant's BYOK/allowlist untouched; migration number taken at build time.
 

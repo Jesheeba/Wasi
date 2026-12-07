@@ -1012,6 +1012,40 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 .page-help-list { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--sp-2); color: var(--text); line-height: 1.55; }
 .page-help-footer { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
+/* Setup assistant (build-docs/features/agentic-onboarding.md) */
+#home-setup-assistant[hidden], .setup-assistant-cards-wrap[hidden] { display: none !important; }
+.setup-assistant-card { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.setup-assistant-card .section-title { margin: 0 0 2px; }
+.setup-assistant-head-actions { display: flex; align-items: center; gap: var(--sp-2); }
+.modal-overlay.as-drawer .drawer-content.setup-assistant { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow: hidden; }
+.setup-assistant-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.setup-assistant-log { display: flex; flex-direction: column; gap: var(--sp-2); }
+.sa-msg { max-width: 88%; padding: 10px 12px; border-radius: var(--r-lg); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sa-msg.is-user { align-self: flex-end; background: var(--bg-subtle); border: 1px solid var(--border); }
+.sa-msg.is-assistant { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); }
+.sa-msg.is-pending { color: var(--text-muted); font-style: italic; }
+.setup-assistant-cards { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.sa-card { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; background: var(--bg-card); display: grid; gap: var(--sp-2); }
+.sa-card.is-applied { background: var(--bg-subtle); }
+.sa-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.sa-card-kind { font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+.sa-card-title { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.sa-card-body { margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.sa-card dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--sp-3); font-size: var(--fs-caption); }
+.sa-card dt { color: var(--text-muted); }
+.sa-card dd { margin: 0; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
+.sa-card-error { margin: 0; font-size: var(--fs-caption); color: var(--danger); }
+.sa-card-note { margin: 0; font-size: var(--fs-caption); color: var(--text-muted); }
+.sa-card-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.sa-card-edit { display: grid; gap: var(--sp-2); }
+.setup-assistant-compose { display: flex; gap: var(--sp-2); align-items: flex-end; }
+.setup-assistant-compose textarea { flex: 1; resize: vertical; min-height: 44px; }
+.setup-assistant-form .form-hint { margin: 0 0 var(--sp-2); }
+@media (max-width: 640px) {
+  .setup-assistant-card { flex-direction: column; align-items: stretch; }
+  .sa-msg { max-width: 100%; }
+}
+
 /* Help and support panel (phase 5) */
 .support-panel .page-help-heading { margin-top: 0; }
 .support-results, .support-tickets { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }

@@ -163,9 +163,9 @@ const sourcePatchSchema = z.object({
 }).strict();
 
 // Counts with the API when a key is available (decision 20), else estimates.
-async function countKnowledgeTokens(req, agent, md) {
+async function countKnowledgeTokens(db, clientId, agent, md) {
   if (!md) return 0;
-  const apiKey = await agentService.resolveApiKey(req.db, req.clientId);
+  const apiKey = await agentService.resolveApiKey(db, clientId);
   if (apiKey) {
     try { return await model.countTokens({ apiKey, model: agent.model, text: md }); } catch (_) { /* fall back */ }
   }
@@ -173,16 +173,35 @@ async function countKnowledgeTokens(req, agent, md) {
 }
 
 // Compiles the would-be knowledge first and refuses a change that breaks the
-// budget, so nothing is written for a rejected save (SPEC 8.1).
-async function applyKnowledgeChange(req, res, agent, prospective, write) {
+// budget, so nothing is written for a rejected save (SPEC 8.1). Returns
+// { error } or { result, tokens }.
+async function knowledgeChange(db, clientId, agent, prospective, write) {
   const { md } = knowledge.compile(prospective);
-  const tokens = await countKnowledgeTokens(req, agent, md);
+  const tokens = await countKnowledgeTokens(db, clientId, agent, md);
   if (tokens > knowledge.TOKEN_BUDGET) {
-    return res.status(400).json({ error: `That would make the assistant's knowledge ${tokens} tokens; the limit is ${knowledge.TOKEN_BUDGET}. Shorten it or switch off a source.` });
+    return { error: `That would make the assistant's knowledge ${tokens} tokens; the limit is ${knowledge.TOKEN_BUDGET}. Shorten it or switch off a source.` };
   }
   const result = await write();
-  await aiAgentRepo.setKnowledge(req.db, req.clientId, md, tokens);
-  return res.status(result.status || 200).json({ ...result.body, knowledge_tokens: tokens });
+  await aiAgentRepo.setKnowledge(db, clientId, md, tokens);
+  return { result, tokens };
+}
+
+async function applyKnowledgeChange(req, res, agent, prospective, write) {
+  const out = await knowledgeChange(req.db, req.clientId, agent, prospective, write);
+  if (out.error) return res.status(400).json({ error: out.error });
+  return res.status(out.result.status || 200).json({ ...out.result.body, knowledge_tokens: out.tokens });
+}
+
+// Adds one knowledge source (the POST /knowledge route and the setup
+// assistant's cards). `data` is sourceSchema output.
+async function addKnowledgeSource(db, clientId, data) {
+  const { rows } = await db.query('select name from clients where id = $1', [clientId]);
+  const agent = await aiAgentRepo.ensure(db, clientId, rows[0]?.name);
+  const existing = await aiAgentRepo.listSources(db, clientId);
+  const draft = { ...data, id: 'new', is_active: true, sort_order: existing.length };
+  return knowledgeChange(db, clientId, agent, [...existing, draft], async () => ({
+    status: 201, body: { source: await aiAgentRepo.createSource(db, clientId, agent.id, { ...data, token_estimate: knowledge.estimateTokens(data.answer || data.body) }) },
+  }));
 }
 
 router.get('/knowledge', manage, asyncHandler(async (req, res) => {
@@ -191,13 +210,9 @@ router.get('/knowledge', manage, asyncHandler(async (req, res) => {
 }));
 
 router.post('/knowledge', manage, asyncHandler(async (req, res) => {
-  const data = sourceSchema.parse(req.body);
-  const agent = await loadAgent(req);
-  const existing = await aiAgentRepo.listSources(req.db, req.clientId);
-  const draft = { ...data, id: 'new', is_active: true, sort_order: existing.length };
-  await applyKnowledgeChange(req, res, agent, [...existing, draft], async () => ({
-    status: 201, body: { source: await aiAgentRepo.createSource(req.db, req.clientId, agent.id, { ...data, token_estimate: knowledge.estimateTokens(data.answer || data.body) }) },
-  }));
+  const out = await addKnowledgeSource(req.db, req.clientId, sourceSchema.parse(req.body));
+  if (out.error) return res.status(400).json({ error: out.error });
+  res.status(201).json({ ...out.result.body, knowledge_tokens: out.tokens });
 }));
 
 router.patch('/knowledge/:id', manage, asyncHandler(async (req, res) => {
@@ -272,3 +287,6 @@ router.get('/chats/:chatId', requireRole('Admin', 'Manager', 'Agent'), asyncHand
 
 module.exports = router;
 module.exports.CONSENT_STATEMENT = CONSENT_STATEMENT;
+module.exports.settingsSchema = settingsSchema;
+module.exports.sourceSchema = sourceSchema;
+module.exports.addKnowledgeSource = addKnowledgeSource;

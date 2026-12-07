@@ -1,8 +1,8 @@
 # Agentic onboarding (setup assistant)
 
-Status: approved 2026-12-07. Step 2 (server core) built + tested locally
-2026-12-07, model stubbed: tags, contact fields, quick replies. Step 3 (Home
-drawer + flow/template/business-profile/AI-profile cards) not built.
+Status: approved 2026-12-07. Step 2 (server core) and step 3 (Home drawer,
+template/flow/business-profile/AI-profile/knowledge cards) built + tested
+locally 2026-12-07, model stubbed. Live check pending (MANUAL_TESTS #33).
 
 ## Purpose
 - A new client lands on Home with a 6-step checklist (`GET /api/analytics/setup`)
@@ -87,6 +87,34 @@ payments. The assistant links to those screens and explains them.
 - A deploy that changes the tool or prompt text can make an open chat's next
   message fail on models that check thinking blocks; the chat then needs to
   be restarted (only if it happens; not seen yet).
+
+## Built in step 3 (2026-12-07) - differences from the design above
+- Home: "Set up with the assistant" card (Owner/Admin/Manager, only when the
+  account is on the allowlist) opens `#modal-setup-assistant`, a drawer
+  with the chat, the AI-provider notice above the input, and the cards.
+  Reopening continues the last chat; "New chat" starts another.
+- New tools: `get_business_profile` (live from Meta), `propose_templates`,
+  `propose_flows`, `propose_business_profile`, `propose_ai_profile`,
+  `propose_knowledge`. Migration 120 widens the card `kind` check.
+- Template and flow cards **open** their screen instead of applying: Create
+  Template modal prefilled (same path as Template Library "Use this
+  template"; submit is the person's click) and "Describe a flow" prefilled
+  (generating is the person's click and uses the flow builder's own meter).
+  Apply on them returns 409. Template suggestions are checked with the
+  modal's own rules (named params, start/end variable, words ratio, a sample
+  per variable, OTP-like text refused) before a card is made.
+- Business profile: logic moved from `routes/onboarding.js` into
+  `services/businessProfileService.js` (one implementation, two callers).
+  The card shows the live text next to the suggestion; **only the owner can
+  apply it** (the Settings route is owner-only too); a Meta error is shown
+  on the card. A new profile or AI-profile suggestion replaces the open one.
+- AI assistant profile: `aiAgent` route's own `settingsSchema` (profile
+  fields only) + `aiAgentRepo.updateSettings`; never enables, never
+  consents. Knowledge Q&A: `addKnowledgeSource` moved out of the
+  `POST /api/ai-agent/knowledge` handler (same token budget check).
+- Not built from the design: keyword-rule card (the flow builder already
+  offers the rule after a draft), streaming, a `get_*` tool per screen
+  (`get_account` covers them).
 
 ## Data model (one migration, next free number at build time)
 - `setup_agent_sessions`: id, client_id, actor_type, actor_id, kind

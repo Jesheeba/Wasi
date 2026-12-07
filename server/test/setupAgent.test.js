@@ -188,11 +188,14 @@ test('AC5 a skipped card cannot be applied', async () => {
 
 test('AC2 the assistant has no path to send, submit, activate or consent', async () => {
   const src = ['src/services/setupAgent.js', 'src/routes/setupAgent.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
-  for (const forbidden of ['messagingService', 'metaClient', 'sendChatMessage', 'automationRulesRepo', 'consentRepo', "'active'", 'aiAgentRepo']) {
+  // The one outward change (WhatsApp business profile) goes through businessProfileService, owner click only.
+  for (const forbidden of ['messagingService', 'metaClient', 'sendChatMessage', 'automationRulesRepo', 'consentRepo', "'active'",
+    'setEnabled', 'recordConsent', 'setKey', 'createMessageTemplate', 'saveDraft', 'callStructured']) {
     assert.equal(src.includes(forbidden), false, `setup assistant must not reference ${forbidden}`);
   }
   const { TOOLS } = require('../src/services/setupAgent');
-  assert.deepEqual(TOOLS.map((t) => t.name), ['get_account', 'propose_tags', 'propose_contact_fields', 'propose_quick_replies']);
+  assert.deepEqual(TOOLS.map((t) => t.name), ['get_account', 'propose_tags', 'propose_contact_fields', 'propose_quick_replies',
+    'get_business_profile', 'propose_templates', 'propose_flows', 'propose_business_profile', 'propose_ai_profile', 'propose_knowledge']);
   assert.ok(TOOLS.every((t) => t.strict === true));
 });
 
@@ -293,4 +296,153 @@ test('retention: chats untouched for 90 days are deleted with their cards; appli
   assert.equal((await proposals(oldSid)).length, 0);
   assert.equal((await json(`/api/setup-agent/sessions/${freshSid}`)).status, 200);
   assert.ok((await tagNames()).includes('Old chat tag'));
+});
+
+// ---- Step 3: more kinds of card --------------------------------------------
+
+const toolResults = () => calls.at(-1).messages.at(-1).content.map((b) => JSON.parse(b.content));
+const count = async (table) => (await pool.query(`select count(*)::int as n from ${table} where client_id = $1`, [clientId])).rows[0].n;
+
+test('AC1/AC2 template and flow cards only open their screen: checked like the manual screen, never submitted or generated', async () => {
+  stubModel(
+    round('tool_use',
+      toolUse('propose_templates', { templates: [
+        { name: 'fee_reminder', category: 'Utility', language: 'en', body: 'Hello {{student_name}}, your fee for this term is due on {{due_date}}. Please pay at the office.', samples: [{ param: 'student_name', value: 'Priya' }, { param: 'due_date', value: '10 June' }] },
+        { name: 'numbered', category: 'Utility', language: 'en', body: 'Hello {{1}}, your class starts tomorrow morning at nine.', samples: [] },
+        { name: 'no_sample', category: 'Marketing', language: 'en', body: 'Hi {{name}}, join our new weekend batch starting this Saturday morning.', samples: [] },
+        { name: 'otp_code', category: 'Utility', language: 'en', body: 'Your verification code is 1234. Do not share it with anyone.', samples: [] },
+      ] }),
+      toolUse('propose_flows', { flows: [{ description: 'When someone says hi, ask if they want fees or timings, then send the matching answer.' }, { description: 'short' }] })),
+    round('end_turn', text('Open the cards to finish them.')),
+  );
+  const templatesBefore = await count('message_templates');
+  const flowsBefore = await count('automation_flows');
+  const sid = await newSession();
+  const r = await say(sid, 'a fee reminder template and a welcome flow');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const [tpl, flow] = toolResults();
+  assert.equal(tpl.suggested, 1);
+  const reasons = tpl.skipped.map((x) => x.reason).join(' | ');
+  assert.match(reasons, /numbered parameters/);
+  assert.match(reasons, /sample value for \{\{name\}\}/);
+  assert.match(reasons, /verification code/);
+  assert.equal(flow.suggested, 1);
+  assert.match(flow.skipped[0].reason, /Describe the flow/);
+  assert.match(tpl.note, /Open button/);
+
+  const cards = r.body.proposals;
+  assert.deepEqual(cards.map((c) => c.kind), ['template', 'flow']);
+  assert.equal(cards[0].input.name, 'fee_reminder');
+  for (const c of cards) {
+    const a = await post(`/api/setup-agent/proposals/${c.id}/apply`);
+    assert.equal(a.status, 409);
+    assert.match(a.body.error, /in its own screen/);
+  }
+  assert.equal(await count('message_templates'), templatesBefore, 'no template created or submitted');
+  assert.equal(await count('automation_flows'), flowsBefore, 'no flow generated');
+  assert.ok((await proposals(sid)).every((p) => p.status === 'proposed'));
+});
+
+test('business profile card: live profile read, a new suggestion replaces the old, owner-only apply, readable Meta failure', async () => {
+  const bp = require('../src/services/businessProfileService');
+  const orig = { get: bp.getProfile, update: bp.updateProfile };
+  const updates = [];
+  bp.getProfile = async () => ({ connected: true, profile: { about: 'Old about', description: 'Old description' } });
+  bp.updateProfile = async (c, data) => { updates.push([c, data]); return { fields: Object.keys(data) }; };
+  try {
+    stubModel(
+      round('tool_use', toolUse('get_business_profile')),
+      round('tool_use', toolUse('propose_business_profile', { about: 'First idea', description: null })),
+      round('tool_use', toolUse('propose_business_profile', { about: 'Class 10 and 12 coaching in Madurai', description: '' })),
+      round('end_turn', text('Check the profile card.')),
+    );
+    const sid = await newSession();
+    const r = await say(sid, 'improve my WhatsApp profile');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(JSON.parse(calls[1].messages.at(-1).content[0].content).about, 'Old about', 'model read the live profile');
+    const cards = await proposals(sid);
+    assert.deepEqual(cards.map((c) => c.status), ['dismissed', 'proposed'], 'the new suggestion replaced the old one');
+    const card = cards[1];
+    assert.deepEqual(card.input, { about: 'Class 10 and 12 coaching in Madurai' }, 'blank and null fields are left as they are');
+    assert.equal((await json('/api/setup-agent/business-profile')).body.about, 'Old about');
+
+    const manager = await teamMemberToken('Manager');
+    assert.equal((await json('/api/setup-agent', {}, manager)).body.canApplyBusinessProfile, false);
+    assert.equal((await json('/api/setup-agent')).body.canApplyBusinessProfile, true);
+    const denied = await post(`/api/setup-agent/proposals/${card.id}/apply`, {}, manager);
+    assert.equal(denied.status, 403);
+    assert.equal(updates.length, 0);
+
+    const ok = await post(`/api/setup-agent/proposals/${card.id}/apply`);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.status, 'applied');
+    assert.deepEqual(updates, [[clientId, { about: 'Class 10 and 12 coaching in Madurai' }]]);
+
+    stubModel(round('tool_use', toolUse('propose_business_profile', { about: null, description: 'We teach maths and science.' })), round('end_turn', text('ok')));
+    const [next] = (await say(sid, 'and a description')).body.proposals.filter((p) => p.status === 'proposed');
+    bp.updateProfile = async () => { throw new bp.BusinessProfileError(502, 'Could not update business profile', '(#100) Invalid parameter'); };
+    const failed = await post(`/api/setup-agent/proposals/${next.id}/apply`);
+    assert.equal(failed.status, 422);
+    assert.equal(failed.body.error, 'Could not update business profile: (#100) Invalid parameter');
+    assert.equal(failed.body.proposal.status, 'failed');
+  } finally {
+    bp.getProfile = orig.get;
+    bp.updateProfile = orig.update;
+  }
+});
+
+test('AI assistant profile and knowledge cards apply through the AI assistant code and never switch it on or consent', async () => {
+  const origCount = model.countTokens;
+  model.countTokens = async () => { throw new Error('no network in tests'); }; // falls back to the estimate
+  const aiRoutes = require('../src/routes/aiAgent');
+  const origAdd = aiRoutes.addKnowledgeSource;
+  try {
+    stubModel(
+      round('tool_use',
+        toolUse('propose_ai_profile', { business_name: 'Bright Tuition', business_type: 'coaching institute', description: null, areas_served: 'Madurai', hours: 'Mon-Sat 9am-7pm', languages: ['english', 'tamil'], tone: null }),
+        toolUse('propose_knowledge', { answers: [{ question: 'What are the class 10 fees?', answer: 'Rs 12,000 a year, paid in two terms.' }, { question: '', answer: 'x' }] })),
+      round('end_turn', text('ok')),
+    );
+    const sid = await newSession();
+    const r = await say(sid, 'set up the AI assistant');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const [, qaResult] = toolResults();
+    assert.equal(qaResult.suggested, 1);
+    const profile = r.body.proposals.find((p) => p.kind === 'ai_profile');
+    const qa = r.body.proposals.find((p) => p.kind === 'knowledge_qa');
+    assert.deepEqual(Object.keys(profile.input).sort(), ['areas_served', 'business_name', 'business_type', 'hours', 'languages']);
+
+    assert.equal((await post(`/api/setup-agent/proposals/${profile.id}/apply`)).status, 200);
+    assert.equal((await post(`/api/setup-agent/proposals/${qa.id}/apply`)).status, 200);
+    const { rows: [agent] } = await pool.query('select * from ai_agents where client_id = $1', [clientId]);
+    assert.equal(agent.business_name, 'Bright Tuition');
+    assert.equal(agent.hours, 'Mon-Sat 9am-7pm');
+    assert.equal(agent.is_enabled, false);
+    assert.equal(agent.ai_consent_at, null);
+    assert.match(agent.knowledge_md, /Rs 12,000 a year/);
+    assert.ok(agent.knowledge_tokens > 0);
+    assert.equal(await count('ai_agent_consent_events'), 0);
+
+    // A knowledge change the budget refuses: readable failed card, nothing written.
+    const { rows: [big] } = await pool.query(
+      `insert into setup_agent_proposals (session_id, client_id, kind, input) values ($1, $2, 'knowledge_qa', $3) returning id`,
+      [sid, clientId, JSON.stringify({ question: 'Too long?', answer: 'Yes.' })]
+    );
+    aiRoutes.addKnowledgeSource = async () => ({ error: "That would make the assistant's knowledge 2600 tokens; the limit is 2500." });
+    const refused = await post(`/api/setup-agent/proposals/${big.id}/apply`);
+    assert.equal(refused.status, 422);
+    assert.match(refused.body.error, /the limit is 2500/);
+    assert.equal((await pool.query("select count(*)::int as n from ai_knowledge_sources s join ai_agents a on a.id = s.agent_id where a.client_id = $1 and s.question = 'Too long?'", [clientId])).rows[0].n, 0);
+  } finally {
+    model.countTokens = origCount;
+    aiRoutes.addKnowledgeSource = origAdd;
+  }
+});
+
+test('business profile routes behave as before the move into a service (no WhatsApp connected)', async () => {
+  assert.deepEqual((await json('/api/onboarding/whatsapp/business-profile')).body, { connected: false });
+  const r = await post('/api/onboarding/whatsapp/business-profile', { about: 'Hi' });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: 'No connected WhatsApp number for this client' });
+  assert.equal((await post('/api/onboarding/whatsapp/business-profile', { nope: 1 })).status, 400);
 });

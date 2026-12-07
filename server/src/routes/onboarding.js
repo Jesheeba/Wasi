@@ -5,6 +5,7 @@ const clientsRepo = require('../repositories/clientsRepo');
 const wabasRepo = require('../repositories/wabasRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const metaClient = require('../utils/metaClient');
+const businessProfile = require('../services/businessProfileService');
 const { discoverWabaAndPhoneNumber, completeWabaConnection } = require('../services/wabaConnectionService');
 const { encrypt, decrypt } = require('../utils/encryption');
 const { asyncHandler } = require('../utils/asyncHandler');
@@ -40,68 +41,27 @@ router.get('/whatsapp/status', asyncHandler(async (req, res) => {
   res.json({ connected: safe.status === 'connected', waba: safe });
 }));
 
-// Fetched live from Meta on every call, not cached in wabas, since this is
-// data Meta already owns and a client edits directly in WhatsApp Manager as
-// well as here; caching it would just be another way to show stale state
-// (same bug class as the Templates/Contacts staleness fix earlier).
+// Business profile: live from Meta, logic in services/businessProfileService.js
+// (shared with the setup assistant's cards). Partial update:
+// businessProfileUpdateSchema makes every field optional and has no
+// profile_picture_handle (that's the separate endpoint below).
 router.get('/whatsapp/business-profile', asyncHandler(async (req, res) => {
-  const waba = await wabasRepo.findByClientId(req.clientId);
-  if (!waba || waba.status !== 'connected' || !waba.access_token_encrypted) {
-    return res.json({ connected: false });
-  }
   try {
-    const accessToken = decrypt(waba.access_token_encrypted);
-    const data = await metaClient.getBusinessProfile(waba.phone_number_id, accessToken);
-    // Meta wraps the single profile object in a "data" array (one element,
-    // always - a WABA phone number has exactly one business profile).
-    const profile = data?.data?.[0] || null;
-    res.json({ connected: true, profile });
+    res.json(await businessProfile.getProfile(req.clientId));
   } catch (err) {
-    res.status(502).json({ error: 'Could not fetch business profile', detail: err.message });
+    if (!(err instanceof businessProfile.BusinessProfileError)) throw err;
+    res.status(err.status).json({ error: err.message, detail: err.detail });
   }
 }));
 
-// Partial update. businessProfileUpdateSchema makes every field optional and
-// has no profile_picture_handle field at all (that's the separate endpoint
-// below) - so whatever survives req.body validation is exactly, and only,
-// what the caller wants changed. Trimmed again + blank keys dropped here as
-// a server-side backstop even though the frontend is expected to have
-// already computed this same diff - this route is the last thing standing
-// between a stray empty string and overwriting real data on a live profile.
 router.post('/whatsapp/business-profile', asyncHandler(async (req, res) => {
   const parsed = businessProfileUpdateSchema.parse(req.body);
-  const fields = {};
-  for (const [key, value] of Object.entries(parsed)) {
-    if (Array.isArray(value)) {
-      if (value.length) fields[key] = value;
-    } else if (typeof value === 'string') {
-      const trimmed = value.trim();
-      if (trimmed) fields[key] = trimmed;
-    } else if (value !== undefined) {
-      fields[key] = value;
-    }
-  }
-
-  const waba = await wabasRepo.findByClientId(req.clientId);
-  if (!waba || waba.status !== 'connected' || !waba.access_token_encrypted) {
-    return res.status(400).json({ error: 'No connected WhatsApp number for this client' });
-  }
-  if (!Object.keys(fields).length) {
-    return res.status(400).json({ error: 'No fields to update' });
-  }
-
   try {
-    const accessToken = decrypt(waba.access_token_encrypted);
-    await metaClient.updateBusinessProfile(waba.phone_number_id, accessToken, fields);
-    await auditLogRepo.record({
-      actor_type: 'client',
-      actor_id: req.clientId,
-      action: 'business_profile_updated',
-      target: `${req.clientId}: ${Object.keys(fields).join(', ')}`,
-    });
-    res.json({ updated: true, fields: Object.keys(fields) });
+    const { fields } = await businessProfile.updateProfile(req.clientId, parsed);
+    res.json({ updated: true, fields });
   } catch (err) {
-    res.status(502).json({ error: 'Could not update business profile', detail: err.message });
+    if (!(err instanceof businessProfile.BusinessProfileError)) throw err;
+    res.status(err.status).json({ error: err.message, ...(err.detail ? { detail: err.detail } : {}) });
   }
 }));
 

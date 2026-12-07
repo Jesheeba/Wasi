@@ -325,3 +325,9 @@ further since the account was confirmed working.
   `AI_SETUP_AGENT_MONTHLY_CAP` default 60. Chats deleted after 90 days by
   alertRunner. Cards ordered by `clock_timestamp()` (several are inserted in
   one transaction, where `now()` ties).
+- 2026-12-07 setup assistant step 3: template and flow cards only OPEN their
+  screen prefilled (Meta submission and flow generation stay the person's
+  click). WhatsApp business profile card is owner-only to apply, matching
+  the owner-only Settings route (a team Admin/Manager could not change it
+  before, so the assistant must not widen that). Business-profile and
+  knowledge-save logic moved into shared functions instead of copied.

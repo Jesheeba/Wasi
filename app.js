@@ -5464,7 +5464,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Usage logging only - never blocks or fails opening the prefilled
     // modal if it errors (e.g. a network blip), same "don't let analytics
     // break the actual feature" reasoning as the backend route itself.
-    authFetch(`/api/template-library/${entry.id}/use`, { method: 'POST' }).catch(() => {});
+    if (entry.id) authFetch(`/api/template-library/${entry.id}/use`, { method: 'POST' }).catch(() => {});
   }
 
   // Opens the SAME Create Template modal pre-filled from an EXISTING
@@ -8483,6 +8483,276 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // --- Setup assistant (build-docs/features/agentic-onboarding.md) ---
+  // A chat in a drawer. The assistant only suggests: each suggestion is a card
+  // the person applies, edits, opens or skips. Shown only to Owner/Admin/
+  // Manager on accounts the server has switched on.
+  const SA_KINDS = {
+    tag: { label: 'Tag', go: ['settings', 'tags'], fields: { name: 'Name' } },
+    contact_field: { label: 'Contact field', go: ['settings', 'attributes'], fields: { name: 'Name', type: 'Type' } },
+    quick_reply: { label: 'Quick reply', go: ['settings', 'canned-responses'], fields: { shortcut: 'Shortcut', body: 'Reply' } },
+    template: { label: 'Template', opens: 'Open in Templates', fields: { name: 'Name', category: 'Category', language: 'Language', body: 'Message' } },
+    flow: { label: 'Bot flow', opens: 'Open in Flows', fields: { description: 'What it does' } },
+    business_profile: { label: 'WhatsApp business profile', go: ['settings', 'whatsapp'], fields: { about: 'About', description: 'Description' } },
+    ai_profile: { label: 'AI assistant profile', go: ['settings', 'ai-assistant'], fields: { business_name: 'Business name', business_type: 'Type of business', description: 'About', areas_served: 'Areas served', hours: 'Hours', languages: 'Languages', tone: 'Tone' } },
+    knowledge_qa: { label: 'AI assistant answer', go: ['settings', 'ai-assistant'], fields: { question: 'Question', answer: 'Answer' } },
+  };
+  const SA_LONG = new Set(['body', 'answer', 'description']);
+  const setupAssistant = { status: null, sessionId: null, messages: [], cards: [], editing: null, busy: false, profile: undefined };
+
+  async function renderSetupAssistantCard() {
+    const card = document.getElementById('home-setup-assistant');
+    if (!card) return;
+    card.hidden = true;
+    if (state.actorRole === 'Agent') return;
+    try { setupAssistant.status = await authFetch('/api/setup-agent'); } catch { return; }
+    card.hidden = !setupAssistant.status.enabled;
+  }
+
+  function renderSetupAssistantUsage() {
+    const s = setupAssistant.status;
+    document.getElementById('setup-assistant-usage').textContent = s && s.cap ? `${s.used} of ${s.cap} messages used this month` : '';
+  }
+
+  function renderSetupAssistantLog() {
+    const log = document.getElementById('setup-assistant-log');
+    log.replaceChildren();
+    const add = (role, text, cls = '') => {
+      const el = document.createElement('div');
+      el.className = `sa-msg is-${role}${cls}`;
+      const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = role === 'user' ? 'You: ' : 'Assistant: ';
+      el.append(sr, text);
+      log.append(el);
+    };
+    if (!setupAssistant.messages.length) {
+      add('assistant', 'Hi! Tell me about your business: what you sell, who your customers are and what they usually ask. I will suggest a setup, and you choose what to apply.');
+    }
+    setupAssistant.messages.forEach((m) => add(m.role, m.text, m.pending ? ' is-pending' : ''));
+  }
+
+  function saValue(v) { return Array.isArray(v) ? v.join(', ') : String(v ?? ''); }
+
+  function saCardHtml(c) {
+    const k = SA_KINDS[c.kind];
+    if (!k) return '';
+    const input = c.input || {};
+    const editing = setupAssistant.editing === c.id;
+    const rows = (obj) => Object.entries(k.fields).filter(([key]) => obj[key] !== undefined && obj[key] !== null && obj[key] !== '')
+      .map(([key, label]) => `<dt>${esc(label)}</dt><dd>${esc(saValue(obj[key]))}</dd>`).join('');
+    let body;
+    if (editing) {
+      body = `<div class="sa-card-edit">${Object.entries(k.fields).filter(([key]) => key in input).map(([key, label]) => {
+        const id = `sa-edit-${c.id}-${key}`;
+        const val = esc(saValue(input[key]));
+        const field = c.kind === 'contact_field' && key === 'type'
+          ? `<select id="${id}" class="form-input" data-key="${key}">${['text', 'number', 'date', 'boolean'].map((t) => `<option${t === input[key] ? ' selected' : ''}>${t}</option>`).join('')}</select>`
+          : SA_LONG.has(key) ? `<textarea id="${id}" class="form-input" rows="3" data-key="${key}">${val}</textarea>`
+            : `<input id="${id}" class="form-input" data-key="${key}"${Array.isArray(input[key]) ? ' data-list="1"' : ''} value="${val}">`;
+        return `<label class="form-label" for="${id}">${esc(label)}</label>${field}`;
+      }).join('')}</div>`;
+    } else if (c.kind === 'business_profile') {
+      const now = setupAssistant.profile;
+      const before = (key) => (now === undefined ? 'Loading...' : now && now.connected ? (now[key] || '(empty)') : 'WhatsApp is not connected');
+      body = `<dl>${Object.entries(k.fields).filter(([key]) => input[key]).map(([key, label]) => `<dt>${esc(label)} now</dt><dd>${esc(before(key))}</dd><dt>Suggested</dt><dd>${esc(input[key])}</dd>`).join('')}</dl>`;
+    } else {
+      body = `<dl>${rows(input)}</dl>`;
+    }
+    const status = c.status === 'applied' ? '<span class="badge badge-success">Applied</span>' : '';
+    const notes = [];
+    if (c.status === 'failed' && c.error) notes.push(`<p class="sa-card-error" role="alert">${esc(c.error)}</p>`);
+    if (c.kind === 'business_profile' && c.status !== 'applied') {
+      notes.push(`<p class="sa-card-note">${setupAssistant.status && setupAssistant.status.canApplyBusinessProfile ? 'Applying changes what customers see on WhatsApp.' : 'Only the account owner can apply this.'}</p>`);
+    }
+    if (c.kind === 'ai_profile' && c.status !== 'applied') notes.push('<p class="sa-card-note">This does not switch the assistant on. That stays in Settings &gt; AI Assistant.</p>');
+    let actions = '';
+    if (c.status === 'applied') {
+      actions = k.go ? `<button type="button" class="btn-ghost btn-sm" data-sa-act="go" data-id="${c.id}">View</button>` : '';
+    } else if (k.opens) {
+      actions = `<button type="button" class="btn-primary btn-sm btn-auto" data-sa-act="open" data-id="${c.id}">${k.opens}</button>
+        <button type="button" class="btn-ghost btn-sm" data-sa-act="skip" data-id="${c.id}">Skip</button>`;
+    } else if (editing) {
+      actions = `<button type="button" class="btn-primary btn-sm btn-auto" data-sa-act="apply-edit" data-id="${c.id}">Apply</button>
+        <button type="button" class="btn-ghost btn-sm" data-sa-act="cancel-edit" data-id="${c.id}">Cancel</button>`;
+    } else {
+      const canApply = c.kind !== 'business_profile' || (setupAssistant.status && setupAssistant.status.canApplyBusinessProfile);
+      actions = `${canApply ? `<button type="button" class="btn-primary btn-sm btn-auto" data-sa-act="apply" data-id="${c.id}">Apply</button>` : ''}
+        <button type="button" class="btn-secondary btn-sm" data-sa-act="edit" data-id="${c.id}">Edit</button>
+        <button type="button" class="btn-ghost btn-sm" data-sa-act="skip" data-id="${c.id}">Skip</button>`;
+    }
+    return `<li class="sa-card${c.status === 'applied' ? ' is-applied' : ''}" data-card="${c.id}">
+      <div class="sa-card-head"><span class="sa-card-kind">${esc(k.label)}</span>${status}</div>
+      ${body}${notes.join('')}
+      <div class="sa-card-actions">${actions}</div>
+    </li>`;
+  }
+
+  function renderSetupAssistantCards() {
+    const cards = setupAssistant.cards.filter((c) => c.status !== 'dismissed');
+    document.getElementById('setup-assistant-cards-wrap').hidden = !cards.length;
+    document.getElementById('setup-assistant-cards').innerHTML = cards.map(saCardHtml).join('');
+    if (setupAssistant.profile === undefined && cards.some((c) => c.kind === 'business_profile' && c.status !== 'applied')) {
+      setupAssistant.profile = null;
+      authFetch('/api/setup-agent/business-profile')
+        .then((p) => { setupAssistant.profile = p; })
+        .catch(() => { setupAssistant.profile = { connected: false }; })
+        .finally(renderSetupAssistantCards);
+    }
+  }
+
+  function setSetupAssistantSession(session) {
+    setupAssistant.sessionId = session.id;
+    setupAssistant.messages = session.transcript || [];
+    setupAssistant.cards = session.proposals || [];
+    setupAssistant.editing = null;
+    setupAssistant.profile = undefined;
+    renderSetupAssistantLog();
+    renderSetupAssistantCards();
+  }
+
+  async function startSetupAssistantChat() {
+    const s = await authFetch('/api/setup-agent/sessions', { method: 'POST', body: '{}' });
+    setSetupAssistantSession({ id: s.id });
+  }
+
+  async function openSetupAssistant() {
+    document.getElementById('modal-setup-assistant').classList.add('open');
+    try {
+      setupAssistant.status = await authFetch('/api/setup-agent');
+      renderSetupAssistantUsage();
+      if (setupAssistant.status.lastSessionId) {
+        setSetupAssistantSession(await authFetch(`/api/setup-agent/sessions/${setupAssistant.status.lastSessionId}`));
+      } else {
+        await startSetupAssistantChat();
+      }
+      document.getElementById('setup-assistant-input').focus();
+    } catch (err) {
+      reportError(err, { title: 'The setup assistant could not open' });
+    }
+  }
+
+  function scrollSetupAssistant() {
+    const box = document.getElementById('setup-assistant-scroll');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  document.getElementById('open-setup-assistant')?.addEventListener('click', openSetupAssistant);
+  document.getElementById('setup-assistant-new')?.addEventListener('click', async () => {
+    if (setupAssistant.busy) return;
+    try { await startSetupAssistantChat(); } catch (err) { reportError(err); }
+  });
+
+  document.getElementById('setup-assistant-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('setup-assistant-input');
+    const message = input.value.trim();
+    if (!message || setupAssistant.busy || !setupAssistant.sessionId) return;
+    setupAssistant.busy = true;
+    const sendBtn = document.getElementById('setup-assistant-send');
+    sendBtn.disabled = true;
+    sendBtn.setAttribute('aria-busy', 'true');
+    setupAssistant.messages.push({ role: 'user', text: message }, { role: 'assistant', text: 'Thinking... (this can take up to a minute)', pending: true });
+    input.value = '';
+    renderSetupAssistantLog();
+    scrollSetupAssistant();
+    const finish = (text, proposals, usage) => {
+      setupAssistant.messages = setupAssistant.messages.filter((m) => !m.pending);
+      if (text) setupAssistant.messages.push({ role: 'assistant', text });
+      if (proposals) setupAssistant.cards = proposals;
+      if (usage && setupAssistant.status) Object.assign(setupAssistant.status, usage);
+      renderSetupAssistantUsage();
+      renderSetupAssistantLog();
+      renderSetupAssistantCards();
+      scrollSetupAssistant();
+    };
+    try {
+      const r = await authFetch(`/api/setup-agent/sessions/${setupAssistant.sessionId}/messages`, { method: 'POST', body: JSON.stringify({ message }) });
+      finish(r.reply, r.proposals, r.usage);
+    } catch (err) {
+      const b = err.body || {};
+      // The message is kept on the server unless the request was refused outright.
+      if (!b.reply && ['monthly_cap_reached', 'busy', 'session_full', 'no_ai_key', 'feature_not_enabled'].includes(b.code)) {
+        setupAssistant.messages = setupAssistant.messages.filter((m) => !m.pending);
+        setupAssistant.messages.pop();
+        input.value = message;
+      }
+      finish(b.reply ? `${b.reply}\n\n${err.message}` : err.message, b.proposals, b.usage);
+    } finally {
+      setupAssistant.busy = false;
+      sendBtn.disabled = false;
+      sendBtn.removeAttribute('aria-busy');
+    }
+  });
+
+  // Enter sends, Shift+Enter is a new line.
+  document.getElementById('setup-assistant-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      document.getElementById('setup-assistant-form').requestSubmit();
+    }
+  });
+
+  function openSetupSuggestionInScreen(c) {
+    document.getElementById('modal-setup-assistant').classList.remove('open');
+    if (c.kind === 'template') {
+      const i = c.input;
+      useTemplateFromLibrary({
+        title: i.name, category: i.category, language: i.language, body: i.body, header_type: 'NONE',
+        sample_values_json: Object.fromEntries((i.samples || []).map((x) => [x.param, x.value])),
+      });
+    } else if (c.kind === 'flow') {
+      switchView('automation');
+      setAutomationTab('flows');
+      renderAiFlowBuilderUsage();
+      document.getElementById('ai-flow-builder-description').value = c.input.description;
+      document.getElementById('modal-ai-flow-builder').classList.add('open');
+      document.getElementById('ai-flow-builder-description').focus();
+    }
+  }
+
+  async function applySetupSuggestion(c, input) {
+    try {
+      const updated = await authFetch(`/api/setup-agent/proposals/${c.id}/apply`, { method: 'POST', body: JSON.stringify(input ? { input } : {}) });
+      Object.assign(c, updated);
+      setupAssistant.editing = null;
+      showToast(`${SA_KINDS[c.kind].label} applied.`, 'success');
+    } catch (err) {
+      // A failed card comes back with the reason, shown on the card itself.
+      if (err.body && err.body.proposal) Object.assign(c, err.body.proposal);
+      else reportError(err, { title: 'The suggestion could not be applied' });
+    }
+    renderSetupAssistantCards();
+  }
+
+  document.getElementById('setup-assistant-cards')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-sa-act]');
+    if (!btn) return;
+    const c = setupAssistant.cards.find((x) => x.id === btn.dataset.id);
+    if (!c) return;
+    const act = btn.dataset.saAct;
+    if (act === 'edit') { setupAssistant.editing = c.id; renderSetupAssistantCards(); return; }
+    if (act === 'cancel-edit') { setupAssistant.editing = null; renderSetupAssistantCards(); return; }
+    if (act === 'open') { openSetupSuggestionInScreen(c); return; }
+    if (act === 'go') {
+      document.getElementById('modal-setup-assistant').classList.remove('open');
+      goToSetupStep(SA_KINDS[c.kind].go);
+      return;
+    }
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    if (act === 'skip') {
+      try { Object.assign(c, await authFetch(`/api/setup-agent/proposals/${c.id}/dismiss`, { method: 'POST', body: '{}' })); } catch (err) { reportError(err); }
+      renderSetupAssistantCards();
+    } else if (act === 'apply') {
+      await applySetupSuggestion(c);
+    } else if (act === 'apply-edit') {
+      const input = { ...c.input };
+      btn.closest('.sa-card').querySelectorAll('[data-key]').forEach((el) => {
+        input[el.dataset.key] = el.dataset.list ? el.value.split(',').map((v) => v.trim()).filter(Boolean) : el.value;
+      });
+      await applySetupSuggestion(c, input);
+    }
+  });
+
   // --- Bot Flow Editor Modal ---
   document.getElementById('bot-flow-editor-toggle-status-btn')?.addEventListener('click', async () => {
     const graph = state.currentFlowGraph;
@@ -9466,6 +9736,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTourInvite();
     if (state.actorRole === 'Agent') { renderHomeAttention(null); return; }
     renderHomeSetup();
+    renderSetupAssistantCard();
     renderHomeAttention(null);
     renderHomeCampaigns();
     renderMessagingLimitCard(document.getElementById('home-limit-card'));

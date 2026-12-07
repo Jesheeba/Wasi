@@ -1069,3 +1069,23 @@ Four files failed on master. No app code changed; three tests were stale.
   passes on a temp copy at [::1]:4123 (port 4000 held by another session).
   tenantIsolation #3 fails, pre-existing and unrelated: it broadcasts a
   pending template, which the template approval guard (2026-11-24) refuses.
+
+## agentic-onboarding step 3 (Home drawer + more cards), 2026-12-07
+- `setupAgent.test.js` 14/14 (4 new): template/flow cards open only (409 on
+  apply, no template or flow row; bad templates skipped with the modal's own
+  reasons: numbered params, missing sample, OTP text), business profile card
+  (live read, replacement, Manager 403, owner apply, Meta error on the card),
+  AI profile + knowledge (applied through the aiAgent code, never enabled or
+  consented, budget refusal leaves nothing), business-profile routes after
+  the move into a service. AC2 source guard now forbids setEnabled /
+  recordConsent / setKey / createMessageTemplate / saveDraft / callStructured.
+- `setupAssistantUI.test.js` 2/2 (Playwright, temp copy on [::1]:4123): chat
+  -> cards, apply, edit+apply, owner profile apply, template opens prefilled
+  and is not submitted, reopen keeps the chat; feature off hides the card.
+- Mutation: removing the owner-only check fails the business profile test;
+  removing the "opens" check fails the template/flow test.
+- Regression: aiAgent 20/20; accessibility (every CRM dialog incl. the new
+  drawer passes axe, light + dark), firstTimeGuidance, oneSystem,
+  settingsRedesign, templateLibraryUI 8/8: pass. accessibility "every admin
+  page" (2 tests) fails on health / payment-reminders scrollable tables:
+  pre-existing, admin only, not touched here.
