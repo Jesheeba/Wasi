@@ -29,6 +29,16 @@ Done in the repo:
 - Wallet top-ups removed from the app (2026-11-23), so the only in-app payment left is
   Settings > Subscription checkout (Razorpay). Play's payments policy may still query it.
 
+- Live on Google Play (India) since 2026-12-01, release 2 (1.0.1).
+- Release 3 (1.0.2), built 2026-12-07 (`wasi-1.0.2-vc3.aab` in the signing folder's
+  `builds/`), fixes Play's three recommendations: `@capacitor/status-bar` removed (it
+  called `Window.setStatusBarColor`, deprecated in Android 15); `MainActivity` calls
+  `EdgeToEdge.enable` with transparent bars over the dark `#0B1C17` window background,
+  and Capacitor 8's built-in SystemBars keeps the page clear of the bars; R8 is on
+  (`minifyEnabled`/`shrinkResources`, line numbers kept, mapping travels in the bundle).
+  The bundle went from 4.3 MB to 2.6 MB. Not yet uploaded, and not run on a device or
+  emulator yet (no emulator image installed here).
+
 Still yours:
 - Read the privacy policy and deletion page once. They describe what the code does today
   and make two commitments you must keep: deletion within 30 days of a confirmed request,

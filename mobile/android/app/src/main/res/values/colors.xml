@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same dark green the status bar used before (old StatusBar backgroundColor). -->
+    <color name="wasiBars">#0B1C17</color>
+</resources>
