@@ -21,6 +21,14 @@ router.post('/accept-invite', authLimiter, asyncHandler(async (req, res) => {
 
   const consumed = await authTokensRepo.consume(token, 'team_invite');
   if (!consumed || consumed.subject_type !== 'team_member') {
+    // Opening the link again after activating (Back button, second click) is
+    // the common case; say so instead of "invalid" (owner report 2026-12-08).
+    if (!consumed && await authTokensRepo.wasUsed(token, 'team_invite')) {
+      return res.status(400).json({
+        error: 'This invite has already been used, so your account is already active. Log in as a team member with your email and password.',
+        code: 'invite_used',
+      });
+    }
     return res.status(400).json({ error: 'This invite link is invalid or has expired.' });
   }
 
@@ -29,9 +37,13 @@ router.post('/accept-invite', authLimiter, asyncHandler(async (req, res) => {
   if (!teamMember) return res.status(404).json({ error: 'Not found' });
 
   const jwt = signTeamMemberToken(teamMember);
+  // The Organization ID is needed for every later team login, and the invite
+  // email (which also carries it) may never have arrived.
+  const client = await clientsRepo.findById(pool, teamMember.client_id);
   res.json({
     token: jwt,
     teamMember: { id: teamMember.id, name: teamMember.name, role: teamMember.role },
+    tenantSlug: client?.tenant_slug || null,
   });
 }));
 

@@ -31,4 +31,14 @@ async function consume(rawToken, purpose) {
   return rows[0] || null;
 }
 
-module.exports = { create, consume };
+// Only to word a refusal: a link used once already reads "already used",
+// not "invalid". Says nothing about who the token belongs to.
+async function wasUsed(rawToken, purpose) {
+  const { rows } = await pool.query(
+    'select 1 from auth_tokens where token_hash = $1 and purpose = $2 and used_at is not null',
+    [hashToken(rawToken), purpose]
+  );
+  return rows.length > 0;
+}
+
+module.exports = { create, consume, wasUsed };

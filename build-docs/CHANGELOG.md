@@ -1,3 +1,9 @@
+## fix(team-invites): reopened invite link says "already used", shows Organization ID
+- A used invite link now says the account is already active and links to
+  login, instead of "invalid or has expired".
+- After activating, the page shows the Organization ID (needed to log in
+  as a team member) and an Open Wasi button.
+
 ## fix(team-invites): remove members, resend invites, no false "Invite sent"
 - Production has no `RESEND_API_KEY`, so no invite email was ever sent while
   the page said "Invite sent". The invite route now returns the invite link

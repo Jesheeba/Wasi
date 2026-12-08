@@ -100,3 +100,53 @@ test('Team page has Remove and Resend invite, and never claims an unsent invite 
   // the invite response must be read, not discarded
   assert.doesNotMatch(app, /^\s*await authFetch\(`\/api\/team-members\/\$\{created\.id\}\/invite`/m);
 });
+
+// --- accept-invite: second use of a link, and the Organization ID on success ---
+async function acceptInvite({ consume, wasUsed, setPassword }) {
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret';
+  const authTeam = require('../src/routes/authTeam');
+  const restores = [];
+  stub(authTokensRepo, 'consume', consume, restores);
+  stub(authTokensRepo, 'wasUsed', wasUsed, restores);
+  stub(teamMembersRepo, 'setPassword', setPassword || (async () => null), restores);
+  stub(clientsRepo, 'findById', async () => ({ tenant_slug: 'acme' }), restores);
+  const app = express();
+  app.use(express.json());
+  app.use('/', authTeam);
+  const server = app.listen(0);
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/accept-invite`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'abc', password: 'longenough1' }),
+    });
+    return { status: res.status, body: await res.json() };
+  } finally {
+    server.close();
+    restores.forEach((r) => r());
+  }
+}
+
+test('opening a used invite link again says it was already used', async () => {
+  const { status, body } = await acceptInvite({ consume: async () => null, wasUsed: async () => true });
+  assert.strictEqual(status, 400);
+  assert.strictEqual(body.code, 'invite_used');
+  assert.match(body.error, /already been used/);
+});
+
+test('an unknown or expired invite link still says invalid', async () => {
+  const { status, body } = await acceptInvite({ consume: async () => null, wasUsed: async () => false });
+  assert.strictEqual(status, 400);
+  assert.strictEqual(body.code, undefined);
+  assert.match(body.error, /invalid or has expired/);
+});
+
+test('a successful activation returns the Organization ID', async () => {
+  const { status, body } = await acceptInvite({
+    consume: async () => ({ subject_type: 'team_member', subject_id: MEMBER_ID }),
+    wasUsed: async () => { throw new Error('not called on success'); },
+    setPassword: async () => ({ id: MEMBER_ID, client_id: 'c1', name: 'N', role: 'Admin', token_version: 0 }),
+  });
+  assert.strictEqual(status, 200);
+  assert.strictEqual(body.tenantSlug, 'acme');
+  assert.ok(body.token);
+});

@@ -33,3 +33,12 @@ accept-invite 404s for a deleted member.
 
 ## Acceptance
 `server/test/teamInviteFallbackAndRemove.test.js` passes; MANUAL_TESTS #43.
+
+## Follow-up (2026-12-08): reopened invite link
+- Owner saw "invalid or has expired" on a link that had worked: the first
+  click activated the account (token used 13:36:07, member Active), the
+  second use was refused. Now: `code: 'invite_used'` with "already been
+  used... log in", plus a Go to login link (`authTokensRepo.wasUsed`).
+- Success screen shows the Organization ID (needed for every team login,
+  and the email carrying it may never arrive) and an Open Wasi button
+  instead of an automatic redirect.

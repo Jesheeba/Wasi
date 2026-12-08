@@ -107,7 +107,9 @@
       </form>
 
       <div id="invite-success" class="simple-card text-center" style="display:none;">
-        <p class="page-lede">Your account is active - taking you in now.</p>
+        <p class="page-lede">Your account is active.</p>
+        <p id="invite-org" style="display:none;">Your Organization ID is <strong id="invite-org-id"></strong>. Keep it: you need it with your email and password to log in as a team member.</p>
+        <a href="/app" class="btn btn-primary btn-block">Open Wasi</a>
       </div>
     </div>
   </section>
@@ -146,7 +148,11 @@
             body: JSON.stringify({ token, password }),
           });
           const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Could not activate this account');
+          if (!res.ok) {
+            const failure = new Error(data.error || 'Could not activate this account');
+            failure.code = data.code;
+            throw failure;
+          }
 
           // Unlike reset-password, this endpoint returns a working JWT
           // directly - auto-login straight into the real app rather than
@@ -154,10 +160,19 @@
           localStorage.setItem('client_token', data.token);
           localStorage.setItem('actor_type', 'team_member');
           form.style.display = 'none';
+          if (data.tenantSlug) {
+            document.getElementById('invite-org-id').textContent = data.tenantSlug;
+            document.getElementById('invite-org').style.display = 'block';
+          }
           document.getElementById('invite-success').style.display = 'block';
-          setTimeout(() => { window.location.href = '/index.html'; }, 1200);
         } catch (err) {
           errorEl.textContent = err.message;
+          if (err.code === 'invite_used') {
+            const link = document.createElement('a');
+            link.href = '/app';
+            link.textContent = ' Go to login';
+            errorEl.append(link);
+          }
           errorEl.classList.add('visible');
         } finally {
           submitBtn.disabled = false;
