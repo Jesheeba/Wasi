@@ -1,4 +1,10 @@
 # Project memory
+## 2026-12-08 - `calls` webhook field subscribed
+- Owner asked Claude to do it. Added through `POST /{app-id}/subscriptions`
+  with only `fields=calls` (additive: the 6 existing fields kept their
+  versions, `messages` stays v25.0). Meta set `calls` to v25.0. Once per
+  app, not per client; each client still switches calling on in Settings.
+
 ## 2026-12-08 - WhatsApp calling, phase 2 approved
 - Owner: build phase 2 (the business calls the customer). Doc:
   `features/whatsapp-calling-phase2.md`. Built before phase 1 was confirmed

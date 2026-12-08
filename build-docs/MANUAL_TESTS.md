@@ -595,8 +595,8 @@ Status: PENDING (owner) - needs the Anthropic key.
 
 ## 36. Answer a WhatsApp call in the browser (after migration 121 + deploy)
 
-Setup (owner): subscribe the `calls` field in App Dashboard > WhatsApp >
-Configuration; apply migration 121 on production; deploy. Needs a number on
+Setup: done 2026-12-08 (`calls` subscribed through the Graph API at
+v25.0, migrations 121 and 123 applied, deployed). Needs a number on
 the Cloud API only (not also in the WhatsApp Business app) with a messaging
 limit of 2,000 or more. Use Chrome on a computer with a microphone.
 
