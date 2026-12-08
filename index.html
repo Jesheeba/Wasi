@@ -66,7 +66,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261208c" />
+  <link rel="stylesheet" href="index.css?v=20261208d" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -499,6 +499,12 @@
                     </button>
                     <button type="button" id="chat-reopen-btn" class="btn-secondary chat-primary-action" style="display:none;">
                       <i data-lucide="rotate-ccw" class="icon-14"></i> Reopen
+                    </button>
+                    <!-- WhatsApp calling phase 2 (whatsapp-calling-phase2.md): Call,
+                         or Ask to call when the customer has not allowed calls.
+                         app.js renderCallButton; hidden when calling is off. -->
+                    <button type="button" id="chat-call-btn" class="btn-secondary chat-primary-action" hidden>
+                      <i data-lucide="phone" class="icon-14" aria-hidden="true"></i> <span id="chat-call-label">Call</span>
                     </button>
                     <div class="menu" id="chat-more-menu">
                       <button type="button" class="btn-secondary chat-icon-btn" id="chat-more-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="More conversation actions" title="More actions">
@@ -1529,6 +1535,30 @@
                       <input type="checkbox" id="calling-toggle" />
                       <span class="wasi-toggle-label" id="calling-label">Off</span>
                     </label>
+                  </div>
+                  <!-- Phase 2: the business calls customers. Shown when calls are on. -->
+                  <div id="calling-outbound" hidden>
+                    <p class="form-hint">Your team can call a customer from the chat once the customer allows it. Calls you place are charged by WhatsApp per minute; calls customers make to you are free.</p>
+                    <div class="mm-sharing-row">
+                      <div>
+                        <h4 class="settings-card-title" id="calling-callback-title">Call back customers who called</h4>
+                        <p class="form-hint">A customer who calls you can then be called back for 7 days without being asked.</p>
+                      </div>
+                      <label class="wasi-toggle" for="calling-callback-toggle">
+                        <input type="checkbox" id="calling-callback-toggle" aria-labelledby="calling-callback-title" />
+                        <span class="wasi-toggle-label" id="calling-callback-label">Off</span>
+                      </label>
+                    </div>
+                    <div class="mm-sharing-row">
+                      <div>
+                        <h4 class="settings-card-title" id="calling-agents-title">Agents can place calls</h4>
+                        <p class="form-hint">Owners, Admins and Managers can always place calls. Turn this on to let Agents call too.</p>
+                      </div>
+                      <label class="wasi-toggle" for="calling-agents-toggle">
+                        <input type="checkbox" id="calling-agents-toggle" aria-labelledby="calling-agents-title" />
+                        <span class="wasi-toggle-label" id="calling-agents-label">Off</span>
+                      </label>
+                    </div>
                   </div>
                 </section>
 
@@ -3752,7 +3782,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261208c"></script>
+  <script src="app.js?v=20261208d"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

@@ -660,3 +660,26 @@ go only to 9092766740 (AI_LIVE_ALLOWLIST).
 5. Home > Set up with the assistant: one message gets a reply.
 6. Check `ai_builder_calls.model` = gpt-6.2-sol and (once live replies are
    on) `ai_replies.model` = gpt-6-luna.
+
+
+## 40. Call a customer from the chat (after migration 123 + deploy)
+Setup: #36 done (calling switched on, `calls` subscribed). Migration 122
+must be applied first (it is older). Calls placed by the business are
+charged by Meta; use only the demo account and 9092766740, and only with
+the owner's go-ahead at the time.
+1. Open the 9092766740 chat (customer wrote within 24 h). The header shows
+   "Ask to call". Press it, confirm: the phone gets the call permission
+   request.
+2. On the phone, allow calls. The chat shows "Allowed calls from you ...",
+   and the button turns into "Call" (tooltip: allowed until ...).
+3. Press Call, allow the mic: the bar says "Calling on WhatsApp", the phone
+   rings. Answer: both hear each other, the bar shows the timer. Hang up.
+4. Timeline: "Outgoing call, m:ss by <you>", the duration matching Meta's
+   within a few seconds.
+5. Call again and decline on the phone: "declined the call" message, the
+   timeline says declined. Call again and press hang up while it rings:
+   "Outgoing call cancelled", the phone stops ringing.
+6. Settings > WhatsApp > Voice calls: turn on "call back" and Agents; log in
+   as an Agent: Call is available. Turn Agents off: the Agent sees why not.
+
+Status: PENDING (owner)

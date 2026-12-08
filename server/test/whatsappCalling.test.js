@@ -312,7 +312,7 @@ test('A caller without a phone number (username) is stored without a chat; a cal
   await terminate(id);
 });
 
-test('Business-initiated connect events are ignored in phase 1', async () => {
+test('A business-initiated connect for a call Wasi did not place creates nothing', async () => {
   const id = `wacid.biz.${STAMP}`;
   await webhook('calls', { calls: [{ id, from: CALLER, event: 'connect', direction: 'BUSINESS_INITIATED', session: { sdp_type: 'answer', sdp: OFFER } }] });
   const { rows } = await pool.query('select count(*)::int n from whatsapp_calls where meta_call_id = $1', [id]);

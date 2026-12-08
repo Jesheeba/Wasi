@@ -9,6 +9,7 @@ const formSender = require('../services/formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const wabasRepo = require('../repositories/wabasRepo');
 const productMessages = require('../utils/productMessages');
+const callingAccess = require('../utils/callingAccess');
 const metaClient = require('../utils/metaClient');
 const { decrypt } = require('../utils/encryption');
 const { z } = require('zod');
@@ -363,6 +364,37 @@ router.post('/:id/products', requireRole('Admin', 'Manager', 'Agent'), asyncHand
   try {
     const message = await messagingService.sendChatMessage(req.db, req.clientId, chat, {
       type: 'product', body: String(req.body.body || '').trim(), product: built,
+    }, { release: req.commitAndRelease, reacquire: req.reacquireDb });
+    res.status(201).json(message);
+  } catch (err) {
+    if (err instanceof messagingService.MessagingError) {
+      const status = err.code === 'send_failed' ? 502 : 409;
+      return res.status(status).json({ error: err.message, code: err.code, metaErrorCode: err.metaError?.code ?? null });
+    }
+    throw err;
+  }
+}));
+
+// Ask the customer to let the business call them (whatsapp-calling-phase2.md).
+// Lives here, not in routes/calls.js, because it is a person replying from
+// the inbox and markAgentReplyNonFatal may only be called from this file.
+// Free-form, so only inside the 24-hour window (sendChatMessage refuses
+// otherwise); Meta also caps it at 1 a day and 2 a week per customer.
+const callPermissionRequestSchema = z.object({
+  body: z.string().trim().max(1024).optional(),
+});
+router.post('/:id/call-permission-request', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
+  uuid.parse(req.params.id);
+  const chat = await chatsRepo.findById(req.db, req.clientId, req.params.id);
+  if (!chat) return res.status(404).json({ error: 'Not found' });
+  if (!chat.phone) return res.status(400).json({ error: 'This chat has no phone number to send to.' });
+  const { body } = callPermissionRequestSchema.parse(req.body || {});
+  const waba = await wabasRepo.findByClientId(req.clientId);
+  if (!callingAccess.canPlaceCalls(req, waba)) return res.status(403).json({ error: callingAccess.NOT_ALLOWED });
+  await chatsRepo.markAgentReplyNonFatal(req.db, req.clientId, chat.id);
+  try {
+    const message = await messagingService.sendChatMessage(req.db, req.clientId, chat, {
+      type: 'call_permission_request', body: body || 'May we call you on WhatsApp about your enquiry?',
     }, { release: req.commitAndRelease, reacquire: req.reacquireDb });
     res.status(201).json(message);
   } catch (err) {

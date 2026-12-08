@@ -4,6 +4,13 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Approved 2026-12-08 - WhatsApp calling phase 2 (built)
+- Goal: the business calls the customer from the chat: permission request,
+  Call, Call back. Doc: `features/whatsapp-calling-phase2.md`.
+- Decisions: Owner/Admin/Manager call, a switch lets Agents; callback
+  permission switch default off.
+- Live check MANUAL_TESTS #40 (charged by Meta, owner approval at the time).
+
 ## Approved 2026-12-08 - WhatsApp calling (phase 1 building)
 - Goal: customer calls to the business number ring in the Wasi inbox and are
   answered in the browser (phase 1, inbound only, free). Business-initiated

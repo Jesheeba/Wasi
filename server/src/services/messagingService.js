@@ -177,7 +177,9 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   // cta, screen, mode, name } - see routes/whatsappFlows.js.
   // type 'product' (catalog product messages) likewise; product =
   // { interactive, summary } from utils/productMessages.js.
-  if ((type === 'text' || type === 'interactive' || type === 'flow' || type === 'product' || MEDIA_MESSAGE_TYPES.has(type)) && !(await canSendFreeform(db, clientId, chat.id))) {
+  // type 'call_permission_request' (whatsapp-calling-phase2.md) asks the
+  // customer to let the business call; free-form, so window-bound too.
+  if ((type === 'text' || type === 'interactive' || type === 'flow' || type === 'product' || type === 'call_permission_request' || MEDIA_MESSAGE_TYPES.has(type)) && !(await canSendFreeform(db, clientId, chat.id))) {
     throw new MessagingError(
       'This chat is outside the 24-hour customer service window - send a template message instead.',
       'session_window_closed'
@@ -198,6 +200,7 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   const toPhone = chat.phone;
   const displayBody = type === 'template' ? `[template: ${templateName}]` : type === 'flow' ? `[form: ${flow.name}] ${body}`
     : type === 'product' ? `[products: ${product.summary}] ${body || ''}`.trim()
+    : type === 'call_permission_request' ? `[call request] ${body || ''}`.trim()
     : MEDIA_MESSAGE_TYPES.has(type) ? `[${type}] ${caption || ''}`.trim() : body;
 
   // Resolved before the pending message row exists - same treatment as
@@ -347,6 +350,8 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
     call = { fn: 'sendTextMessage', args: [toPhone, body, replyContextMessageId] };
   } else if (type === 'product') {
     call = { fn: 'sendProductMessage', args: [toPhone, product.interactive] };
+  } else if (type === 'call_permission_request') {
+    call = { fn: 'sendCallPermissionRequest', args: [toPhone, body || null] };
   } else if (messageMedia) {
     call = {
       fn: 'sendMediaMessage',

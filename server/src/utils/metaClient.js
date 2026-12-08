@@ -1453,10 +1453,53 @@ function callAction(phoneNumberId, accessToken, callId, action, sdp) {
   return graphFetch(`/${phoneNumberId}/calls`, { method: 'POST', accessToken, version: CALLING_GRAPH_VERSION, body });
 }
 
+// Phase 2 (whatsapp-calling-phase2.md). A customer who calls the business
+// gives it temporary permission to call back, when this setting is on.
+const setCallbackPermission = (phoneNumberId, accessToken, enabled) => graphFetch(
+  `/${phoneNumberId}/settings`,
+  { method: 'POST', accessToken, version: CALLING_GRAPH_VERSION, body: { calling: { callback_permission_status: enabled ? 'ENABLED' : 'DISABLED' } } }
+);
+
+// Whether this customer lets the business call, and Meta's per-action limits
+// (send_call_permission_request, start_call). Meta is the source of truth:
+// the customer can revoke at any time and expiry sends no webhook.
+function getCallPermission(phoneNumberId, accessToken, waId) {
+  return graphFetch(`/${phoneNumberId}/call_permissions?user_wa_id=${encodeURIComponent(waId)}`, { accessToken, version: CALLING_GRAPH_VERSION });
+}
+
+// The permission request message. Free-form, so only inside the 24-hour
+// window; only the body text can be chosen.
+async function sendCallPermissionRequest(phoneNumberId, accessToken, toPhone, bodyText) {
+  const data = await graphFetch(`/${phoneNumberId}/messages`, {
+    method: 'POST', accessToken, version: CALLING_GRAPH_VERSION,
+    body: {
+      messaging_product: 'whatsapp', recipient_type: 'individual', to: toPhone, type: 'interactive',
+      interactive: { type: 'call_permission_request', action: { name: 'call_permission_request' }, ...(bodyText ? { body: { text: bodyText } } : {}) },
+    },
+  });
+  return data.messages?.[0]?.id;
+}
+
+// Place a call with the browser's SDP offer. Returns Meta's call id; Meta's
+// SDP answer arrives later in the `calls` webhook.
+async function startCall(phoneNumberId, accessToken, toPhone, sdp) {
+  const data = await graphFetch(`/${phoneNumberId}/calls`, {
+    method: 'POST', accessToken, version: CALLING_GRAPH_VERSION,
+    body: { messaging_product: 'whatsapp', to: toPhone, action: 'connect', session: { sdp_type: 'offer', sdp } },
+  });
+  const id = data.calls?.[0]?.id;
+  if (!id) throw new Error('WhatsApp did not return a call id');
+  return id;
+}
+
 module.exports = {
   getCallingSettings,
   setCallingStatus,
   callAction,
+  setCallbackPermission,
+  getCallPermission,
+  sendCallPermissionRequest,
+  startCall,
   sendMediaMessage,
   exchangeAdsCode,
   listAdAccounts,

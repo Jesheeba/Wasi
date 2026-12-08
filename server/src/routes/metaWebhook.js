@@ -173,6 +173,19 @@ async function parseFormReply(clientId, msg) {
 // attribute_map. Same rule as the flow engine's Capture Reply: an answer
 // that doesn't fit the field's type (e.g. text into a number field) is
 // skipped, never stored.
+// Plain words for a call permission reply. Temporary permission lasts 7
+// days (Meta); permanent has no expiry. response_source 'automatic' = the
+// customer called the business while callback permission was on.
+function describeCallPermissionReply(r) {
+  if (r.response !== 'accept') return 'Declined calls from you';
+  if (r.is_permanent) return 'Allowed calls from you (no end date)';
+  const exp = Number(r.expiration_timestamp);
+  const days = Number.isFinite(exp) ? Math.max(1, Math.round((exp * 1000 - Date.now()) / 86400000)) : 7;
+  return r.response_source === 'automatic'
+    ? `Can be called back for ${days} day${days === 1 ? '' : 's'}`
+    : `Allowed calls from you for ${days} day${days === 1 ? '' : 's'}`;
+}
+
 async function applyFormAnswersToContact(clientId, contactId, formReply) {
   const map = formReply.flow?.attribute_map || {};
   if (!Object.keys(map).length) return;
@@ -243,7 +256,12 @@ async function handleInboundMessages(waba, value) {
     // A cart the customer sent from the catalog (type "order"), as readable
     // text (catalog-product-messages.md).
     const cartText = msg.type === 'order' && msg.order ? productMessages.describeOrder(msg.order) : null;
-    const body = msg.text?.body || formReply?.body || buttonReply?.title || listReply?.title || templateButtonText || welcomeOpen || cartText || `[${msg.type}]`; // MVP: other non-text types still render as a type tag
+    // The customer's answer to "may we call you?" (whatsapp-calling-phase2.md).
+    // A system reply, not a question: stored for the timeline, but it never
+    // starts a flow, rule or AI reply and is not forwarded (skipped below).
+    const callPermissionReply = msg.interactive?.type === 'call_permission_reply' ? (msg.interactive.call_permission_reply || {}) : null;
+    const callPermissionText = callPermissionReply ? describeCallPermissionReply(callPermissionReply) : null;
+    const body = msg.text?.body || formReply?.body || buttonReply?.title || listReply?.title || templateButtonText || welcomeOpen || cartText || callPermissionText || `[${msg.type}]`; // MVP: other non-text types still render as a type tag
 
     // Forwarded verbatim alongside `body` in message.received (see below) -
     // body alone only ever carried the reply's title (e.g. "Yes"), never
@@ -314,6 +332,7 @@ async function handleInboundMessages(waba, value) {
 
     if (inserted) {
       await usageRepo.incrementReceived(pool, clientId);
+      if (callPermissionReply) continue;
 
       // Completed form -> whatsapp_flow_responses. Isolated like the blocks
       // below: the message insert is idempotent, so a throw here would make
@@ -816,8 +835,13 @@ async function handleCalls(waba, value) {
   let did = false;
   for (const call of value.calls || []) {
     if (!call?.id) continue;
-    if (call.event === 'connect') {
-      // Business-initiated calls are phase 2.
+    if (call.event === 'connect' && call.direction === 'BUSINESS_INITIATED') {
+      // Phase 2 (whatsapp-calling-phase2.md): a call we placed. Meta's SDP
+      // answer, for the caller's browser to finish the connection.
+      const sdp = call.session?.sdp || call.connection?.webrtc?.sdp || null;
+      if (sdp) await whatsappCallsRepo.setOutboundAnswer(pool, clientId, call.id, sdp);
+      did = true;
+    } else if (call.event === 'connect') {
       if (call.direction && call.direction !== 'USER_INITIATED') continue;
       // Meta may omit `from` for a customer who uses a WhatsApp username.
       // Without a phone there is no contact or chat to attach the call to;
@@ -855,9 +879,15 @@ async function handleCalls(waba, value) {
       did = true;
     }
   }
-  // Business-initiated call statuses (phase 2) arrive here as statuses[]
-  // type "call". Nothing to do with them yet, but the field is understood.
-  if (Array.isArray(value.statuses) && value.statuses.length > 0) did = true;
+  // Status of a call we placed (phase 2): statuses[] type "call". RINGING
+  // needs nothing (the row is already ringing).
+  for (const status of value.statuses || []) {
+    did = true;
+    if (status?.type !== 'call' || !status.id) continue;
+    const st = String(status.status || '').toUpperCase();
+    if (st === 'ACCEPTED') await whatsappCallsRepo.markOutboundAnswered(pool, clientId, { metaCallId: status.id });
+    else if (st === 'REJECTED') await whatsappCallsRepo.markOutboundRejected(pool, clientId, status.id);
+  }
   return did;
 }
 

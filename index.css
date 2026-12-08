@@ -3641,3 +3641,10 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 }
 .chat-call-event.is-missed span { color: var(--danger); border-color: var(--danger-border); }
 .chat-call-event svg { width: 14px; height: 14px; }
+/* Phase 2 (whatsapp-calling-phase2.md): Call back on a missed call, and the
+   header Call button when calling is not possible right now (it still
+   explains why on click, so it stays focusable rather than disabled). */
+.chat-call-event { align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.chat-call-back { min-height: 32px; padding: 0 var(--sp-2); background: none; border: none; color: var(--color-primary-700, var(--brand-strong)); font: inherit; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; cursor: pointer; border-radius: var(--radius-sm, 6px); }
+.chat-call-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+#chat-call-btn.is-unavailable { color: var(--text-muted); border-style: dashed; }

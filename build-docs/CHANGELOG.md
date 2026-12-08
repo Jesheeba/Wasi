@@ -1,3 +1,15 @@
+## feat(whatsapp-calling-phase2): call customers from the chat
+- Chat header: "Ask to call" sends WhatsApp's call permission request
+  (inside the 24-hour window, Meta's limits shown); once the customer allows
+  it the button becomes "Call" and places the call from the browser.
+- The customer's allow/decline reply shows in the chat and never starts a
+  flow, rule or AI reply, and is not forwarded.
+- "Call back" on a missed call; outgoing calls in the timeline (duration,
+  declined, no answer, cancelled).
+- Owner/Admin/Manager may call; a switch lets Agents call too. A second
+  switch lets customers who call be called back for 7 days. Both audited.
+- Migration 123. Calls the business places are charged by Meta.
+
 ## feat(campaign-variable-check): campaign message variables checked before sending
 - Each {{variable}} starts on the source its name suggests (same-named
   contact field, phone, person's name, else an empty Static Value) instead

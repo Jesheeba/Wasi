@@ -1440,6 +1440,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const items = buildMessageRenderItems(withCallEvents(messages), dividerId);
     msgContainer.innerHTML = items.map(renderMessageRenderItem).join('');
     if (state.activeChatCalls?.length && window.lucide) lucide.createIcons();
+    noteCallPermissionReply(messages);
 
     if (isInitialOpen) {
       const dividerEl = dividerId ? msgContainer.querySelector('.chat-unread-divider') : null;
@@ -1629,6 +1630,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       await refreshActiveChatMessages({ isInitialOpen: true });
       loadActiveChatCalls();
+      refreshCallPermission(chat.id);
     } catch (err) {
       reportError(err);
     }
@@ -5908,7 +5910,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // goes straight to Meta; the server only relays the SDP.
   const CALL_POLL_MS = 2000;
   const CALL_CONNECT_TIMEOUT_MS = 15000;
-  const callState = { timer: null, ringing: [], active: null, busy: false, ringtone: null, seen: new Set(), baseTitle: null };
+  // Phase 2: an outgoing call that nobody picks up is cancelled after this.
+  const CALL_NO_ANSWER_MS = 75000;
+  const callState = { timer: null, ringing: [], active: null, busy: false, ringtone: null, seen: new Set(), baseTitle: null, permission: null, lastPermissionReply: null };
 
   function callerLabel(c) {
     const phone = c.caller_phone ? `+${c.caller_phone}` : '';
@@ -5985,6 +5989,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (a) {
       bar.hidden = false;
       bar.classList.remove('is-ringing');
+      bar.classList.toggle('is-outgoing', a.direction === 'outbound');
       stopRingtone();
       setRingingTitle(false);
       title.textContent = callerLabel(a.call);
@@ -6004,6 +6009,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     bar.hidden = false;
+    bar.classList.remove('is-outgoing');
     bar.classList.add('is-ringing');
     // The caller is the title (it must never be the part cut off); what is
     // happening goes underneath.
@@ -6024,7 +6030,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const a = callState.active;
     const sub = document.getElementById('call-bar-sub');
     if (!a || !sub) return;
-    sub.textContent = a.phase === 'in_call' ? `On call · ${formatCallDuration((Date.now() - a.startedAt) / 1000)}` : 'Connecting…';
+    sub.textContent = a.phase === 'in_call' ? `On call · ${formatCallDuration((Date.now() - a.startedAt) / 1000)}`
+      : a.phase === 'dialing' ? 'Calling on WhatsApp…' : 'Connecting…';
   }
 
   async function pollCalls() {
@@ -6165,16 +6172,201 @@ document.addEventListener('DOMContentLoaded', () => {
     const a = callState.active;
     if (!a || !a.claimed) return;
     const s = await authFetch(`/api/calls/${a.call.id}`);
-    if (callState.active === a && !['connecting', 'in_progress'].includes(s.status)) {
+    if (callState.active !== a) return;
+    if (a.direction === 'outbound') return checkOutgoingCall(a, s);
+    if (!['connecting', 'in_progress'].includes(s.status)) {
       endActiveCall({ notifyServer: false, message: 'Call ended.' });
     }
   }
+
+  // ---------- phase 2: the business calls the customer (whatsapp-calling-phase2.md) ----------
+  const OUTGOING_END_MESSAGES = {
+    rejected: 'The customer declined the call.',
+    missed: 'No answer.',
+    failed: 'The call did not connect.',
+    completed: 'Call ended.',
+  };
+
+  // Meta's SDP answer arrives (through the webhook) once the customer picks
+  // up; the browser then finishes the connection.
+  async function checkOutgoingCall(a, s) {
+    if (!['ringing', 'connecting', 'in_progress'].includes(s.status)) {
+      endActiveCall({ notifyServer: false, message: OUTGOING_END_MESSAGES[s.status] || 'Call ended.' });
+      return;
+    }
+    if (s.answer_sdp && !a.remoteSet) {
+      a.remoteSet = true;
+      clearTimeout(a.noAnswerTimer);
+      a.phase = 'connecting';
+      renderCallBar();
+      try {
+        await a.pc.setRemoteDescription({ type: 'answer', sdp: s.answer_sdp });
+      } catch (_err) {
+        endActiveCall({ notifyServer: true, reason: 'connection_failed', message: 'The call could not connect.' });
+        return;
+      }
+      a.connectTimer = setTimeout(() => {
+        if (callState.active === a && a.phase !== 'in_call') {
+          endActiveCall({ notifyServer: true, reason: 'connection_failed', message: 'The call could not connect. Your network may be blocking calls; try another network.' });
+        }
+      }, CALL_CONNECT_TIMEOUT_MS);
+      onPeerState(a);
+    }
+  }
+
+  async function placeCall(chat) {
+    if (callState.active) { showToast('You are already on a call.', 'error'); return; }
+    if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
+      showToast('This browser cannot place calls. Use a current Chrome, Edge, Firefox or Safari.', 'error');
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (_err) {
+      // Nothing was placed, so nothing is charged.
+      showErrorDialog({
+        title: 'Microphone blocked',
+        message: 'Wasi needs your microphone to place calls. Allow it from the icon in your browser\'s address bar, then press Call again.',
+      });
+      return;
+    }
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const active = {
+      direction: 'outbound',
+      call: { id: null, chat_id: chat.id, caller_name: chat.name, caller_phone: chat.phone },
+      pc, stream, phase: 'dialing', startedAt: Date.now(), muted: false,
+      claimed: false, accepted: false, ending: false, remoteSet: false, tick: null, connectTimer: null, noAnswerTimer: null,
+    };
+    callState.active = active;
+    renderCallBar();
+    announceCall(`Calling ${callerLabel(active.call)}`);
+    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+    pc.ontrack = (e) => {
+      const audio = document.getElementById('call-remote-audio');
+      if (!audio) return;
+      audio.srcObject = e.streams[0] || new MediaStream([e.track]);
+      audio.play().catch(() => {});
+    };
+    pc.onconnectionstatechange = () => onPeerState(active);
+    try {
+      await pc.setLocalDescription(await pc.createOffer());
+      await waitForIceGathering(pc, 4000);
+      const res = await authFetch('/api/calls/outbound', { method: 'POST', body: JSON.stringify({ chat_id: chat.id, sdp: pc.localDescription.sdp }) });
+      active.call.id = res.id;
+      active.claimed = true;
+    } catch (err) {
+      // Nothing to cancel on the server: the call was never placed, or the
+      // server already ended it when WhatsApp refused.
+      await endActiveCall({ notifyServer: false });
+      reportError(err, { title: 'Could not place the call' });
+      refreshCallPermission(chat.id);
+      return;
+    }
+    if (callState.active !== active) {
+      // Hung up while the call was being placed.
+      authFetch(`/api/calls/${active.call.id}/hangup`, { method: 'POST', body: JSON.stringify({ reason: 'hangup' }) }).catch(() => {});
+      return;
+    }
+    active.noAnswerTimer = setTimeout(() => {
+      if (callState.active === active && active.phase === 'dialing') {
+        endActiveCall({ notifyServer: true, reason: 'hangup', message: 'No answer.' });
+      }
+    }, CALL_NO_ANSWER_MS);
+    loadActiveChatCalls();
+  }
+
+  function activeChatObject() {
+    return (state.chats || []).find((c) => c.id === state.activeChatId) || null;
+  }
+
+  // The chat header's Call button: Call when the customer allows it, Ask to
+  // call when we may ask, otherwise it says why on click. Read live from
+  // Meta (the customer can withdraw at any time).
+  async function refreshCallPermission(chatId) {
+    const btn = document.getElementById('chat-call-btn');
+    if (!btn) return;
+    if (IS_ANDROID_APP || !chatId) { btn.hidden = true; return; }
+    try {
+      const p = await authFetch(`/api/calls/permission?chat_id=${encodeURIComponent(chatId)}`);
+      if (state.activeChatId !== chatId) return;
+      callState.permission = { chatId, ...p };
+    } catch (_err) {
+      // No number connected, or WhatsApp could not be reached: no button.
+      if (state.activeChatId === chatId) { callState.permission = null; btn.hidden = true; }
+      return;
+    }
+    renderCallButton();
+  }
+
+  function renderCallButton() {
+    const btn = document.getElementById('chat-call-btn');
+    const p = callState.permission;
+    if (!btn) return;
+    if (!p || p.chatId !== state.activeChatId || !p.enabled) { btn.hidden = true; return; }
+    const label = document.getElementById('chat-call-label');
+    const ask = !p.call.allowed && p.request.allowed;
+    label.textContent = ask ? 'Ask to call' : 'Call';
+    const usable = p.call.allowed || p.request.allowed;
+    btn.setAttribute('aria-disabled', usable ? 'false' : 'true');
+    btn.classList.toggle('is-unavailable', !usable);
+    const until = p.permission?.status === 'temporary' && p.permission.expiresAt
+      ? ` (allowed until ${new Date(p.permission.expiresAt).toLocaleDateString([], { day: 'numeric', month: 'short' })})` : '';
+    btn.title = p.call.allowed ? `Call this customer on WhatsApp${until}`
+      : ask ? 'Ask the customer to allow calls' : p.call.reason || p.request.reason;
+    btn.hidden = false;
+  }
+
+  // A customer's allow/decline reply arrived in the open chat: re-read the
+  // permission. Opening a chat already reads it, so a reply that was there
+  // when the chat opened is only remembered.
+  function noteCallPermissionReply(messages) {
+    const last = [...messages].reverse().find((m) => m.direction === 'in' && /^(Allowed calls from you|Declined calls from you|Can be called back)/.test(m.body || ''));
+    const id = last?.id || null;
+    const prev = callState.lastPermissionReply;
+    callState.lastPermissionReply = { chatId: state.activeChatId, id };
+    if (id && prev && prev.chatId === state.activeChatId && prev.id !== id) refreshCallPermission(state.activeChatId);
+  }
+
+  async function startCallFlow() {
+    const chat = activeChatObject();
+    if (!chat) return;
+    await refreshCallPermission(chat.id);
+    const p = callState.permission;
+    if (!p || p.chatId !== chat.id || !p.enabled) { showToast('Voice calls are not available for this chat.', 'error'); return; }
+    if (p.call.allowed) { placeCall(chat); return; }
+    if (!p.request.allowed) { showToast(p.call.reason === 'The customer has not allowed calls yet.' ? p.request.reason : (p.call.reason || p.request.reason), 'error'); return; }
+    showConfirm({
+      title: 'Ask to call this customer?',
+      body: `<p>${esc(chat.name)} will get a WhatsApp message: <strong>"May we call you on WhatsApp about your enquiry?"</strong> with buttons to allow or decline.</p>
+        <p>If they allow it, you can call them for 7 days. WhatsApp lets you ask once a day and twice a week.</p>`,
+      confirmLabel: 'Send request',
+      danger: false,
+      onConfirm: async () => {
+        try {
+          await authFetch(`/api/chats/${chat.id}/call-permission-request`, { method: 'POST', body: JSON.stringify({}) });
+          showToast('Request sent. You can call once they allow it.', 'success');
+          await refreshActiveChatMessages();
+        } catch (err) {
+          reportError(err, { title: 'Could not send the request' });
+        }
+        refreshCallPermission(chat.id);
+      },
+    });
+  }
+
+  document.getElementById('chat-call-btn')?.addEventListener('click', startCallFlow);
+  // "Call back" on a missed call in the timeline.
+  document.getElementById('chat-messages-container')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-call-back]')) startCallFlow();
+  });
 
   async function endActiveCall({ notifyServer, reason = 'hangup', message } = {}) {
     const a = callState.active;
     if (!a || a.ending) return;
     a.ending = true;
     clearTimeout(a.connectTimer);
+    clearTimeout(a.noAnswerTimer);
     clearInterval(a.tick);
     try { a.pc.close(); } catch { /* already closed */ }
     a.stream.getTracks().forEach((t) => t.stop());
@@ -6191,6 +6383,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (message) showToast(message, reason === 'connection_failed' ? 'error' : 'info');
     loadActiveChatCalls();
+    // Meta's terminate webhook (with the real duration) usually lands a few
+    // seconds after our hang up; show its figure instead of our estimate.
+    setTimeout(loadActiveChatCalls, 6000);
   }
 
   document.getElementById('call-bar-actions')?.addEventListener('click', async (e) => {
@@ -6265,8 +6460,21 @@ document.addEventListener('DOMContentLoaded', () => {
       .sort((a, b) => new Date(a.sent_at) - new Date(b.sent_at));
   }
 
+  function renderOutgoingCallEvent(c, time) {
+    const by = c.answered_by_name ? ` by ${c.answered_by_name}` : '';
+    let text;
+    let missed = false;
+    if (c.status === 'completed') text = `Outgoing call, ${formatCallDuration(c.duration_seconds)}${by}`;
+    else if (c.status === 'in_progress' || c.status === 'connecting' || c.status === 'ringing') text = `Outgoing call in progress${by}`;
+    else if (c.status === 'rejected') { text = `Outgoing call declined by the customer${by ? ` (placed${by})` : ''}`; missed = true; }
+    else if (c.status === 'missed') { text = /^Cancelled/.test(c.end_reason || '') ? `Outgoing call cancelled${by}` : `Outgoing call, no answer${by}`; missed = true; }
+    else { text = `Outgoing call did not connect${by}`; missed = true; }
+    return `<div class="chat-call-event${missed ? ' is-missed' : ''}"><span><i data-lucide="phone-outgoing" aria-hidden="true"></i>${escapeHtml(text)} · ${escapeHtml(time)}</span></div>`;
+  }
+
   function renderCallEvent(c) {
     const time = new Date(c.ringing_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (c.direction === 'outbound') return renderOutgoingCallEvent(c, time);
     const by = c.answered_by_name ? `, answered by ${c.answered_by_name}` : '';
     let text;
     let icon = 'phone-incoming';
@@ -6291,7 +6499,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       text = 'Incoming voice call';
     }
-    return `<div class="chat-call-event${missed ? ' is-missed' : ''}"><span><i data-lucide="${icon}" aria-hidden="true"></i>${escapeHtml(text)} · ${escapeHtml(time)}</span></div>`;
+    // Phase 2: call back a missed customer call (the button checks
+    // permission first, like the header's Call button).
+    const back = c.status === 'missed' && !IS_ANDROID_APP && callState.permission?.enabled
+      ? ' <button type="button" class="btn-link chat-call-back" data-call-back>Call back</button>' : '';
+    return `<div class="chat-call-event${missed ? ' is-missed' : ''}"><span><i data-lucide="${icon}" aria-hidden="true"></i>${escapeHtml(text)} · ${escapeHtml(time)}</span>${back}</div>`;
   }
 
   // Settings > WhatsApp > Voice calls (Owner/Admin). Meta decides whether
@@ -6324,8 +6536,41 @@ document.addEventListener('DOMContentLoaded', () => {
     if (s.restrictions?.length) notes.push(`WhatsApp has restricted calling on this number: ${s.restrictions.map((r) => r.reason || r.type).join('; ')}.`);
     if (IS_ANDROID_APP) notes.push('Calls can be answered on the Wasi website, not in this app yet.');
     document.getElementById('calling-note').textContent = notes.join(' ');
+    // Phase 2 switches, only meaningful once calls are on.
+    const outbound = document.getElementById('calling-outbound');
+    if (outbound) {
+      outbound.hidden = !on;
+      const cb = document.getElementById('calling-callback-toggle');
+      cb.checked = s.callback === 'ENABLED';
+      cb.disabled = false;
+      document.getElementById('calling-callback-label').textContent = cb.checked ? 'On' : 'Off';
+      const ag = document.getElementById('calling-agents-toggle');
+      ag.checked = s.agentsCanCall === true;
+      ag.disabled = false;
+      document.getElementById('calling-agents-label').textContent = ag.checked ? 'On' : 'Off';
+    }
     card.hidden = false;
   }
+
+  // One setting per request (routes/calls.js PUT /settings).
+  [
+    ['calling-callback-toggle', 'callback', 'Call back setting'],
+    ['calling-agents-toggle', 'agentsCanCall', 'Agent calling setting'],
+  ].forEach(([id, key, label]) => {
+    document.getElementById(id)?.addEventListener('change', async (e) => {
+      const input = e.target;
+      const value = input.checked;
+      input.disabled = true;
+      try {
+        await authFetch('/api/calls/settings', { method: 'PUT', body: JSON.stringify({ [key]: value }) });
+        showToast(`${label} turned ${value ? 'on' : 'off'}`, 'success');
+      } catch (err) {
+        input.checked = !value;
+        reportError(err, { title: `Could not change the ${label.toLowerCase()}` });
+      }
+      renderCallingCard();
+    });
+  });
 
   document.getElementById('calling-toggle')?.addEventListener('change', async (e) => {
     const input = e.target;

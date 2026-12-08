@@ -1161,6 +1161,28 @@ Four files failed on master. No app code changed; three tests were stale.
 - Not tested: a real call (needs a Cloud API number with a limit of 2,000+
   and the `calls` webhook subscribed), MANUAL_TESTS #36.
 
+## whatsapp-calling phase 2, 2026-12-08
+- whatsappCallingPhase2.test.js 12/12 (local Postgres, Meta stubbed): AC1
+  permission state, request only inside the window, Meta's limit shown;
+  decision 1 roles (Agent 403 until the switch is on); AC2/AC3 the reply
+  is stored readably and starts no flow, rule or forward (mutation-checked:
+  without the skip the test fails); AC4-6 outbound connect, Meta's answer
+  only to the caller, ACCEPTED/REJECTED/terminate, outgoing calls never in
+  the ringing list (mutation-checked); one live outgoing call per chat;
+  Meta 138006 in plain words; AC8 settings audited; AC9 tenant isolation.
+- whatsappCallingPhase2UI.test.js 8/8, run twice (Playwright, real WebRTC
+  against a page acting as Meta): Ask to call -> allow -> Call; call,
+  connect, hang up, timeline duration; declined; Call back on a missed call
+  + cancel while ringing; disabled button explains why (keyboard); mic
+  blocked; settings switches; axe WCAG 2.2 AA light/dark, 1360/390 px.
+- Failures found and fixed: the timeline kept the browser's duration
+  estimate because Meta's terminate webhook arrives after the post-hang-up
+  refresh (now refreshed again 6 s later). Test fixes (not weakening): the
+  fake Meta peer now sends audio back; the permission reply is sent a second
+  after the request (Meta's timestamps are whole seconds); the missed call
+  rings before it ends, as a real one does; meta state restored in finally.
+- Not tested: a real outgoing call (MANUAL_TESTS #40).
+
 ## campaign-variable-check, 2026-12-08
 - Local embedded Postgres. `campaignVariableCheck.test.js` 7/7: AC1 rules
   (name/phone/attribute/static defaults) + UI preselection; AC2 rules + live

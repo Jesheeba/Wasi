@@ -11,6 +11,10 @@ const { requireRole } = require('../middleware/requireRole');
 const wabasRepo = require('../repositories/wabasRepo');
 const whatsappCallsRepo = require('../repositories/whatsappCallsRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const chatsRepo = require('../repositories/chatsRepo');
+const { pool } = require('../db/pool');
+const { canSendFreeform } = require('../services/messagingService');
+const callingAccess = require('../utils/callingAccess');
 const metaClient = require('../utils/metaClient');
 const { decrypt } = require('../utils/encryption');
 
@@ -34,7 +38,15 @@ async function connection(req, res) {
   return { waba, token: decrypt(waba.access_token_encrypted) };
 }
 
+// Plain words for Meta's calling errors (codes from Meta's Calling docs).
+const CALL_ERRORS = {
+  138006: 'The customer has not allowed calls from you, or withdrew it. Ask them first.',
+  138037: 'The calling limit for this number has been reached. Try again later.',
+};
+
 function metaDetail(err) {
+  const known = CALL_ERRORS[err.metaError?.code];
+  if (known) return known;
   const m = err.metaError;
   if (m && (m.error_user_title || m.error_user_msg)) return [m.error_user_title, m.error_user_msg].filter(Boolean).join(' - ');
   return m?.message || err.message;
@@ -91,6 +103,7 @@ router.post('/:id/answer', anyRole, asyncHandler(async (req, res) => {
   const { sdp } = sdpSchema.parse(req.body || {});
   const call = await loadCall(req, res);
   if (!call) return;
+  if (call.direction !== 'inbound') return res.status(409).json({ error: 'This is an outgoing call.', status: call.status });
   const c = await connection(req, res);
   if (!c) return;
   const actor = await actorFor(req);
@@ -123,6 +136,15 @@ router.post('/:id/answer', anyRole, asyncHandler(async (req, res) => {
 router.post('/:id/connected', anyRole, asyncHandler(async (req, res) => {
   const call = await loadCall(req, res);
   if (!call) return;
+  // A call we placed: the customer answered and the audio is up. Meta needs
+  // no accept for these; Meta's ACCEPTED status may already have set it.
+  if (call.direction === 'outbound') {
+    if (!isClaimer(call, req)) return res.status(409).json({ error: 'This is not your call.', status: call.status });
+    if (call.status === 'in_progress') return res.json({ id: call.id, status: 'in_progress' });
+    const done = await whatsappCallsRepo.markOutboundAnswered(req.db, req.clientId, { id: call.id });
+    if (!done) return res.status(409).json({ error: 'This call has ended.', status: call.status });
+    return res.json({ id: call.id, status: 'in_progress' });
+  }
   if (call.status !== 'connecting' || !isClaimer(call, req)) {
     return res.status(409).json({ error: 'This call is not waiting for you to connect.', status: call.status });
   }
@@ -148,6 +170,7 @@ router.post('/:id/connected', anyRole, asyncHandler(async (req, res) => {
 router.post('/:id/reject', anyRole, asyncHandler(async (req, res) => {
   const call = await loadCall(req, res);
   if (!call) return;
+  if (call.direction !== 'inbound') return res.status(409).json({ error: 'Use hang up to cancel an outgoing call.', status: call.status });
   if (call.status !== 'ringing') return res.status(409).json({ error: 'This call is no longer ringing.', status: call.status });
   const c = await connection(req, res);
   if (!c) return;
@@ -170,7 +193,9 @@ router.post('/:id/hangup', anyRole, asyncHandler(async (req, res) => {
   const { reason } = hangupSchema.parse(req.body || {});
   const call = await loadCall(req, res);
   if (!call) return;
-  if (!['connecting', 'in_progress'].includes(call.status)) {
+  // An outgoing call can also be cancelled while it rings.
+  const live = call.direction === 'outbound' ? ['ringing', 'connecting', 'in_progress'] : ['connecting', 'in_progress'];
+  if (!live.includes(call.status)) {
     return res.json({ id: call.id, status: call.status });
   }
   if (!isClaimer(call, req) && !['Owner', 'Admin'].includes(req.actorRole)) {
@@ -188,12 +213,18 @@ router.post('/:id/hangup', anyRole, asyncHandler(async (req, res) => {
     warning = metaDetail(err);
   }
   req.db = await req.reacquireDb();
-  const failed = reason === 'connection_failed' || call.status === 'connecting';
-  await whatsappCallsRepo.markEnded(req.db, req.clientId, call.id, {
-    status: failed ? 'failed' : 'completed',
-    reason: failed ? 'Call did not connect (network)' : 'Hung up',
-  });
-  res.json({ id: call.id, status: failed ? 'failed' : 'completed', ...(warning ? { warning } : {}) });
+  let end;
+  if (call.direction === 'outbound' && call.status !== 'in_progress') {
+    // Never picked up: cancelled, or the audio could not be set up.
+    end = reason === 'connection_failed'
+      ? { status: 'failed', reason: 'Call did not connect (network)' }
+      : { status: 'missed', reason: 'Cancelled before the customer answered' };
+  } else {
+    const failed = reason === 'connection_failed' || call.status === 'connecting';
+    end = failed ? { status: 'failed', reason: 'Call did not connect (network)' } : { status: 'completed', reason: 'Hung up' };
+  }
+  await whatsappCallsRepo.markEnded(req.db, req.clientId, call.id, end);
+  res.json({ id: call.id, status: end.status, ...(warning ? { warning } : {}) });
 }));
 
 // ---------- calling on/off for the number (Owner/Admin) ----------
@@ -205,6 +236,8 @@ router.get('/settings', requireRole('Admin'), asyncHandler(async (req, res) => {
     const calling = await metaClient.getCallingSettings(c.waba.phone_number_id, c.token);
     res.json({
       status: calling.status || 'DISABLED',
+      callback: calling.callback_permission_status || 'DISABLED',
+      agentsCanCall: c.waba.calling_agents_can_call === true,
       restrictions: calling.restrictions?.restrictions_list || [],
       coexistence: c.waba.registration_is_on_biz_app !== false,
     });
@@ -213,10 +246,49 @@ router.get('/settings', requireRole('Admin'), asyncHandler(async (req, res) => {
   }
 }));
 
+// One setting per request: { enabled } (calling on the number), { callback }
+// (callback permission, phase 2) or { agentsCanCall } (Wasi's own switch).
+const settingsSchema = z.union([
+  z.object({ enabled: z.boolean() }).strict(),
+  z.object({ callback: z.boolean() }).strict(),
+  z.object({ agentsCanCall: z.boolean() }).strict(),
+]);
+function auditActor(req) {
+  return {
+    actor_type: req.actorType === 'team_member' ? 'team_member' : 'client',
+    actor_id: req.actorType === 'team_member' ? req.actorId : req.clientId,
+  };
+}
 router.put('/settings', requireRole('Admin'), asyncHandler(async (req, res) => {
-  const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body || {});
+  const input = settingsSchema.parse(req.body || {});
   const c = await connection(req, res);
   if (!c) return;
+  if ('agentsCanCall' in input) {
+    // wabas is written through the privileged pool (wabasRepo), like the
+    // Marketing Messages sharing switch.
+    await pool.query('update wabas set calling_agents_can_call = $1 where id = $2', [input.agentsCanCall, c.waba.id]);
+    await auditLogRepo.record({
+      ...auditActor(req),
+      action: input.agentsCanCall ? 'calling_agents_can_call_on' : 'calling_agents_can_call_off',
+      target: `${req.clientId}: ${c.waba.phone_number_id}`,
+    });
+    return res.json({ agentsCanCall: input.agentsCanCall });
+  }
+  if ('callback' in input) {
+    await req.commitAndRelease();
+    try {
+      await metaClient.setCallbackPermission(c.waba.phone_number_id, c.token, input.callback);
+    } catch (err) {
+      return res.status(502).json({ error: 'WhatsApp did not change the call back setting.', detail: metaDetail(err) });
+    }
+    await auditLogRepo.record({
+      ...auditActor(req),
+      action: input.callback ? 'whatsapp_calling_callback_enabled' : 'whatsapp_calling_callback_disabled',
+      target: `${req.clientId}: ${c.waba.phone_number_id}`,
+    });
+    return res.json({ callback: input.callback ? 'ENABLED' : 'DISABLED' });
+  }
+  const { enabled } = input;
   await req.commitAndRelease();
   try {
     await metaClient.setCallingStatus(c.waba.phone_number_id, c.token, enabled);
@@ -224,12 +296,116 @@ router.put('/settings', requireRole('Admin'), asyncHandler(async (req, res) => {
     return res.status(502).json({ error: enabled ? 'WhatsApp did not turn on calling for this number.' : 'WhatsApp did not turn off calling.', detail: metaDetail(err) });
   }
   await auditLogRepo.record({
-    actor_type: req.actorType === 'team_member' ? 'team_member' : 'client',
-    actor_id: req.actorType === 'team_member' ? req.actorId : req.clientId,
+    ...auditActor(req),
     action: enabled ? 'whatsapp_calling_enabled' : 'whatsapp_calling_disabled',
     target: `${req.clientId}: ${c.waba.phone_number_id}`,
   });
   res.json({ status: enabled ? 'ENABLED' : 'DISABLED' });
+}));
+
+// ---------- phase 2: the business calls the customer (whatsapp-calling-phase2.md) ----------
+
+function limitReason(action, label) {
+  const hit = (action?.limits || []).find((l) => Number(l.current_usage) >= Number(l.max_allowed));
+  if (!hit) return `WhatsApp does not allow ${label} right now.`;
+  const period = { PT24H: 'today', P7D: 'this week' }[hit.time_period] || 'for now';
+  return `Limit reached: ${hit.max_allowed} ${label} ${period}.`;
+}
+
+// What this person can do in this chat now: call, ask permission, or why
+// neither. Meta's own answer, read live (it is the source of truth).
+router.get('/permission', anyRole, asyncHandler(async (req, res) => {
+  const chatId = uuid.safeParse(req.query.chat_id);
+  if (!chatId.success) return res.status(400).json({ error: 'chat_id is required' });
+  const chat = await chatsRepo.findById(req.db, req.clientId, chatId.data);
+  if (!chat) return res.status(404).json({ error: 'Chat not found' });
+  const c = await connection(req, res);
+  if (!c) return;
+  const canPlace = callingAccess.canPlaceCalls(req, c.waba);
+  const windowOpen = await canSendFreeform(req.db, req.clientId, chat.id);
+  const base = { enabled: true, canPlace, windowOpen, permission: { status: 'unknown', expiresAt: null } };
+  if (!chat.phone) return res.json({ ...base, call: { allowed: false, reason: 'This chat has no phone number.' }, request: { allowed: false, reason: 'This chat has no phone number.' } });
+  if (!canPlace) return res.json({ ...base, call: { allowed: false, reason: callingAccess.NOT_ALLOWED }, request: { allowed: false, reason: callingAccess.NOT_ALLOWED } });
+  await req.commitAndRelease();
+  let data;
+  let calling;
+  try {
+    // Calling switched off on the number: the browser hides the Call button.
+    [calling, data] = await Promise.all([
+      metaClient.getCallingSettings(c.waba.phone_number_id, c.token),
+      metaClient.getCallPermission(c.waba.phone_number_id, c.token, chat.phone),
+    ]);
+  } catch (err) {
+    return res.status(502).json({ error: 'Could not check call permission with WhatsApp.', detail: metaDetail(err) });
+  }
+  if (calling.status !== 'ENABLED') {
+    const off = { allowed: false, reason: 'Voice calls are off for your WhatsApp number (Settings > WhatsApp).' };
+    return res.json({ ...base, enabled: false, call: off, request: off });
+  }
+  const status = data.permission?.status || 'no_permission';
+  const exp = data.permission?.expiration_time ?? data.permission?.expiration ?? null;
+  const action = (name) => (data.actions || []).find((a) => a.action_name === name);
+  const startAction = action('start_call');
+  const requestAction = action('send_call_permission_request');
+  const granted = status === 'temporary' || status === 'permanent';
+
+  let call;
+  if (!granted) call = { allowed: false, reason: 'The customer has not allowed calls yet.' };
+  else if (startAction && startAction.can_perform_action === false) call = { allowed: false, reason: limitReason(startAction, 'calls') };
+  else call = { allowed: true };
+
+  let request;
+  if (granted) request = { allowed: false, reason: 'The customer already allows calls.' };
+  else if (!windowOpen) request = { allowed: false, reason: 'You can ask only within 24 hours of the customer\'s last message.' };
+  else if (requestAction && requestAction.can_perform_action === false) request = { allowed: false, reason: limitReason(requestAction, 'call requests') };
+  else request = { allowed: true };
+
+  res.json({
+    ...base,
+    permission: { status, expiresAt: exp ? new Date(Number(exp) * 1000).toISOString() : null },
+    call,
+    request,
+  });
+}));
+
+// Place a call. The browser sends its SDP offer; Meta's answer comes back in
+// the `calls` webhook and is read by this browser from GET /:id.
+const outboundSchema = z.object({
+  chat_id: z.string().uuid(),
+  sdp: z.string().min(10).max(20000).refine((v) => v.trimStart().startsWith('v=0'), 'Not a valid SDP offer'),
+});
+router.post('/outbound', anyRole, asyncHandler(async (req, res) => {
+  const { chat_id: chatId, sdp } = outboundSchema.parse(req.body || {});
+  const chat = await chatsRepo.findById(req.db, req.clientId, chatId);
+  if (!chat) return res.status(404).json({ error: 'Chat not found' });
+  if (!chat.phone) return res.status(400).json({ error: 'This chat has no phone number to call.' });
+  const c = await connection(req, res);
+  if (!c) return;
+  if (!callingAccess.canPlaceCalls(req, c.waba)) return res.status(403).json({ error: callingAccess.NOT_ALLOWED });
+  const actor = await actorFor(req);
+  if (await whatsappCallsRepo.findLiveCallForActor(req.db, req.clientId, actor)) {
+    return res.status(409).json({ error: 'You are already on a call.' });
+  }
+  const row = await whatsappCallsRepo.insertOutbound(req.db, {
+    clientId: req.clientId, wabaId: c.waba.id, chatId: chat.id, contactId: chat.contact_id || null,
+    phone: chat.phone, name: chat.name || chat.phone, offerSdp: sdp, actor,
+  });
+  if (!row) return res.status(409).json({ error: 'Someone is already calling this customer.' });
+  // Commit the claim before the Meta call, and don't hold a connection.
+  await req.commitAndRelease();
+  let metaCallId;
+  try {
+    metaCallId = await metaClient.startCall(c.waba.phone_number_id, c.token, chat.phone, sdp);
+  } catch (err) {
+    req.db = await req.reacquireDb();
+    await whatsappCallsRepo.markEnded(req.db, req.clientId, row.id, { status: 'failed', reason: `WhatsApp did not place the call: ${metaDetail(err)}` });
+    // A 5xx answer rolls the tenant transaction back; commit the end first.
+    await req.commitAndRelease();
+    return res.status(502).json({ error: 'WhatsApp did not place this call.', detail: metaDetail(err) });
+  }
+  req.db = await req.reacquireDb();
+  await whatsappCallsRepo.setOutboundCallId(req.db, req.clientId, row.id, metaCallId);
+  res.status(201).json({ id: row.id, status: 'ringing' });
 }));
 
 // The live state of one call, polled by the browser on the call so it learns
@@ -238,7 +414,13 @@ router.put('/settings', requireRole('Admin'), asyncHandler(async (req, res) => {
 router.get('/:id', anyRole, asyncHandler(async (req, res) => {
   const call = await loadCall(req, res);
   if (!call) return;
-  res.json({ id: call.id, status: call.status, ended_at: call.ended_at, duration_seconds: call.duration_seconds, end_reason: call.end_reason });
+  res.json({
+    id: call.id, direction: call.direction, status: call.status, ended_at: call.ended_at,
+    duration_seconds: call.duration_seconds, end_reason: call.end_reason,
+    // Meta's SDP answer for a call this person placed, so their browser can
+    // finish the connection. Never to anyone else.
+    ...(call.direction === 'outbound' && isClaimer(call, req) && call.answer_sdp ? { answer_sdp: call.answer_sdp } : {}),
+  });
 }));
 
 module.exports = router;

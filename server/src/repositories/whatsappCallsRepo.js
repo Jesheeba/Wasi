@@ -38,6 +38,8 @@ async function applyTerminate(db, clientId, metaCallId, { duration, endedAt, rea
            when $3::int is not null and $3::int > 0 then 'completed'
            when status in ('in_progress', 'completed') then 'completed'
            when status = 'ringing' then 'missed'
+           -- already swept to missed/failed by expireStale: keep it
+           when status in ('missed', 'failed') then status
            else 'failed'
          end,
          duration_seconds = coalesce($3::int, duration_seconds),
@@ -69,7 +71,7 @@ async function expireStale(db, clientId) {
 async function listRinging(db, clientId) {
   const { rows } = await db.query(
     `select id, chat_id, caller_phone, caller_name, ringing_at, offer_sdp
-     from whatsapp_calls where client_id = $1 and status = 'ringing' order by ringing_at`,
+     from whatsapp_calls where client_id = $1 and status = 'ringing' and direction = 'inbound' order by ringing_at`,
     [clientId]
   );
   return rows;
@@ -95,7 +97,7 @@ async function claimForAnswer(db, clientId, id, { sdp, actorType, actorId, actor
     `update whatsapp_calls
      set status = 'connecting', connecting_at = now(), answer_sdp = $3,
          answered_by_type = $4, answered_by_id = $5, answered_by_name = $6
-     where client_id = $1 and id = $2 and status = 'ringing'
+     where client_id = $1 and id = $2 and status = 'ringing' and direction = 'inbound'
      returning *`,
     [clientId, id, sdp, actorType, actorId, actorName]
   );
@@ -140,7 +142,91 @@ async function markEnded(db, clientId, id, { status, reason, declinedBy }) {
   return rows[0] || null;
 }
 
+// ---------- phase 2: calls the business places (whatsapp-calling-phase2.md) ----------
+// direction 'outbound': offer_sdp is the browser's offer, answer_sdp Meta's
+// answer, answered_by_* is the person who placed the call.
+
+// Claims the chat before Meta is asked, so two people pressing Call on the
+// same customer cannot both ring them (migration 123's partial unique index).
+// meta_call_id is a placeholder until Meta returns the real call id.
+async function insertOutbound(db, { clientId, wabaId, chatId, contactId, phone, name, offerSdp, actor }) {
+  const { rows } = await db.query(
+    `insert into whatsapp_calls (client_id, waba_id, chat_id, contact_id, meta_call_id, direction, status,
+       caller_phone, caller_name, offer_sdp, answered_by_type, answered_by_id, answered_by_name)
+     values ($1, $2, $3, $4, 'pending:' || gen_random_uuid(), 'outbound', 'ringing', $5, $6, $7, $8, $9, $10)
+     on conflict do nothing
+     returning *`,
+    [clientId, wabaId, chatId, contactId, phone, name, offerSdp, actor.type, actor.id, actor.name]
+  );
+  return rows[0] || null;
+}
+
+async function setOutboundCallId(db, clientId, id, metaCallId) {
+  await db.query(
+    `update whatsapp_calls set meta_call_id = $3 where client_id = $1 and id = $2 and direction = 'outbound'`,
+    [clientId, id, metaCallId]
+  );
+}
+
+// Webhook "connect" for a call we placed: Meta's SDP answer. Only the
+// caller's browser reads it (routes/calls.js GET /:id).
+async function setOutboundAnswer(db, clientId, metaCallId, sdp) {
+  const { rows } = await db.query(
+    `update whatsapp_calls
+     set answer_sdp = $3, status = 'connecting', connecting_at = now()
+     where client_id = $1 and meta_call_id = $2 and direction = 'outbound' and status = 'ringing'
+     returning id`,
+    [clientId, metaCallId, sdp]
+  );
+  return rows[0] || null;
+}
+
+// The customer picked up: Meta's ACCEPTED status, or the caller's browser
+// reporting the audio connected, whichever comes first.
+async function markOutboundAnswered(db, clientId, { id, metaCallId }) {
+  const { rows } = await db.query(
+    `update whatsapp_calls
+     set status = 'in_progress', answered_at = coalesce(answered_at, now()), offer_sdp = null
+     where client_id = $1 and direction = 'outbound' and status in ('ringing', 'connecting')
+       and (id = $2 or meta_call_id = $3)
+     returning id`,
+    [clientId, id || null, metaCallId || null]
+  );
+  return rows[0] || null;
+}
+
+// Meta's REJECTED status: the customer declined.
+async function markOutboundRejected(db, clientId, metaCallId) {
+  const { rows } = await db.query(
+    `update whatsapp_calls
+     set status = 'rejected', ended_at = now(), end_reason = 'Declined by the customer', offer_sdp = null, answer_sdp = null
+     where client_id = $1 and meta_call_id = $2 and direction = 'outbound' and status in ('ringing', 'connecting')
+     returning id`,
+    [clientId, metaCallId]
+  );
+  return rows[0] || null;
+}
+
+// This person already has a live call (in either direction).
+async function findLiveCallForActor(db, clientId, actor) {
+  const { rows } = await db.query(
+    `select id from whatsapp_calls
+     where client_id = $1 and status in ('ringing', 'connecting', 'in_progress')
+       and answered_by_type = $2 and answered_by_id is not distinct from $3
+       and (direction = 'outbound' or status <> 'ringing')
+     limit 1`,
+    [clientId, actor.type, actor.id]
+  );
+  return rows[0] || null;
+}
+
 module.exports = {
+  insertOutbound,
+  setOutboundCallId,
+  setOutboundAnswer,
+  markOutboundAnswered,
+  markOutboundRejected,
+  findLiveCallForActor,
   insertRinging,
   applyTerminate,
   expireStale,

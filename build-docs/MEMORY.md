@@ -1,4 +1,15 @@
 # Project memory
+## 2026-12-08 - WhatsApp calling, phase 2 approved
+- Owner: build phase 2 (the business calls the customer). Doc:
+  `features/whatsapp-calling-phase2.md`. Built before phase 1 was confirmed
+  live, by the owner's choice; a phase 1 refusal on these numbers blocks it.
+- Who may place calls (they cost money): Owner/Admin/Manager; a per-account
+  switch (default off) lets Agents call too. Callback-permission switch
+  default off. Both owner-accepted recommendations.
+- Permission is not stored: Meta is the source of truth (customer can revoke,
+  expiry has no webhook). A permission reply never starts flows, rules or the
+  AI and is not forwarded.
+
 ## 2026-12-08 - WhatsApp calling, phase 1 approved
 - Owner: build phase 1 (customer calls ring in the browser inbox, answer /
   decline / hang up), then test every case. Doc: `features/whatsapp-calling.md`.
