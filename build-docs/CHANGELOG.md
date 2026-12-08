@@ -18,6 +18,11 @@
   server). New `POST /api/broadcasts/audience-preview`; tag, list and
   segment audiences now share one SQL rule for preview and sending.
 
+## fix(whatsapp-calling): WhatsApp's refusal shown in plain words in the Voice calls card
+- Switching calling on for a number also in the WhatsApp Business app: Meta
+  refuses with 141000 "not a valid Cloud API number" (seen on production).
+  Now said in plain words, and kept in the card after the toast fades.
+
 ## fix(whatsapp-calling-phase2): calling switched off showed a broken Call button
 - Found on production: with calling never switched on (Meta status NOT_SET)
   Meta refuses the permission read (138000), so the check failed and the

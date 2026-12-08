@@ -1188,6 +1188,9 @@ Four files failed on master. No app code changed; three tests were stale.
   (502) and a new browser test "no Call button" failed (button visible)
   before the fix. Mutation-checked: without `#chat-call-btn[hidden]` the
   browser test fails. Phase 2 12/12 + 9/9, phase 1 16/16 + 8/8.
+- Fix: Meta 141000 (Coexistence number, seen on production) in plain words
+  and kept in the card. New server assertion and browser test failed before
+  the fix. Phase 1 16/16 + 9/9, phase 2 12/12 + 9/9.
 
 ## campaign-variable-check, 2026-12-08
 - Local embedded Postgres. `campaignVariableCheck.test.js` 7/7: AC1 rules

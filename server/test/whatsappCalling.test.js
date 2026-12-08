@@ -342,6 +342,13 @@ test('AC8: calling on/off is Owner/Admin only, reads Meta live, and shows Meta r
   assert.equal(refused.status, 502);
   assert.equal((await refused.json()).detail, 'Not eligible - Messaging limit must be 2000 or more');
 
+  // Seen on production 2026-12-08 for a number also in the WhatsApp Business
+  // app: Meta's code 141000, shown in plain words.
+  metaReply = () => ({ status: 400, body: { error: { message: '(#141000) The phone number is not a valid Cloud API number', code: 141000 } } });
+  const coex = await api(tokenA, '/api/calls/settings', { method: 'PUT', body: { enabled: true } });
+  assert.equal(coex.status, 502);
+  assert.match((await coex.json()).detail, /also in the WhatsApp Business app/);
+
   assert.equal((await api(tokenA, '/api/calls/settings', { method: 'PUT', body: { enabled: 'yes' } })).status, 400);
 });
 

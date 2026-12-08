@@ -6514,6 +6514,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Settings > WhatsApp > Voice calls (Owner/Admin). Meta decides whether
   // the number can take calls; its refusal is shown as it gives it.
+  // WhatsApp's last refusal, kept in the card (the toast fades).
+  let callingRefusal = null;
   async function renderCallingCard() {
     const card = document.getElementById('settings-calling-card');
     if (!card) return;
@@ -6538,7 +6540,8 @@ document.addEventListener('DOMContentLoaded', () => {
     input.disabled = false;
     document.getElementById('calling-label').textContent = on ? 'On' : 'Off';
     const notes = [];
-    if (s.coexistence) notes.push('Your number is also in the WhatsApp Business app. WhatsApp may not allow calling on it; if it refuses, its reason will show here.');
+    if (callingRefusal) notes.push(callingRefusal);
+    else if (s.coexistence) notes.push('Your number is also in the WhatsApp Business app. WhatsApp may not allow calling on it; if it refuses, its reason will show here.');
     if (s.restrictions?.length) notes.push(`WhatsApp has restricted calling on this number: ${s.restrictions.map((r) => r.reason || r.type).join('; ')}.`);
     if (IS_ANDROID_APP) notes.push('Calls can be answered on the Wasi website, not in this app yet.');
     document.getElementById('calling-note').textContent = notes.join(' ');
@@ -6584,9 +6587,11 @@ document.addEventListener('DOMContentLoaded', () => {
     input.disabled = true;
     try {
       await authFetch('/api/calls/settings', { method: 'PUT', body: JSON.stringify({ enabled }) });
+      callingRefusal = null;
       showToast(enabled ? 'Voice calls turned on' : 'Voice calls turned off', 'success');
     } catch (err) {
       input.checked = !enabled;
+      callingRefusal = err.body?.detail || err.message;
       reportError(err, { title: enabled ? 'Could not turn on voice calls' : 'Could not turn off voice calls' });
     }
     renderCallingCard();

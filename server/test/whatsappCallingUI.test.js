@@ -26,6 +26,7 @@ const CALLER = '919092766740';
 let server, browser, context, token, clientId, metaPage, savedSecret;
 let metaCalls = [];
 let callingStatus = 'DISABLED';
+let refuseCalling = false;
 const realFetch = global.fetch;
 
 before(async () => {
@@ -38,6 +39,11 @@ before(async () => {
     metaCalls.push({ url: u, method: opts.method || 'GET', body });
     let reply = { messaging_product: 'whatsapp', success: true };
     if (u.includes(`/${PHONE_ID}/settings`)) {
+      // Meta's answer for a number also in the WhatsApp Business app
+      // (seen on production 2026-12-08).
+      if (body?.calling && refuseCalling) {
+        return new Response(JSON.stringify({ error: { message: '(#141000) The phone number is not a valid Cloud API number', code: 141000 } }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+      }
       if (body?.calling) callingStatus = body.calling.status;
       else reply = { calling: { status: callingStatus } };
     }
@@ -232,6 +238,23 @@ test('AC7: the chat timeline shows answered, declined and missed calls', async (
   assert.match(text, /Missed voice call/);
   assert.ok(await page.$('.chat-call-event.is-missed svg'), 'icons rendered');
   await page.close();
+});
+
+test('A number WhatsApp refuses: the switch stays off and the card says why in plain words', async () => {
+  const page = await openApp('settings');
+  refuseCalling = true;
+  try {
+    await page.evaluate(() => document.querySelector('[data-sec="whatsapp"], [data-section="whatsapp"]')?.click());
+    await page.waitForSelector('#settings-calling-card:not([hidden])');
+    await page.click('label[for="calling-toggle"]');
+    await page.waitForFunction(() => /also in the WhatsApp Business app/.test(document.getElementById('calling-note').textContent) && !document.getElementById('calling-toggle').disabled);
+    assert.equal(await page.isChecked('#calling-toggle'), false);
+    assert.equal((await page.textContent('#calling-label')).trim(), 'Off');
+    assert.doesNotMatch(await page.textContent('#calling-note'), /#141000/);
+  } finally {
+    refuseCalling = false;
+    await page.close();
+  }
 });
 
 test('AC8: Settings > WhatsApp shows the Voice calls switch and turns calling on', async () => {

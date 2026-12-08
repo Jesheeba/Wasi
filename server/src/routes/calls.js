@@ -42,6 +42,9 @@ async function connection(req, res) {
 const CALL_ERRORS = {
   138006: 'The customer has not allowed calls from you, or withdrew it. Ask them first.',
   138037: 'The calling limit for this number has been reached. Try again later.',
+  // Seen on production 2026-12-08 when switching calling on for a number
+  // that is also in the WhatsApp Business app (Coexistence).
+  141000: 'WhatsApp calling works only on numbers that use the Cloud API alone. This number is also in the WhatsApp Business app, so WhatsApp does not allow calling on it. Customers can still call it in the WhatsApp Business app.',
 };
 
 function metaDetail(err) {

@@ -36,6 +36,8 @@ user-call-permissions, calling pricing).
    number also used in the WhatsApp Business app; the eligibility line implies
    no. 7 clients are Coexistence. Design: Wasi tries to enable, and shows
    Meta's refusal in plain words. It never blocks on its own guess.
+   **Confirmed 2026-12-08:** Meta refused Rd Interlock Bricks' Coexistence
+   number with 141000 "not a valid Cloud API number" (now in plain words).
 2. **Graph version.** Calling needs a newer Graph version than our default
    v21.0. Pin `META_CALLING_GRAPH_API_VERSION` (default v24.0), as the MM API
    does; the global version is untouched.
