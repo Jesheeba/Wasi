@@ -6,6 +6,14 @@
   combined with tags and attributes.
 - Production: `chats.last_inbound_at` backfilled for 1,640 older chats.
 
+## feat(agentic-flow-builder): change a flow with AI
+- The flow editor has "Change with AI": describe a change ("add a Location
+  button") and get a changed copy as a new draft. The original flow is never
+  changed; the copy lists exactly which steps were added, removed or changed
+  and which rules still start the original.
+- Same allowlist, key and 30-a-month meter as "Describe a flow".
+- Fixed: the AI button and example chips ignored `hidden`.
+
 ## feat(mcp-npm): MCP server and n8n node published to npm
 - `@sirahdigital/wasi-mcp-server` 0.1.0 and `@sirahdigital/n8n-nodes-wasi`
   0.3.0 are on npm. The app, admin API guide, developer docs and README now

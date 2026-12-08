@@ -339,6 +339,13 @@ further since the account was confirmed working.
   "held back by Meta, not charged" campaign note. Do not build them unless
   asked again.
 - Found: `server/scripts/backfill-last-inbound-at.js` was never run with
+- 2026-12-08 step 4 "change this flow with AI" approved ("continue build 4").
+  The change is saved as a NEW draft "<name> (AI edit)", never an in-place
+  edit: the original is often active, with contacts mid-flow (flow_runs
+  point at its node ids) and rules pointing at it. The "diff before apply"
+  is a server-computed list of added/removed/changed steps, not the model's
+  claims. Applying = the person activating the copy and repointing the rule.
+  Counts against the same 30-a-month flow meter.
   `--apply` after migration 086; 1,640 chats with inbound messages
   (Jul-Oct 2026) had `last_inbound_at` null. Applied 2026-12-08 with owner
   approval: 1,640 filled, 0 left fillable.

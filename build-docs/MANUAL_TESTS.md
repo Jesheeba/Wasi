@@ -575,3 +575,19 @@ Status: PENDING (owner) - needs the Anthropic key.
    that contact.
 
 Status: PENDING (owner)
+
+## 35. Change a flow with AI (after deploy + key)
+
+Same setup as #32. No migration.
+
+1. Demo account > Automation > Flows, open an existing flow: "Change with AI"
+   shows in the top bar (not for other accounts).
+2. Ask for one change, e.g. "Add a Location button that sends our address".
+   Within a minute a new flow "<name> (AI edit)" opens, switched off, with a
+   note listing what changed and which rules start the original.
+3. Open the original flow: it is exactly as before and still active.
+4. Ask for something flows cannot do ("take a payment"): it says nothing was
+   changed, and the Flows list has no new copy.
+5. Check no message was sent to anyone.
+
+Status: PENDING (owner) - needs the Anthropic key.

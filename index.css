@@ -2952,7 +2952,9 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
    =================================================================== */
 .page-title-bar .page-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
 .page-title-bar .page-actions [hidden],
-#view-automation [hidden] { display: none !important; }
+#view-automation [hidden],
+.flow-editor-actions [hidden],
+#modal-ai-flow-builder [hidden] { display: none !important; }
 .templates-page-header, .automation-page-header, #view-template-library > .page-title-bar { gap: var(--sp-4); flex-wrap: wrap; flex-shrink: 0; }
 .templates-page-header > div:first-child, .automation-page-header > div:first-child { min-width: 0; }
 

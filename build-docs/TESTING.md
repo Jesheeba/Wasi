@@ -1090,6 +1090,32 @@ Four files failed on master. No app code changed; three tests were stale.
   page" (2 tests) fails on health / payment-reminders scrollable tables:
   pre-existing, admin only, not touched here.
 
+## agentic-flow-builder step 4 (change a flow with AI), 2026-12-08
+- `aiFlowBuilder.test.js` 19/19 (5 new, model stubbed): a change makes a new
+  draft "<name> (AI edit)" while the original flow, nodes and edges stay
+  byte-identical and its rule is untouched and named back; the server's
+  change list (added / changed / branches); untouched steps keep stored
+  config (templateLanguage) and canvas position; no-change -> 422 counted;
+  still-broken draft -> one repair -> 422; other client's flow / unknown id
+  -> 404, no model call, nothing counted; Agent 403, allowlist off, model
+  error 503 uncounted, cap 429; fromNodeConfig inverts toNodeConfig for
+  every step type. The 14 describe-a-flow tests pass unchanged after the
+  model loop moved into `draftWithModel`.
+- `aiFlowChangeUI.test.js` 2/2 (Playwright, temp copy on [::1]:4123): the
+  editor's Change with AI opens the modal above the editor in change mode,
+  the copy opens with the change note and rule name, the original keeps one
+  step, Describe a flow reopens in describe mode; button hidden when off.
+  Found a real bug: `hidden` did not hide the button or the example chips
+  (`.btn-auto` / `.chip-row` display rules win); fixed with a scoped
+  `[hidden]` rule in `index.css`.
+- Mutation: always re-mapping config, dropping the no-change check, and
+  renaming the original each fail a Step4 test.
+- Regression: setupAgent, apiV1Automation, contactTimeline, flowValidation,
+  automationRuleViewEdit, flowSendFormUI, setupAssistantUI, oneSystem,
+  themeAndVisualRefresh, accessibility (CRM dialogs, light + dark): 109/111.
+  The 2 failures are the same pre-existing admin axe pages (health,
+  payment-reminders scrollable tables).
+
 ## recently-engaged-segment, 2026-12-08
 - Local embedded Postgres. `recentlyEngagedSegment.test.js` 7/7 (AC1-AC7:
   schema 1-365 whole days, bound parameter, preview counts per window, any

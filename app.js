@@ -4254,6 +4254,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (aiNote) { aiNote.hidden = true; aiNote.innerHTML = ''; }
     state.currentFlowGraph = await authFetch(`/api/automation-flows/${flowId}`);
     document.getElementById('bot-flow-editor-title').textContent = state.currentFlowGraph.name;
+    const aiChangeBtn = document.getElementById('bot-flow-editor-ai-change-btn');
+    if (aiChangeBtn) aiChangeBtn.hidden = !state.aiFlowBuilder?.enabled;
     document.getElementById('modal-bot-flow-editor')?.classList.add('open');
     // A stale src from a previously-opened flow must never show through
     // before loadFlowIframe() below gets a chance to point it at this one.
@@ -8467,10 +8469,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (el) el.textContent = s && s.enabled ? `${s.used} of ${s.cap} drafts used this month.` : '';
   }
 
-  document.getElementById('open-ai-flow-builder-btn')?.addEventListener('click', () => {
+  // One modal, two modes: describe a new flow, or change the open one (the
+  // change is saved as a new draft copy; the open flow is never edited).
+  const AI_FLOW_MODES = {
+    describe: {
+      title: 'Describe a flow',
+      label: 'What should the flow do?',
+      hint: 'Name the templates, contact fields and tags you want used. The AI only uses ones that already exist in your account.',
+      privacy: 'What you type is sent to our AI provider (Anthropic) to draft the flow. The draft is saved switched off; nothing is sent to customers until you activate it.',
+      submit: 'Draft the flow',
+    },
+    change: {
+      title: 'Change this flow with AI',
+      label: 'What should change?',
+      hint: 'For example: "Add a Location button that sends our address" or "Wait 1 hour instead of 2 before handing over".',
+      privacy: "What you type and this flow's steps are sent to our AI provider (Anthropic). The change is saved as a new draft copy, switched off; this flow is not changed.",
+      submit: 'Draft the change',
+    },
+  };
+
+  function openAiFlowModal(changeFlowId) {
+    const m = AI_FLOW_MODES[changeFlowId ? 'change' : 'describe'];
+    const modal = document.getElementById('modal-ai-flow-builder');
+    if (!modal) return;
+    modal.dataset.changeFlowId = changeFlowId || '';
+    document.getElementById('ai-flow-builder-title').textContent = m.title;
+    document.getElementById('ai-flow-builder-label').textContent = m.label;
+    document.getElementById('ai-flow-builder-hint').textContent = m.hint;
+    document.getElementById('ai-flow-builder-privacy').textContent = m.privacy;
+    document.getElementById('ai-flow-builder-submit').textContent = m.submit;
+    document.getElementById('ai-flow-builder-examples').hidden = Boolean(changeFlowId);
+    document.getElementById('ai-flow-builder-form').reset();
     renderAiFlowBuilderUsage();
-    document.getElementById('modal-ai-flow-builder')?.classList.add('open');
+    modal.classList.add('open');
     document.getElementById('ai-flow-builder-description')?.focus();
+  }
+
+  document.getElementById('open-ai-flow-builder-btn')?.addEventListener('click', () => openAiFlowModal(null));
+  document.getElementById('bot-flow-editor-ai-change-btn')?.addEventListener('click', () => {
+    if (state.currentFlowGraph?.id) openAiFlowModal(state.currentFlowGraph.id);
   });
 
   document.querySelectorAll('.ai-flow-example').forEach((btn) => {
@@ -8485,6 +8522,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const note = document.getElementById('bot-flow-editor-ai-note');
     if (!note) return;
     const parts = ['<p><strong>Drafted by AI.</strong> Check every step before you activate it. It is saved switched off.</p>'];
+    if (result.originalFlowId) {
+      parts.push('<p>This is a changed copy. Your original flow has not been changed. What changed:</p>');
+      parts.push(`<ul>${result.changes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
+      if (result.rulesUsingOriginal.length) {
+        const names = result.rulesUsingOriginal.map((r) => `"${esc(r.title || r.trigger)}"`).join(', ');
+        parts.push(`<p>Rules that start the original: ${names}. To use this copy, activate it, then open the rule in Automation &gt; Rules and pick this flow.</p>`);
+      }
+    }
     if (result.notSupported.length) {
       parts.push('<p>Not built, because flows cannot do it or your account does not have what it needs:</p>');
       parts.push(`<ul>${result.notSupported.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
@@ -8511,9 +8556,11 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const description = document.getElementById('ai-flow-builder-description').value.trim();
     if (description.length < 10) return;
+    const changeFlowId = document.getElementById('modal-ai-flow-builder').dataset.changeFlowId;
     const restoreSubmit = withSubmitLoading(e.target, 'Drafting... (up to a minute)');
     try {
-      const result = await authFetch('/api/automation-flows/generate', { method: 'POST', body: JSON.stringify({ description }) });
+      const path = changeFlowId ? `/api/automation-flows/${changeFlowId}/ai-change` : '/api/automation-flows/generate';
+      const result = await authFetch(path, { method: 'POST', body: JSON.stringify({ description }) });
       state.aiFlowBuilder = { enabled: true, ...result.usage };
       e.target.reset();
       document.getElementById('modal-ai-flow-builder')?.classList.remove('open');
@@ -8522,7 +8569,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await openFlowEditor(result.flowId);
       showAiDraftNote(result);
     } catch (err) {
-      reportError(err, { title: 'The flow could not be drafted' });
+      reportError(err, { title: changeFlowId ? 'The change could not be drafted' : 'The flow could not be drafted' });
     } finally {
       restoreSubmit();
     }
@@ -8747,10 +8794,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (c.kind === 'flow') {
       switchView('automation');
       setAutomationTab('flows');
-      renderAiFlowBuilderUsage();
+      openAiFlowModal(null);
       document.getElementById('ai-flow-builder-description').value = c.input.description;
-      document.getElementById('modal-ai-flow-builder').classList.add('open');
-      document.getElementById('ai-flow-builder-description').focus();
     }
   }
 

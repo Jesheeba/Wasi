@@ -11,6 +11,7 @@ const aiAgentRepo = require('../repositories/aiAgentRepo');
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const tagsRepo = require('../repositories/tagsRepo');
+const model = require('./aiAgent/model');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const automationRulesRepo = require('../repositories/automationRulesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
@@ -164,6 +165,41 @@ function buildRequest(ctx, description) {
   };
 }
 
+// Change with AI (step 4): the stored flow goes in the user turn, in the
+// schema's own shape, so the model edits it rather than starting over.
+function buildChangeRequest(ctx, current, description) {
+  const { system } = buildRequest(ctx, '');
+  return {
+    system: `${system}\n\nYou are changing an existing flow. Return the whole flow after the change. Keep the key and the exact config of every step the request does not touch; give new steps new keys. Keep the flow's name.`,
+    messages: [{
+      role: 'user',
+      content: `Current flow:\n<flow>\n${JSON.stringify(current)}\n</flow>\n\nChange requested by the business:\n<request>\n${description}\n</request>`,
+    }],
+  };
+}
+
+// The model call plus one repair round, shared by /generate and /ai-change.
+// Throws on a model/network error (the caller answers 503, nothing counted).
+async function draftWithModel({ apiKey, system, messages, ctx }) {
+  const spent = { tokensIn: 0, tokensOut: 0, costPaise: 0 };
+  let draft = null;
+  let errors = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const out = await model.callStructured({ apiKey, model: MODEL, system, messages, schema: SCHEMA });
+    spent.tokensIn += out.tokensIn; spent.tokensOut += out.tokensOut; spent.costPaise += out.costPaise;
+    if (!out.json) {
+      errors = [out.stopReason === 'refusal' ? 'The AI declined to build this flow.' : 'The AI did not return a complete flow.'];
+      break;
+    }
+    draft = out.json;
+    errors = checkDraft(draft, ctx);
+    if (errors.length === 0) break;
+    messages.push({ role: 'assistant', content: out.text });
+    messages.push({ role: 'user', content: `The flow has these problems:\n- ${errors.join('\n- ')}\nReturn the whole corrected flow.` });
+  }
+  return { draft, errors, spent };
+}
+
 const isPosInt = (n) => Number.isInteger(n) && n > 0;
 
 // Every problem found, as plain sentences (they go back to the model once,
@@ -274,6 +310,79 @@ function toNodeConfig(n) {
   }
 }
 
+// The inverse of toNodeConfig: a stored node's config in the schema's shape.
+function fromNodeConfig(node) {
+  const c = node.config || {};
+  const timeout = c.timeout_minutes ? { timeout_minutes: c.timeout_minutes } : {};
+  switch (node.type) {
+    case 'send_text': return { body: c.body || '' };
+    case 'send_interactive_buttons': return { body: c.body || '', buttons: (c.buttons || []).map((b) => ({ id: b.id, title: b.title })), ...timeout };
+    case 'send_template': return {
+      template_name: c.templateName || '',
+      template_params: Object.entries(c.paramMappings || {}).map(([param, m]) => {
+        if (m.source === 'contact_field') return { param, source: m.field === 'phone' ? 'contact_phone' : 'contact_name', value: '' };
+        if (m.source === 'contact_attribute') return { param, source: 'attribute', value: m.attributeId || '' };
+        return { param, source: 'static', value: String(m.value ?? '') };
+      }),
+    };
+    case 'capture_reply': return { body: c.body || '', attribute_id: c.attribute_id || '', ...timeout };
+    case 'send_form': return { form_id: c.form_id || '', body: c.body || '', cta: c.cta || '', ...timeout };
+    case 'delay': return { duration_minutes: c.duration_minutes };
+    case 'action':
+      if (c.kind === 'assign_tag') return { action: 'assign_tag', tag_id: c.tag_id || '' };
+      if (c.kind === 'set_opt_in') return { action: 'set_opt_in', opt_in_event: c.opt_in_event };
+      return { action: 'human_handoff' };
+    default: return {};
+  }
+}
+
+// A stored flow as a draft the model can edit. `stored` maps each key back to
+// its node, so saveDraft can keep untouched steps exactly as they were.
+function flowAsDraft(flow, nodes, edges) {
+  const keyById = new Map(nodes.map((n, i) => [n.id, `n${i + 1}`]));
+  const stored = new Map(nodes.map((n) => [keyById.get(n.id), n]));
+  return {
+    current: {
+      name: flow.name,
+      entry: keyById.get(flow.entry_node_id) || (nodes[0] ? 'n1' : ''),
+      nodes: nodes.map((n) => ({ key: keyById.get(n.id), type: n.type, config: fromNodeConfig(n) })),
+      edges: edges.map((e) => ({ from: keyById.get(e.from_node_id), to: keyById.get(e.to_node_id), condition_type: e.condition_type, condition_value: e.condition_value ?? null })),
+    },
+    stored,
+  };
+}
+
+// Key order does not matter when comparing configs.
+const canon = (v) => (Array.isArray(v) ? v.map(canon)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+// A draft step's config as the engine would store it, read back: drops fields
+// the step type does not use, so they never count as a change.
+const norm = (n) => fromNodeConfig({ type: n.type, config: toNodeConfig(n) });
+const edgeSig = (e) => `${e.from}>${e.to}:${e.condition_type}:${e.condition_value ?? ''}`;
+
+// What changed, as plain sentences, worked out by us (not the model's claims).
+function diffDrafts(current, draft) {
+  const before = new Map(current.nodes.map((n) => [n.key, n]));
+  const after = new Map(draft.nodes.map((n) => [n.key, n]));
+  const describe = (n) => {
+    const c = n.config || {};
+    const text = c.body || c.template_name || c.action || (c.duration_minutes ? `${c.duration_minutes} min` : '');
+    return `${n.type}${text ? `: "${String(text).slice(0, 60)}"` : ''}`;
+  };
+  const added = draft.nodes.filter((n) => !before.has(n.key)).map((n) => `Added step ${n.key} (${describe(n)})`);
+  const removed = current.nodes.filter((n) => !after.has(n.key)).map((n) => `Removed step ${n.key} (${describe(n)})`);
+  const changed = draft.nodes.filter((n) => before.has(n.key) && !(before.get(n.key).type === n.type && same(before.get(n.key).config, norm(n))))
+    .map((n) => `Changed step ${n.key} (${describe(n)})`);
+  const edgesBefore = new Set(current.edges.map(edgeSig));
+  const edgesAfter = new Set(draft.edges.map(edgeSig));
+  const branches = [...edgesAfter].filter((s) => !edgesBefore.has(s)).length + [...edgesBefore].filter((s) => !edgesAfter.has(s)).length;
+  const lines = [...added, ...removed, ...changed];
+  if (branches) lines.push(`${branches} branch${branches === 1 ? '' : 'es'} added or removed`);
+  if (current.entry !== draft.entry) lines.push(`The flow now starts at step ${draft.entry}`);
+  return lines;
+}
+
 // Columns by distance from the first step, rows within a column.
 function layout(draft) {
   const depth = new Map([[draft.entry, 0]]);
@@ -297,13 +406,21 @@ function layout(draft) {
 }
 
 // Writes the draft through the same repos the editor uses, on the caller's
-// transaction (all or nothing). Always 'draft'.
-async function saveDraft(db, clientId, draft) {
-  const flow = await automationFlowsRepo.create(db, clientId, { name: String(draft.name).trim().slice(0, 120) });
+// transaction (all or nothing). Always 'draft'. `stored` (change with AI):
+// a step whose key, type and config are unchanged keeps its stored config
+// verbatim (fields outside the schema survive) and its canvas position.
+async function saveDraft(db, clientId, draft, { name, stored } = {}) {
+  const flow = await automationFlowsRepo.create(db, clientId, { name: String(name || draft.name).trim().slice(0, 120) });
   const positions = layout(draft);
   const idByKey = new Map();
   for (const n of draft.nodes) {
-    const node = await flowNodesRepo.create(db, clientId, flow.id, { type: n.type, config: toNodeConfig(n), position: positions.get(n.key) });
+    const old = stored && stored.get(n.key);
+    const keep = old && old.type === n.type && same(fromNodeConfig(old), norm(n));
+    const node = await flowNodesRepo.create(db, clientId, flow.id, {
+      type: n.type,
+      config: keep ? old.config : toNodeConfig(n),
+      position: (old && old.position) || positions.get(n.key),
+    });
     idByKey.set(n.key, node.id);
   }
   for (const [i, e] of draft.edges.entries()) {
@@ -331,5 +448,6 @@ async function recordCall(db, { clientId, actorType, actorId, outcome, flowId = 
 }
 
 module.exports = {
-  MODEL, SCHEMA, featureEnabled, resolveApiKey, monthlyUsage, loadContext, buildRequest, checkDraft, toNodeConfig, saveDraft, recordCall,
+  MODEL, SCHEMA, featureEnabled, resolveApiKey, monthlyUsage, loadContext, buildRequest, buildChangeRequest, draftWithModel,
+  checkDraft, toNodeConfig, fromNodeConfig, flowAsDraft, diffDrafts, saveDraft, recordCall,
 };

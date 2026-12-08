@@ -12,7 +12,7 @@ This file tracks features built under the global build workflow going forward.
   schemas + `flowValidation`, saves drafts) -> 2 setup-agent core (manual
   tool-use loop, proposals table, shared monthly meter) -> 3 onboarding
   assistant on Home (uses 1 as a tool) -> 4 "change this flow with AI"
-  (separate approval).
+  (approved 2026-12-08).
 - Not in scope: an AI step that runs inside live flows (SPEC decision 15).
 - Decisions (2026-12-07, recommended answers, see MEMORY.md): platform key
   unless the client has their own, Sonnet 5.5, 30 drafts / 60 turns a month,
@@ -20,7 +20,8 @@ This file tracks features built under the global build workflow going forward.
 - Step 1 built 2026-12-07 (`features/agentic-flow-builder.md`). Step 2 built
   2026-12-07 (setup-assistant server core, migration 119). Step 3 built
   2026-12-07 (Home drawer + template/flow/profile/knowledge cards, migration
-  120). Next: step 4 needs separate approval.
+  120). Step 4 built 2026-12-08 ("Change with AI" in the flow editor, saved as
+  a new draft copy; no migration). All four steps built.
 - Respects MEMORY/SPEC: no "first agentic" wording; AI consent and the
   AI assistant's BYOK/allowlist untouched; migration number taken at build time.
 

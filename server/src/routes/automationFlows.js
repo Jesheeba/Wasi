@@ -7,6 +7,7 @@ const { Router } = require('express');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
 const flowEdgesRepo = require('../repositories/flowEdgesRepo');
+const automationRulesRepo = require('../repositories/automationRulesRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const {
   uuid, automationFlowCreateSchema, automationFlowUpdateSchema,
@@ -38,59 +39,62 @@ router.get('/ai-builder', asyncHandler(async (req, res) => {
   res.json({ enabled: true, ...(await aiFlowBuilder.monthlyUsage(req.db, req.clientId)) });
 }));
 
-// AI flow builder (build-docs/features/agentic-flow-builder.md): a plain
-// description in, a DRAFT flow out. Up to two model calls (the second only to
-// repair what checkDraft found); the tenant connection is released while the
-// model works, then the draft and the usage row are written in one
-// transaction. Never activates, sends or creates a keyword rule.
-router.post('/generate', asyncHandler(async (req, res) => {
-  const { description } = flowGenerateSchema.parse(req.body);
+// Both AI routes: allowlist, monthly cap, key. Answers and returns null when
+// the request cannot go ahead.
+async function aiPreflight(req, res) {
   if (!aiFlowBuilder.featureEnabled(req.clientId)) {
-    return res.status(403).json({ error: 'The AI flow builder is not switched on for this account yet.', code: 'feature_not_enabled' });
+    res.status(403).json({ error: 'The AI flow builder is not switched on for this account yet.', code: 'feature_not_enabled' });
+    return null;
   }
   const usage = await aiFlowBuilder.monthlyUsage(req.db, req.clientId);
   if (usage.used >= usage.cap) {
-    return res.status(429).json({ error: `You have used all ${usage.cap} AI flow drafts for this month.`, code: 'monthly_cap_reached', ...usage });
+    res.status(429).json({ error: `You have used all ${usage.cap} AI flow drafts for this month.`, code: 'monthly_cap_reached', ...usage });
+    return null;
   }
   const apiKey = await aiFlowBuilder.resolveApiKey(req.db, req.clientId);
   if (!apiKey) {
-    return res.status(503).json({ error: 'No AI key is set up. Add one in Settings > AI Assistant.', code: 'no_ai_key' });
+    res.status(503).json({ error: 'No AI key is set up. Add one in Settings > AI Assistant.', code: 'no_ai_key' });
+    return null;
   }
-  const ctx = await aiFlowBuilder.loadContext(req.db, req.clientId);
-  const { system, messages } = aiFlowBuilder.buildRequest(ctx, description);
+  return { usage, apiKey };
+}
 
+// The tenant connection is released while the model works (up to two calls,
+// the second only to repair what checkDraft found). Answers 503 and returns
+// null on a model error (nothing counted).
+async function runModel(req, res, request) {
   await req.commitAndRelease();
-  const spent = { tokensIn: 0, tokensOut: 0, costPaise: 0 };
-  let draft = null;
-  let errors = [];
   try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const out = await model.callStructured({ apiKey, model: aiFlowBuilder.MODEL, system, messages, schema: aiFlowBuilder.SCHEMA });
-      spent.tokensIn += out.tokensIn; spent.tokensOut += out.tokensOut; spent.costPaise += out.costPaise;
-      if (!out.json) {
-        errors = [out.stopReason === 'refusal' ? 'The AI declined to build this flow.' : 'The AI did not return a complete flow.'];
-        break;
-      }
-      draft = out.json;
-      errors = aiFlowBuilder.checkDraft(draft, ctx);
-      if (errors.length === 0) break;
-      messages.push({ role: 'assistant', content: out.text });
-      messages.push({ role: 'user', content: `The flow has these problems:\n- ${errors.join('\n- ')}\nReturn the whole corrected flow.` });
-    }
+    const result = await aiFlowBuilder.draftWithModel(request);
+    await req.reacquireDb();
+    return result;
   } catch (err) {
     console.error('aiFlowBuilder: model call failed:', model.describeError(err));
     await req.reacquireDb();
-    return res.status(503).json({ error: 'The AI service did not answer. Try again in a minute.', code: model.describeError(err) });
+    res.status(503).json({ error: 'The AI service did not answer. Try again in a minute.', code: model.describeError(err) });
+    return null;
   }
-  await req.reacquireDb();
+}
 
-  const actor = { clientId: req.clientId, actorType: req.actorType, actorId: req.actorType === 'team_member' ? req.actorId : null, ...spent };
+const aiActor = (req, spent) => ({ clientId: req.clientId, actorType: req.actorType, actorId: req.actorType === 'team_member' ? req.actorId : null, ...spent });
+
+// AI flow builder (build-docs/features/agentic-flow-builder.md): a plain
+// description in, a DRAFT flow out; the draft and the usage row are written
+// in one transaction. Never activates, sends or creates a keyword rule.
+router.post('/generate', asyncHandler(async (req, res) => {
+  const { description } = flowGenerateSchema.parse(req.body);
+  const pre = await aiPreflight(req, res);
+  if (!pre) return;
+  const ctx = await aiFlowBuilder.loadContext(req.db, req.clientId);
+  const out = await runModel(req, res, { apiKey: pre.apiKey, ctx, ...aiFlowBuilder.buildRequest(ctx, description) });
+  if (!out) return;
+  const { draft, errors, spent } = out;
   if (errors.length > 0) {
-    await aiFlowBuilder.recordCall(req.db, { ...actor, outcome: 'invalid' });
+    await aiFlowBuilder.recordCall(req.db, { ...aiActor(req, spent), outcome: 'invalid' });
     return res.status(422).json({ error: 'The AI draft did not pass our checks, so nothing was saved. Try describing the flow differently.', details: errors });
   }
   const { flowId, issues } = await aiFlowBuilder.saveDraft(req.db, req.clientId, draft);
-  await aiFlowBuilder.recordCall(req.db, { ...actor, outcome: 'ok', flowId });
+  await aiFlowBuilder.recordCall(req.db, { ...aiActor(req, spent), outcome: 'ok', flowId });
   const keyword = draft.trigger_keyword ? String(draft.trigger_keyword).trim().toLowerCase() : null;
   res.status(201).json({
     flowId,
@@ -99,7 +103,50 @@ router.post('/generate', asyncHandler(async (req, res) => {
     notSupported: draft.not_supported || [],
     triggerKeyword: keyword,
     keywordInUse: Boolean(keyword && ctx.keywords.includes(keyword)),
-    usage: { used: usage.used + 1, cap: usage.cap },
+    usage: { used: pre.usage.used + 1, cap: pre.usage.cap },
+  });
+}));
+
+// Change with AI (agentic-flow-builder.md, step 4): the change is saved as a
+// NEW draft "<name> (AI edit)"; the original flow (often active, with
+// contacts mid-flow and rules pointing at it) is never touched. The response
+// lists what changed, worked out by comparing the two graphs.
+router.post('/:id/ai-change', asyncHandler(async (req, res) => {
+  uuid.parse(req.params.id);
+  const { description } = flowGenerateSchema.parse(req.body);
+  const flow = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
+  if (!flow) return res.status(404).json({ error: 'Not found' });
+  const pre = await aiPreflight(req, res);
+  if (!pre) return;
+  const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
+  const edges = await flowEdgesRepo.listByFlowId(req.db, req.clientId, flow.id);
+  const { current, stored } = aiFlowBuilder.flowAsDraft(flow, nodes, edges);
+  const ctx = await aiFlowBuilder.loadContext(req.db, req.clientId);
+  const out = await runModel(req, res, { apiKey: pre.apiKey, ctx, ...aiFlowBuilder.buildChangeRequest(ctx, current, description) });
+  if (!out) return;
+  const { draft, spent } = out;
+  let { errors } = out;
+  const changes = errors.length ? [] : aiFlowBuilder.diffDrafts(current, draft);
+  if (!errors.length && !changes.length) {
+    errors = ['The AI made no changes to the flow.', ...(draft.not_supported || [])];
+  }
+  if (errors.length > 0) {
+    await aiFlowBuilder.recordCall(req.db, { ...aiActor(req, spent), outcome: 'invalid' });
+    return res.status(422).json({ error: 'The AI change did not pass our checks, so nothing was saved. Your flow is unchanged.', details: errors });
+  }
+  const name = `${flow.name.slice(0, 110)} (AI edit)`;
+  const { flowId, issues } = await aiFlowBuilder.saveDraft(req.db, req.clientId, draft, { name, stored });
+  await aiFlowBuilder.recordCall(req.db, { ...aiActor(req, spent), outcome: 'ok', flowId });
+  const rules = await automationRulesRepo.list(req.db, req.clientId, { flowId: flow.id });
+  res.status(201).json({
+    flowId,
+    name,
+    originalFlowId: flow.id,
+    changes,
+    issues,
+    notSupported: draft.not_supported || [],
+    rulesUsingOriginal: rules.map((r) => ({ id: r.id, title: r.title, trigger: r.trigger })),
+    usage: { used: pre.usage.used + 1, cap: pre.usage.cap },
   });
 }));
 

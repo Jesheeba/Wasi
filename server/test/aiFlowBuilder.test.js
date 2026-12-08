@@ -73,11 +73,13 @@ function goodDraft(over = {}) {
 
 const original = { callStructured: model.callStructured, send: messagingService.sendChatMessage };
 let calls;
-// Each queued answer is a draft object, null (refusal), or an Error (thrown).
+// Each queued answer is a draft object, null (refusal), an Error (thrown), or
+// a function of the call's args returning one of those.
 function stubModel(...answers) {
   model.callStructured = async (args) => {
     calls.push(JSON.parse(JSON.stringify(args)));
-    const a = answers.length > 1 ? answers.shift() : answers[0];
+    const queued = answers.length > 1 ? answers.shift() : answers[0];
+    const a = typeof queued === 'function' ? queued(args) : queued;
     if (a instanceof Error) throw a;
     if (a === null) return { json: null, text: '', stopReason: 'refusal', tokensIn: 100, tokensOut: 0, costPaise: 1 };
     return { json: a, text: JSON.stringify(a), stopReason: 'end_turn', tokensIn: 4000, tokensOut: 2000, costPaise: 246 };
@@ -295,4 +297,160 @@ test('checkDraft rejects broken graphs', () => {
   assert.match(errs({ entry: 'zz', nodes: [{ key: 'n1', type: 'end', config: {} }] }), /first step "zz"/);
   assert.match(errs({ nodes: [{ key: 'n1', type: 'delay', config: { duration_minutes: 0 } }] }), /duration_minutes/);
   assert.equal(errs({ nodes: [{ key: 'n1', type: 'send_text', config: { body: 'hello' } }] }), '');
+});
+
+// --- Step 4: change a flow with AI --------------------------------------
+const change = (flowId, description = 'Add a Location button that sends our address.', t) =>
+  json(`/api/automation-flows/${flowId}/ai-change`, { method: 'POST', body: JSON.stringify({ description }) }, t);
+const currentFlowIn = (args) => JSON.parse(args.messages[0].content.match(/<flow>\n([\s\S]*?)\n<\/flow>/)[1]);
+const snapshot = async (flowId) => JSON.stringify({
+  flow: (await pool.query('select * from automation_flows where id = $1', [flowId])).rows,
+  nodes: (await pool.query('select * from flow_nodes where flow_id = $1 order by id', [flowId])).rows,
+  edges: (await pool.query('select * from flow_edges where flow_id = $1 order by id', [flowId])).rows,
+});
+
+// An active flow built from goodDraft, with a field the AI schema does not
+// carry (templateLanguage), a hand-placed step and a rule that starts it.
+async function activeFlowWithRule() {
+  stubModel(goodDraft());
+  const flowId = (await generate()).body.flowId;
+  await pool.query("update flow_nodes set config = config || '{\"templateLanguage\":\"en\"}' where flow_id = $1 and type = 'send_template'", [flowId]);
+  await pool.query("update flow_nodes set position = '{\"x\":7,\"y\":9}' where flow_id = $1 and type = 'capture_reply'", [flowId]);
+  await pool.query("update automation_flows set status = 'active' where id = $1", [flowId]);
+  const ruleId = (await pool.query("insert into automation_rules (client_id, title, trigger, flow_id) values ($1, 'Admissions', 'admission', $2) returning id", [clientId, flowId])).rows[0].id;
+  await pool.query('delete from ai_builder_calls where client_id = $1', [clientId]);
+  calls = [];
+  return { flowId, ruleId };
+}
+
+// The model's answer: the current flow plus a third button and its reply.
+const addLocationButton = (args) => {
+  const f = currentFlowIn(args);
+  const buttons = f.nodes.find((n) => n.type === 'send_interactive_buttons');
+  buttons.config.buttons.push({ id: 'btn_3', title: 'Location' });
+  f.nodes.push({ key: 'n7', type: 'send_text', config: { body: 'We are at 12 Main Road, Madurai.' } });
+  f.edges.push({ from: buttons.key, to: 'n7', condition_type: 'button_id', condition_value: 'btn_3' });
+  return { ...f, trigger_keyword: null, not_supported: [] };
+};
+
+test('Step4 AC1/AC2/AC3/AC6 a change is saved as a new draft copy; the original flow and its rule are untouched', async () => {
+  const { flowId, ruleId } = await activeFlowWithRule();
+  const before = await snapshot(flowId);
+  const rulesBefore = (await pool.query('select count(*)::int as n from automation_rules where client_id = $1', [clientId])).rows[0].n;
+  stubModel(addLocationButton);
+
+  const res = await change(flowId);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.notEqual(res.body.flowId, flowId);
+  assert.equal(res.body.name, 'Admissions (AI edit)');
+  assert.equal(res.body.originalFlowId, flowId);
+  assert.equal(await snapshot(flowId), before, 'the original flow, nodes and edges are byte-identical');
+  assert.equal((await pool.query('select count(*)::int as n from automation_rules where client_id = $1', [clientId])).rows[0].n, rulesBefore);
+  assert.deepEqual(res.body.rulesUsingOriginal.map((r) => r.id), [ruleId]);
+
+  // AC2: the changes are worked out by the server.
+  const buttonsKey = currentFlowIn(calls[0]).nodes.find((n) => n.type === 'send_interactive_buttons').key;
+  assert.deepEqual(res.body.changes, [
+    'Added step n7 (send_text: "We are at 12 Main Road, Madurai.")',
+    `Changed step ${buttonsKey} (send_interactive_buttons: "Anything else?")`,
+    '1 branch added or removed',
+  ]);
+  assert.deepEqual(res.body.issues, []);
+
+  // AC3: untouched steps keep their stored config (incl. templateLanguage) and position.
+  const copy = await json(`/api/automation-flows/${res.body.flowId}`);
+  assert.equal(copy.body.status, 'draft');
+  assert.equal(copy.body.nodes.length, 7);
+  assert.equal(copy.body.edges.length, 7);
+  assert.equal(copy.body.nodes.find((n) => n.type === 'send_template').config.templateLanguage, 'en');
+  assert.deepEqual(copy.body.nodes.find((n) => n.type === 'capture_reply').position, { x: 7, y: 9 });
+  assert.equal(copy.body.entry_node_id, copy.body.nodes.find((n) => n.type === 'capture_reply').id);
+
+  // The model saw the current flow, ids only, no contact data.
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].system, /changing an existing flow/);
+  assert.match(calls[0].messages[0].content, /<request>\nAdd a Location button/);
+  assert.doesNotMatch(JSON.stringify(calls[0]), /919876500001|Private Person/);
+  assert.deepEqual(await callRows(), [{ outcome: 'ok', cost_paise: 246, tokens_in: 4000 }]);
+  assert.equal(res.body.usage.used, 1);
+});
+
+test('Step4 AC4 no change -> 422 and counted; a draft still failing checks -> 422 after one repair; nothing saved', async () => {
+  const { flowId } = await activeFlowWithRule();
+  const before = await snapshot(flowId);
+  const flowsBefore = await flowCount();
+
+  stubModel((args) => ({ ...currentFlowIn(args), trigger_keyword: null, not_supported: ['Flows cannot take payments.'] }));
+  const same = await change(flowId, 'Take a payment for the fees.');
+  assert.equal(same.status, 422);
+  assert.deepEqual(same.body.details, ['The AI made no changes to the flow.', 'Flows cannot take payments.']);
+
+  const broken = (args) => {
+    const f = addLocationButton(args);
+    f.nodes.find((n) => n.type === 'send_template').config.template_name = 'no_such_template';
+    return f;
+  };
+  stubModel(broken, broken);
+  calls = [];
+  const bad = await change(flowId);
+  assert.equal(bad.status, 422);
+  assert.equal(calls.length, 2, 'one repair call');
+  assert.match(bad.body.details.join(' '), /no_such_template/);
+
+  assert.equal(await flowCount(), flowsBefore);
+  assert.equal(await snapshot(flowId), before);
+  assert.deepEqual((await callRows()).map((r) => r.outcome), ['invalid', 'invalid']);
+});
+
+test('Step4 AC5 another client\'s flow, or an unknown id: 404, no model call, nothing counted', async () => {
+  const { flowId } = await activeFlowWithRule();
+  stubModel(addLocationButton);
+  process.env.AI_BUILDER_CLIENT_IDS = `${clientId},${otherClientId}`;
+  assert.equal((await change(flowId, undefined, otherToken)).status, 404);
+  assert.equal((await change('00000000-0000-0000-0000-000000000000')).status, 404);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await callRows(), []);
+  assert.equal((await pool.query('select count(*)::int as n from ai_builder_calls where client_id = $1', [otherClientId])).rows[0].n, 0);
+});
+
+test('Step4 AC4 gates: Agents 403, allowlist off 403, cap 429, model error 503 and not counted', async () => {
+  const { flowId } = await activeFlowWithRule();
+  stubModel(addLocationButton);
+  const agent = await teamMemberToken('Agent');
+  assert.equal((await change(flowId, undefined, agent)).status, 403);
+
+  process.env.AI_BUILDER_CLIENT_IDS = '';
+  const off = await change(flowId);
+  assert.equal(off.status, 403);
+  assert.equal(off.body.code, 'feature_not_enabled');
+  process.env.AI_BUILDER_CLIENT_IDS = clientId;
+
+  stubModel(new Error('overloaded'));
+  assert.equal((await change(flowId)).status, 503);
+  assert.deepEqual(await callRows(), []);
+
+  process.env.AI_FLOW_BUILDER_MONTHLY_CAP = '1';
+  stubModel(addLocationButton);
+  calls = [];
+  assert.equal((await change(flowId)).status, 201);
+  const capped = await change(flowId);
+  assert.equal(capped.status, 429);
+  assert.equal(capped.body.code, 'monthly_cap_reached');
+  assert.equal(calls.length, 1, 'no model call past the cap');
+});
+
+test('Step4 fromNodeConfig is the inverse of toNodeConfig for every step type', () => {
+  for (const n of goodDraft().nodes) {
+    assert.deepEqual(aiFlowBuilder.fromNodeConfig({ type: n.type, config: aiFlowBuilder.toNodeConfig(n) }), n.config, n.type);
+  }
+  const extra = [
+    { key: 'a', type: 'send_text', config: { body: 'Hi' } },
+    { key: 'b', type: 'delay', config: { duration_minutes: 30 } },
+    { key: 'c', type: 'action', config: { action: 'set_opt_in', opt_in_event: 'opted_out' } },
+    { key: 'd', type: 'send_form', config: { form_id: 'f', body: 'Fill this', cta: 'Open', timeout_minutes: 10 } },
+    { key: 'e', type: 'send_template', config: { template_name: 't', template_params: [{ param: 'p', source: 'contact_phone', value: '' }, { param: 'q', source: 'attribute', value: 'attr' }] } },
+  ];
+  for (const n of extra) {
+    assert.deepEqual(aiFlowBuilder.fromNodeConfig({ type: n.type, config: aiFlowBuilder.toNodeConfig(n) }), n.config, n.type);
+  }
 });
