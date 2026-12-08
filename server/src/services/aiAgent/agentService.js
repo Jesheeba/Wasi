@@ -106,7 +106,7 @@ async function handleJob(job, { db = getPool(), now = () => new Date() } = {}) {
 
   const live = agent.mode === 'live';
   const base = { clientId, agentId: agent.id, conversationId: chat.id, inboundMessageId: inbound.id,
-    mode: agent.mode, customerText: inbound.body || '', model: agent.model };
+    mode: agent.mode, customerText: inbound.body || '', model: model.modelFor(apiKey, agent.model) };
 
   // Gate 7 - nothing to answer from.
   if (!knowledge.getKnowledgeFor(agent).trim()) {
@@ -129,7 +129,8 @@ async function handleJob(job, { db = getPool(), now = () => new Date() } = {}) {
     return { outcome: 'model_error', reason };
   }
   const usage = { tokensIn: result.tokensIn, tokensCached: result.tokensCached, tokensOut: result.tokensOut,
-    costPaise: result.costPaise, latencyMs: result.latencyMs, sourceIds: sources.map((s) => s.id) };
+    costPaise: result.costPaise, latencyMs: result.latencyMs, sourceIds: sources.map((s) => s.id),
+    model: result.model || base.model }; // the model that actually ran (OpenAI key -> gpt-*)
 
   // Gate 8 - the model said it can't answer from what it was told.
   if (prompt.isRefusal(result.text)) {

@@ -187,6 +187,7 @@ async function draftWithModel({ apiKey, system, messages, ctx }) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const out = await model.callStructured({ apiKey, model: MODEL, system, messages, schema: SCHEMA });
     spent.tokensIn += out.tokensIn; spent.tokensOut += out.tokensOut; spent.costPaise += out.costPaise;
+    spent.model = out.model || MODEL;
     if (!out.json) {
       errors = [out.stopReason === 'refusal' ? 'The AI declined to build this flow.' : 'The AI did not return a complete flow.'];
       break;
@@ -439,11 +440,11 @@ async function saveDraft(db, clientId, draft, { name, stored } = {}) {
   return { flowId: flow.id, issues };
 }
 
-async function recordCall(db, { clientId, actorType, actorId, outcome, flowId = null, tokensIn, tokensOut, costPaise, feature = 'flow' }) {
+async function recordCall(db, { clientId, actorType, actorId, outcome, flowId = null, tokensIn, tokensOut, costPaise, feature = 'flow', model = MODEL }) {
   await db.query(
     `insert into ai_builder_calls (client_id, feature, outcome, actor_type, actor_id, flow_id, model, tokens_in, tokens_out, cost_paise)
      values ($1, $10, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [clientId, outcome, actorType, actorId, flowId, MODEL, tokensIn, tokensOut, costPaise, feature]
+    [clientId, outcome, actorType, actorId, flowId, model, tokensIn, tokensOut, costPaise, feature]
   );
 }
 

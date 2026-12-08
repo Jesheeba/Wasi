@@ -391,3 +391,25 @@ further since the account was confirmed working.
   retry; no ops alert (decided visible-in-UI is enough for v1).
 - Live payload of `phone_number_name_update` confirmed from production
   audit_log (Evokz, 2026-11-26/27): `rejection_reason` is the string "NONE".
+
+## 2026-12-08 - OpenAI as a second AI provider
+- Owner asked for OpenAI keys ("yes build"). The key decides the provider:
+  `sk-ant-` is Anthropic, any other `sk-` key is OpenAI; no picker, no
+  migration. A stored model of the other provider is never sent: each call
+  uses the key's provider default (`model.modelFor`).
+- OpenAI Responses API with plain fetch (no new dependency). Chat
+  Completions does not support function calling on some current models;
+  the setup assistant needs it.
+- Models (OpenAI pricing page, 2026-12-08): replies `gpt-6-luna` (default),
+  `gpt-6.1-terra`, `gpt-6.2-sol`; builders `gpt-6.2-sol`. Not gpt-5-mini /
+  nano (retired 2026-12-11). `reasoning.effort: 'low'`; reply output budget
+  1,500 tokens because reasoning tokens count against it.
+- Structured output and tools use `strict: false` (strict needs every field
+  required); safe because `checkDraft` and the card zod schemas check every
+  answer.
+- Platform key (`ANTHROPIC_API_KEY`) stays Anthropic only.
+- AI consent statement v`2026-12-08-draft` names "Anthropic or OpenAI"
+  (production had 0 consents, so nobody needs to re-consent). Privacy
+  policy and in-app disclosures updated; still draft, not legal-reviewed.
+- Found by the tests: the assistant's system prompt is a list of text
+  blocks; OpenAI's `instructions` must be one string (`instructionsOf`).

@@ -315,6 +315,7 @@ async function runTurn(conn, { apiKey, clientId, sessionId, history, text }) {
     }
     await conn.reacquire();
     spent.tokensIn += out.tokensIn; spent.tokensOut += out.tokensOut; spent.costPaise += out.costPaise; spent.calls += 1;
+    spent.model = out.model || MODEL;
     stopReason = out.stopReason;
     // A tool call cut off by max_tokens has no result to send back; drop it.
     const content = stopReason === 'max_tokens' ? out.content.filter((b) => b.type !== 'tool_use') : out.content;

@@ -1198,3 +1198,26 @@ Four files failed on master. No app code changed; three tests were stale.
   tables), recorded as failing before this change; admin untouched.
 - Run note: export `TEST_ADMIN_PASSWORD=dev-only-admin-password` for the
   local seed, or admin-login suites fail in `before()`.
+
+
+## openai-provider, 2026-12-08
+- `openaiProvider.test.js` 9/9 (local embedded Postgres, fetch stubbed for
+  api.openai.com only): AC6 provider from key, model never crosses
+  providers; AC4 history converts both ways (thinking dropped, call ids
+  kept, invalid tool arguments never throw); AC2 callModel request shape
+  (gpt-6-luna, key only in the header, one retry on 500, cost); AC1 401 ->
+  invalid_api_key, not retried; AC3 structured output schema + refusal; AC1
+  key save validated with OpenAI, encrypted, model reset to gpt-6-luna,
+  Claude model refused, bad key stores nothing; AC2 real reply job sent and
+  `ai_replies.model` = gpt-6-luna, failed call recorded under gpt-6-luna;
+  AC3 Describe a flow + Change with AI recorded as gpt-6.2-sol; AC4 setup
+  assistant tool loop round trip.
+- Failure found and fixed: system prompt blocks were sent as an array in
+  `instructions` (OpenAI needs a string).
+- Mutation check: letting `modelFor` keep a model of the other provider
+  fails 6 of 9.
+- Regression: aiAgent, aiFlowBuilder, setupAgent, aiAgentEnqueue 60/60;
+  aiAgentUI, setupAssistantUI, aiFlowChangeUI, marketingBrand, accessibility
+  26/29 then 27/29: setupAssistantUI asserted the old disclosure wording
+  ("an AI provider"), updated to the new text; the 2 remaining failures are
+  the pre-existing admin axe (health / payment-reminders tables).

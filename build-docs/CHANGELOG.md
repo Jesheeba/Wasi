@@ -729,3 +729,17 @@ Files: `server/src/services/displayNameService.js` (new),
 `db/migrations/122_wabas_display_name_change.js`, `app.js`, `index.css`.
 Tests: `server/test/displayNameChange.test.js` (10/10),
 `server/test/displayNameChangeUI.test.js` (3/3).
+
+## 2026-12-08 - feat(openai-provider): OpenAI keys work for every AI feature
+An OpenAI API key can now be saved in Settings > AI Assistant instead of an
+Anthropic one. The key decides the provider: AI assistant replies run on
+gpt-6-luna (or 6.1 Terra / 6.2 Sol), Describe a flow, Change with AI and
+the setup assistant on gpt-6.2-sol. The model actually used is recorded in
+`ai_replies` and `ai_builder_calls`. Consent statement, privacy policy and
+disclosures name OpenAI. No migration.
+
+Files: `server/src/services/aiAgent/openai.js` (new),
+`services/aiAgent/model.js`, `services/aiAgent/agentService.js`,
+`services/aiFlowBuilder.js`, `services/setupAgent.js`, `routes/aiAgent.js`,
+`index.html`, `app.js`, `marketing/privacy.html`.
+Tests: `server/test/openaiProvider.test.js` (9/9).

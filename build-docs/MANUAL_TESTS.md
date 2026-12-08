@@ -644,3 +644,19 @@ per 30 days; only on a number the owner chooses.
    rejected -> the reason shows. If the Finish box shows an error, note it.
 5. A WhatsApp Business app number (e.g. +91 97899 61631): no edit box, only
    the app steps.
+
+
+## 39. OpenAI key (after deploy)
+Live check: OpenAI is only faked in tests. Needs a real OpenAI API key from
+platform.openai.com (Settings > AI Assistant on the demo account). Replies
+go only to 9092766740 (AI_LIVE_ALLOWLIST).
+1. Settings > AI Assistant: paste the OpenAI key, Save. It is accepted, the
+   card says "Your OpenAI key ending in ...", the model list shows GPT-6
+   Luna / 6.1 Terra / 6.2 Sol.
+2. A wrong key (change one character): refused with an OpenAI message.
+3. Try it: ask a question from the knowledge; an answer comes back.
+4. Automation > Flows > Describe a flow: a draft is made. Open it, Change
+   with AI: a "(AI edit)" copy is made.
+5. Home > Set up with the assistant: one message gets a reply.
+6. Check `ai_builder_calls.model` = gpt-6.2-sol and (once live replies are
+   on) `ai_replies.model` = gpt-6-luna.

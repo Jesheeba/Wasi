@@ -26,10 +26,13 @@ const manage = requireRole('Admin', 'Manager');
 
 // Draft wording pending legal review (same caveat as the privacy policy).
 // Stored verbatim with every consent event; never duplicated inline.
-const CONSENT_VERSION = '2026-11-23-draft';
+// 2026-12-08: names both providers (the key decides which one runs); no
+// account had consented to the previous Anthropic-only wording.
+const CONSENT_VERSION = '2026-12-08-draft';
 const CONSENT_STATEMENT = 'I agree that, when the AI assistant is switched on, the text of customer messages '
   + 'to this WhatsApp number, the recent conversation and the business information I provide are sent to '
-  + 'Anthropic (the AI provider) to generate replies. Phone numbers and contact names are not sent. '
+  + 'the AI provider of the API key used for this account (Anthropic or OpenAI) to generate replies. '
+  + 'Phone numbers and contact names are not sent. '
   + 'I can switch the assistant off and withdraw this consent at any time.';
 
 const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -77,18 +80,26 @@ async function coexistenceBlocksAlways(clientId) {
   return rows[0].coexistence && !rows[0].echo_seen;
 }
 
+// Which provider runs this account's AI: decided by the key in use.
+async function keyProvider(req) {
+  const key = await agentService.resolveApiKey(req.db, req.clientId);
+  return key ? model.providerOf(key) : null;
+}
+
 async function view(req, agent) {
   const keySource = agent.has_own_key ? 'own' : (config.platformKeyAllowed(req.clientId) ? 'platform' : null);
+  const provider = await keyProvider(req);
   return {
     ...agent,
     key_source: keySource,
+    key_provider: provider,
     in_pilot: config.pilotIncludesClient(req.clientId),
     always_blocked_reason: (await coexistenceBlocksAlways(req.clientId))
       ? 'This number uses the WhatsApp Business app. Replies you send from your phone are not visible to the assistant yet, so it can only run outside your staff hours.'
       : null,
     consent: { version: CONSENT_VERSION, statement: CONSENT_STATEMENT },
     knowledge_budget: knowledge.TOKEN_BUDGET,
-    models: model.ALLOWED_MODELS,
+    models: model.modelsFor(provider || 'anthropic'),
   };
 }
 
@@ -99,6 +110,9 @@ router.get('/', manage, asyncHandler(async (req, res) => {
 router.put('/', manage, asyncHandler(async (req, res) => {
   const data = settingsSchema.parse(req.body);
   await loadAgent(req);
+  if (data.model && !model.modelsFor((await keyProvider(req)) || 'anthropic').includes(data.model)) {
+    return res.status(400).json({ error: 'That model is not available with the API key saved for this account.' });
+  }
   if (data.schedule_mode === 'always' && await coexistenceBlocksAlways(req.clientId)) {
     return res.status(400).json({ error: 'This number uses the WhatsApp Business app, so the assistant can only run outside staff hours (replies from your phone are not visible to it yet).' });
   }
@@ -123,9 +137,16 @@ router.put('/api-key', ownerOrAdmin, asyncHandler(async (req, res) => {
   try {
     await model.countTokens({ apiKey, model: agent.model, text: 'key check' });
   } catch (err) {
-    return res.status(400).json({ error: `The key was not accepted by Anthropic (${model.describeError(err)}).` });
+    const name = model.providerOf(apiKey) === 'openai' ? 'OpenAI' : 'Anthropic';
+    return res.status(400).json({ error: `The key was not accepted by ${name} (${model.describeError(err)}).` });
   }
   await aiAgentRepo.setKey(req.db, req.clientId, encrypt(apiKey), apiKey.slice(-4));
+  // A key of the other provider: switch the reply model to its default, so
+  // the settings never show a model the key cannot run.
+  const provider = model.providerOf(apiKey);
+  if (!model.modelsFor(provider).includes(agent.model)) {
+    await aiAgentRepo.updateSettings(req.db, req.clientId, { model: model.modelsFor(provider)[0] });
+  }
   res.json(await view(req, await aiAgentRepo.findByClientId(req.db, req.clientId)));
 }));
 
@@ -255,7 +276,7 @@ router.post('/test', manage, testLimiter, asyncHandler(async (req, res) => {
   const { message } = z.object({ message: z.string().trim().min(1).max(500) }).strict().parse(req.body);
   const agent = await loadAgent(req);
   const apiKey = await agentService.resolveApiKey(req.db, req.clientId);
-  if (!apiKey) return res.status(400).json({ error: 'Add your Anthropic API key first.' });
+  if (!apiKey) return res.status(400).json({ error: 'Add your Anthropic or OpenAI API key first.' });
   if (!agent.knowledge_md.trim()) return res.json({ reply: agent.fallback_message, refused: true, reason: 'no_knowledge', cost_paise: 0 });
   const { system, messages } = prompt.buildPrompt(agent, [{ direction: 'in', body: message }]);
   try {

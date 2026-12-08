@@ -8995,14 +8995,14 @@ document.addEventListener('DOMContentLoaded', () => {
       title: 'Describe a flow',
       label: 'What should the flow do?',
       hint: 'Name the templates, contact fields and tags you want used. The AI only uses ones that already exist in your account.',
-      privacy: 'What you type is sent to our AI provider (Anthropic) to draft the flow. The draft is saved switched off; nothing is sent to customers until you activate it.',
+      privacy: 'What you type is sent to your AI provider (Anthropic or OpenAI) to draft the flow. The draft is saved switched off; nothing is sent to customers until you activate it.',
       submit: 'Draft the flow',
     },
     change: {
       title: 'Change this flow with AI',
       label: 'What should change?',
       hint: 'For example: "Add a Location button that sends our address" or "Wait 1 hour instead of 2 before handing over".',
-      privacy: "What you type and this flow's steps are sent to our AI provider (Anthropic). The change is saved as a new draft copy, switched off; this flow is not changed.",
+      privacy: "What you type and this flow's steps are sent to your AI provider (Anthropic or OpenAI). The change is saved as a new draft copy, switched off; this flow is not changed.",
       submit: 'Draft the change',
     },
   };
@@ -12445,7 +12445,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ai-consent-checkbox').checked = Boolean(a.ai_consent_at);
     document.getElementById('ai-consent-meta').textContent = a.ai_consent_at ? `Agreed on ${formatShortDate(a.ai_consent_at)}.` : 'Required before switching the assistant on. You can withdraw at any time.';
 
-    const keyLabel = a.key_source === 'own' ? `Your key ending in …${a.api_key_last4}`
+    const providerName = a.key_provider === 'openai' ? 'OpenAI' : 'Anthropic';
+    const keyLabel = a.key_source === 'own' ? `Your ${providerName} key ending in …${a.api_key_last4}`
       : a.key_source === 'platform' ? "Using Wasi's test key (demo account only)" : 'No key added yet.';
     document.getElementById('ai-key-current').textContent = keyLabel;
     document.getElementById('ai-key-remove').hidden = a.key_source !== 'own';

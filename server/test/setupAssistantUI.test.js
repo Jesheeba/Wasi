@@ -89,7 +89,7 @@ test('AC1 chat on Home: suggestions arrive as cards; apply, edit+apply, owner pr
   await page.click('#open-setup-assistant');
   await page.waitForSelector('#modal-setup-assistant.open');
   await page.waitForFunction(() => document.querySelector('#setup-assistant-log').textContent.includes('Tell me about your business'));
-  assert.match(await page.textContent('#setup-assistant-disclosure'), /processed by an AI provider/);
+  assert.match(await page.textContent('#setup-assistant-disclosure'), /processed by your AI provider \(Anthropic or OpenAI/);
 
   await page.fill('#setup-assistant-input', 'We run a coaching centre in Madurai.');
   await page.press('#setup-assistant-input', 'Enter');

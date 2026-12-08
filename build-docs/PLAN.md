@@ -125,6 +125,15 @@ separately, in build order:
 Until each one ships, its page is shown in the nav with a "Coming soon"
 badge (no fake data), so the owner's original request is met on day one.
 
+## Built - 2026-12-08 - OpenAI as a second AI provider
+
+- [openai-provider](features/openai-provider.md) - built + tested with a
+  faked OpenAI (owner: "why only anthropic key? i want to add open AI key",
+  "yes build"). Every AI feature (assistant replies, Describe a flow,
+  Change with AI, setup assistant) runs on whichever key the account saved:
+  `sk-ant-` = Anthropic, other `sk-` keys = OpenAI. No migration. Live check:
+  `MANUAL_TESTS.md` #39.
+
 ## Proposed (awaiting approval) - earlier
 
 Scope for this batch: messaging/template gaps only (user's explicit choice,

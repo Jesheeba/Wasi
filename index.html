@@ -1941,12 +1941,12 @@
                   </section>
 
                   <section class="card ai-card" aria-labelledby="ai-key-title">
-                    <h3 class="ai-card-title" id="ai-key-title"><i data-lucide="key-round"></i> Your Anthropic API key</h3>
-                    <p class="form-hint">The assistant runs on your own key, so the AI cost is billed to you directly by Anthropic. Create one at console.anthropic.com. It is stored encrypted and never shown again.</p>
+                    <h3 class="ai-card-title" id="ai-key-title"><i data-lucide="key-round"></i> Your AI API key</h3>
+                    <p class="form-hint">The AI features run on your own key, so the AI cost is billed to you directly by the provider. Use an Anthropic key (console.anthropic.com, starts with sk-ant-) or an OpenAI key (platform.openai.com, starts with sk-). It is stored encrypted and never shown again.</p>
                     <div class="ai-key-current" id="ai-key-current"></div>
                     <form id="ai-key-form" class="ai-inline-form">
                       <label class="sr-only" for="ai-key-input">API key</label>
-                      <input type="password" id="ai-key-input" class="form-input" placeholder="sk-ant-..." autocomplete="off" required minlength="20" />
+                      <input type="password" id="ai-key-input" class="form-input" placeholder="sk-ant-... or sk-..." autocomplete="off" required minlength="20" />
                       <button type="submit" class="btn-primary btn-auto">Save key</button>
                     </form>
                     <button type="button" class="btn-ghost tpl-action-danger" id="ai-key-remove" hidden><i data-lucide="trash-2" class="icon-14"></i> Remove key</button>
@@ -2232,7 +2232,7 @@
           </section>
         </div>
         <form id="setup-assistant-form" class="setup-assistant-form" data-no-dirty>
-          <p class="form-hint" id="setup-assistant-disclosure">What you type here is processed by an AI provider (Anthropic). Do not type customers' personal details.</p>
+          <p class="form-hint" id="setup-assistant-disclosure">What you type here is processed by your AI provider (Anthropic or OpenAI, whichever key the account uses). Do not type customers' personal details.</p>
           <label class="sr-only" for="setup-assistant-input">Message to the setup assistant</label>
           <div class="setup-assistant-compose">
             <textarea id="setup-assistant-input" class="form-input" rows="2" maxlength="2000" required aria-describedby="setup-assistant-disclosure" placeholder="e.g. We run a coaching centre in Madurai for class 10 and 12"></textarea>
@@ -3391,7 +3391,7 @@
           <button type="button" class="chip-btn ai-flow-example" data-example="Ask the customer for their name and save it, then ask what they are looking for and save that too, then thank them and hand the chat to our team.">Lead capture</button>
           <button type="button" class="chip-btn ai-flow-example" data-example="Ask the customer to rate us with buttons Good, Okay or Bad. Thank Good replies. For Okay or Bad, ask what went wrong and hand the chat to a person.">Feedback</button>
         </div>
-        <p class="form-hint"><span id="ai-flow-builder-privacy">What you type is sent to our AI provider (Anthropic) to draft the flow. The draft is saved switched off; nothing is sent to customers until you activate it.</span> <span id="ai-flow-builder-usage"></span></p>
+        <p class="form-hint"><span id="ai-flow-builder-privacy">What you type is sent to your AI provider (Anthropic or OpenAI) to draft the flow. The draft is saved switched off; nothing is sent to customers until you activate it.</span> <span id="ai-flow-builder-usage"></span></p>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" data-close-modal="modal-ai-flow-builder">Cancel</button>
           <button type="submit" class="btn-primary btn-auto" id="ai-flow-builder-submit">Draft the flow</button>
