@@ -5706,6 +5706,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // This is what routes/broadcasts.js's requiredParamNames check needs -
   // without it, any template with a variable 400s with "has parameters
   // with no value source" (confirmed live).
+  let campaignWarningsConfirmed = false;
   function renderNewCampaignParamMappings() {
     const container = document.getElementById('new-campaign-param-mappings');
     const name = document.getElementById('new-campaign-template')?.value;
@@ -5716,28 +5717,74 @@ document.addEventListener('DOMContentLoaded', () => {
       extractTemplateParams(template.header_content).forEach(p => { if (!params.includes(p)) params.push(p); });
     }
     if (!params.length) { container.innerHTML = ''; return; }
-    const attrOptions = state.contactAttributes.map(a => `<option value="contact_attribute:${a.id}">Attribute: ${escapeHtml(a.name)}</option>`).join('');
+    // Campaign variable check (build-docs/features/campaign-variable-check.md):
+    // each variable starts on the source its name suggests (a same-named
+    // contact field, phone, a person's name, else an empty Static Value),
+    // never blindly on Contact Name.
     container.innerHTML = `
       <label class="form-label">Message Variables</label>
-      ${params.map(p => `
+      ${params.map(p => {
+        const guess = window.templateParams.guessParamSource(p, state.contactAttributes);
+        const pick = guess.source === 'static' ? 'static'
+          : guess.source === 'contact_attribute' ? `contact_attribute:${guess.attributeId}` : `contact_field:${guess.field}`;
+        const opt = (value, label) => `<option value="${value}"${value === pick ? ' selected' : ''}>${label}</option>`;
+        return `
         <div class="form-group param-map-row mb-2" data-param="${escapeHtml(p)}">
           <label class="form-label fs-label">{{${escapeHtml(p)}}}</label>
           <select class="form-input param-map-source">
-            <option value="contact_field:name">Contact Name</option>
-            <option value="contact_field:phone">Contact Phone</option>
-            ${attrOptions}
-            <option value="static">Static Value</option>
+            ${opt('contact_field:name', 'Contact Name')}
+            ${opt('contact_field:phone', 'Contact Phone')}
+            ${state.contactAttributes.map(a => opt(`contact_attribute:${a.id}`, `Attribute: ${escapeHtml(a.name)}`)).join('')}
+            ${opt('static', 'Static Value')}
           </select>
           <input type="text" class="form-input param-map-static-value mt-2" placeholder="Value" style="display: none;" />
-        </div>
-      `).join('')}
+          <div class="form-hint param-map-warning" role="status" aria-live="polite"></div>
+        </div>`;
+      }).join('')}
     `;
-    container.querySelectorAll('.param-map-source').forEach(sel => {
-      sel.addEventListener('change', (e) => {
-        const staticInput = e.target.closest('.param-map-row').querySelector('.param-map-static-value');
-        staticInput.style.display = e.target.value === 'static' ? '' : 'none';
-      });
+    container.querySelectorAll('.param-map-row').forEach(updateParamMapRow);
+    container.querySelectorAll('.param-map-source, .param-map-static-value').forEach(el => {
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', (e) => updateParamMapRow(e.target.closest('.param-map-row')));
     });
+  }
+
+  function paramMappingFromRow(row) {
+    const v = row.querySelector('.param-map-source').value;
+    if (v === 'static') return { source: 'static', value: row.querySelector('.param-map-static-value').value.trim() };
+    if (v.startsWith('contact_attribute:')) return { source: 'contact_attribute', attributeId: v.split(':')[1] };
+    return { source: 'contact_field', field: v.split(':')[1] };
+  }
+
+  function updateParamMapRow(row) {
+    const mapping = paramMappingFromRow(row);
+    row.querySelector('.param-map-static-value').style.display = mapping.source === 'static' ? '' : 'none';
+    const warning = window.templateParams.paramMappingWarning(row.dataset.param, mapping) || '';
+    const el = row.querySelector('.param-map-warning');
+    el.textContent = warning;
+    setTone(el, warning ? 'warning' : 'muted');
+  }
+
+  function campaignMappingWarnings() {
+    return [...document.querySelectorAll('#new-campaign-param-mappings .param-map-row')]
+      .map(row => window.templateParams.paramMappingWarning(row.dataset.param, paramMappingFromRow(row)))
+      .filter(Boolean);
+  }
+
+  // The message as one contact would get it: the first contact with a real
+  // name, else labelled placeholders. Attributes show as [Field name].
+  function campaignExampleMessage(template) {
+    const sample = (state.contacts || []).find(c => c.name && c.name !== c.phone) || null;
+    const values = {};
+    document.querySelectorAll('#new-campaign-param-mappings .param-map-row').forEach(row => {
+      const m = paramMappingFromRow(row);
+      const attr = m.source === 'contact_attribute' ? state.contactAttributes.find(a => a.id === m.attributeId) : null;
+      values[row.dataset.param] = m.source === 'static' ? (m.value || '[empty]')
+        : m.source === 'contact_attribute' ? `[${attr?.name || 'Contact field'}]`
+        : m.field === 'phone' ? (sample?.phone || '[Contact phone]') : (sample?.name || '[Contact name]');
+    });
+    const fill = (text) => String(text || '').replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/g, (_, p) => values[p] ?? `{{${p}}}`);
+    const header = template.header_type === 'TEXT' && template.header_content ? [fill(template.header_content)] : [];
+    return { lines: [...header, ...fill(template.body).split('\n')], who: sample?.name || null };
   }
 
   // Mirrors collectNewNodeConfig's send_template branch (app.js above) -
@@ -6429,13 +6476,17 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
     if (header) items.push(['Header file', header]);
     if (params.length) items.push(['Variables', params]);
+    if (params.length && template) {
+      const example = campaignExampleMessage(template);
+      items.push([`Example message${example.who ? ` (for ${example.who})` : ''}`, example.lines]);
+    }
     items.push(['Sending pace', selectedOptionText('new-campaign-pace') || 'Normal']);
     items.push(['Smart Sending', smart ? selectedOptionText('new-campaign-smart-sending') : 'Off']);
     items.push(['Starts', 'Immediately after launch']);
     dl.innerHTML = items.map(([k, v]) => `
       <div class="campaign-review-row"><dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map((x) => `<div>${esc(x)}</div>`).join('') : esc(v)}</dd></div>`).join('');
 
-    const alerts = [];
+    const alerts = campaignMappingWarnings().map((text) => ({ cls: 'alert-warning', icon: 'alert-triangle', text }));
     const tierText = (document.getElementById('campaign-tier-status')?.textContent || '').trim();
     if (tierText) alerts.push({ cls: 'alert-info', icon: 'gauge', text: tierText });
     if (listCount !== null && campaignTierStatus && campaignTierStatus.remaining !== null && campaignTierStatus.remaining !== undefined && listCount > campaignTierStatus.remaining) {
@@ -6495,6 +6546,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const paramMappings = collectNewCampaignParamMappings();
     if (paramMappings === null) return; // collectNewCampaignParamMappings already toasted why
+    const mappingWarnings = campaignMappingWarnings();
+    if (mappingWarnings.length && !campaignWarningsConfirmed) {
+      const form = e.target;
+      showConfirm({
+        title: 'Check the message variables',
+        body: mappingWarnings.map((w) => `<p>${esc(w)}</p>`).join('') + '<p>See the example message on the Review step.</p>',
+        confirmLabel: 'Send anyway',
+        danger: false,
+        onConfirm: () => { campaignWarningsConfirmed = true; form.requestSubmit(); },
+      });
+      return;
+    }
+    campaignWarningsConfirmed = false;
 
     const selectedTemplate = state.templates.find(t => t.name === templateName);
     const limitedTimeOfferExpirationMs = selectedTemplate?.limited_time_offer?.hasExpiration

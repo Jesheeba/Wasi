@@ -292,7 +292,44 @@ function checkSendParams(templateName, body, params) {
   return null;
 }
 
+// Campaign variable check (build-docs/features/campaign-variable-check.md).
+// Guesses what a {{variable}} means from its name, to pick a sensible default
+// source and to question a mapping that does not fit. Advice only.
+const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const looksLikePhone = (param) => /phone|mobile|whatsapp/.test(normName(param));
+const looksLikePersonName = (param) => {
+  const n = normName(param);
+  return n.includes('name') && !/business|company|shop|store|brand|product|item|course|event|batch|plan|agent|staff|doctor|teacher|branch|file|template|service|package|org|clinic|school|college|hotel/.test(n);
+};
+
+// attributes: [{ id, name }] - the client's contact fields.
+function guessParamSource(param, attributes = []) {
+  const attr = attributes.find((a) => normName(a.name) === normName(param));
+  if (attr) return { source: 'contact_attribute', attributeId: attr.id };
+  if (looksLikePhone(param)) return { source: 'contact_field', field: 'phone' };
+  if (looksLikePersonName(param)) return { source: 'contact_field', field: 'name' };
+  return { source: 'static' };
+}
+
+// mapping: { source, field?, attributeId?, value? }. Returns a sentence or null.
+function paramMappingWarning(param, mapping) {
+  if (!mapping) return null;
+  const v = `{{${param}}}`;
+  if (mapping.source === 'contact_field' && mapping.field === 'phone' && !looksLikePhone(param)) {
+    return `${v} will show each contact's phone number. Is that right?`;
+  }
+  if (mapping.source === 'contact_field' && mapping.field === 'name' && !looksLikePersonName(param)) {
+    return `${v} will show each contact's name. Is that right?`;
+  }
+  if (mapping.source === 'static' && looksLikePersonName(param)) {
+    return `Every contact will get the same ${v}${mapping.value ? `: "${mapping.value}"` : ''}. Use Contact Name to greet each person by name.`;
+  }
+  return null;
+}
+
 const templateParams = {
+  guessParamSource,
+  paramMappingWarning,
   checkSendParams,
   extractPlaceholders,
   isPurelyNumeric,

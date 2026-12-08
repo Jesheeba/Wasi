@@ -591,3 +591,17 @@ Same setup as #32. No migration.
 5. Check no message was sent to anyone.
 
 Status: PENDING (owner) - needs the Anthropic key.
+
+## 37. Campaign message variables (after deploy)
+1. Campaigns > New campaign, pick a template with {{customer_name}} and
+   another variable (e.g. {{appointment_time}}).
+2. Content step: {{customer_name}} is preset to Contact Name, the other to
+   Static Value with an empty box.
+3. Set both to Contact Phone: a warning appears under each.
+4. Go to Review: "Example message" shows the phone number in both places,
+   and the two warnings are listed.
+5. Launch: a "Check the message variables" box opens. Cancel: no campaign
+   is created.
+6. Fix the mapping (Contact Name + a static time): Review shows a correct
+   message, no warnings, Launch goes straight through. Use only the demo
+   account and 9092766740 if you actually send.

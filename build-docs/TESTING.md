@@ -1131,3 +1131,19 @@ Four files failed on master. No app code changed; three tests were stale.
   touched here.
 - Production read-only timing: Fortune Innovatives (2,265 contacts) 7/30/90
   days = 139/602/1,059 contacts, ~2 ms each.
+
+## campaign-variable-check, 2026-12-08
+- Local embedded Postgres. `campaignVariableCheck.test.js` 7/7: AC1 rules
+  (name/phone/attribute/static defaults) + UI preselection; AC2 rules + live
+  warnings for the test1.4 mapping; AC3 review shows "Example message (for
+  Priya)" with the phone number in both places and 2 warnings; AC4 Launch
+  with warnings opens the confirm, Cancel creates no broadcast, "Send
+  anyway" creates one, a clean mapping launches with no confirm and stores
+  `{customer_name: contact_field name, appointment_time: static}`.
+- The UI test uses its own port (4017) and routes app.js's localhost:4000
+  API calls to it, so it can run while another session holds 4000.
+- Regression: templateParams, oneSystem, smartSendingUI, segmentBuilderUI,
+  modalScrollGroup1, broadcastDetail, broadcastSmartSending: 91/91 with the
+  new file. Accessibility: every CRM page and dialog passes axe light +
+  dark; "every admin page" (2 tests) fails on health / payment-reminders
+  scrollable tables, as before this change (admin untouched).

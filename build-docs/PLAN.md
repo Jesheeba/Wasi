@@ -153,3 +153,9 @@ first, then gets that kind's own minimal send UI).
   audience in Campaigns + a "last reply within N days" segment condition, to
   cut Meta 131049 held-back marketing sends. `last_inbound_at` backfill
   applied on production the same day (1,640 chats).
+
+- [campaign-variable-check](features/campaign-variable-check.md) - complete
+  2026-12-08 (owner: "fix the logic", after campaign test1.4 sent a phone
+  number as the appointment time). Smart default per variable, live
+  warning, example message on Review, confirm before launching with a
+  warning. Flow editor send-template step not changed (follow-up).

@@ -1,3 +1,14 @@
+## feat(campaign-variable-check): campaign message variables checked before sending
+- Each {{variable}} starts on the source its name suggests (same-named
+  contact field, phone, person's name, else an empty Static Value) instead
+  of always Contact Name.
+- A live warning under a variable whose source does not fit its name
+  (e.g. Contact Phone on {{appointment_time}}).
+- Review step shows the real message for one contact and every warning;
+  Launch with a warning asks "Send anyway?" first.
+- Prompted by campaign test1.4, which sent "Hi 9190..., your appointment is
+  scheduled for 9190...".
+
 # Changelog
 ## feat(recently-engaged-segment): one-click recently engaged audience
 - Campaigns > By Segment: "Replied in last 7 / 30 / 90 days" buttons create

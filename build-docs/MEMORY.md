@@ -349,3 +349,16 @@ further since the account was confirmed working.
   `--apply` after migration 086; 1,640 chats with inbound messages
   (Jul-Oct 2026) had `last_inbound_at` null. Applied 2026-12-08 with owner
   approval: 1,640 filled, 0 left fillable.
+
+## 2026-12-08 - campaign variable check
+- Mapping warnings are advice, never a block: Launch with a warning asks
+  "Send anyway?" and sends if confirmed. An unusual mapping can be intended.
+- Defaults are guessed from the variable name only (same-named contact
+  field > phone/mobile/whatsapp > a person's name > empty Static Value).
+  Logic lives in `templateParams.js` (`guessParamSource`,
+  `paramMappingWarning`), shared by browser and server.
+- Not changed: the flow editor's send-template step still defaults every
+  variable the old way. Follow-up if wanted.
+- Still waiting on the owner: the campaign risk colours / recipient count /
+  exclude-contacts idea (two questions asked: should red contacts start
+  unticked, and is 90 days with no reply the cutoff for yellow?).
