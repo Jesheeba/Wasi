@@ -5912,7 +5912,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const CALL_CONNECT_TIMEOUT_MS = 15000;
   // Phase 2: an outgoing call that nobody picks up is cancelled after this.
   const CALL_NO_ANSWER_MS = 75000;
-  const callState = { timer: null, ringing: [], active: null, busy: false, ringtone: null, seen: new Set(), baseTitle: null, permission: null, lastPermissionReply: null };
+  const callState = { timer: null, ringing: [], active: null, busy: false, ringtone: null, seen: new Set(), baseTitle: null, permission: null, permissionError: null, lastPermissionReply: null };
 
   function callerLabel(c) {
     const phone = c.caller_phone ? `+${c.caller_phone}` : '';
@@ -6291,9 +6291,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const p = await authFetch(`/api/calls/permission?chat_id=${encodeURIComponent(chatId)}`);
       if (state.activeChatId !== chatId) return;
       callState.permission = { chatId, ...p };
-    } catch (_err) {
-      // No number connected, or WhatsApp could not be reached: no button.
-      if (state.activeChatId === chatId) { callState.permission = null; btn.hidden = true; }
+      callState.permissionError = null;
+    } catch (err) {
+      // No number connected, or WhatsApp could not be reached: no button,
+      // but keep the reason for a "Call back" click.
+      if (state.activeChatId === chatId) { callState.permission = null; callState.permissionError = err; btn.hidden = true; }
       return;
     }
     renderCallButton();
@@ -6333,7 +6335,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!chat) return;
     await refreshCallPermission(chat.id);
     const p = callState.permission;
-    if (!p || p.chatId !== chat.id || !p.enabled) { showToast('Voice calls are not available for this chat.', 'error'); return; }
+    if (!p || p.chatId !== chat.id) {
+      reportError(callState.permissionError || new Error('Voice calls are not available for this chat.'), { title: 'Cannot call' });
+      return;
+    }
+    if (!p.enabled) { showToast(p.call?.reason || 'Voice calls are off for your WhatsApp number.', 'error'); return; }
     if (p.call.allowed) { placeCall(chat); return; }
     if (!p.request.allowed) { showToast(p.call.reason === 'The customer has not allowed calls yet.' ? p.request.reason : (p.call.reason || p.request.reason), 'error'); return; }
     showConfirm({

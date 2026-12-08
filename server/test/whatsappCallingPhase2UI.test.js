@@ -40,6 +40,8 @@ function fakeMeta(u, method, body) {
     return { calling: { status: meta.calling, callback_permission_status: meta.callback } };
   }
   if (u.includes('/call_permissions')) {
+    // Real Meta refuses this read while calling is not switched on.
+    if (meta.calling !== 'ENABLED') return { __status: 400, ...{ error: { message: 'Calling API not enabled.', code: 138000, error_subcode: 2593051, error_user_title: 'Calling not enabled', error_user_msg: 'WhatsApp Cloud API calling not enabled for this phone number.' } } };
     return {
       messaging_product: 'whatsapp',
       permission: { status: meta.permission, ...(meta.permission === 'temporary' ? { expiration_time: Math.floor(Date.now() / 1000) + 7 * 86400 } : {}) },
@@ -78,7 +80,8 @@ before(async () => {
     const body = opts.body && typeof opts.body === 'string' ? JSON.parse(opts.body) : null;
     const method = opts.method || 'GET';
     metaCalls.push({ url: u, method, body });
-    return new Response(JSON.stringify(fakeMeta(u, method, body)), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const { __status = 200, ...reply } = fakeMeta(u, method, body);
+    return new Response(JSON.stringify(reply), { status: __status, headers: { 'Content-Type': 'application/json' } });
   };
   server = createApp().listen(PORT);
   await new Promise((r) => server.once('listening', r));
@@ -263,6 +266,21 @@ test('When neither calling nor asking is possible, the button says why instead o
     await p.close();
     meta.permission = 'temporary';
     meta.requestAllowed = true;
+  }
+});
+
+test('Calling not switched on for the number: no Call button is shown at all', async () => {
+  meta.calling = 'NOT_SET';
+  metaCalls = [];
+  const p = await openChat();
+  try {
+    await waitFor(() => metaCalls.some((c) => c.url.includes(`/${PHONE_ID}/settings`) && c.method === 'GET'));
+    await p.waitForFunction(() => !document.getElementById('chat-call-btn').checkVisibility());
+    await p.waitForTimeout(500);
+    assert.equal(await p.isVisible('#chat-call-btn'), false);
+  } finally {
+    await p.close();
+    meta.calling = 'ENABLED';
   }
 });
 

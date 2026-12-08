@@ -9,6 +9,15 @@
   server). New `POST /api/broadcasts/audience-preview`; tag, list and
   segment audiences now share one SQL rule for preview and sending.
 
+## fix(whatsapp-calling-phase2): calling switched off showed a broken Call button
+- Found on production: with calling never switched on (Meta status NOT_SET)
+  Meta refuses the permission read (138000), so the check failed and the
+  chat showed "Voice calls are not available" instead of hiding the button.
+- The setting is now read first; the permission only when calling is on.
+- The Call button's hidden state was overridden by `.btn-secondary`'s
+  display rule, so it never actually hid.
+- A failed check now shows Meta's reason.
+
 ## feat(whatsapp-calling-phase2): call customers from the chat
 - Chat header: "Ask to call" sends WhatsApp's call permission request
   (inside the 24-hour window, Meta's limits shown); once the customer allows

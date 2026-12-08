@@ -1182,6 +1182,12 @@ Four files failed on master. No app code changed; three tests were stale.
   after the request (Meta's timestamps are whole seconds); the missed call
   rings before it ends, as a real one does; meta state restored in finally.
 - Not tested: a real outgoing call (MANUAL_TESTS #40).
+- Fix, same day (found on production by the owner): the fakes said DISABLED
+  and still answered the permission read; real Meta says NOT_SET and refuses
+  with 138000 (read on production). Fakes now match; the server test failed
+  (502) and a new browser test "no Call button" failed (button visible)
+  before the fix. Mutation-checked: without `#chat-call-btn[hidden]` the
+  browser test fails. Phase 2 12/12 + 9/9, phase 1 16/16 + 8/8.
 
 ## campaign-variable-check, 2026-12-08
 - Local embedded Postgres. `campaignVariableCheck.test.js` 7/7: AC1 rules

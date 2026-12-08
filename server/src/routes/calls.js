@@ -330,17 +330,18 @@ router.get('/permission', anyRole, asyncHandler(async (req, res) => {
   let data;
   let calling;
   try {
-    // Calling switched off on the number: the browser hides the Call button.
-    [calling, data] = await Promise.all([
-      metaClient.getCallingSettings(c.waba.phone_number_id, c.token),
-      metaClient.getCallPermission(c.waba.phone_number_id, c.token, chat.phone),
-    ]);
+    // The setting first: while calling is not switched on (Meta's status is
+    // NOT_SET or DISABLED) Meta refuses the permission read with 138000, so
+    // that read is only made once calling is on. The browser hides the
+    // Call button when it is off.
+    calling = await metaClient.getCallingSettings(c.waba.phone_number_id, c.token);
+    if (calling.status !== 'ENABLED') {
+      const off = { allowed: false, reason: 'Voice calls are off for your WhatsApp number. An Owner or Admin can switch them on in Settings > WhatsApp > Voice calls.' };
+      return res.json({ ...base, enabled: false, call: off, request: off });
+    }
+    data = await metaClient.getCallPermission(c.waba.phone_number_id, c.token, chat.phone);
   } catch (err) {
     return res.status(502).json({ error: 'Could not check call permission with WhatsApp.', detail: metaDetail(err) });
-  }
-  if (calling.status !== 'ENABLED') {
-    const off = { allowed: false, reason: 'Voice calls are off for your WhatsApp number (Settings > WhatsApp).' };
-    return res.json({ ...base, enabled: false, call: off, request: off });
   }
   const status = data.permission?.status || 'no_permission';
   const exp = data.permission?.expiration_time ?? data.permission?.expiration ?? null;

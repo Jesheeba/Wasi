@@ -3665,3 +3665,5 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .chat-call-back { min-height: 32px; padding: 0 var(--sp-2); background: none; border: none; color: var(--color-primary-700, var(--brand-strong)); font: inherit; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; cursor: pointer; border-radius: var(--radius-sm, 6px); }
 .chat-call-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 #chat-call-btn.is-unavailable { color: var(--text-muted); border-style: dashed; }
+/* .btn-secondary sets display, which beats the hidden attribute. */
+#chat-call-btn[hidden] { display: none; }

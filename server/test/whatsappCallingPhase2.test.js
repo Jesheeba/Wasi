@@ -36,9 +36,13 @@ const okReply = (call) => {
 };
 // One fake for both reads the permission check makes: the number's calling
 // settings and the customer's permission.
-const permissionReply = (status, opts = {}) => (call) => (call.url.includes('/settings')
-  ? { status: 200, body: { calling: { status: opts.callingOff ? 'DISABLED' : 'ENABLED' } } }
-  : permissionBody(status, opts));
+// With calling never switched on, real Meta (seen on production 2026-12-08)
+// reports status NOT_SET and refuses the permission read with 138000.
+const permissionReply = (status, opts = {}) => (call) => {
+  if (call.url.includes('/settings')) return { status: 200, body: { calling: { status: opts.callingOff ? 'NOT_SET' : 'ENABLED' } } };
+  if (opts.callingOff) return { status: 400, body: { error: { message: 'Calling API not enabled.', code: 138000, error_subcode: 2593051, error_user_title: 'Calling not enabled', error_user_msg: 'WhatsApp Cloud API calling not enabled for this phone number.' } } };
+  return permissionBody(status, opts);
+};
 const permissionBody = (status, { request = true, start = true, limits } = {}) => ({
   status: 200,
   body: {
@@ -168,6 +172,7 @@ test('AC1: permission check reads Meta live; with no permission and an open wind
   assert.equal(off.enabled, false);
   assert.equal(off.call.allowed, false);
   assert.equal(off.request.allowed, false);
+  assert.match(off.call.reason, /Settings > WhatsApp/);
 });
 
 test('AC1: Ask to call sends one call_permission_request inside the window and shows in the chat', async () => {
