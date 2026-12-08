@@ -8699,11 +8699,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // When the server could not email the invite it returns the link instead,
   // so the inviter can send it themselves (never a false "Invite sent").
-  function showInviteResult(invite, email) {
+  // The message the inviter sends on WhatsApp. wa.me opens their own
+  // WhatsApp with it typed in; they pick the contact and press send.
+  function inviteWhatsAppUrl(invite, name) {
+    const text = [
+      `Hi ${name || ''}, you've been invited to join ${invite.clientName || 'our team'} on Wasi.`.replace('Hi ,', 'Hi,'),
+      `Set your password here (works once, expires in 7 days): ${invite.inviteUrl}`,
+      invite.tenantSlug ? `Organization ID for logging in: ${invite.tenantSlug}` : '',
+    ].filter(Boolean).join('\n\n');
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
+  function showInviteResult(invite, email, name) {
     if (invite?.emailSent !== false) { showToast('Invite sent to ' + email, 'success'); return; }
     showConfirm({
       title: 'Invite email not sent',
-      body: `<p>${esc(invite.reason || 'The email could not be sent.')} Send this link to ${esc(email)} yourself (WhatsApp works). It works once and expires in 7 days.</p>
+      body: `<p>${esc(invite.reason || 'The email could not be sent.')} Send the invite to ${esc(name || email)} yourself. The link works once and expires in 7 days.</p>
+        <p><a class="btn-secondary btn-auto" id="invite-whatsapp-btn" href="${esc(inviteWhatsAppUrl(invite, name))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a></p>
         <label class="form-label" for="invite-link-field">Invite link</label>
         <input id="invite-link-field" class="form-input" readonly value="${esc(invite.inviteUrl)}" />
         <p class="form-hint">Organization ID for logging in: <strong>${esc(invite.tenantSlug || '')}</strong></p>`,
@@ -8729,7 +8741,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (resendBtn) {
       resendBtn.disabled = true;
       authFetch(`/api/team-members/${member.id}/invite`, { method: 'POST' })
-        .then((invite) => showInviteResult(invite, member.email))
+        .then((invite) => showInviteResult(invite, member.email, member.name))
         .catch(reportError)
         .finally(() => { resendBtn.disabled = false; });
       return;
@@ -8774,7 +8786,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await renderTeamTable();
       e.target.reset();
       document.getElementById('modal-invite-member')?.classList.remove('open');
-      showInviteResult(invite, email);
+      showInviteResult(invite, email, name);
     } catch (err) {
       reportError(err);
     } finally {

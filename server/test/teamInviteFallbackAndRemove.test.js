@@ -150,3 +150,24 @@ test('a successful activation returns the Organization ID', async () => {
   assert.strictEqual(body.tenantSlug, 'acme');
   assert.ok(body.token);
 });
+
+test('invite dialog offers Send on WhatsApp with the link, company and Organization ID', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
+  const start = src.indexOf('function inviteWhatsAppUrl');
+  assert.ok(start > 0, 'inviteWhatsAppUrl exists');
+  const body = src.slice(start, src.indexOf('\n  }\n', start) + 4);
+  // eslint-disable-next-line no-new-func
+  const fn = new Function(`${body}; return inviteWhatsAppUrl;`)();
+  const url = fn({ inviteUrl: 'https://wasi.example/marketing/accept-team-invite.html?token=t1', tenantSlug: 'acme', clientName: 'Acme Ltd' }, 'Aakash');
+  assert.match(url, /^https:\/\/wa\.me\/\?text=/);
+  const text = decodeURIComponent(url.split('text=')[1]);
+  assert.match(text, /^Hi Aakash, you've been invited to join Acme Ltd on Wasi\./);
+  assert.match(text, /token=t1/);
+  assert.match(text, /Organization ID for logging in: acme/);
+  assert.match(src, /id="invite-whatsapp-btn"[^>]*rel="noopener noreferrer"/);
+});
+
+test('invite fallback includes the company name for the WhatsApp message', async () => {
+  const { body } = await invite({ send: async () => ({ sent: false }) });
+  assert.strictEqual(body.clientName, 'Acme');
+});

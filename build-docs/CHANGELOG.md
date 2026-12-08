@@ -1,3 +1,9 @@
+## feat(team-invites): Send on WhatsApp from the invite dialog
+- When the invite email is not sent, the dialog has a Send on WhatsApp
+  button: opens the inviter's own WhatsApp (wa.me) with a ready message
+  (name, company, link, Organization ID); they pick the contact.
+- Plan for one login without Organization ID: `build-docs/features/unified-login.md` (not built).
+
 ## fix(team-invites): reopened invite link says "already used", shows Organization ID
 - A used invite link now says the account is already active and links to
   login, instead of "invalid or has expired".

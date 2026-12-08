@@ -75,7 +75,7 @@ router.post('/:id/invite', requireRole('Admin', 'Manager'), asyncHandler(async (
     reason = `The email could not be sent: ${err.message}`;
   }
   if (sent) return res.json({ invited: true, emailSent: true });
-  res.json({ invited: true, emailSent: false, reason, inviteUrl, tenantSlug: client.tenant_slug });
+  res.json({ invited: true, emailSent: false, reason, inviteUrl, tenantSlug: client.tenant_slug, clientName: client.name });
 }));
 
 module.exports = router;
