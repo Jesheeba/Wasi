@@ -2520,6 +2520,35 @@
           <h4 class="wizard-panel-title" id="campaign-step5-title">Review &amp; launch</h4>
           <dl class="campaign-review" id="campaign-review"></dl>
           <div id="campaign-review-warnings" class="campaign-review-warnings" aria-live="polite"></div>
+          <!-- Who gets it, and how likely (build-docs/features/campaign-recipient-review.md) -->
+          <section class="campaign-recipients" aria-labelledby="campaign-recipients-title">
+            <h5 class="campaign-recipients-title" id="campaign-recipients-title">Recipients</h5>
+            <p class="form-hint" id="campaign-recipients-summary" aria-live="polite"></p>
+            <div class="campaign-recipients-tools" id="campaign-recipients-tools" hidden>
+              <div class="chip-row" role="group" aria-label="Show contacts">
+                <button type="button" class="chip-btn" data-recipient-filter="" aria-pressed="true">All</button>
+                <button type="button" class="chip-btn" data-recipient-filter="green" aria-pressed="false">Likely</button>
+                <button type="button" class="chip-btn" data-recipient-filter="yellow" aria-pressed="false">Unsure</button>
+                <button type="button" class="chip-btn" data-recipient-filter="red" aria-pressed="false">Unlikely</button>
+              </div>
+              <input type="search" id="campaign-recipients-search" class="form-input" placeholder="Search name or phone…" aria-label="Search recipients" />
+            </div>
+            <div class="modal-inner-scroll scroll-lg" id="campaign-recipients-scroll" hidden>
+              <table class="data-table campaign-recipients-table">
+                <thead>
+                  <tr>
+                    <th scope="col"><input type="checkbox" id="campaign-recipients-all" aria-label="Tick or untick every contact shown" /></th>
+                    <th scope="col">Delivery</th>
+                    <th scope="col">Name</th>
+                    <th scope="col" class="recip-wide-only">Phone</th>
+                    <th scope="col" class="recip-wide-only">Why</th>
+                  </tr>
+                </thead>
+                <tbody id="campaign-recipients-body"></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn-secondary btn-sm btn-auto" id="campaign-recipients-more" hidden>Show more</button>
+          </section>
         </section>
 
         <div class="wizard-footer">

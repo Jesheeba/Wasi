@@ -1,3 +1,14 @@
+## feat(campaign-recipient-review): see and choose who gets a campaign
+- Campaign Review step lists every contact in the audience: "Sending to X of
+  N", a colour per contact (Likely / Unsure / Unlikely, with the reason),
+  filters, search and a tick box each.
+- Green = replied in the last 30 days; yellow = older or never; red = opted
+  out or not opted in (Marketing), or held back by Meta (131049) in the last
+  30 days with no reply since. Red starts unticked.
+- Unticked contacts are left out (`excludeContactIds`, checked on the
+  server). New `POST /api/broadcasts/audience-preview`; tag, list and
+  segment audiences now share one SQL rule for preview and sending.
+
 ## feat(whatsapp-calling-phase2): call customers from the chat
 - Chat header: "Ask to call" sends WhatsApp's call permission request
   (inside the 24-hour window, Meta's limits shown); once the customer allows

@@ -1,83 +1,78 @@
-// Fans a broadcast out to every contact matching its audience tag (or every
-// contact, if no tag was set - a "send to everyone" campaign). client_id is
-// stamped directly onto each recipient row (not just reachable via
-// broadcast_id -> broadcasts.client_id) so it can carry its own RLS policy
-// like every other tenant table, instead of needing a join-based one.
+// The one WHERE clause over `contacts` for a campaign audience, shared by
+// recipient creation and the Review step's preview
+// (build-docs/features/campaign-recipient-review.md), so the list the
+// client reviews is exactly who gets the message. source is one of
+// { contactListId }, { segmentFilter: compileFilter(...) compiled with
+// paramOffset = offset }, or { tagId } (null tagId = everyone). Its params
+// continue after `offset`.
 //
-// Real bug, fixed (Option B, per explicit review): this used to match ONLY
-// contacts.tag_id (the single "primary tag"), which no contact-editing UI
-// has ever written - items 8/8.5's multi-tag chip picker only ever writes
-// the separate, additive contact_tags table. A contact tagged VIP via that
-// picker silently matched zero recipients when "VIP" was picked as a
-// broadcast audience. Fixed by matching EITHER source - never REPLACING
-// tag_id with contact_tags only (Option A), since contacts.tag_id has one
-// other real, live write path (the Automation Flow Builder's "Assign Tag"
-// action node, flowEngine.js) that this fix must not regress. The OR is
-// scoped to the ONE tag being targeted, so this can never over-match: a
-// contact tagged X via one mechanism and Y via the other still only
-// matches an audience of X or an audience of Y, never both from one pick.
-async function createFromAudience(db, broadcastId, clientId, tagId) {
-  // Joins back to contacts.opt_in_status in the same statement - the
-  // caller (routes/broadcasts.js) needs it immediately, to warn before any
-  // send happens, not just to insert the rows.
+// Tags match EITHER contacts.tag_id or contact_tags, scoped to the one tag
+// (fixed earlier: no editing UI writes tag_id, but the flow builder's
+// Assign Tag node still does, so neither source can be dropped).
+function audienceCondition(source, offset) {
+  if (source.contactListId) {
+    return {
+      sql: `exists (select 1 from contact_list_members clm join contact_lists cl on cl.id = clm.contact_list_id
+              where clm.contact_id = contacts.id and cl.id = $${offset + 1} and cl.client_id = contacts.client_id)`,
+      params: [source.contactListId],
+    };
+  }
+  if (source.segmentFilter) return { sql: `(${source.segmentFilter.sql})`, params: source.segmentFilter.params };
+  const p = `$${offset + 1}`;
+  return {
+    sql: `(${p}::uuid is null or contacts.tag_id = ${p} or exists (
+             select 1 from contact_tags ct where ct.contact_id = contacts.id and ct.tag_id = ${p}))`,
+    params: [source.tagId || null],
+  };
+}
+
+// Fans a broadcast out to its audience (see audienceCondition). client_id is
+// stamped on each recipient row so it carries its own RLS policy.
+// excludeIds: contacts the client unticked on the Review step; an id outside
+// this audience or client matches nothing. Returns opt_in_status with each
+// row for the caller's pre-send consent warning.
+async function createForAudience(db, broadcastId, clientId, source, excludeIds = []) {
+  const cond = audienceCondition(source, 2);
+  const excludeParam = `$${3 + cond.params.length}`;
   const { rows } = await db.query(
     `with inserted as (
        insert into broadcast_recipients (broadcast_id, client_id, contact_id)
-       select $1, $2, id from contacts
-       where client_id = $2
-         and ($3::uuid is null or tag_id = $3 or exists (
-           select 1 from contact_tags ct where ct.contact_id = contacts.id and ct.tag_id = $3
-         ))
+       select $1, $2, contacts.id from contacts
+       where contacts.client_id = $2 and ${cond.sql}
+         and not (contacts.id = any(${excludeParam}::uuid[]))
        returning *
      )
      select inserted.*, contacts.opt_in_status
      from inserted
      join contacts on contacts.id = inserted.contact_id`,
-    [broadcastId, clientId, tagId || null]
+    [broadcastId, clientId, ...cond.params, excludeIds]
   );
   return rows;
 }
 
-// Same shape and same "returns opt_in_status immediately for the caller's
-// pre-send consent warning" reasoning as createFromAudience above - the
-// only difference is the source of contact ids (list membership instead of
-// a tag match).
-async function createFromList(db, broadcastId, clientId, contactListId) {
+// The Review step's list: every contact in the audience with what
+// utils/recipientRisk.js needs - their latest reply (chats.last_inbound_at)
+// and the latest Meta 131049 hold-back in the last 30 days. source as in
+// audienceCondition, with any segment filter compiled at paramOffset 1.
+async function previewAudience(db, clientId, source) {
+  const cond = audienceCondition(source, 1);
   const { rows } = await db.query(
-    `with inserted as (
-       insert into broadcast_recipients (broadcast_id, client_id, contact_id)
-       select $1, $2, clm.contact_id
-       from contact_list_members clm
-       join contact_lists cl on cl.id = clm.contact_list_id
-       where cl.id = $3 and cl.client_id = $2
-       returning *
+    `with aud as (
+       select contacts.id, contacts.name, contacts.phone, contacts.opt_in_status
+       from contacts where contacts.client_id = $1 and ${cond.sql}
+     ), lastin as (
+       select contact_id, max(last_inbound_at) as at from chats
+       where client_id = $1 and contact_id is not null group by contact_id
+     ), held as (
+       select ch.contact_id, max(m.sent_at) as at
+       from messages m join chats ch on ch.id = m.chat_id
+       where m.client_id = $1 and m.sent_at > now() - interval '30 days'
+         and m.meta_error_code = 131049 and ch.contact_id is not null
+       group by ch.contact_id
      )
-     select inserted.*, contacts.opt_in_status
-     from inserted
-     join contacts on contacts.id = inserted.contact_id`,
-    [broadcastId, clientId, contactListId]
-  );
-  return rows;
-}
-
-// PLAN.md item 9 - a third audience source alongside createFromAudience
-// (tag_id) and createFromList (contact_list_id) above. filterSql/
-// filterParams come from utils/segmentFilter.js's compileFilter, called by
-// the caller (routes/broadcasts.js) with paramOffset: 2 ($1/$2 are
-// broadcastId/clientId here, so the filter's own placeholders continue
-// from $3). Same shape and same "returns opt_in_status immediately for the
-// caller's pre-send consent warning" reasoning as the two functions above.
-async function createFromSegment(db, broadcastId, clientId, filterSql, filterParams) {
-  const { rows } = await db.query(
-    `with inserted as (
-       insert into broadcast_recipients (broadcast_id, client_id, contact_id)
-       select $1, $2, id from contacts where client_id = $2 and (${filterSql})
-       returning *
-     )
-     select inserted.*, contacts.opt_in_status
-     from inserted
-     join contacts on contacts.id = inserted.contact_id`,
-    [broadcastId, clientId, ...filterParams]
+     select aud.*, lastin.at as last_inbound_at, held.at as held_back_at
+     from aud left join lastin on lastin.contact_id = aud.id left join held on held.contact_id = aud.id`,
+    [clientId, ...cond.params]
   );
   return rows;
 }
@@ -337,6 +332,6 @@ async function listByBroadcast(db, clientId, broadcastId, { status, search } = {
 }
 
 module.exports = {
-  createFromAudience, createFromList, createFromSegment, claimBatch, markSent, markFailed, markSkipped,
+  audienceCondition, createForAudience, previewAudience, claimBatch, markSent, markFailed, markSkipped,
   markFailedAttempt, BACKOFF_SECONDS, MAX_SEND_ATTEMPTS, hasPending, hasRecentSend, listByBroadcast,
 };

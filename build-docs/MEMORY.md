@@ -383,9 +383,8 @@ further since the account was confirmed working.
   `paramMappingWarning`), shared by browser and server.
 - Not changed: the flow editor's send-template step still defaults every
   variable the old way. Follow-up if wanted.
-- Still waiting on the owner: the campaign risk colours / recipient count /
-  exclude-contacts idea (two questions asked: should red contacts start
-  unticked, and is 90 days with no reply the cutoff for yellow?).
+- The recipient colours / count / exclusion idea was built the same day
+  (features/campaign-recipient-review.md).
 
 ## 2026-12-08 - display name change
 - Owner approved: Owner/Admin change the name; Manager can view; Agents
@@ -424,3 +423,17 @@ further since the account was confirmed working.
   policy and in-app disclosures updated; still draft, not legal-reviewed.
 - Found by the tests: the assistant's system prompt is a list of text
   blocks; OpenAI's `instructions` must be one string (`instructionsOf`).
+
+## 2026-12-08 - campaign recipient review
+- Owner: 30 days with no reply is the cutoff (green = replied within 30
+  days). Red ("Unlikely") starts unticked by default (proposed, owner said
+  "yes build").
+- Colours follow the real send rules, not a separate guess: opted out and
+  "not opted in without the account attestation" are red only for
+  Marketing templates; Meta 131049 is red only for Marketing and only if
+  the contact has not written since the hold-back.
+- One SQL rule for an audience (`broadcastRecipientsRepo.audienceCondition`)
+  serves both the preview and recipient creation, so the list shown is who
+  gets the message. Excluding happens on the server.
+- List capped at 5,000 rows (red first); contacts past that are always
+  included and the screen says so.

@@ -274,6 +274,9 @@ const broadcastCreateSchema = z.object({
   // PLAN.md item 12 - Smart Sending. Omitted/undefined disables it, same
   // nullable-means-off convention as pacing_config above.
   smartSendingHours: z.number().int().min(1).optional(),
+  // Contacts unticked on the Review step (build-docs/features/
+  // campaign-recipient-review.md). Ids outside this audience match nothing.
+  excludeContactIds: z.array(uuid).max(10000).optional(),
 }).superRefine((val, ctx) => {
   const audienceCount = [val.tag_id, val.contact_list_id, val.segment_id].filter(Boolean).length;
   if (audienceCount > 1) {
@@ -283,6 +286,17 @@ const broadcastCreateSchema = z.object({
       message: 'A broadcast targets its audience by tag, by contact list, OR by segment - not more than one.',
     });
   }
+});
+
+// The Review step's recipient list: same audience fields as a broadcast.
+const broadcastAudiencePreviewSchema = z.object({
+  tag_id: uuid.optional(),
+  contact_list_id: uuid.optional(),
+  segment_id: uuid.optional(),
+  templateName: z.string().min(1),
+}).refine((v) => [v.tag_id, v.contact_list_id, v.segment_id].filter(Boolean).length <= 1, {
+  message: 'Choose a tag, a contact list or a segment - not more than one.',
+  path: ['segment_id'],
 });
 
 const contactListCreateSchema = z.object({
@@ -1007,6 +1021,7 @@ module.exports = {
   resolveWabaSchema,
   businessProfileUpdateSchema,
   broadcastCreateSchema,
+  broadcastAudiencePreviewSchema,
   contactListCreateSchema,
   automationRuleCreateSchema,
   automationRuleUpdateSchema,

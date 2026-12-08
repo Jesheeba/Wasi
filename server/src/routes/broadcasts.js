@@ -5,7 +5,8 @@ const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactSegmentsRepo = require('../repositories/contactSegmentsRepo');
 const marketingConsentRepo = require('../repositories/marketingConsentRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { uuid, broadcastCreateSchema } = require('../utils/validate');
+const { uuid, broadcastCreateSchema, broadcastAudiencePreviewSchema } = require('../utils/validate');
+const { recipientRisk } = require('../utils/recipientRisk');
 const { extractPlaceholders } = require('../utils/templateParams');
 const { requireRole } = require('../middleware/requireRole');
 const { compileFilter, UnknownAttributeError, InvalidConditionError, SEGMENT_QUERY_TIMEOUT_MS } = require('../utils/segmentFilter');
@@ -40,8 +41,68 @@ function requiredParamNames(template) {
   return [...new Set(names)];
 }
 
+// Loads a segment and compiles its filter with placeholders from
+// paramOffset + 1. Returns { filter } or { status, error } to send as-is.
+async function resolveSegmentFilter(req, segmentId, paramOffset) {
+  const segment = await contactSegmentsRepo.findById(req.db, req.clientId, segmentId);
+  if (!segment) return { status: 404, error: 'Segment not found' };
+  const attributeIds = [...new Set(segment.filter_json.conditions.filter((c) => c.field === 'attribute').map((c) => c.attributeId))];
+  const attributeTypesById = attributeIds.length
+    ? new Map((await req.db.query('select id, type from contact_attributes where client_id = $1 and id = any($2::uuid[])', [req.clientId, attributeIds])).rows.map((r) => [r.id, r.type]))
+    : new Map();
+  try {
+    return { filter: compileFilter(segment.filter_json, { attributeTypesById, paramOffset }) };
+  } catch (err) {
+    if (err instanceof UnknownAttributeError || err instanceof InvalidConditionError) {
+      return { status: 400, error: `This segment's filter is no longer valid: ${err.message}` };
+    }
+    throw err;
+  }
+}
+
+const PREVIEW_LIST_LIMIT = 5000;
+const RISK_ORDER = { red: 0, yellow: 1, green: 2 };
+
+// The campaign Review step's recipient list
+// (build-docs/features/campaign-recipient-review.md): who is in the
+// audience and how likely each is to get the message. Same audience rule as
+// POST / below (broadcastRecipientsRepo.audienceCondition). Read-only.
+router.post('/audience-preview', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
+  const data = broadcastAudiencePreviewSchema.parse(req.body);
+  let source = { tagId: data.tag_id };
+  if (data.contact_list_id) source = { contactListId: data.contact_list_id };
+  if (data.segment_id) {
+    const seg = await resolveSegmentFilter(req, data.segment_id, 1);
+    if (seg.error) return res.status(seg.status).json({ error: seg.error });
+    source = { segmentFilter: seg.filter };
+  }
+  const template = await messageTemplatesRepo.findByNameAndClient(req.db, req.clientId, data.templateName);
+  const marketing = !template || template.category === 'Marketing';
+  const attested = marketing ? await marketingConsentRepo.isAttested(req.db, req.clientId) : true;
+
+  let rows;
+  try {
+    await req.db.query(`set local statement_timeout = '${SEGMENT_QUERY_TIMEOUT_MS}ms'`);
+    rows = await broadcastRecipientsRepo.previewAudience(req.db, req.clientId, source);
+  } catch (err) {
+    if (err.code === '57014') {
+      return res.status(503).json({ error: 'This audience is too large or complex to list right now. You can still launch; nobody will be left out.' });
+    }
+    throw err;
+  }
+  const now = Date.now();
+  const counts = { green: 0, yellow: 0, red: 0 };
+  const contacts = rows.map((r) => {
+    const risk = recipientRisk(r, { marketing, attested, now });
+    counts[risk.level] += 1;
+    return { id: r.id, name: r.name || null, phone: r.phone, level: risk.level, reason: risk.reason, lastReplyAt: r.last_inbound_at };
+  });
+  contacts.sort((a, b) => RISK_ORDER[a.level] - RISK_ORDER[b.level] || String(a.name || a.phone).localeCompare(String(b.name || b.phone)));
+  res.json({ total: contacts.length, counts, contacts: contacts.slice(0, PREVIEW_LIST_LIMIT), truncated: contacts.length > PREVIEW_LIST_LIMIT });
+}));
+
 router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
-  const { templateName, paramMappings, headerMediaAssetId, pacingConfig, smartSendingHours, limitedTimeOfferExpirationMs, ...data } = broadcastCreateSchema.parse(req.body);
+  const { templateName, paramMappings, headerMediaAssetId, pacingConfig, smartSendingHours, limitedTimeOfferExpirationMs, excludeContactIds, ...data } = broadcastCreateSchema.parse(req.body);
 
   // Fetched once, up front - needed for both the param-coverage check below
   // and the consent-category check further down, and (build plan Phase 4)
@@ -88,23 +149,10 @@ router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) 
   // foreign list, same pre-existing behavior, unchanged by this item).
   let segmentFilter = null;
   if (data.segment_id) {
-    const segment = await contactSegmentsRepo.findById(req.db, req.clientId, data.segment_id);
-    if (!segment) return res.status(404).json({ error: 'Segment not found' });
-    const attributeIds = [...new Set(segment.filter_json.conditions.filter((c) => c.field === 'attribute').map((c) => c.attributeId))];
-    const attributeTypesById = attributeIds.length
-      ? new Map((await req.db.query('select id, type from contact_attributes where client_id = $1 and id = any($2::uuid[])', [req.clientId, attributeIds])).rows.map((r) => [r.id, r.type]))
-      : new Map();
-    try {
-      // paramOffset: 2 - broadcastId/clientId will be $1/$2 in
-      // createFromSegment's INSERT below, this filter's own placeholders
-      // continue from $3.
-      segmentFilter = compileFilter(segment.filter_json, { attributeTypesById, paramOffset: 2 });
-    } catch (err) {
-      if (err instanceof UnknownAttributeError || err instanceof InvalidConditionError) {
-        return res.status(400).json({ error: `This segment's filter is no longer valid: ${err.message}` });
-      }
-      throw err;
-    }
+    // paramOffset: 2 - broadcastId/clientId are $1/$2 in createForAudience.
+    const seg = await resolveSegmentFilter(req, data.segment_id, 2);
+    if (seg.error) return res.status(seg.status).json({ error: seg.error });
+    segmentFilter = seg.filter;
   }
 
   const broadcast = await broadcastsRepo.create(req.db, req.clientId, {
@@ -122,12 +170,13 @@ router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) 
   // creating a broadcast against a segment runs the identical class of
   // query, just as an INSERT...SELECT instead of a COUNT.
   let recipients;
+  const exclude = excludeContactIds || [];
   if (data.contact_list_id) {
-    recipients = await broadcastRecipientsRepo.createFromList(req.db, broadcast.id, req.clientId, data.contact_list_id);
+    recipients = await broadcastRecipientsRepo.createForAudience(req.db, broadcast.id, req.clientId, { contactListId: data.contact_list_id }, exclude);
   } else if (segmentFilter) {
     try {
       await req.db.query(`set local statement_timeout = '${SEGMENT_QUERY_TIMEOUT_MS}ms'`);
-      recipients = await broadcastRecipientsRepo.createFromSegment(req.db, broadcast.id, req.clientId, segmentFilter.sql, segmentFilter.params);
+      recipients = await broadcastRecipientsRepo.createForAudience(req.db, broadcast.id, req.clientId, { segmentFilter }, exclude);
     } catch (err) {
       if (err.code === '57014') {
         return res.status(503).json({
@@ -137,7 +186,7 @@ router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) 
       throw err;
     }
   } else {
-    recipients = await broadcastRecipientsRepo.createFromAudience(req.db, broadcast.id, req.clientId, data.tag_id);
+    recipients = await broadcastRecipientsRepo.createForAudience(req.db, broadcast.id, req.clientId, { tagId: data.tag_id }, exclude);
   }
   if (recipients.length === 0) {
     await broadcastsRepo.markStatus(req.db, broadcast.id, 'Completed');

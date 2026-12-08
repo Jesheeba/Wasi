@@ -1243,3 +1243,23 @@ Four files failed on master. No app code changed; three tests were stale.
   26/29 then 27/29: setupAssistantUI asserted the old disclosure wording
   ("an AI provider"), updated to the new text; the 2 remaining failures are
   the pre-existing admin axe (health / payment-reminders tables).
+
+## campaign-recipient-review, 2026-12-08
+- Local embedded Postgres. `campaignRecipientReview.test.js` 11/11: AC1
+  colour rule (30-day reply, opt-out and not-opted-in only for Marketing,
+  131049 only for Marketing and only with no reply since); AC2 preview ==
+  recipients actually created for tag (both tag sources), list, segment,
+  everyone; other clients' contacts/list/segment never appear; AC3
+  `excludeContactIds` leaves contacts out, foreign ids change nothing, bad
+  ids 400. Mutation check: disabling the exclusion clause fails AC3.
+- `campaignRecipientReviewUI.test.js` 5/5 (port 4018, routes app.js's
+  localhost:4000 calls): "Sending to 2 of 3; 1 left out", red unticked,
+  axe WCAG 2.2 AA clean on the filled step in light + dark, filters keep
+  choices, Launch creates only ticked contacts, all unticked refuses Launch.
+  Desktop and 390px screenshots checked (phone stacks phone + reason under
+  the name).
+- Regression: 28 campaign-related files 195/196 + UI set 52/54. Failing,
+  not caused by this change (same result with the three server files put
+  back to HEAD): `tenantIsolation` test 3 (its template is never approved,
+  so the broadcast is refused since the approval guard). Accessibility
+  "every admin page" x2 (health / payment-reminders tables), as before.

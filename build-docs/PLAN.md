@@ -193,3 +193,8 @@ first, then gets that kind's own minimal send UI).
   name read live from Meta; Owner/Admin request a change for Cloud API
   numbers; approval auto-finishes (PIN reset + re-register). Migration 122.
   Live check pending (MANUAL_TESTS #38).
+
+- [campaign-recipient-review](features/campaign-recipient-review.md) -
+  complete 2026-12-08 (owner: "yes build", 30-day cutoff, red unticked).
+  Recipient list with colours and tick boxes on the campaign Review step;
+  unticked contacts left out on the server.

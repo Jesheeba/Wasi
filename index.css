@@ -2939,6 +2939,23 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .campaign-review-row:last-child { border-bottom: none; }
 .campaign-review-row dt { color: var(--text-muted); margin: 0; }
 .campaign-review-row dd { margin: 0; color: var(--text); font-weight: 500; min-width: 0; word-break: break-word; }
+/* Campaign recipient review (build-docs/features/campaign-recipient-review.md) */
+.campaign-recipients { margin-top: var(--sp-4); }
+.campaign-recipients-title { margin: 0 0 var(--sp-1); font-size: var(--fs-body); font-weight: 600; color: var(--text); }
+.campaign-recipients-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0; }
+.campaign-recipients-tools .chip-row { margin-bottom: 0; }
+.campaign-recipients-tools .form-input { flex: 1 1 200px; max-width: 280px; }
+.campaign-recipients-table td:first-child, .campaign-recipients-table th:first-child { width: 44px; }
+.campaign-recipients-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand-strong); }
+#campaign-recipients-more { margin-top: var(--sp-2); }
+.campaign-recipients-table .broadcast-recipient-reason { max-width: none; min-width: 180px; white-space: normal; font-size: var(--fs-label); color: var(--text-muted); }
+.campaign-recipients-table td { padding: 10px 12px; text-align: left; }
+.campaign-recipients-table th { text-align: left; }
+.campaign-recipients-table .recip-narrow-only { display: none; }
+@media (max-width: 640px) {
+  .campaign-recipients-table .recip-wide-only { display: none; }
+  .campaign-recipients-table .recip-narrow-only { display: block; }
+}
 .campaign-review-warnings { display: flex; flex-direction: column; gap: var(--sp-2); }
 .campaign-review-warnings:empty { display: none; }
 @media (max-width: 640px) {

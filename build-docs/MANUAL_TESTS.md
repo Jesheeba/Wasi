@@ -683,3 +683,16 @@ the owner's go-ahead at the time.
    as an Agent: Call is available. Turn Agents off: the Agent sees why not.
 
 Status: PENDING (owner)
+
+## 41. Campaign recipient list (after deploy)
+1. Campaigns > New campaign, audience: a tag or segment with a few contacts
+   (on the demo account, one that includes 9092766740).
+2. Pick a template, go to Review: "Recipients" says "Sending to X of N",
+   each contact has Likely / Unsure / Unlikely with a reason, and Unlikely
+   ones are unticked.
+3. Untick one contact: the count drops. Click "Unlikely": only red rows.
+4. Tick the box in the header twice: everyone, then nobody. Launch with
+   nobody ticked: an error, nothing created.
+5. On a phone, the phone number and reason show under each name.
+6. If you send, tick only 9092766740, launch, then open the campaign's
+   detail: only that contact is listed.

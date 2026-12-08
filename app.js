@@ -6680,6 +6680,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('segment-preview-status').textContent = '';
     document.getElementById('engaged-segment-status').textContent = '';
     document.getElementById('new-segment-name').value = '';
+    campaignAudience = null; // a new campaign starts with a fresh recipient list
     updateCampaignAudienceModeUI();
     await updateNewCampaignMediaField();
     renderNewCampaignParamMappings();
@@ -7197,7 +7198,129 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     warn.innerHTML = alerts.map((a) => `<div class="alert ${a.cls}"><i data-lucide="${a.icon}" class="icon-16"></i><div>${esc(a.text)}</div></div>`).join('');
     refreshIcons();
+    loadCampaignRecipients();
   }
+
+  // --- Review step: who gets it, and how likely (build-docs/features/campaign-recipient-review.md).
+  // Red ("Unlikely") contacts start unticked; unticked ones are sent as
+  // excludeContactIds. Choices survive Back/Next while the audience and
+  // template stay the same, and reset when either changes.
+  let campaignAudience = null;
+  const RECIPIENT_PAGE = 100;
+  const RECIPIENT_LEVELS = { green: ['badge-success', 'Likely'], yellow: ['badge-warning', 'Unsure'], red: ['badge-danger', 'Unlikely'] };
+
+  function campaignAudienceRequest() {
+    const body = { templateName: document.getElementById('new-campaign-template').value };
+    const mode = campaignAudienceMode();
+    if (mode === 'list') body.contact_list_id = document.getElementById('new-campaign-contact-list').value;
+    else if (mode === 'segment') body.segment_id = document.getElementById('new-campaign-segment').value;
+    else if (document.getElementById('new-campaign-tag').value) body.tag_id = document.getElementById('new-campaign-tag').value;
+    return body;
+  }
+
+  async function loadCampaignRecipients() {
+    const body = campaignAudienceRequest();
+    const key = JSON.stringify(body);
+    if (campaignAudience && campaignAudience.key === key && !campaignAudience.error) { renderCampaignRecipients(); return; }
+    campaignAudience = { key, loading: true, contacts: [], excluded: new Set(), filter: '', shown: RECIPIENT_PAGE };
+    document.getElementById('campaign-recipients-search').value = '';
+    renderCampaignRecipients();
+    try {
+      const res = await authFetch('/api/broadcasts/audience-preview', { method: 'POST', body: JSON.stringify(body) });
+      if (campaignAudience?.key !== key) return; // audience changed while loading
+      Object.assign(campaignAudience, { loading: false, total: res.total, counts: res.counts, contacts: res.contacts, truncated: res.truncated });
+      res.contacts.forEach((c) => { if (c.level === 'red') campaignAudience.excluded.add(c.id); });
+    } catch (err) {
+      if (campaignAudience?.key !== key) return;
+      Object.assign(campaignAudience, { loading: false, error: extractApiErrorDetail(err) || err.message });
+    }
+    renderCampaignRecipients();
+  }
+
+  function campaignRecipientRowsShown() {
+    const a = campaignAudience;
+    const q = document.getElementById('campaign-recipients-search').value.trim().toLowerCase();
+    return a.contacts.filter((c) => (!a.filter || c.level === a.filter)
+      && (!q || (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q)));
+  }
+
+  // Summary line, filter counts and the tick-all box. Kept apart from the
+  // rows so ticking one box never redraws the table (keeps keyboard focus).
+  function renderCampaignRecipientSummary() {
+    const a = campaignAudience;
+    const summary = document.getElementById('campaign-recipients-summary');
+    const ready = !!a && !a.loading && !a.error && a.total > 0;
+    document.getElementById('campaign-recipients-tools').hidden = !ready;
+    document.getElementById('campaign-recipients-scroll').hidden = !ready;
+    if (!a || a.loading) { summary.textContent = 'Loading recipients…'; return; }
+    if (a.error) { summary.textContent = `Could not list the recipients: ${a.error} Nobody will be left out.`; return; }
+    if (!a.total) { summary.textContent = 'No contacts match this audience.'; return; }
+    const left = a.excluded.size;
+    summary.textContent = `Sending to ${(a.total - left).toLocaleString()} of ${a.total.toLocaleString()} contacts`
+      + (left ? `; ${left.toLocaleString()} left out.` : '.')
+      + (a.truncated ? ` Only the first ${a.contacts.length.toLocaleString()} are listed; the rest are always included.` : '');
+    document.querySelectorAll('[data-recipient-filter]').forEach((btn) => {
+      const level = btn.dataset.recipientFilter;
+      btn.textContent = level ? `${RECIPIENT_LEVELS[level][1]} (${a.counts[level].toLocaleString()})` : `All (${a.total.toLocaleString()})`;
+      btn.setAttribute('aria-pressed', String(level === a.filter));
+    });
+    const shown = campaignRecipientRowsShown().slice(0, a.shown);
+    const ticked = shown.filter((c) => !a.excluded.has(c.id)).length;
+    const all = document.getElementById('campaign-recipients-all');
+    all.checked = shown.length > 0 && ticked === shown.length;
+    all.indeterminate = ticked > 0 && ticked < shown.length;
+  }
+
+  function renderCampaignRecipients() {
+    renderCampaignRecipientSummary();
+    const a = campaignAudience;
+    const more = document.getElementById('campaign-recipients-more');
+    const tbody = document.getElementById('campaign-recipients-body');
+    if (!a || a.loading || a.error || !a.total) { tbody.innerHTML = ''; more.hidden = true; return; }
+    const rows = campaignRecipientRowsShown();
+    tbody.innerHTML = rows.length ? rows.slice(0, a.shown).map((c) => {
+      const [cls, label] = RECIPIENT_LEVELS[c.level];
+      const who = c.name || c.phone;
+      return `<tr>
+        <td><input type="checkbox" class="campaign-recipient-tick" data-id="${esc(c.id)}"${a.excluded.has(c.id) ? '' : ' checked'} aria-label="Send to ${esc(who)}" /></td>
+        <td data-label="Delivery"><span class="badge ${cls}">${label}</span></td>
+        <td data-label="Name">${esc(c.name || '-')}<span class="cell-sub recip-narrow-only">${esc(c.phone || '')}</span><span class="cell-sub recip-narrow-only">${esc(c.reason)}</span></td>
+        <td data-label="Phone" class="recip-wide-only">${esc(c.phone || '-')}</td>
+        <td data-label="Why" class="broadcast-recipient-reason recip-wide-only">${esc(c.reason)}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="5">No contacts match.</td></tr>';
+    more.hidden = rows.length <= a.shown;
+    more.textContent = `Show more (${(rows.length - a.shown).toLocaleString()} more)`;
+  }
+
+  document.getElementById('campaign-recipients-body')?.addEventListener('change', (e) => {
+    const box = e.target.closest('.campaign-recipient-tick');
+    if (!box || !campaignAudience) return;
+    if (box.checked) campaignAudience.excluded.delete(box.dataset.id); else campaignAudience.excluded.add(box.dataset.id);
+    renderCampaignRecipientSummary();
+  });
+  document.getElementById('campaign-recipients-all')?.addEventListener('change', (e) => {
+    if (!campaignAudience) return;
+    campaignRecipientRowsShown().slice(0, campaignAudience.shown).forEach((c) => {
+      if (e.target.checked) campaignAudience.excluded.delete(c.id); else campaignAudience.excluded.add(c.id);
+    });
+    renderCampaignRecipients();
+  });
+  document.querySelectorAll('[data-recipient-filter]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!campaignAudience) return;
+    campaignAudience.filter = btn.dataset.recipientFilter;
+    campaignAudience.shown = RECIPIENT_PAGE;
+    renderCampaignRecipients();
+  }));
+  document.getElementById('campaign-recipients-search')?.addEventListener('input', () => {
+    if (!campaignAudience) return;
+    campaignAudience.shown = RECIPIENT_PAGE;
+    renderCampaignRecipients();
+  });
+  document.getElementById('campaign-recipients-more')?.addEventListener('click', () => {
+    campaignAudience.shown += RECIPIENT_PAGE;
+    renderCampaignRecipients();
+  });
 
   function campaignWizardNext() {
     const problem = campaignStepProblem(campaignWizardStep);
@@ -7246,6 +7369,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const paramMappings = collectNewCampaignParamMappings();
     if (paramMappings === null) return; // collectNewCampaignParamMappings already toasted why
+    // Recipient review: only apply choices made for this exact audience.
+    const audience = campaignAudience && campaignAudience.key === JSON.stringify(campaignAudienceRequest()) ? campaignAudience : null;
+    if (audience?.loading) {
+      showToast('The recipient list is still loading - check it, then launch.', 'warning');
+      return;
+    }
+    const excludeContactIds = audience && !audience.error ? [...audience.excluded] : [];
+    if (audience && audience.total > 0 && excludeContactIds.length >= audience.total) {
+      showToast('Every contact is unticked. Tick at least one contact to send to.', 'error');
+      return;
+    }
     const mappingWarnings = campaignMappingWarnings();
     if (mappingWarnings.length && !campaignWarningsConfirmed) {
       const form = e.target;
@@ -7275,6 +7409,7 @@ document.addEventListener('DOMContentLoaded', () => {
           headerMediaAssetId: newCampaignHeaderMediaAssetId || undefined,
           pacingConfig: paceValue ? { messages_per_minute: Number(paceValue) } : undefined,
           smartSendingHours: smartSendingValue ? Number(smartSendingValue) : undefined,
+          excludeContactIds: excludeContactIds.length ? excludeContactIds : undefined,
           limitedTimeOfferExpirationMs,
         })
       });
