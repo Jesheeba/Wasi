@@ -696,3 +696,14 @@ Status: PENDING (owner)
 5. On a phone, the phone number and reason show under each name.
 6. If you send, tick only 9092766740, launch, then open the campaign's
    detail: only that contact is listed.
+
+## 42. API key not saved as the login password (after deploy)
+1. Chrome: delete the wrong saved password for wasi.sirahagents.com
+   (Settings > Passwords, or chrome://password-manager).
+2. Log in, open Settings > AI Assistant, type a key and Save. Chrome does
+   not offer to save a password; the typed key shows as dots.
+3. Log out: the login form fills only your real password (or nothing).
+4. Ecommerce > Use API keys instead: the consumer secret shows as dots and
+   Chrome does not offer to save it.
+
+Status: PENDING (owner)

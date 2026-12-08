@@ -1225,3 +1225,6 @@ html[data-theme="dark"] .auth-link-brand { color: var(--color-primary-600); }
 .skip-link { position: fixed; top: var(--sp-2); left: var(--sp-2); z-index: 1000; padding: var(--sp-2) var(--sp-4); border-radius: var(--radius-md, 8px); background: var(--bg-card); color: var(--text); font-weight: 600; text-decoration: none; box-shadow: var(--focus-ring); transform: translateY(-200%); }
 .skip-link:focus, .skip-link:focus-visible { transform: none; }
 main[tabindex="-1"]:focus { outline: none; }
+
+/* API keys and secrets: plain text inputs (not type=password) so the browser's password manager never offers to save one as the login password; masked with text-security where the browser supports it. */
+.secret-input { -webkit-text-security: disc; font-family: var(--font-mono, monospace); }

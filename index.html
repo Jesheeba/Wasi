@@ -108,12 +108,12 @@
         <form id="login-form">
           <div class="form-group">
             <label class="form-label" for="login-email">Email</label>
-            <input type="email" id="login-email" class="form-input" placeholder="you@example.com" required />
+            <input type="email" id="login-email" class="form-input" placeholder="you@example.com" autocomplete="username" required />
           </div>
           <div class="form-group">
             <label class="form-label">Password</label>
             <div class="input-password-wrapper">
-              <input type="password" id="login-password" class="form-input" placeholder="Password" required />
+              <input type="password" id="login-password" class="form-input" placeholder="Password" autocomplete="current-password" required />
               <button type="button" id="toggle-pwd-btn" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password">
                 <i data-lucide="eye" aria-hidden="true"></i>
               </button>
@@ -144,11 +144,11 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="team-login-email">Email</label>
-            <input type="email" id="team-login-email" class="form-input" placeholder="you@example.com" required />
+            <input type="email" id="team-login-email" class="form-input" placeholder="you@example.com" autocomplete="username" required />
           </div>
           <div class="form-group">
             <label class="form-label" for="team-login-password">Password</label>
-            <input type="password" id="team-login-password" class="form-input" placeholder="Password" required />
+            <input type="password" id="team-login-password" class="form-input" placeholder="Password" autocomplete="current-password" required />
           </div>
           <button type="submit" class="btn-primary">Login</button>
           <div class="text-center mt-5 fs-label">
@@ -1042,7 +1042,7 @@
                 <p class="form-hint">In WordPress: WooCommerce &gt; Settings &gt; Advanced &gt; REST API &gt; Add key, with Read/Write permission.</p>
                 <div class="form-group"><label class="form-label" for="woo-key-url">Store address</label><input type="url" id="woo-key-url" class="form-input" placeholder="https://yourshop.com" required /></div>
                 <div class="form-group"><label class="form-label" for="woo-key-ck">Consumer key</label><input type="text" id="woo-key-ck" class="form-input" placeholder="ck_..." required autocomplete="off" spellcheck="false" /></div>
-                <div class="form-group"><label class="form-label" for="woo-key-cs">Consumer secret</label><input type="password" id="woo-key-cs" class="form-input" placeholder="cs_..." required autocomplete="off" /></div>
+                <div class="form-group"><label class="form-label" for="woo-key-cs">Consumer secret</label><input type="text" id="woo-key-cs" class="form-input secret-input" placeholder="cs_..." required autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" /></div>
                 <button type="submit" class="btn-secondary btn-auto">Connect with keys</button>
               </form>
             </details>
@@ -1976,7 +1976,7 @@
                     <div class="ai-key-current" id="ai-key-current"></div>
                     <form id="ai-key-form" class="ai-inline-form">
                       <label class="sr-only" for="ai-key-input">API key</label>
-                      <input type="password" id="ai-key-input" class="form-input" placeholder="sk-ant-... or sk-..." autocomplete="off" required minlength="20" />
+                      <input type="text" id="ai-key-input" class="form-input secret-input" placeholder="sk-ant-... or sk-..." required minlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" />
                       <button type="submit" class="btn-primary btn-auto">Save key</button>
                     </form>
                     <button type="button" class="btn-ghost tpl-action-danger" id="ai-key-remove" hidden><i data-lucide="trash-2" class="icon-14"></i> Remove key</button>

@@ -1,3 +1,12 @@
+## fix(secret-inputs): browser no longer saves an API key as the login password
+- Found by the owner: an OpenAI key typed into Settings > AI Assistant was
+  saved by Chrome as the login password and autofilled on the login page.
+  Chrome ignores autocomplete="off" on type="password".
+- The AI key and WooCommerce consumer secret are now text inputs masked with
+  `.secret-input` (`-webkit-text-security`), with password-manager ignore
+  hints. Login fields say `username` / `current-password`.
+- Test: `server/test/secretInputsNoPasswordSave.test.js`.
+
 ## feat(campaign-recipient-review): see and choose who gets a campaign
 - Campaign Review step lists every contact in the audience: "Sending to X of
   N", a colour per contact (Likely / Unsure / Unlikely, with the reason),
