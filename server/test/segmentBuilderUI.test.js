@@ -180,3 +180,40 @@ test('4. saving the segment adds it to the picker and auto-selects it', async ()
   const saved = await fetch(`${baseUrl}/api/contact-segments`, { headers: authed(ownerToken) }).then((r) => r.json());
   assert.ok(saved.some((s) => s.name === `${SUITE_PREFIX}SavedSegment`), 'the segment must actually persist server-side, not just show in the picker');
 });
+
+// Recently engaged chips (build-docs/features/recently-engaged-segment.md, AC4).
+test('5. AC4: a "Replied in last 30 days" chip creates the segment, selects it, shows the count, and reuses it on a second click', async () => {
+  const { rows: [c] } = await pool.query('select id, phone from contacts where client_id = $1 order by created_at limit 1', [testClientId]);
+  await pool.query(
+    "insert into chats (client_id, contact_id, name, phone, last_inbound_at) values ($1, $2, 'engaged', $3, now() - interval '3 days')",
+    [testClientId, c.id, c.phone]
+  );
+  const statusSays = () => page.waitForFunction(() => /selected/.test(document.getElementById('engaged-segment-status').textContent), null, { timeout: 5000 });
+
+  await page.click('.engaged-segment-btn[data-engaged-days="30"]');
+  await statusSays();
+  assert.match(await page.textContent('#engaged-segment-status'), /"Replied in last 30 days" selected - 1 contact\./);
+  const selected = await page.evaluate(() => {
+    const s = document.getElementById('new-campaign-segment');
+    return s.options[s.selectedIndex]?.textContent;
+  });
+  assert.equal(selected, 'Replied in last 30 days');
+
+  await page.evaluate(() => { document.getElementById('engaged-segment-status').textContent = ''; });
+  await page.click('.engaged-segment-btn[data-engaged-days="30"]');
+  await statusSays();
+  const saved = await fetch(`${baseUrl}/api/contact-segments`, { headers: authed(ownerToken) }).then((r) => r.json());
+  assert.equal(saved.filter((s) => s.name === 'Replied in last 30 days').length, 1, 'a second click reuses the segment, no duplicate');
+});
+
+test('6. the builder\'s "Last reply" condition previews the same count', async () => {
+  await page.click('#toggle-new-segment-builder-btn');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.getElementById('segment-conditions-list').innerHTML = ''; });
+  await page.click('#add-segment-condition-btn');
+  const row = (await page.$$('#segment-conditions-list .segment-condition-row'))[0];
+  await setSelect(await row.$('.segment-cond-field'), 'last_reply');
+  await page.waitForTimeout(800);
+  assert.equal(await (await row.$('.segment-cond-days')).inputValue(), '30');
+  assert.match(await page.textContent('#segment-preview-status'), /Matches 1 contact\b/);
+});

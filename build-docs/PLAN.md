@@ -147,3 +147,8 @@ first, then gets that kind's own minimal send UI).
   competitor/SaaS research. Layout + visuals only, zero server changes:
   summary-first sections, inline add for 1-2 field lists, right-side drawers
   for 3+ field forms, live WhatsApp previews, admin summary tiles. 6 commits.
+- [recently-engaged-segment](features/recently-engaged-segment.md) - complete
+  2026-12-08 (approved same day). One-click "Replied in last 7/30/90 days"
+  audience in Campaigns + a "last reply within N days" segment condition, to
+  cut Meta 131049 held-back marketing sends. `last_inbound_at` backfill
+  applied on production the same day (1,640 chats).

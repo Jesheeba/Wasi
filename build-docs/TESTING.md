@@ -1089,3 +1089,19 @@ Four files failed on master. No app code changed; three tests were stale.
   settingsRedesign, templateLibraryUI 8/8: pass. accessibility "every admin
   page" (2 tests) fails on health / payment-reminders scrollable tables:
   pre-existing, admin only, not touched here.
+
+## recently-engaged-segment, 2026-12-08
+- Local embedded Postgres. `recentlyEngagedSegment.test.js` 7/7 (AC1-AC7:
+  schema 1-365 whole days, bound parameter, preview counts per window, any
+  qualifying chat counts, no-chat/never-wrote excluded, tenant isolation,
+  AND/OR with a tag, save/list, broadcast audience resolution).
+- `segmentBuilderUI.test.js` 6/6 incl. new 5 (chip creates, selects, shows
+  "1 contact", second click reuses, no duplicate) and 6 (builder "Last
+  reply" row previews the same count).
+- Regression: contactSegments 16/16 (incl. real broadcast against a
+  segment), oneSystem 8/8, accessibility: every CRM page and dialog passes
+  axe light + dark; "every admin page" (2 tests) fails on health /
+  payment-reminders scrollable tables: pre-existing, admin only, not
+  touched here.
+- Production read-only timing: Fortune Innovatives (2,265 contacts) 7/30/90
+  days = 139/602/1,059 contacts, ~2 ms each.

@@ -703,6 +703,8 @@ const segmentConditionSchema = z.discriminatedUnion('field', [
   z.object({ field: z.literal('tag'), op: z.literal('eq'), value: uuid }),
   z.object({ field: z.literal('opt_in_status'), op: z.literal('eq'), value: z.enum(['unknown', 'opted_in', 'opted_out']) }),
   z.object({ field: z.literal('attribute'), attributeId: uuid, op: z.enum(['eq', 'gt', 'lt', 'contains']), value: z.string() }),
+  // Recently engaged (features/recently-engaged-segment.md): the contact wrote in within N days.
+  z.object({ field: z.literal('last_reply'), op: z.literal('within_days'), value: z.number().int().min(1).max(365) }),
 ]);
 const segmentFilterSchema = z.object({
   combinator: z.enum(['AND', 'OR']),

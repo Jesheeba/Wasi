@@ -1,4 +1,11 @@
 # Changelog
+## feat(recently-engaged-segment): one-click recently engaged audience
+- Campaigns > By Segment: "Replied in last 7 / 30 / 90 days" buttons create
+  (or reuse) that segment, select it and show the contact count.
+- Segment builder: new "Last reply within N days" condition (1-365), can be
+  combined with tags and attributes.
+- Production: `chats.last_inbound_at` backfilled for 1,640 older chats.
+
 ## feat(mcp-npm): MCP server and n8n node published to npm
 - `@sirahdigital/wasi-mcp-server` 0.1.0 and `@sirahdigital/n8n-nodes-wasi`
   0.3.0 are on npm. The app, admin API guide, developer docs and README now

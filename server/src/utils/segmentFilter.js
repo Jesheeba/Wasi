@@ -47,6 +47,20 @@ function compileCondition(condition, { attributeTypesById, bind }) {
     return `contacts.opt_in_status = ${bind(condition.value)}`;
   }
 
+  // Recently engaged (features/recently-engaged-segment.md): any of the
+  // contact's chats had an inbound message within N days. chats.last_inbound_at
+  // is stamped by chatsRepo.insertInbound (migration 086).
+  if (condition.field === 'last_reply') {
+    if (condition.op !== 'within_days') throw new InvalidConditionError(`op "${condition.op}" is not valid for last_reply - only "within_days".`);
+    const days = Number(condition.value);
+    if (!Number.isInteger(days) || days < 1 || days > 365) throw new InvalidConditionError('last_reply needs a whole number of days from 1 to 365.');
+    return `exists (
+      select 1 from chats ch
+      where ch.contact_id = contacts.id and ch.client_id = contacts.client_id
+        and ch.last_inbound_at >= now() - make_interval(days => ${bind(days)}::int)
+    )`;
+  }
+
   if (condition.field === 'attribute') {
     const type = attributeTypesById.get(condition.attributeId);
     if (!type) throw new UnknownAttributeError(`Unknown attribute id "${condition.attributeId}".`);

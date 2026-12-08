@@ -5929,6 +5929,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('segment-builder').style.display = 'none';
     document.getElementById('segment-conditions-list').innerHTML = '';
     document.getElementById('segment-preview-status').textContent = '';
+    document.getElementById('engaged-segment-status').textContent = '';
     document.getElementById('new-segment-name').value = '';
     updateCampaignAudienceModeUI();
     await updateNewCampaignMediaField();
@@ -5975,6 +5976,11 @@ document.addEventListener('DOMContentLoaded', () => {
         .map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
       return `<select class="form-input segment-cond-tag flex-2"><option value="">Choose a tag…</option>${options}</select>`;
     }
+    if (field === 'last_reply') {
+      return `<span class="form-hint">within</span>
+        <input type="number" min="1" max="365" step="1" value="30" class="form-input segment-cond-days flex-1" aria-label="Days" />
+        <span class="form-hint">days</span>`;
+    }
     if (field === 'opt_in_status') {
       return `<select class="form-input segment-cond-value flex-2">
         <option value="opted_in">Opted in</option>
@@ -6020,6 +6026,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <option value="tag">Tag</option>
         <option value="attribute">Attribute</option>
         <option value="opt_in_status">Opt-in status</option>
+        <option value="last_reply">Last reply</option>
       </select>
       <span class="segment-cond-target-wrap flex-2 row-gap-sm">${segmentConditionTargetHtml('tag')}</span>
       <button type="button" class="btn-secondary segment-cond-remove-btn btn-auto btn-tight">&times;</button>
@@ -6073,6 +6080,9 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (field === 'opt_in_status') {
         const value = row.querySelector('.segment-cond-value')?.value;
         if (value) conditions.push({ field: 'opt_in_status', op: 'eq', value });
+      } else if (field === 'last_reply') {
+        const days = Number(row.querySelector('.segment-cond-days')?.value);
+        if (Number.isInteger(days) && days >= 1 && days <= 365) conditions.push({ field: 'last_reply', op: 'within_days', value: days });
       } else if (field === 'attribute') {
         const attributeId = row.querySelector('.segment-cond-attribute')?.value;
         const op = row.querySelector('.segment-cond-op')?.value;
@@ -6125,6 +6135,41 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       setTone(status, 'danger');
       status.textContent = err.message;
+    }
+  });
+
+  // Recently engaged (build-docs/features/recently-engaged-segment.md): one
+  // click creates the "Replied in last N days" segment, or reuses the one
+  // with that exact name, selects it and shows how many contacts it reaches.
+  document.getElementById('campaign-audience-segment-section')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.engaged-segment-btn');
+    if (!btn) return;
+    const days = Number(btn.dataset.engagedDays);
+    const name = `Replied in last ${days} days`;
+    const filterJson = { combinator: 'AND', conditions: [{ field: 'last_reply', op: 'within_days', value: days }] };
+    const status = document.getElementById('engaged-segment-status');
+    setTone(status, 'muted');
+    status.textContent = 'Checking…';
+    btn.disabled = true;
+    try {
+      let segment = campaignSegments.find(s => s.name === name);
+      if (!segment) {
+        segment = await authFetch('/api/contact-segments', { method: 'POST', body: JSON.stringify({ name, filterJson }) });
+        campaignSegments = await authFetch('/api/contact-segments');
+      }
+      const select = document.getElementById('new-campaign-segment');
+      populateSegmentSelect(select);
+      select.value = segment.id;
+      const { matchingCount } = await authFetch('/api/contact-segments/preview', {
+        method: 'POST', body: JSON.stringify({ filterJson: segment.filter_json || filterJson }),
+      });
+      setTone(status, matchingCount ? 'success' : 'danger');
+      status.textContent = `"${name}" selected - ${matchingCount} contact${matchingCount === 1 ? '' : 's'}.`;
+    } catch (err) {
+      setTone(status, 'danger');
+      status.textContent = err.message;
+    } finally {
+      btn.disabled = false;
     }
   });
 

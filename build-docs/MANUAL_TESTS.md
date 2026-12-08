@@ -562,3 +562,16 @@ Same setup as #32 (`AI_BUILDER_CLIENT_IDS` + a key). Migrations 119 and 120.
 9. Close and reopen the drawer: the chat and cards are still there.
 
 Status: PENDING (owner) - needs the Anthropic key.
+
+## 34. Recently engaged audience (after deploy)
+1. Campaigns > New campaign > Audience > By Segment.
+2. Click "Replied in last 30 days": it is selected in the segment list and
+   the line under the buttons shows a contact count.
+3. Click it again: no second "Replied in last 30 days" in the list.
+4. "+ Build a new segment" > field "Last reply", 7 days: the count matches
+   the 7-day button.
+5. Optional: on the demo account, build "Last reply 7 days" AND a tag that
+   only 9092766740 has, launch, and check the campaign detail lists only
+   that contact.
+
+Status: PENDING (owner)

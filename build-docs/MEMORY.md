@@ -331,3 +331,14 @@ further since the account was confirmed working.
   the owner-only Settings route (a team Admin/Manager could not change it
   before, so the assistant must not widen that). Business-profile and
   knowledge-save logic moved into shared functions instead of copied.
+
+## 2026-12-08 - held-back marketing sends (Meta 131049)
+- Owner accepted only the "recently engaged" audience filter
+  (features/recently-engaged-segment.md). Not accepted: auto-retry of
+  held-back recipients, pausing repeatedly held-back contacts, and a
+  "held back by Meta, not charged" campaign note. Do not build them unless
+  asked again.
+- Found: `server/scripts/backfill-last-inbound-at.js` was never run with
+  `--apply` after migration 086; 1,640 chats with inbound messages
+  (Jul-Oct 2026) had `last_inbound_at` null. Applied 2026-12-08 with owner
+  approval: 1,640 filled, 0 left fillable.

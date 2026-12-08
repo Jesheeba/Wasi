@@ -2354,6 +2354,15 @@
                  debounced match-count preview against POST
                  /api/contact-segments/preview. -->
             <div id="campaign-audience-segment-section" style="display:none;">
+              <!-- Recently engaged (build-docs/features/recently-engaged-segment.md):
+                   one click creates or reuses a "Replied in last N days" segment. -->
+              <div class="form-hint campaign-gap-bottom-sm">Recently engaged - Meta holds back fewer marketing messages to people who wrote in recently:</div>
+              <div class="campaign-import-row campaign-gap-bottom" role="group" aria-label="Recently engaged audience">
+                <button type="button" class="btn-secondary btn-sm btn-auto engaged-segment-btn" data-engaged-days="7">Replied in last 7 days</button>
+                <button type="button" class="btn-secondary btn-sm btn-auto engaged-segment-btn" data-engaged-days="30">Replied in last 30 days</button>
+                <button type="button" class="btn-secondary btn-sm btn-auto engaged-segment-btn" data-engaged-days="90">Replied in last 90 days</button>
+              </div>
+              <div id="engaged-segment-status" class="form-hint campaign-gap-bottom" role="status" aria-live="polite"></div>
               <select id="new-campaign-segment" class="form-input campaign-gap-bottom" aria-label="Segment"></select>
               <button type="button" class="btn-secondary btn-sm" id="toggle-new-segment-builder-btn">+ Build a new segment</button>
 
