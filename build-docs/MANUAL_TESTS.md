@@ -707,3 +707,13 @@ Status: PENDING (owner)
    Chrome does not offer to save it.
 
 Status: PENDING (owner)
+
+## 43. Team: remove, resend invite, invite link (after deploy)
+1. Settings > Team: each invited row has Resend invite and Remove.
+2. Remove jesheeba.fathima@sirahdigital.inA (typo): confirm, the row goes.
+3. Invite again with the right email. Until email is set up, a dialog
+   shows the invite link and organization ID; Copy link, send it on
+   WhatsApp, open it in a private window, set a password: row turns Active.
+4. Log in as an Agent: no Remove/Resend buttons.
+
+Status: PENDING (owner)

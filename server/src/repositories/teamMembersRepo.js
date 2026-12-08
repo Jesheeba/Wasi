@@ -1,11 +1,16 @@
+// What a roster read may return. Never password_hash or token_version: the
+// list goes to every team member, Agents included (found 2026-12-08, it was
+// `select *` and sent each member's bcrypt hash to the browser).
+const PUBLIC_COLUMNS = 'id, client_id, name, email, role, status, created_at, last_login_at';
+
 async function list(db, clientId) {
-  const { rows } = await db.query('select * from team_members where client_id = $1 order by created_at desc', [clientId]);
+  const { rows } = await db.query(`select ${PUBLIC_COLUMNS} from team_members where client_id = $1 order by created_at desc`, [clientId]);
   return rows;
 }
 
 async function create(db, clientId, { name, email, role }) {
   const { rows } = await db.query(
-    `insert into team_members (client_id, name, email, role) values ($1, $2, $3, coalesce($4, 'Agent')) returning *`,
+    `insert into team_members (client_id, name, email, role) values ($1, $2, $3, coalesce($4, 'Agent')) returning ${PUBLIC_COLUMNS}`,
     [clientId, name, email, role]
   );
   return rows[0];

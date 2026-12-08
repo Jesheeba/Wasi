@@ -8671,6 +8671,7 @@ document.addEventListener('DOMContentLoaded', () => {
       statTile('user-check', 'Active', String(active)),
       statTile('mail', 'Invites pending', String(members.length - active), members.length - active ? 'Waiting for them to set a password' : ''),
     ].join('');
+    const canManage = state.actorRole !== 'Agent';
     tbody.innerHTML = members.length ? members.map((m) => `
       <div class="list-row">
         <span class="avatar-initials" aria-hidden="true">${esc(initials(m.name))}</span>
@@ -8680,6 +8681,9 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <span class="badge badge-neutral">${esc(m.role)}</span>
         <span class="badge ${m.status === 'active' ? 'badge-success' : 'badge-warning'}">${m.status === 'active' ? 'Active' : 'Invited'}</span>
+        ${canManage && m.id !== state.actorId ? `
+          ${m.status !== 'active' ? `<button type="button" class="btn-ghost btn-sm" data-team-resend="${esc(m.id)}" aria-label="Resend invite to ${esc(m.name)}"><i data-lucide="send" class="icon-14"></i> Resend invite</button>` : ''}
+          <button type="button" class="btn-ghost btn-sm tpl-action-danger" data-team-remove="${esc(m.id)}" aria-label="Remove ${esc(m.name)}"><i data-lucide="user-minus" class="icon-14"></i> Remove</button>` : ''}
       </div>
     `).join('') : `<div class="empty-state">
         <i data-lucide="users" class="empty-icon"></i>
@@ -8692,6 +8696,59 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+  // When the server could not email the invite it returns the link instead,
+  // so the inviter can send it themselves (never a false "Invite sent").
+  function showInviteResult(invite, email) {
+    if (invite?.emailSent !== false) { showToast('Invite sent to ' + email, 'success'); return; }
+    showConfirm({
+      title: 'Invite email not sent',
+      body: `<p>${esc(invite.reason || 'The email could not be sent.')} Send this link to ${esc(email)} yourself (WhatsApp works). It works once and expires in 7 days.</p>
+        <label class="form-label" for="invite-link-field">Invite link</label>
+        <input id="invite-link-field" class="form-input" readonly value="${esc(invite.inviteUrl)}" />
+        <p class="form-hint">Organization ID for logging in: <strong>${esc(invite.tenantSlug || '')}</strong></p>`,
+      confirmLabel: 'Copy link',
+      danger: false,
+      onConfirm: async () => {
+        try {
+          await navigator.clipboard.writeText(invite.inviteUrl);
+          showToast('Invite link copied', 'success');
+        } catch {
+          showToast('Copy failed - select the link and copy it', 'error');
+        }
+      },
+    });
+  }
+
+  document.getElementById('team-table-body')?.addEventListener('click', (e) => {
+    const resendBtn = e.target.closest('[data-team-resend]');
+    const removeBtn = e.target.closest('[data-team-remove]');
+    const id = resendBtn?.dataset.teamResend || removeBtn?.dataset.teamRemove;
+    const member = (state.teamMembers || []).find((m) => m.id === id);
+    if (!member) return;
+    if (resendBtn) {
+      resendBtn.disabled = true;
+      authFetch(`/api/team-members/${member.id}/invite`, { method: 'POST' })
+        .then((invite) => showInviteResult(invite, member.email))
+        .catch(reportError)
+        .finally(() => { resendBtn.disabled = false; });
+      return;
+    }
+    showConfirm({
+      title: `Remove ${member.name}?`,
+      body: `<p>${esc(member.email)} loses access straight away and is signed out. Any invite link already sent stops working. Chats assigned to them become unassigned.</p>`,
+      confirmLabel: 'Remove',
+      onConfirm: async () => {
+        try {
+          await authFetch(`/api/team-members/${member.id}`, { method: 'DELETE' });
+          showToast(`${member.name} removed`, 'success');
+          await renderTeamTable();
+        } catch (err) {
+          reportError(err);
+        }
+      },
+    });
+  });
 
   document.getElementById('open-invite-member-modal')?.addEventListener('click', () => {
     document.getElementById('modal-invite-member')?.classList.add('open');
@@ -8713,11 +8770,11 @@ document.addEventListener('DOMContentLoaded', () => {
       // first, so it's a real second call, not something the create route
       // itself does.
       const created = await authFetch('/api/team-members', { method: 'POST', body: JSON.stringify({ name, email, role }) });
-      await authFetch(`/api/team-members/${created.id}/invite`, { method: 'POST' });
+      const invite = await authFetch(`/api/team-members/${created.id}/invite`, { method: 'POST' });
       await renderTeamTable();
       e.target.reset();
       document.getElementById('modal-invite-member')?.classList.remove('open');
-      showToast('Invite sent to ' + email);
+      showInviteResult(invite, email);
     } catch (err) {
       reportError(err);
     } finally {

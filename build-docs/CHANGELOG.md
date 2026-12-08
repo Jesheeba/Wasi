@@ -1,3 +1,14 @@
+## fix(team-invites): remove members, resend invites, no false "Invite sent"
+- Production has no `RESEND_API_KEY`, so no invite email was ever sent while
+  the page said "Invite sent". The invite route now returns the invite link
+  and organization ID when the email is not sent; the page shows them with
+  Copy link. Re-inviting an active member is refused (409).
+- Team rows have Remove (confirm; access ends at once, invite link dies) and
+  Resend invite. Hidden for Agents and on your own row.
+- Security: the roster read was `select *` and sent every member's
+  password hash to the browser, Agents included. Now explicit columns.
+- Test: `server/test/teamInviteFallbackAndRemove.test.js`.
+
 ## fix(secret-inputs): browser no longer saves an API key as the login password
 - Found by the owner: an OpenAI key typed into Settings > AI Assistant was
   saved by Chrome as the login password and autofilled on the login page.

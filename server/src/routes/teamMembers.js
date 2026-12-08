@@ -5,7 +5,7 @@ const clientsRepo = require('../repositories/clientsRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { uuid, teamMemberCreateSchema } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
-const { sendEmail } = require('../utils/emailService');
+const emailService = require('../utils/emailService');
 
 const router = Router();
 
@@ -51,15 +51,31 @@ router.post('/:id/invite', requireRole('Admin', 'Manager'), asyncHandler(async (
   if (!teamMember) return res.status(404).json({ error: 'Not found' });
   const client = await clientsRepo.findById(req.db, req.clientId);
 
+  if (teamMember.status === 'active') return res.status(409).json({ error: 'This person has already set a password.' });
+
   const token = await authTokensRepo.create('team_member', teamMember.id, 'team_invite', 60 * 24 * 7);
-  await sendEmail({
-    to: teamMember.email,
-    subject: `You have been invited to join ${client.name} on Wasi CRM`,
-    html: `<p>You've been invited to join <strong>${client.name}</strong>'s team on Wasi CRM. Set your password to get started:</p>` +
-      `<p><a href="${APP_URL}/marketing/accept-team-invite.html?token=${token}">Accept invite</a></p>` +
-      `<p>Your organization ID for future logins is: <strong>${client.tenant_slug}</strong> - you'll need it along with your email and password.</p>`,
-  });
-  res.json({ invited: true });
+  const inviteUrl = `${APP_URL}/marketing/accept-team-invite.html?token=${token}`;
+  // When email is not configured or the provider refuses, the invite still
+  // works: the link goes back to this Admin/Manager to share by hand, so a
+  // missing email service never looks like "Invite sent" again (2026-12-08:
+  // production had no RESEND_API_KEY and every invite silently went nowhere).
+  let sent = false;
+  let reason = null;
+  try {
+    const result = await emailService.sendEmail({
+      to: teamMember.email,
+      subject: `You have been invited to join ${client.name} on Wasi CRM`,
+      html: `<p>You've been invited to join <strong>${client.name}</strong>'s team on Wasi CRM. Set your password to get started:</p>` +
+        `<p><a href="${inviteUrl}">Accept invite</a></p>` +
+        `<p>Your organization ID for future logins is: <strong>${client.tenant_slug}</strong> - you'll need it along with your email and password.</p>`,
+    });
+    sent = result?.sent === true;
+    if (!sent) reason = 'Email is not set up on this server yet.';
+  } catch (err) {
+    reason = `The email could not be sent: ${err.message}`;
+  }
+  if (sent) return res.json({ invited: true, emailSent: true });
+  res.json({ invited: true, emailSent: false, reason, inviteUrl, tenantSlug: client.tenant_slug });
 }));
 
 module.exports = router;
