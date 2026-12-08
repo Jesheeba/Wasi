@@ -171,3 +171,9 @@ first, then gets that kind's own minimal send UI).
   number as the appointment time). Smart default per variable, live
   warning, example message on Review, confirm before launching with a
   warning. Flow editor send-template step not changed (follow-up).
+
+- [display-name-change](features/display-name-change.md) - complete
+  2026-12-08 (owner: "fix this and we can change them from here"). Real
+  name read live from Meta; Owner/Admin request a change for Cloud API
+  numbers; approval auto-finishes (PIN reset + re-register). Migration 122.
+  Live check pending (MANUAL_TESTS #38).

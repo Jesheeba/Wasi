@@ -375,3 +375,19 @@ further since the account was confirmed working.
 - Still waiting on the owner: the campaign risk colours / recipient count /
   exclude-contacts idea (two questions asked: should red contacts start
   unticked, and is 90 days with no reply the cutoff for yellow?).
+
+## 2026-12-08 - display name change
+- Owner approved: Owner/Admin change the name; Manager can view; Agents
+  don't see the panel. On Meta's approval Wasi sets a new random two-step
+  PIN and re-registers the number itself (connect already uses a random,
+  unstored PIN, so nobody knows the old one).
+- Auto-finish only when the approved name is the one requested from Wasi;
+  a name changed elsewhere gets a Finish button (never reset a PIN unasked).
+- WhatsApp Business app numbers: no edit, app steps only. Meta refuses
+  /register for them; unknown `is_on_biz_app` is treated as "on the app".
+- Routes live in `/api/whatsapp-tools` (team-aware), not `/api/onboarding`
+  (owner-only token).
+- Failure handling: error + 14-day deadline shown on the screen with a
+  retry; no ops alert (decided visible-in-UI is enough for v1).
+- Live payload of `phone_number_name_update` confirmed from production
+  audit_log (Evokz, 2026-11-26/27): `rejection_reason` is the string "NONE".

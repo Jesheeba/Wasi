@@ -711,3 +711,21 @@ Files: `server/src/middleware/requireActiveSubscription.js` (new),
 `requireClientAuth.js`, `requireClientOrTeamAuth.js`, `app.js` (server),
 `routes/authTeam.js`, `app.js` (client), `index.html`.
 Tests: `server/test/clientSuspensionPaywall.test.js` (7/7 pass).
+
+
+## 2026-12-08 - feat(display-name-change): show the real WhatsApp name, change it from Wasi
+Settings > WhatsApp showed "WhatsApp Business" for numbers with no saved
+name (a placeholder; Sirah Digital's +91 73395 61631). The name is now read
+live from Meta and saved. Owner/Admin can send a new display name to Meta
+for review (Cloud API numbers only; WhatsApp Business app numbers get app
+steps). The `phone_number_name_update` webhook is handled: an approval of a
+name requested from Wasi re-registers the number automatically (fresh
+random two-step PIN, as at connect), anything else gets a Finish button
+with the 14-day deadline. Migration 122.
+
+Files: `server/src/services/displayNameService.js` (new),
+`routes/whatsappTools.js` (`/display-name`, `/display-name/finish`),
+`routes/metaWebhook.js`, `utils/metaClient.js`,
+`db/migrations/122_wabas_display_name_change.js`, `app.js`, `index.css`.
+Tests: `server/test/displayNameChange.test.js` (10/10),
+`server/test/displayNameChangeUI.test.js` (3/3).

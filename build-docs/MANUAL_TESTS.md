@@ -629,3 +629,18 @@ Status: PENDING (owner)
 6. Fix the mapping (Contact Name + a static time): Review shows a correct
    message, no warnings, Launch goes straight through. Use only the demo
    account and 9092766740 if you actually send.
+
+## 38. WhatsApp display name (after migration 122 + deploy)
+Live check: the real Meta calls (name request, PIN reset, re-register) are
+only faked in tests. Submitting a real name counts toward Meta's 10 changes
+per 30 days; only on a number the owner chooses.
+1. Settings > WhatsApp (Sirah Digital, +91 73395 61631): the profile card
+   shows the real name, not "WhatsApp Business".
+2. Settings tab > Display name: current name with its status.
+3. Owner: type a new name, Send for review, confirm. A "Meta is reviewing"
+   note appears. WhatsApp Manager shows the same pending name.
+4. When Meta decides (1-3 days): approved -> within a minute the name shows
+   without the Finish box, and audit_log has `display_name_finished`;
+   rejected -> the reason shows. If the Finish box shows an error, note it.
+5. A WhatsApp Business app number (e.g. +91 97899 61631): no edit box, only
+   the app steps.

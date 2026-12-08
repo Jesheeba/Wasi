@@ -177,6 +177,22 @@ async function registerPhoneNumber(phoneNumberId, accessToken, pin) {
   });
 }
 
+// Display name change (build-docs/features/display-name-change.md). Meta
+// reviews the new name; verified_name/name_status are the live name,
+// new_display_name/new_name_status the pending request.
+async function getDisplayNameStatus(phoneNumberId, accessToken) {
+  return graphFetch(`/${phoneNumberId}?fields=verified_name,name_status,new_display_name,new_name_status,is_on_biz_app`, { accessToken });
+}
+
+async function requestDisplayNameChange(phoneNumberId, accessToken, name) {
+  return graphFetch(`/${phoneNumberId}`, { method: 'POST', accessToken, body: { new_display_name: name } });
+}
+
+// Sets a new two-step PIN without the old one (Meta's phone-numbers guide).
+async function setTwoStepPin(phoneNumberId, accessToken, pin) {
+  return graphFetch(`/${phoneNumberId}`, { method: 'POST', accessToken, body: { pin } });
+}
+
 // messaging_limit_tier added 2026-09-16 for real-time tier detection (see
 // CLAUDE.md's Known Gaps / messagingTierRefreshRunner.js). This field IS
 // documented in Meta's own public Cloud API reference (phone-number
@@ -1476,6 +1492,9 @@ module.exports = {
   listPhoneNumbers,
   subscribeAppToWaba,
   registerPhoneNumber,
+  getDisplayNameStatus,
+  requestDisplayNameChange,
+  setTwoStepPin,
   getPhoneNumberDetails,
   getMessagingLimit,
   probeSendability,

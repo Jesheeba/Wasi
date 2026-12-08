@@ -23,6 +23,7 @@ const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
 const aiAgentRunner = require('../services/aiAgentRunner');
 const forwardRunner = require('../services/forwardRunner');
+const displayNameService = require('../services/displayNameService');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
 const { asyncHandler } = require('../utils/asyncHandler');
 
@@ -761,8 +762,9 @@ async function handleAccountUpdate(waba, value) {
   return true;
 }
 
-// message_template_quality_update, phone_number_quality_update, and
-// phone_number_name_update are recognized field names (so they don't fall
+// message_template_quality_update and phone_number_quality_update (and
+// phone_number_name_update, which also has a real handler below now that a
+// live payload confirmed its shape) are recognized field names (so they don't fall
 // into the "unhandled" warning below), but their real payload shapes haven't
 // been verified against a live example the way messages/statuses now have -
 // see the raw capture in server/test/metaWebhookDispatch.test.js for what
@@ -776,6 +778,19 @@ async function handleUnmappedWabaEvent(field, entryId, value) {
     action: `${field}_unmapped`,
     target: `${entryId}: ${JSON.stringify(value).slice(0, 500)}`,
   });
+  return true;
+}
+
+// Display name review result (build-docs/features/display-name-change.md).
+// The raw payload keeps going to audit_log as before. An approval of a name
+// requested from Wasi is finished (number re-registered) in the background,
+// never awaited: Meta expects this webhook to answer within ~3s.
+async function handlePhoneNumberNameUpdate(waba, value) {
+  await handleUnmappedWabaEvent('phone_number_name_update', waba.waba_id, value);
+  const toFinish = await displayNameService.recordDecision(waba, value);
+  if (toFinish) {
+    displayNameService.finishChange(toFinish.id).catch((err) => console.error('metaWebhook: display name finish failed:', err.message));
+  }
   return true;
 }
 
@@ -853,7 +868,7 @@ const WABA_SCOPED_FIELD_HANDLERS = {
   account_update: handleAccountUpdate,
   message_template_quality_update: (waba, value) => handleUnmappedWabaEvent('message_template_quality_update', waba.waba_id, value),
   phone_number_quality_update: (waba, value) => handleUnmappedWabaEvent('phone_number_quality_update', waba.waba_id, value),
-  phone_number_name_update: (waba, value) => handleUnmappedWabaEvent('phone_number_name_update', waba.waba_id, value),
+  phone_number_name_update: handlePhoneNumberNameUpdate,
 };
 
 router.post('/', asyncHandler(async (req, res) => {

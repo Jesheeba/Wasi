@@ -11843,6 +11843,124 @@ document.addEventListener('DOMContentLoaded', () => {
     renderGreenTick(waba);
   }
 
+  // ---------- Display name (build-docs/features/display-name-change.md) ----------
+  // The live name from Meta, remembered per number so every card shows the
+  // same thing instead of the "WhatsApp Business" placeholder.
+  function knownDisplayName(waba) {
+    const live = state.waDisplayName && state.waDisplayName.phoneId === waba.phone_number_id ? state.waDisplayName.name : null;
+    return live || waba.display_name || 'WhatsApp Business';
+  }
+
+  const DISPLAY_NAME_REJECTIONS = {
+    NAME_EMPLOYEE_ISSUE: 'it looks like a person\'s name, not the business.',
+    NAME_INDIVIDUAL_ISSUE: 'it looks like a person\'s name, not the business.',
+    NAME_ENDCLIENT_NOTRELATED: 'it doesn\'t match the business that owns this WhatsApp account.',
+    NAME_FORMAT_UNACCEPTABLE: 'its format isn\'t allowed (all capitals, symbols, or extra words like a tagline).',
+    NAME_NOT_CONSISTENT: 'it doesn\'t match your business\'s branding, such as your website or documents.',
+  };
+  const shortDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  function showLiveDisplayName(name) {
+    if (!name) return;
+    document.querySelectorAll('.bp-preview-name').forEach((el) => { el.textContent = name; });
+    const card = document.querySelector('.channel-name');
+    if (card && card.textContent === 'WhatsApp Business') card.textContent = name;
+  }
+
+  async function renderDisplayName(waba) {
+    const box = document.getElementById('wa-display-name-body');
+    if (!box || state.actorRole === 'Agent') return;
+    let st;
+    try {
+      st = await authFetch('/api/whatsapp-tools/display-name');
+    } catch (err) {
+      box.insertAdjacentHTML('beforeend', `<p class="form-hint">${esc(err.body?.detail || err.body?.error || err.message || 'Could not load the name from WhatsApp.')}</p>`);
+      return;
+    }
+    const phoneId = waba.phone_number_id;
+    if (st.name && phoneId) state.waDisplayName = { phoneId, name: st.name };
+    showLiveDisplayName(st.name);
+
+    const canChange = state.actorRole === 'Owner' || state.actorRole === 'Admin';
+    const parts = [`
+      <p class="wa-dn-current"><strong>${esc(st.name || 'Not set')}</strong>
+        ${st.nameStatus ? `<span class="badge ${st.nameStatus === 'APPROVED' ? 'badge-success' : st.nameStatus === 'DECLINED' ? 'badge-danger' : 'badge-neutral'}">${esc(st.nameStatus.replace(/_/g, ' ').toLowerCase())}</span>` : ''}
+      </p>`];
+
+    if (st.pendingName && st.pendingStatus === 'PENDING_REVIEW') {
+      parts.push(`<div class="alert alert-info" role="status">Meta is reviewing "${esc(st.pendingName)}". This usually takes 1 to 3 days. Customers see your current name until it's approved.</div>`);
+    }
+    if (st.decision === 'REJECTED' && st.requested) {
+      const why = DISPLAY_NAME_REJECTIONS[st.rejectionReason] || 'Meta didn\'t give a reason. You can try a different name, or ask Meta support.';
+      parts.push(`<div class="alert alert-danger" role="status">Meta rejected "${esc(st.requested)}": ${esc(why)}</div>`);
+    }
+    if (st.needsFinish) {
+      parts.push(`
+        <div class="alert alert-warning" role="status">
+          <p>Meta approved "${esc(st.requested || st.name || '')}". One more step so customers see it: finish the change by <strong>${esc(shortDate(st.finishBy))}</strong>, or Meta cancels it.</p>
+          ${st.error ? `<p>Last attempt failed: ${esc(st.error)}</p>` : ''}
+          ${canChange ? '<button type="button" class="btn-primary btn-auto" id="wa-dn-finish">Finish name change</button>' : ''}
+        </div>`);
+    }
+
+    if (!st.editable) {
+      parts.push(`
+        <p class="settings-help">This number also runs on the WhatsApp Business app, so its name is changed in the app, not here:</p>
+        <ol class="connect-steps">
+          <li>On the phone with this number, open the <strong>WhatsApp Business app</strong>.</li>
+          <li>Go to <strong>Settings &gt; Business tools &gt; Profile</strong> and tap the name.</li>
+          <li>Save. Meta reviews the new name before customers see it.</li>
+        </ol>`);
+    } else if (canChange) {
+      parts.push(`
+        <form id="wa-dn-form" class="wa-dn-form">
+          <div class="form-group">
+            <label class="form-label" for="wa-dn-input">New display name</label>
+            <input type="text" id="wa-dn-input" class="form-input" required minlength="3" maxlength="100" value="${attrEscape(st.name || '')}" />
+            <p class="form-hint">Use your real business name, as on your website or documents, with normal capitals. No taglines, emoji or a person's name. Meta reviews every change and allows 10 changes in 30 days.</p>
+          </div>
+          <button type="submit" class="btn-primary btn-auto">Send for review</button>
+        </form>`);
+    } else {
+      parts.push('<p class="form-hint">Only the account owner or an Admin can change the display name.</p>');
+    }
+    box.innerHTML = parts.join('');
+
+    document.getElementById('wa-dn-finish')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      try {
+        await authFetch('/api/whatsapp-tools/display-name/finish', { method: 'POST' });
+        showToast('Name change finished', 'success');
+        renderDisplayName(waba);
+      } catch (err) {
+        reportError(err, { title: 'Could not finish the name change' });
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+      }
+    });
+
+    document.getElementById('wa-dn-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newName = document.getElementById('wa-dn-input').value.trim().replace(/\s+/g, ' ');
+      if (newName.toLowerCase() === String(st.name || '').toLowerCase()) { showToast('That is already your display name.', 'warning'); return; }
+      showConfirm({
+        title: 'Send this name to Meta?',
+        body: `<p>Meta will review "<strong>${esc(newName)}</strong>", usually within 1 to 3 days. Your current name stays live until it's approved. When it is, Wasi finishes the change for you.</p>`,
+        confirmLabel: 'Send for review',
+        danger: false,
+        onConfirm: async () => {
+          try {
+            await authFetch('/api/whatsapp-tools/display-name', { method: 'POST', body: JSON.stringify({ name: newName }) });
+            showToast('Sent to Meta for review', 'success');
+            renderDisplayName(waba);
+          } catch (err) { reportError(err, { title: 'WhatsApp did not accept the name' }); }
+        },
+      });
+    });
+  }
+
   async function renderGreenTick() {
     const box = document.getElementById('wa-green-tick-body');
     if (!box) return;
@@ -12642,7 +12760,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="channel-info-left">
           <div class="wa-icon-circle"><i data-lucide="phone-call"></i></div>
           <div>
-            <div class="channel-name">${esc(status.waba.display_name || 'WhatsApp Business')}</div>
+            <div class="channel-name">${esc(knownDisplayName(status.waba))}</div>
             <div class="channel-meta">Phone ID: ${esc(status.waba.phone_number_id)}</div>
             <div class="channel-meta"><strong>Quality:</strong> ${esc(status.waba.quality_rating || 'Unknown')}</div>
           </div>
@@ -12808,7 +12926,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const name = waba.display_name || 'WhatsApp Business';
+    const name = knownDisplayName(waba);
     const phone = waba.display_phone_number || null;
     const phoneLabel = phone || `Phone ID ${waba.phone_number_id} (dialable number not available - reconnect to fetch it)`;
 
@@ -12860,11 +12978,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (settingsEl) {
       settingsEl.innerHTML = `
-        <div class="form-group">
-          <label class="form-label">Display Name</label>
-          <input type="text" class="form-input" readonly value="${attrEscape(name)}" />
-        </div>
+        <section id="wa-display-name" class="wa-display-name" aria-labelledby="wa-display-name-title">
+          <h3 class="settings-card-title" id="wa-display-name-title">Display name</h3>
+          <div id="wa-display-name-body">
+            <input type="text" class="form-input" readonly aria-label="Display name" value="${attrEscape(waba.display_name || '')}" placeholder="Loading from WhatsApp..." />
+          </div>
+        </section>
       `;
+      renderDisplayName(waba);
       mountChatStarters(settingsEl, waba);
     }
   }
@@ -12919,7 +13040,7 @@ document.addEventListener('DOMContentLoaded', () => {
       websites: Array.isArray(profile.websites) ? profile.websites.slice(0, 2) : [],
     };
     const pictureUrl = profile.profile_picture_url || null;
-    const name = waba.display_name || 'WhatsApp Business';
+    const name = knownDisplayName(waba);
     const phoneLabel = waba.display_phone_number || `Phone ID ${waba.phone_number_id}`;
 
     container.innerHTML = `

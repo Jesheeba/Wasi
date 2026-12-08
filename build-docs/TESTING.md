@@ -1176,3 +1176,25 @@ Four files failed on master. No app code changed; three tests were stale.
   new file. Accessibility: every CRM page and dialog passes axe light +
   dark; "every admin page" (2 tests) fails on health / payment-reminders
   scrollable tables, as before this change (admin untouched).
+
+## display-name-change, 2026-12-08
+- `displayNameChange.test.js` 10/10 (local embedded Postgres, Meta faked):
+  AC1 live name saved; AC2 request sent, pending shown, same/short/emoji
+  names refused with no Meta call, Meta refusal shown with its reason; AC3
+  WhatsApp Business app number: not editable, 409, approval never reaches
+  /register or the PIN call; AC4 approval re-registers once with a fresh
+  6-digit PIN, redelivery does nothing, rejection stores the reason,
+  another number / a name not requested from Wasi is not auto-finished;
+  AC5 Manager reads but gets 403 on change/finish, Agent 403, team Admin
+  can change; AC6 failed re-register kept with error + 14-day deadline,
+  retry from the button succeeds, then 409 nothing to finish.
+- `displayNameChangeUI.test.js` 3/3 (Playwright): real name replaces the
+  placeholder on the profile card; confirm before sending, pending note
+  after; approved-not-finished shows the Finish button and last error.
+- Regression (apiV1Reads, marketingMessagesApi, setupAgent, whatsappQuickWins
+  + UI, metaWebhookDispatch, webhookForwarding, settingsRedesign, oneSystem,
+  onboardingServerSideDiscovery, accessibility): 93/95. The 2 failures are
+  "every admin page passes axe" (health / payment-reminders scrollable
+  tables), recorded as failing before this change; admin untouched.
+- Run note: export `TEST_ADMIN_PASSWORD=dev-only-admin-password` for the
+  local seed, or admin-login suites fail in `before()`.

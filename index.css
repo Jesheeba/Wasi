@@ -3432,6 +3432,11 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 #chat-block-btn[hidden] { display: none; }
 .wa-qr-section, .wa-starters, .wa-green-tick { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light); }
 .wa-qr-section .settings-inline-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.75rem; }
+/* Display name (build-docs/features/display-name-change.md) */
+.wa-dn-current { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+.wa-display-name .alert { flex-direction: column; margin-bottom: 0.75rem; }
+.wa-display-name .alert p { margin: 0; }
+.wa-dn-form { max-width: 480px; }
 .wa-qr-section .settings-inline-row .form-input { flex: 1 1 220px; min-width: 0; }
 .wa-qr-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .wa-qr-img { width: 72px; height: 72px; border: 1px solid var(--border-light); border-radius: 8px; background: #fff; }

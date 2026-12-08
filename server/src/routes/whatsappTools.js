@@ -11,6 +11,7 @@ const metaClient = require('../utils/metaClient');
 const { decrypt } = require('../utils/encryption');
 const { pool } = require('../db/pool');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const displayName = require('../services/displayNameService');
 
 const router = Router();
 router.use(requireRole('Admin', 'Manager'));
@@ -221,6 +222,35 @@ router.post('/green-tick', asyncHandler(async (req, res) => {
   } catch (err) {
     metaFailure(res, err, 'WhatsApp did not accept the application');
   }
+}));
+
+// ---------- Display name (build-docs/features/display-name-change.md) ----------
+// Admin/Manager can see it (router-level role); only Owner/Admin can change it.
+function displayNameFailure(res, err) {
+  if (!(err instanceof displayName.DisplayNameError)) throw err;
+  return res.status(err.status).json({ error: err.message, ...(err.detail ? { detail: err.detail } : {}) });
+}
+const actorOf = (req) => ({
+  actor_type: req.actorType === 'team_member' ? 'team_member' : 'client',
+  actor_id: req.actorType === 'team_member' ? req.actorId : req.clientId,
+});
+
+router.get('/display-name', asyncHandler(async (req, res) => {
+  try { res.json(await displayName.getDisplayName(req.clientId)); } catch (err) { displayNameFailure(res, err); }
+}));
+
+const displayNameSchema = z.object({
+  name: z.string().trim().min(3, 'Use at least 3 characters').max(100, 'Use 100 characters at most')
+    .refine(noEmoji, 'Emoji are not allowed in a display name'),
+}).strict();
+
+router.post('/display-name', requireRole('Admin'), asyncHandler(async (req, res) => {
+  const { name } = displayNameSchema.parse(req.body);
+  try { res.json(await displayName.requestChange(req.clientId, name.replace(/\s+/g, ' '), actorOf(req))); } catch (err) { displayNameFailure(res, err); }
+}));
+
+router.post('/display-name/finish', requireRole('Admin'), asyncHandler(async (req, res) => {
+  try { res.json(await displayName.finishForClient(req.clientId)); } catch (err) { displayNameFailure(res, err); }
 }));
 
 module.exports = router;
