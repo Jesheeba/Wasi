@@ -4,6 +4,18 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Approved 2026-12-08 - WhatsApp calling (phase 1 building)
+- Goal: customer calls to the business number ring in the Wasi inbox and are
+  answered in the browser (phase 1, inbound only, free). Business-initiated
+  calls are phase 2, with separate approval.
+- Doc: `features/whatsapp-calling.md`.
+- Build order: migration + webhook `calls` handler -> call routes (atomic
+  answer claim, Meta pre_accept/accept/reject/terminate) -> browser call bar +
+  WebRTC + global ringing poll -> timeline + settings switch.
+- Blockers outside code: owner subscribes `calls` in the App Dashboard; a
+  non-Coexistence number with a limit of 2,000 or more for the live test.
+  Whether Coexistence numbers can use calling is unconfirmed.
+
 ## Approved 2026-12-07 - agentic onboarding + agentic flow builder (step 1 built)
 - Goal: a client describes what they want; Wasi drafts it. The AI proposes,
   a person applies. It never sends, submits to Meta, activates or consents.

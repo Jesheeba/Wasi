@@ -10,6 +10,14 @@
   scheduled for 9190...".
 
 # Changelog
+## feat(whatsapp-calling): answer customer WhatsApp calls in the browser (phase 1)
+- A customer calling the business number rings in Wasi on every page; one
+  person answers in the browser (mute, hang up), others can decline.
+- Missed and answered calls show in the chat timeline, with who answered.
+- Settings > WhatsApp > Voice calls (Owner/Admin) switches calling on Meta.
+- Migration 121 (`whatsapp_calls`). Web only; the Android app says to answer
+  on the website. Business-initiated calls are phase 2.
+
 ## feat(recently-engaged-segment): one-click recently engaged audience
 - Campaigns > By Segment: "Replied in last 7 / 30 / 90 days" buttons create
   (or reuse) that segment, select it and show the contact count.

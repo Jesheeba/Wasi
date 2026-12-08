@@ -395,6 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
     suspendedView.style.display = 'none';
     authView.style.display = 'flex';
     stopSendabilityBannerPolling();
+    stopCallPolling();
   }
 
   // client-suspension-paywall feature - hard block for status='suspended'.
@@ -757,6 +758,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const requestedView = location.hash.slice(1);
     switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
     startPolling();
+    startCallPolling();
     refreshSendabilityBanner();
     startSendabilityBannerPolling();
   }
@@ -1360,6 +1362,12 @@ document.addEventListener('DOMContentLoaded', () => {
         items.push({ type: 'divider' });
         currentGroup = null;
       }
+      // A voice call (whatsapp-calling.md) sits between message groups.
+      if (m.kind === 'call') {
+        items.push({ type: 'call', call: m.call });
+        currentGroup = null;
+        return;
+      }
 
       const prevInGroup = currentGroup && currentGroup.messages[currentGroup.messages.length - 1];
       const canContinue = currentGroup
@@ -1384,6 +1392,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (item.type === 'divider') {
       return `<div class="chat-unread-divider"><span>Unread messages</span></div>`;
     }
+    if (item.type === 'call') return renderCallEvent(item.call);
     const bubbles = item.messages.map((m, i) => renderMessageBubble(m, i === item.messages.length - 1)).join('');
     return `<div class="msg-group msg-group-${item.direction === 'in' ? 'in' : 'out'}">${bubbles}</div>`;
   }
@@ -1428,8 +1437,9 @@ document.addEventListener('DOMContentLoaded', () => {
       dividerId = pending && messages.some(m => m.id === pending) ? pending : null;
     }
 
-    const items = buildMessageRenderItems(messages, dividerId);
+    const items = buildMessageRenderItems(withCallEvents(messages), dividerId);
     msgContainer.innerHTML = items.map(renderMessageRenderItem).join('');
+    if (state.activeChatCalls?.length && window.lucide) lucide.createIcons();
 
     if (isInitialOpen) {
       const dividerEl = dividerId ? msgContainer.querySelector('.chat-unread-divider') : null;
@@ -1567,6 +1577,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function openActiveChat(chat) {
     state.activeChatId = chat.id;
+    state.activeChatCalls = [];
+    state.activeChatCallsSig = '';
     sendChatReadReceipt(chat.id);
     // Snapshot the unread count and reset the divider before anything below
     // (including the unread_count=0 PATCH further down) can touch either -
@@ -1616,6 +1628,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       await refreshActiveChatMessages({ isInitialOpen: true });
+      loadActiveChatCalls();
     } catch (err) {
       reportError(err);
     }
@@ -5884,6 +5897,448 @@ document.addEventListener('DOMContentLoaded', () => {
       reportError(err);
     }
     renderMmSharingCard();
+  });
+
+  // ---------- WhatsApp calling (build-docs/features/whatsapp-calling.md) ----------
+  // A customer calling the business number rings here on every page. Wasi
+  // has no push channel, so each logged-in tab polls /api/calls/ringing every
+  // 2 s, including in a background tab (a ring nobody hears is a missed
+  // customer; browsers may slow a long-hidden tab's timer). Meta allows about
+  // 30-60 s to answer. Answering runs WebRTC in this browser and the audio
+  // goes straight to Meta; the server only relays the SDP.
+  const CALL_POLL_MS = 2000;
+  const CALL_CONNECT_TIMEOUT_MS = 15000;
+  const callState = { timer: null, ringing: [], active: null, busy: false, ringtone: null, seen: new Set(), baseTitle: null };
+
+  function callerLabel(c) {
+    const phone = c.caller_phone ? `+${c.caller_phone}` : '';
+    if (c.caller_name && c.caller_name !== c.caller_phone) return phone ? `${c.caller_name} (${phone})` : c.caller_name;
+    return phone || 'WhatsApp caller';
+  }
+
+  function formatCallDuration(seconds) {
+    const s = Math.max(0, Math.round(seconds || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function announceCall(text) {
+    const el = document.getElementById('call-announcer');
+    if (el) el.textContent = text;
+  }
+
+  function setRingingTitle(on) {
+    if (callState.baseTitle === null) callState.baseTitle = document.title;
+    document.title = on ? `Incoming call · ${callState.baseTitle}` : callState.baseTitle;
+  }
+
+  // A soft two-tone ring made with Web Audio (no sound file). Browsers only
+  // allow sound after the person has interacted with the page; until then
+  // the bar and the tab title still show the call.
+  function startRingtone() {
+    if (callState.ringtone) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    let ctx;
+    try { ctx = new Ctx(); } catch { return; }
+    const beep = () => {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      [0, 0.25].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = i ? 480 : 440;
+        const t = ctx.currentTime + offset;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.12, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.22);
+      });
+    };
+    beep();
+    callState.ringtone = { ctx, timer: setInterval(beep, 2000) };
+  }
+
+  function stopRingtone() {
+    const r = callState.ringtone;
+    if (!r) return;
+    clearInterval(r.timer);
+    r.ctx.close().catch(() => {});
+    callState.ringtone = null;
+  }
+
+  // Buttons are rebuilt only when the mode changes, never on the 1 s timer,
+  // so a keyboard user's focus on "Hang up" is not thrown away every second.
+  function renderCallBar() {
+    const bar = document.getElementById('call-bar');
+    if (!bar) return;
+    const title = document.getElementById('call-bar-title');
+    const sub = document.getElementById('call-bar-sub');
+    const actions = document.getElementById('call-bar-actions');
+    const setActions = (mode, html) => {
+      if (actions.dataset.mode === mode) return;
+      actions.dataset.mode = mode;
+      actions.innerHTML = html;
+      if (window.lucide) lucide.createIcons();
+    };
+    const a = callState.active;
+    if (a) {
+      bar.hidden = false;
+      bar.classList.remove('is-ringing');
+      stopRingtone();
+      setRingingTitle(false);
+      title.textContent = callerLabel(a.call);
+      updateCallTimer();
+      setActions(`call:${a.call.id}:${a.phase}:${a.muted}`, `
+        ${a.call.chat_id ? '<button type="button" class="btn-ghost btn-auto" data-call-action="open">Open chat</button>' : ''}
+        <button type="button" class="btn-secondary btn-auto" data-call-action="mute" aria-pressed="${a.muted}"><i data-lucide="${a.muted ? 'mic-off' : 'mic'}" aria-hidden="true"></i> ${a.muted ? 'Unmute' : 'Mute'}</button>
+        <button type="button" class="btn-danger btn-auto" data-call-action="hangup"><i data-lucide="phone-off" aria-hidden="true"></i> Hang up</button>`);
+      return;
+    }
+    const c = callState.ringing[0];
+    if (!c) {
+      bar.hidden = true;
+      actions.dataset.mode = '';
+      stopRingtone();
+      setRingingTitle(false);
+      return;
+    }
+    bar.hidden = false;
+    bar.classList.add('is-ringing');
+    // The caller is the title (it must never be the part cut off); what is
+    // happening goes underneath.
+    title.textContent = callerLabel(c);
+    const more = callState.ringing.length - 1;
+    sub.textContent = IS_ANDROID_APP
+      ? 'Incoming call. Answer it on the Wasi website; the app cannot take calls yet.'
+      : (more > 0 ? `Incoming WhatsApp call · ${more} more waiting` : 'Incoming WhatsApp call');
+    setActions(`ring:${c.id}`, `
+      ${c.chat_id ? `<button type="button" class="btn-ghost btn-auto" data-call-action="open" data-call-id="${escapeHtml(c.id)}">Open chat</button>` : ''}
+      <button type="button" class="btn-secondary btn-auto" data-call-action="decline" data-call-id="${escapeHtml(c.id)}"><i data-lucide="phone-off" aria-hidden="true"></i> Decline</button>
+      ${IS_ANDROID_APP ? '' : `<button type="button" class="btn-primary btn-auto" data-call-action="answer" data-call-id="${escapeHtml(c.id)}"><i data-lucide="phone" aria-hidden="true"></i> Answer</button>`}`);
+    startRingtone();
+    setRingingTitle(true);
+  }
+
+  function updateCallTimer() {
+    const a = callState.active;
+    const sub = document.getElementById('call-bar-sub');
+    if (!a || !sub) return;
+    sub.textContent = a.phase === 'in_call' ? `On call · ${formatCallDuration((Date.now() - a.startedAt) / 1000)}` : 'Connecting…';
+  }
+
+  async function pollCalls() {
+    if (!state.user || appShell.style.display === 'none' || callState.busy) return;
+    callState.busy = true;
+    try {
+      if (callState.active) {
+        await checkActiveCall();
+      } else {
+        const list = await authFetch('/api/calls/ringing');
+        const before = callState.ringing.map((c) => c.id).join(',');
+        callState.ringing = list;
+        const fresh = list.find((c) => !callState.seen.has(c.id));
+        if (fresh) announceCall(`Incoming WhatsApp call from ${callerLabel(fresh)}`);
+        list.forEach((c) => callState.seen.add(c.id));
+        if (list.map((c) => c.id).join(',') !== before) {
+          renderCallBar();
+          loadActiveChatCalls();
+        }
+      }
+    } catch (_err) {
+      // Transient poll failure; a 401/402 is already handled by authFetch.
+    } finally {
+      callState.busy = false;
+    }
+  }
+
+  function startCallPolling() {
+    if (callState.timer) return;
+    callState.timer = setInterval(pollCalls, CALL_POLL_MS);
+    pollCalls();
+  }
+
+  function stopCallPolling() {
+    clearInterval(callState.timer);
+    callState.timer = null;
+    if (callState.active) endActiveCall({ notifyServer: true, reason: 'hangup' });
+    callState.ringing = [];
+    renderCallBar();
+  }
+
+  // Meta needs the complete SDP (all ICE candidates), not trickle ICE.
+  function waitForIceGathering(pc, ms) {
+    if (pc.iceGatheringState === 'complete') return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => { pc.removeEventListener('icegatheringstatechange', check); clearTimeout(t); resolve(); };
+      const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+      const t = setTimeout(done, ms);
+      pc.addEventListener('icegatheringstatechange', check);
+    });
+  }
+
+  async function answerCall(call) {
+    if (callState.active || !call) return;
+    if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
+      showToast('This browser cannot take calls. Use a current Chrome, Edge, Firefox or Safari.', 'error');
+      return;
+    }
+    stopRingtone();
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (_err) {
+      // The call keeps ringing for the rest of the team.
+      showErrorDialog({
+        title: 'Microphone blocked',
+        message: 'Wasi needs your microphone to answer calls. Allow it from the icon in your browser\'s address bar, then press Answer again. The call is still ringing for your team.',
+      });
+      renderCallBar();
+      return;
+    }
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const active = { call, pc, stream, phase: 'connecting', startedAt: Date.now(), muted: false, claimed: false, accepted: false, ending: false, tick: null, connectTimer: null };
+    callState.active = active;
+    callState.ringing = callState.ringing.filter((c) => c.id !== call.id);
+    renderCallBar();
+    stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+    pc.ontrack = (e) => {
+      const audio = document.getElementById('call-remote-audio');
+      if (!audio) return;
+      audio.srcObject = e.streams[0] || new MediaStream([e.track]);
+      audio.play().catch(() => {});
+    };
+    pc.onconnectionstatechange = () => onPeerState(active);
+    try {
+      await pc.setRemoteDescription({ type: 'offer', sdp: call.offer_sdp });
+      await pc.setLocalDescription(await pc.createAnswer());
+      await waitForIceGathering(pc, 4000);
+      await authFetch(`/api/calls/${call.id}/answer`, { method: 'POST', body: JSON.stringify({ sdp: pc.localDescription.sdp }) });
+      active.claimed = true;
+    } catch (err) {
+      // Nothing to release on the server: either the claim never happened or
+      // the server already freed it when Meta refused.
+      await endActiveCall({ notifyServer: false });
+      reportError(err, { title: 'Could not answer the call' });
+      pollCalls();
+      return;
+    }
+    active.connectTimer = setTimeout(() => {
+      if (callState.active === active && active.phase === 'connecting') {
+        endActiveCall({ notifyServer: true, reason: 'connection_failed', message: 'The call could not connect. Your network may be blocking calls; try another network.' });
+      }
+    }, CALL_CONNECT_TIMEOUT_MS);
+    onPeerState(active);
+  }
+
+  async function onPeerState(active) {
+    if (callState.active !== active || active.ending) return;
+    const s = active.pc.connectionState;
+    if (s === 'connected' && active.claimed && !active.accepted) {
+      active.accepted = true;
+      try {
+        await authFetch(`/api/calls/${active.call.id}/connected`, { method: 'POST' });
+      } catch (err) {
+        // The server already marked it failed and ended it on Meta.
+        await endActiveCall({ notifyServer: false });
+        reportError(err, { title: 'The call did not connect' });
+        return;
+      }
+      clearTimeout(active.connectTimer);
+      active.phase = 'in_call';
+      active.startedAt = Date.now();
+      active.tick = setInterval(updateCallTimer, 1000);
+      announceCall(`Connected to ${callerLabel(active.call)}`);
+      renderCallBar();
+    } else if (s === 'failed') {
+      endActiveCall({
+        notifyServer: true,
+        reason: active.phase === 'in_call' ? 'hangup' : 'connection_failed',
+        message: active.phase === 'in_call' ? 'The call dropped.' : 'The call could not connect. Your network may be blocking calls; try another network.',
+      });
+    }
+  }
+
+  // The customer hanging up reaches us as Meta's terminate webhook; this
+  // reads the call's state from the server.
+  async function checkActiveCall() {
+    const a = callState.active;
+    if (!a || !a.claimed) return;
+    const s = await authFetch(`/api/calls/${a.call.id}`);
+    if (callState.active === a && !['connecting', 'in_progress'].includes(s.status)) {
+      endActiveCall({ notifyServer: false, message: 'Call ended.' });
+    }
+  }
+
+  async function endActiveCall({ notifyServer, reason = 'hangup', message } = {}) {
+    const a = callState.active;
+    if (!a || a.ending) return;
+    a.ending = true;
+    clearTimeout(a.connectTimer);
+    clearInterval(a.tick);
+    try { a.pc.close(); } catch { /* already closed */ }
+    a.stream.getTracks().forEach((t) => t.stop());
+    const audio = document.getElementById('call-remote-audio');
+    if (audio) audio.srcObject = null;
+    callState.active = null;
+    renderCallBar();
+    if (notifyServer && a.claimed) {
+      try {
+        await authFetch(`/api/calls/${a.call.id}/hangup`, { method: 'POST', body: JSON.stringify({ reason }) });
+      } catch (err) {
+        reportError(err);
+      }
+    }
+    if (message) showToast(message, reason === 'connection_failed' ? 'error' : 'info');
+    loadActiveChatCalls();
+  }
+
+  document.getElementById('call-bar-actions')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-call-action]');
+    if (!btn) return;
+    const action = btn.dataset.callAction;
+    const ringing = callState.ringing.find((c) => c.id === btn.dataset.callId);
+    if (action === 'answer') {
+      btn.disabled = true;
+      await answerCall(ringing);
+    } else if (action === 'decline' && ringing) {
+      btn.disabled = true;
+      try {
+        await authFetch(`/api/calls/${ringing.id}/reject`, { method: 'POST' });
+        callState.ringing = callState.ringing.filter((c) => c.id !== ringing.id);
+        renderCallBar();
+        loadActiveChatCalls();
+      } catch (err) {
+        btn.disabled = false;
+        reportError(err, { title: 'Could not decline the call' });
+      }
+    } else if (action === 'open') {
+      const chatId = callState.active?.call.chat_id || ringing?.chat_id;
+      if (chatId) openChatById(chatId);
+    } else if (action === 'mute' && callState.active) {
+      const a = callState.active;
+      a.muted = !a.muted;
+      a.stream.getAudioTracks().forEach((t) => { t.enabled = !a.muted; });
+      renderCallBar();
+    } else if (action === 'hangup') {
+      btn.disabled = true;
+      await endActiveCall({ notifyServer: true, reason: 'hangup' });
+    }
+  });
+
+  // Closing the tab mid-call: tell the server (keepalive survives unload and,
+  // unlike sendBeacon, can carry the Authorization header).
+  window.addEventListener('pagehide', () => {
+    const a = callState.active;
+    if (!a?.claimed) return;
+    const token = localStorage.getItem('client_token');
+    fetch(`${API_BASE}/api/calls/${a.call.id}/hangup`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ reason: 'hangup' }),
+    }).catch(() => {});
+  });
+
+  // Calls in the open chat's timeline, merged with the messages by time.
+  async function loadActiveChatCalls() {
+    const chatId = state.activeChatId;
+    if (!chatId) return;
+    try {
+      const calls = await authFetch(`/api/calls?chat_id=${encodeURIComponent(chatId)}`);
+      if (state.activeChatId !== chatId) return;
+      const sig = JSON.stringify(calls.map((c) => [c.id, c.status, c.duration_seconds]));
+      if (sig === state.activeChatCallsSig) return;
+      state.activeChatCalls = calls;
+      state.activeChatCallsSig = sig;
+      renderMessages(state.activeChatMessages || []);
+    } catch (_err) {
+      // History is secondary; the messages still show.
+    }
+  }
+
+  function withCallEvents(messages) {
+    const calls = state.activeChatCalls || [];
+    if (!calls.length) return messages;
+    return messages
+      .concat(calls.map((c) => ({ kind: 'call', id: `call-${c.id}`, sent_at: c.ringing_at, call: c })))
+      .sort((a, b) => new Date(a.sent_at) - new Date(b.sent_at));
+  }
+
+  function renderCallEvent(c) {
+    const time = new Date(c.ringing_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const by = c.answered_by_name ? `, answered by ${c.answered_by_name}` : '';
+    let text;
+    let icon = 'phone-incoming';
+    let missed = false;
+    if (c.status === 'completed') {
+      text = `Voice call, ${formatCallDuration(c.duration_seconds)}${by}`;
+    } else if (c.status === 'in_progress' || c.status === 'connecting') {
+      text = `Voice call in progress${by}`;
+      icon = 'phone-call';
+    } else if (c.status === 'missed') {
+      text = 'Missed voice call';
+      icon = 'phone-missed';
+      missed = true;
+    } else if (c.status === 'rejected') {
+      text = `Declined voice call${c.answered_by_name ? ` (${c.answered_by_name})` : ''}`;
+      icon = 'phone-off';
+      missed = true;
+    } else if (c.status === 'failed') {
+      text = 'Voice call did not connect';
+      icon = 'phone-off';
+      missed = true;
+    } else {
+      text = 'Incoming voice call';
+    }
+    return `<div class="chat-call-event${missed ? ' is-missed' : ''}"><span><i data-lucide="${icon}" aria-hidden="true"></i>${escapeHtml(text)} · ${escapeHtml(time)}</span></div>`;
+  }
+
+  // Settings > WhatsApp > Voice calls (Owner/Admin). Meta decides whether
+  // the number can take calls; its refusal is shown as it gives it.
+  async function renderCallingCard() {
+    const card = document.getElementById('settings-calling-card');
+    if (!card) return;
+    if (!['Owner', 'Admin'].includes(state.actorRole)) { card.hidden = true; return; }
+    let s;
+    try {
+      s = await authFetch('/api/calls/settings');
+    } catch (err) {
+      // 409: no WhatsApp number connected yet.
+      if (err.body?.error && err.message !== 'Connect your WhatsApp number first.') {
+        document.getElementById('calling-toggle').disabled = true;
+        document.getElementById('calling-note').textContent = `${err.message}${err.body.detail ? ` ${err.body.detail}` : ''}`;
+        card.hidden = false;
+      } else {
+        card.hidden = true;
+      }
+      return;
+    }
+    const on = s.status === 'ENABLED';
+    const input = document.getElementById('calling-toggle');
+    input.checked = on;
+    input.disabled = false;
+    document.getElementById('calling-label').textContent = on ? 'On' : 'Off';
+    const notes = [];
+    if (s.coexistence) notes.push('Your number is also in the WhatsApp Business app. WhatsApp may not allow calling on it; if it refuses, its reason will show here.');
+    if (s.restrictions?.length) notes.push(`WhatsApp has restricted calling on this number: ${s.restrictions.map((r) => r.reason || r.type).join('; ')}.`);
+    if (IS_ANDROID_APP) notes.push('Calls can be answered on the Wasi website, not in this app yet.');
+    document.getElementById('calling-note').textContent = notes.join(' ');
+    card.hidden = false;
+  }
+
+  document.getElementById('calling-toggle')?.addEventListener('change', async (e) => {
+    const input = e.target;
+    const enabled = input.checked;
+    input.disabled = true;
+    try {
+      await authFetch('/api/calls/settings', { method: 'PUT', body: JSON.stringify({ enabled }) });
+      showToast(enabled ? 'Voice calls turned on' : 'Voice calls turned off', 'success');
+    } catch (err) {
+      input.checked = !enabled;
+      reportError(err, { title: enabled ? 'Could not turn on voice calls' : 'Could not turn off voice calls' });
+    }
+    renderCallingCard();
   });
 
   async function renderMessagingLimitCard(el) {
@@ -12197,6 +12652,7 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshIcons();
       renderMessagingLimitCard(document.getElementById('settings-limit-card'));
       renderMmSharingCard();
+      renderCallingCard();
       return;
     }
 

@@ -14,6 +14,7 @@ const clientWebhooksRepo = require('../repositories/clientWebhooksRepo');
 const webhookDeliveriesRepo = require('../repositories/webhookDeliveriesRepo');
 const messageStatusForwardsRepo = require('../repositories/messageStatusForwardsRepo');
 const zapierSubscriptionsRepo = require('../repositories/zapierSubscriptionsRepo');
+const whatsappCallsRepo = require('../repositories/whatsappCallsRepo');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const flowTemplates = require('../utils/whatsappFlowTemplates');
 const productMessages = require('../utils/productMessages');
@@ -563,6 +564,9 @@ async function handleMessageEchoes(waba, value) {
 // handleInboundMessages/handleTemplateStatusUpdate/handleAccountUpdate above.
 async function handleStatuses(waba, value) {
   for (const status of value.statuses || []) {
+    // A call status (whatsapp-calling.md) is not a message status: its id is
+    // a call id, and forwarding it as message.status would mislead client CRMs.
+    if (status.type === 'call') continue;
     const error = status.errors?.[0];
     await chatsRepo.updateStatusByMetaId(pool, waba.client_id, status.id, status.status, error?.title || null, error?.code || null);
     // Marketing Messages API: did Meta deliver it as marketing_lite, or fall
@@ -778,7 +782,72 @@ async function handleUnmappedWabaEvent(field, entryId, value) {
 // Fields Meta sends under a distinct field name (unlike messages/statuses,
 // which both arrive under field: "messages" - see below) - field-based
 // dispatch is correct for these.
+// WhatsApp Calling, phase 1 (build-docs/features/whatsapp-calling.md):
+// a customer calls the business number. "connect" stores a ringing call with
+// Meta's SDP offer for the browser to answer; "terminate" closes it. Built
+// from Meta's documented payload (not yet confirmed against a live capture),
+// so every field is read defensively. No Meta call happens here: answering is
+// the browser's job, and this handler must return quickly.
+function metaTime(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  const d = Number.isFinite(n) ? new Date(n * 1000) : new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+async function handleCalls(waba, value) {
+  const clientId = waba.client_id;
+  const contactInfo = value.contacts?.[0];
+  let did = false;
+  for (const call of value.calls || []) {
+    if (!call?.id) continue;
+    if (call.event === 'connect') {
+      // Business-initiated calls are phase 2.
+      if (call.direction && call.direction !== 'USER_INITIATED') continue;
+      // Meta may omit `from` for a customer who uses a WhatsApp username.
+      // Without a phone there is no contact or chat to attach the call to;
+      // it is still stored so it can be answered and appears as missed.
+      const phone = call.from || contactInfo?.wa_id || null;
+      const name = contactInfo?.profile?.name || phone || 'WhatsApp caller';
+      let contact = null;
+      let chat = null;
+      if (phone) {
+        contact = await contactsRepo.upsertByPhone(pool, clientId, { phone, name, wa_id: phone });
+        chat = await chatsRepo.findOrCreateByContact(pool, clientId, contact);
+      }
+      const ringingAt = metaTime(call.timestamp);
+      const inserted = await whatsappCallsRepo.insertRinging(pool, {
+        clientId,
+        wabaId: waba.id,
+        chatId: chat?.id || null,
+        contactId: contact?.id || null,
+        metaCallId: call.id,
+        callerPhone: phone,
+        callerName: name,
+        offerSdp: call.session?.sdp || null,
+        ringingAt,
+      });
+      if (inserted && chat) await chatsRepo.noteInboundCall(pool, clientId, chat.id, ringingAt);
+      did = true;
+    } else if (call.event === 'terminate') {
+      const err = call.errors?.[0];
+      const duration = call.duration !== undefined && call.duration !== null ? Number(call.duration) : null;
+      await whatsappCallsRepo.applyTerminate(pool, clientId, call.id, {
+        duration: Number.isFinite(duration) ? duration : null,
+        endedAt: metaTime(call.end_time),
+        reason: err?.message || (call.status === 'FAILED' ? 'Call failed' : null),
+      });
+      did = true;
+    }
+  }
+  // Business-initiated call statuses (phase 2) arrive here as statuses[]
+  // type "call". Nothing to do with them yet, but the field is understood.
+  if (Array.isArray(value.statuses) && value.statuses.length > 0) did = true;
+  return did;
+}
+
 const WABA_SCOPED_FIELD_HANDLERS = {
+  calls: handleCalls,
   message_template_status_update: handleTemplateStatusUpdate,
   template_category_update: handleTemplateCategoryUpdate,
   account_update: handleAccountUpdate,
@@ -853,7 +922,9 @@ router.post('/', asyncHandler(async (req, res) => {
           await handleInboundMessages(waba, value);
           handled = true;
         }
-        if (waba && Array.isArray(value?.statuses) && value.statuses.length > 0) {
+        // Not for `calls`: that field's statuses[] are call statuses
+        // (whatsapp-calling.md), handled by handleCalls below.
+        if (waba && field !== 'calls' && Array.isArray(value?.statuses) && value.statuses.length > 0) {
           await handleStatuses(waba, value);
           handled = true;
         }

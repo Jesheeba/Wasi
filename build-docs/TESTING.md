@@ -1132,6 +1132,35 @@ Four files failed on master. No app code changed; three tests were stale.
 - Production read-only timing: Fortune Innovatives (2,265 contacts) 7/30/90
   days = 139/602/1,059 contacts, ~2 ms each.
 
+
+## whatsapp-calling phase 1, 2026-12-08
+- whatsappCalling.test.js 16/16 (local Postgres, Meta stubbed): AC1 one
+  ringing row, retried webhook ignored; AC2 ringing list; AC3/AC4 pre_accept
+  then accept with the same SDP, second Answer 409, hang up only by the
+  claimer or Owner/Admin (403 otherwise); AC5 decline sends reject; AC6
+  terminate sets completed + duration or missed, 90 s sweep marks missed;
+  pre_accept refused releases the claim (mutation-checked: without the commit
+  before the 502 the release is rolled back and the test fails); accept
+  refused marks failed + terminates; AC7 history has no SDP; AC8 settings
+  Owner/Admin only, audited, Meta refusal shown; AC9 tenant isolation; AC10
+  call statuses never reach message status forwards; username caller and
+  business-initiated events handled.
+- whatsappCallingUI.test.js 8/8 (Playwright, fake mic, real WebRTC against a
+  second page acting as Meta): ring on Home, answer/connect/mute/hang up,
+  customer hangs up, decline, missed, mic blocked keeps it ringing, chat
+  timeline, settings switch, axe WCAG 2.2 AA on the call bar in light and
+  dark at 1360 and 390 px.
+- Regression: webhookForwarding, metaWebhookDispatch, metaWebhookEchoRouting,
+  customerLocation, coexistenceEchoIngestion, chatsLastInboundAt,
+  messagesApiKeyAttribution, whatsappQuickWins, aiAgent 97/97 with the new
+  tests; whatsappQuickWinsUI, oneSystem, settingsRedesign,
+  themeAndVisualRefresh pass; chatUiPass 15/15 (needs dotenv preloaded, the
+  file never loads it; pre-existing); accessibility 9/11, the 2 failures are
+  the pre-existing admin Health / Payment Reminders
+  scrollable-region-focusable issues, no CRM page or dialog fails.
+- Not tested: a real call (needs a Cloud API number with a limit of 2,000+
+  and the `calls` webhook subscribed), MANUAL_TESTS #36.
+
 ## campaign-variable-check, 2026-12-08
 - Local embedded Postgres. `campaignVariableCheck.test.js` 7/7: AC1 rules
   (name/phone/attribute/static defaults) + UI preselection; AC2 rules + live

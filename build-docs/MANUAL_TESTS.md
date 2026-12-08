@@ -592,6 +592,30 @@ Same setup as #32. No migration.
 
 Status: PENDING (owner) - needs the Anthropic key.
 
+
+## 36. Answer a WhatsApp call in the browser (after migration 121 + deploy)
+
+Setup (owner): subscribe the `calls` field in App Dashboard > WhatsApp >
+Configuration; apply migration 121 on production; deploy. Needs a number on
+the Cloud API only (not also in the WhatsApp Business app) with a messaging
+limit of 2,000 or more. Use Chrome on a computer with a microphone.
+
+1. Settings > WhatsApp > Voice calls: switch on. It says On, or shows
+   Meta's reason in plain words (e.g. not eligible). A Coexistence number
+   is expected to be refused: note the exact text.
+2. From 9092766740, call the business number on WhatsApp. Within 3 s the
+   call bar shows on whatever page Wasi is open, with the caller and a ring.
+3. Answer, allow the microphone: both sides hear each other. Mute works.
+   Hang up: the call ends on the phone too.
+4. Call again and press Decline: the phone shows the call declined.
+5. Call again and let it ring out: the chat shows "Missed voice call".
+6. Open the chat: answered and missed calls show in the timeline with the
+   duration and who answered.
+7. With two people logged in, both see the ring; the second to press Answer
+   gets "Someone else is answering this call".
+
+Status: PENDING (owner)
+
 ## 37. Campaign message variables (after deploy)
 1. Campaigns > New campaign, pick a template with {{customer_name}} and
    another variable (e.g. {{appointment_time}}).

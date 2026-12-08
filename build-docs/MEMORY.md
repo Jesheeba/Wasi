@@ -1,4 +1,17 @@
 # Project memory
+## 2026-12-08 - WhatsApp calling, phase 1 approved
+- Owner: build phase 1 (customer calls ring in the browser inbox, answer /
+  decline / hang up), then test every case. Doc: `features/whatsapp-calling.md`.
+- Inbound only (free). Business-initiated calls + permission flow = phase 2,
+  separate approval. Web only; Android app needs mic permission + Play release.
+- No push channel exists: a 2 s ringing poll on every page (tab visible).
+- Unconfirmed, not guessed: whether Coexistence numbers can enable calling
+  (Meta requires "not the WhatsApp Business app"); Wasi shows Meta's answer.
+  Needs a number with a messaging limit of 2,000+. Owner must subscribe the
+  `calls` webhook field in the App Dashboard.
+- Calling Graph version pinned separately (`META_CALLING_GRAPH_API_VERSION`,
+  default v24.0); global version untouched.
+
 ## 2026-11-30 - Admin template Approve/Reject removed
 - Owner misclicked Approve on Sirah Digital's `auratel_reminder_24h` (pending
   on Meta). Undone on production with owner approval: status pending,

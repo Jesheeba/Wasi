@@ -9,6 +9,9 @@ const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
 // The Marketing Messages API (marketing-messages-api.md) is documented from
 // v24.0; production's general version may be older, so its calls pin their own.
 const MM_GRAPH_VERSION = process.env.META_MM_GRAPH_API_VERSION || 'v24.0';
+// WhatsApp Calling (whatsapp-calling.md) needs a newer Graph version than the
+// general default, so its calls pin their own, like the MM API above.
+const CALLING_GRAPH_VERSION = process.env.META_CALLING_GRAPH_API_VERSION || 'v24.0';
 
 // Every Graph API call below goes through this instead of raw fetch() so a
 // stalled request (Meta-side network issue, not the normal multi-minute
@@ -1414,7 +1417,30 @@ async function getAdInsights(adAccountId, accessToken, { since, until }) {
   return data.data || [];
 }
 
+// ---------- WhatsApp Calling (whatsapp-calling.md) ----------
+// Calling settings live under the phone number's settings. GET returns the
+// whole settings object; only `calling` is used.
+async function getCallingSettings(phoneNumberId, accessToken) {
+  const data = await graphFetch(`/${phoneNumberId}/settings`, { accessToken, version: CALLING_GRAPH_VERSION });
+  return data.calling || {};
+}
+const setCallingStatus = (phoneNumberId, accessToken, enabled) => graphFetch(
+  `/${phoneNumberId}/settings`,
+  { method: 'POST', accessToken, version: CALLING_GRAPH_VERSION, body: { calling: { status: enabled ? 'ENABLED' : 'DISABLED' } } }
+);
+// action: pre_accept | accept (both need the SDP answer) | reject | terminate.
+const CALL_ACTIONS = new Set(['pre_accept', 'accept', 'reject', 'terminate']);
+function callAction(phoneNumberId, accessToken, callId, action, sdp) {
+  if (!CALL_ACTIONS.has(action)) throw new Error(`Unknown call action: ${action}`);
+  const body = { messaging_product: 'whatsapp', call_id: callId, action };
+  if (action === 'pre_accept' || action === 'accept') body.session = { sdp_type: 'answer', sdp };
+  return graphFetch(`/${phoneNumberId}/calls`, { method: 'POST', accessToken, version: CALLING_GRAPH_VERSION, body });
+}
+
 module.exports = {
+  getCallingSettings,
+  setCallingStatus,
+  callAction,
   sendMediaMessage,
   exchangeAdsCode,
   listAdAccounts,

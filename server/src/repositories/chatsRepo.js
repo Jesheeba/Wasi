@@ -314,6 +314,22 @@ async function markFailed(db, clientId, messageId, errorReason, metaErrorCode, m
   return rows[0] || null;
 }
 
+// A customer placed a WhatsApp call (whatsapp-calling.md). Meta says a call
+// opens or refreshes the 24-hour customer service window, so it moves
+// last_inbound_at the same monotonic way insertInbound does, and brings the
+// chat to the top of the list. Unread count is untouched: a call is not a
+// message to read.
+async function noteInboundCall(db, clientId, chatId, at) {
+  await db.query(
+    `update chats
+     set last_message_at = now(),
+         last_inbound_at = greatest(coalesce(last_inbound_at, coalesce($3::timestamptz, now())), coalesce($3::timestamptz, now())),
+         status = case when status = 'resolved' then 'open' else status end
+     where client_id = $1 and id = $2`,
+    [clientId, chatId, at || null]
+  );
+}
+
 // Idempotent inbound insert - Meta redelivers webhook events on retry/ack
 // timeout, so a repeated meta_message_id is a no-op, not a duplicate message.
 // Only ever called from metaWebhook.js, on the privileged connection.
@@ -586,6 +602,7 @@ async function releaseAutoReply(db, clientId, chatId) {
 }
 
 module.exports = {
+  noteInboundCall,
   claimAutoReply,
   releaseAutoReply,
   list,

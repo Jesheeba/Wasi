@@ -66,7 +66,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261204a" />
+  <link rel="stylesheet" href="index.css?v=20261208c" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1515,6 +1515,22 @@
                 </div>
 
                 <section class="messaging-limit-card" id="settings-limit-card" aria-label="WhatsApp daily sending limit" hidden></section>
+
+                <!-- Voice calls (build-docs/features/whatsapp-calling.md): app.js
+                     renderCallingCard from /api/calls/settings. Owner/Admin only. -->
+                <section class="profile-form-card" id="settings-calling-card" aria-labelledby="calling-title" hidden>
+                  <div class="mm-sharing-row">
+                    <div>
+                      <h3 class="settings-card-title" id="calling-title">Voice calls</h3>
+                      <p class="form-hint">Let customers call your WhatsApp number. Calls ring in Wasi on every page, and anyone on your team can answer from the browser. Calls customers make to you are free.</p>
+                      <p class="form-hint" id="calling-note"></p>
+                    </div>
+                    <label class="wasi-toggle" for="calling-toggle">
+                      <input type="checkbox" id="calling-toggle" />
+                      <span class="wasi-toggle-label" id="calling-label">Off</span>
+                    </label>
+                  </div>
+                </section>
 
                 <!-- Marketing message activity sharing (build-docs/features/marketing-messages-api.md):
                      app.js renderMmSharingCard from /api/whatsapp-tools/mm-activity-sharing. -->
@@ -3679,6 +3695,21 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
 
+  <!-- WhatsApp calling (build-docs/features/whatsapp-calling.md): a customer
+       calling the business number rings here on every page. app.js call block.
+       Not a modal and never steals focus (someone typing a reply must not
+       answer a call by pressing Enter); announced through #call-announcer. -->
+  <section id="call-bar" class="call-bar" role="region" aria-labelledby="call-bar-title" hidden>
+    <div class="call-bar-icon" aria-hidden="true"><i data-lucide="phone-incoming"></i></div>
+    <div class="call-bar-text">
+      <p class="call-bar-title" id="call-bar-title"></p>
+      <p class="call-bar-sub" id="call-bar-sub"></p>
+    </div>
+    <div class="call-bar-actions" id="call-bar-actions"></div>
+  </section>
+  <p id="call-announcer" class="sr-only" aria-live="assertive"></p>
+  <audio id="call-remote-audio" autoplay></audio>
+
   <!-- Single reused popover for the Templates view's hover preview - kept
        outside the scrollable templates-grid and positioned with
        position:fixed (app.js), so it can never get clipped or
@@ -3721,7 +3752,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261207a"></script>
+  <script src="app.js?v=20261208c"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

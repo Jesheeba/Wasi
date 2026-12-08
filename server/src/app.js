@@ -39,6 +39,7 @@ const whatsappFlowsRouter = require('./routes/whatsappFlows');
 const ecommerceRouter = require('./routes/ecommerce');
 const wooWebhookRouter = require('./routes/wooWebhook');
 const whatsappToolsRouter = require('./routes/whatsappTools');
+const callsRouter = require('./routes/calls');
 const flowsEndpointRouter = require('./routes/flowsEndpoint');
 const adsRoutes = require('./routes/ads');
 const teamMembersRouter = require('./routes/teamMembers');
@@ -198,6 +199,7 @@ function createApp() {
   app.use('/api/whatsapp-flows', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, whatsappFlowsRouter);
   app.use('/api/ecommerce', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, ecommerceRouter);
   app.use('/api/whatsapp-tools', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, whatsappToolsRouter);
+  app.use('/api/calls', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, callsRouter);
   // The ads sign-in callback is a public browser redirect from Meta (signed state), so it is mounted before the authenticated /api/ads routes.
   app.use('/api/ads/callback', webhookLimiter, adsRoutes.callbackRouter);
   app.use('/api/ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, adsRoutes.router);

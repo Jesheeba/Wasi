@@ -3594,3 +3594,45 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 /* Marketing message activity sharing card (Settings > WhatsApp) */
 .mm-sharing-row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-4); }
 .mm-sharing-row .wasi-toggle { flex-shrink: 0; }
+
+/* WhatsApp calling (build-docs/features/whatsapp-calling.md): incoming-call
+   bar on every page, above open dialogs (a call must not hide behind one),
+   below toasts. */
+.call-bar {
+  position: fixed; top: var(--sp-3); left: 50%; transform: translateX(-50%);
+  z-index: calc(var(--z-toast) - 10);
+  display: flex; align-items: center; gap: var(--sp-3);
+  width: min(680px, calc(100vw - 2 * var(--sp-3)));
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-raised); border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-overlay);
+}
+.call-bar[hidden] { display: none; }
+.call-bar-icon {
+  width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: var(--r-pill); background: var(--success-bg); color: var(--success);
+}
+.call-bar.is-ringing .call-bar-icon { animation: call-pulse 1.2s ease-in-out infinite; }
+@keyframes call-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--success-border); } 50% { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .call-bar.is-ringing .call-bar-icon { animation: none; } }
+.call-bar-text { flex: 1; min-width: 0; }
+.call-bar-title {
+  margin: 0; font-weight: 600; color: var(--text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.call-bar-sub { margin: 0; font-size: var(--fs-caption); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.call-bar-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; }
+@media (max-width: 640px) {
+  .call-bar { flex-wrap: wrap; }
+  .call-bar-actions { width: 100%; justify-content: flex-end; }
+}
+/* Call entries in the chat timeline. */
+.chat-call-event { display: flex; justify-content: center; margin: var(--sp-2) 0; }
+.chat-call-event span {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill);
+  background: var(--bg-raised); border: 1px solid var(--border);
+  font-size: var(--fs-caption); color: var(--text-muted);
+}
+.chat-call-event.is-missed span { color: var(--danger); border-color: var(--danger-border); }
+.chat-call-event svg { width: 14px; height: 14px; }
