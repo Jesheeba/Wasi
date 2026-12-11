@@ -176,9 +176,14 @@
     },
     instagram: {
       title: 'Instagram',
-      intro: 'Instagram messages in the same inbox. This is coming soon.',
-      steps: [],
-      notes: [],
+      intro: 'Comments, mentions and DMs from your Instagram account, and what Wasi replied.',
+      steps: [
+        'Connect your Instagram professional account (Admin or Manager).',
+        'Open a conversation to see everything that person sent and every reply.',
+        'Reply to a comment publicly or in DM, or send a DM inside 24 hours of their last message.',
+        'Needs a person: conversations the AI handed over. Reply, then Mark done.',
+      ],
+      notes: ['Instagram allows one DM reply per comment, within 7 days of the comment.'],
     },
   };
 

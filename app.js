@@ -1121,6 +1121,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
     if (targetView === 'ctwa') renderAdsView();
+    if (targetView === 'instagram') renderInstagram();
     if (targetView === 'integrations') renderIntegrations();
     if (targetView === 'whatsapp-flows') renderWaForms();
     if (targetView === 'ecommerce') { renderEcommerce(); renderCatalogSetting(); }
@@ -11320,6 +11321,213 @@ document.addEventListener('DOMContentLoaded', () => {
       URL.revokeObjectURL(url);
     } catch (err) { reportError(err); }
   });
+
+  // --- Instagram (build-docs/features/instagram-automation.md) ---
+  const igView = { filter: 'all', before: null, openId: null, target: null };
+  const IG_RESULT_MESSAGES = {
+    connected: ['Instagram connected. New comments and DMs will appear here.', 'success'],
+    no_accounts: ['Connected, but Meta shared no Instagram account. Sign in again and pick your account.', 'warning'],
+    taken: ['That Instagram account is already connected to another Wasi account.', 'warning'],
+    cancelled: ['Instagram connection was cancelled', 'warning'],
+    expired: ['That sign-in took too long. Please try again.', 'warning'],
+    failed: ['Meta did not connect Instagram. Please try again.', 'warning'],
+  };
+  (function showInstagramResult() {
+    const params = new URLSearchParams(location.search);
+    const result = params.get('instagram');
+    if (!result) return;
+    const msg = IG_RESULT_MESSAGES[result];
+    if (msg) showToast(msg[0], msg[1]);
+    params.delete('instagram');
+    params.delete('n');
+    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
+  })();
+  const IG_KIND_LABEL = { comment: 'Comment', mention: 'Mention', dm: 'DM', story_reply: 'Story reply', story_mention: 'Story mention' };
+  const IG_SOURCE_LABEL = { human: 'You', rule: 'Rule', ai: 'AI' };
+  const IG_CHANNEL_LABEL = { dm: 'DM', public: 'Public reply', private: 'Private reply' };
+
+  async function connectInstagram() {
+    try {
+      const { url } = await authFetch('/api/instagram/connect', { method: 'POST' });
+      window.location.href = url;
+    } catch (err) { reportError(err); }
+  }
+
+  async function renderInstagram() {
+    const box = document.getElementById('ig-connect');
+    const layout = document.getElementById('ig-layout');
+    let st;
+    try { st = await authFetch('/api/instagram/status'); } catch (err) {
+      box.innerHTML = `<p class="settings-muted">Couldn't load Instagram: ${esc(err.message || 'error')}</p>`;
+      layout.hidden = true;
+      return;
+    }
+    const canManage = state.actorRole !== 'Agent';
+    const active = st.accounts.filter((a) => a.status !== 'revoked');
+    if (!st.configured && !active.length) {
+      box.innerHTML = '<p class="settings-muted"><strong>Instagram:</strong> not set up on this Wasi server yet.</p>';
+      layout.hidden = true;
+      return;
+    }
+    if (!active.length) {
+      box.innerHTML = `<div class="ctwa-ads-connect-row"><p><strong>Answer Instagram comments and DMs automatically.</strong> Connect your Instagram professional account. Wasi can reply to comments, send DMs to people who comment or message you, and hand over to your team.</p>
+        ${canManage ? '<button type="button" class="btn-primary btn-auto" id="ig-connect-btn"><i data-lucide="link" class="icon-14"></i> Connect Instagram</button>' : '<p class="settings-muted">Ask an Admin to connect Instagram.</p>'}</div>`;
+      document.getElementById('ig-connect-btn')?.addEventListener('click', connectInstagram);
+      layout.hidden = true;
+      refreshIcons();
+      return;
+    }
+    const accStatus = (a) => (a.status === 'active'
+      ? (a.webhookSubscribed ? '<span class="badge badge-success">Connected</span>' : `<span class="badge badge-warning">Not receiving</span> <span class="settings-muted">${esc(a.lastError || '')}</span>`)
+      : '<span class="badge badge-warning">Needs reconnect</span>');
+    box.innerHTML = `<ul class="leadads-page-list">${active.map((a) => `
+        <li class="leadads-page" data-ig-account="${esc(a.igUserId)}">
+          <span class="leadads-page-name">@${esc(a.username || a.igUserId)}</span>
+          <span>${accStatus(a)}</span>
+          ${canManage ? `<span class="leadads-page-actions">
+            ${a.status !== 'active' ? '<button type="button" class="btn-secondary btn-sm" data-ig-reconnect>Reconnect</button>' : ''}
+            <button type="button" class="btn-secondary btn-sm" data-ig-disconnect>Disconnect</button>
+          </span>` : ''}
+        </li>`).join('')}</ul>`;
+    box.querySelectorAll('[data-ig-reconnect]').forEach((b) => b.addEventListener('click', connectInstagram));
+    box.querySelectorAll('[data-ig-disconnect]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.closest('[data-ig-account]').dataset.igAccount;
+      showConfirm({
+        title: 'Disconnect Instagram?', confirmLabel: 'Disconnect',
+        body: 'Wasi stops receiving and answering comments and DMs. Past conversations are kept.',
+        onConfirm: async () => {
+          try { await authFetch(`/api/instagram/accounts/${encodeURIComponent(id)}`, { method: 'DELETE' }); showToast('Instagram disconnected', 'success'); } catch (err) { reportError(err); }
+          renderInstagram();
+        },
+      });
+    }));
+    layout.hidden = false;
+    loadIgList({ append: false });
+  }
+
+  async function loadIgList({ append }) {
+    const list = document.getElementById('ig-list');
+    const params = new URLSearchParams({ filter: igView.filter });
+    if (append && igView.before) params.set('before', igView.before);
+    if (!append) igView.before = null;
+    try {
+      const r = await authFetch(`/api/instagram/conversations?${params}`);
+      if (state.currentView !== 'instagram') return;
+      igView.before = r.nextBefore;
+      const items = r.conversations.map((c) => `
+        <li><button type="button" class="ig-conv${c.id === igView.openId ? ' active' : ''}" data-ig-conv="${esc(c.id)}">
+          <span class="ig-conv-head"><strong>@${esc(c.handle || c.igUserId)}</strong> <span class="settings-muted">${esc(formatShortDate(c.lastActivityAt))}</span></span>
+          <span class="ig-conv-text">${c.lastKind ? `${esc(IG_KIND_LABEL[c.lastKind] || '')}: ` : ''}${esc((c.lastText || '').slice(0, 80))}</span>
+          ${c.needsPerson ? '<span class="badge badge-warning">Needs a person</span>' : ''}
+        </button></li>`).join('');
+      if (append) list.insertAdjacentHTML('beforeend', items);
+      else list.innerHTML = items || `<li class="ig-empty">${igView.filter === 'needs_person' ? 'Nothing waiting for a person.' : 'No comments or DMs yet. They appear here as soon as someone writes.'}</li>`;
+      document.getElementById('ig-more').hidden = !r.nextBefore;
+      list.querySelectorAll('[data-ig-conv]').forEach((b) => b.addEventListener('click', () => openIgConversation(b.dataset.igConv)));
+    } catch (err) {
+      list.innerHTML = `<li class="ig-empty">Couldn't load conversations: ${esc(err.message || 'error')}</li>`;
+    }
+  }
+
+  function setIgFilter(filter) {
+    igView.filter = filter === 'needs_person' ? 'needs_person' : 'all';
+    document.querySelectorAll('.ig-filter-tab').forEach((b) => {
+      const on = b.dataset.igFilter === igView.filter;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById('ig-list-panel').setAttribute('aria-labelledby', igView.filter === 'all' ? 'ig-filter-all' : 'ig-filter-needs');
+    loadIgList({ append: false });
+  }
+  document.querySelectorAll('.ig-filter-tab').forEach((b) => b.addEventListener('click', () => setIgFilter(b.dataset.igFilter)));
+  document.querySelector('.ig-filter-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const next = document.querySelector(`.ig-filter-tab:not([aria-selected="true"])`);
+    next.focus();
+    setIgFilter(next.dataset.igFilter);
+  });
+  document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
+
+  function igTimelineItem(t) {
+    if (t.type === 'in') {
+      const replyable = t.kind === 'comment' || t.kind === 'mention';
+      return `<li class="ig-msg ig-in">
+        <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))}</span>
+        <p>${esc(t.text || '(no text)')}</p>
+        ${replyable ? `<span class="ig-msg-actions">
+          <button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>
+          ${t.kind === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
+        </span>` : ''}
+      </li>`;
+    }
+    const state2 = t.status === 'sent' ? '' : t.status === 'shadow' ? ' · AI draft, not sent' : ` · Not sent: ${t.reason || t.status}`;
+    return `<li class="ig-msg ig-out${t.status === 'sent' ? '' : ' ig-out-unsent'}">
+      <span class="ig-msg-meta">${esc(IG_SOURCE_LABEL[t.source] || t.source)} · ${esc(IG_CHANNEL_LABEL[t.channel] || t.channel)} · ${esc(formatShortDate(t.at))}${esc(state2)}</span>
+      <p>${esc(t.text)}</p>
+    </li>`;
+  }
+
+  function igComposerLabel(c) {
+    if (!igView.target) return c.dmOpen ? 'Direct message' : 'Direct message (closed: more than 24 hours since their last message)';
+    return igView.target.channel === 'private' ? 'Reply in DM to this comment' : 'Public reply to this comment';
+  }
+
+  async function openIgConversation(id) {
+    igView.openId = id;
+    igView.target = null;
+    document.querySelectorAll('.ig-conv').forEach((b) => b.classList.toggle('active', b.dataset.igConv === id));
+    const box = document.getElementById('ig-thread');
+    box.innerHTML = '<p class="settings-muted ig-pad">Loading...</p>';
+    let c;
+    try { c = await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`); } catch (err) {
+      box.innerHTML = `<p class="settings-muted ig-pad">Couldn't load this conversation: ${esc(err.message || 'error')}</p>`;
+      return;
+    }
+    const draw = () => {
+      box.innerHTML = `
+        <div class="ig-thread-head">
+          <h2 class="settings-card-title">@${esc(c.handle || '')}</h2>
+          ${c.needsPerson ? '<span class="badge badge-warning">Needs a person</span> <button type="button" class="btn-secondary btn-sm" id="ig-resolve">Mark done</button>' : ''}
+          <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
+        </div>
+        <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        <form class="ig-composer" id="ig-composer">
+          <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
+          <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200" ${!igView.target && !c.dmOpen ? 'disabled' : ''}></textarea>
+          <div class="ig-composer-actions">
+            ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
+            <button type="submit" class="btn-primary btn-auto" ${!igView.target && !c.dmOpen ? 'disabled' : ''}>Send</button>
+          </div>
+        </form>`;
+      box.querySelectorAll('[data-ig-reply]').forEach((b) => b.addEventListener('click', () => {
+        igView.target = { channel: b.dataset.igReply, eventId: b.dataset.igEvent };
+        draw();
+        document.getElementById('ig-reply-text').focus();
+      }));
+      document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
+      document.getElementById('ig-resolve')?.addEventListener('click', async () => {
+        try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ resolved: true }) }); openIgConversation(id); loadIgList({ append: false }); } catch (err) { reportError(err); }
+      });
+      document.getElementById('ig-ai-mute').addEventListener('change', async (e) => {
+        try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ aiMuted: e.target.checked }) }); } catch (err) { reportError(err); }
+      });
+      document.getElementById('ig-composer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = document.getElementById('ig-reply-text').value.trim();
+        if (!text) return;
+        const payload = igView.target ? { channel: igView.target.channel, eventId: igView.target.eventId, text } : { channel: 'dm', text };
+        try {
+          await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body: JSON.stringify(payload) });
+          showToast('Sent', 'success');
+          openIgConversation(id);
+        } catch (err) { reportError(err); }
+      });
+      const tl = box.querySelector('.ig-timeline');
+      tl.scrollTop = tl.scrollHeight;
+    };
+    draw();
+  }
 
   // Ad Leads is "Coming soon" until Meta approves ad reporting (owner,
   // 2026-11-26). The working page stays in index.html (#ctwa-live); set this

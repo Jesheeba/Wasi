@@ -1,3 +1,10 @@
+## feat(instagram-automation): connect Instagram, see comments and DMs, reply (IG1)
+- Instagram page (no longer Soon): connect an account (Instagram Login,
+  social Meta app), comments/mentions/DMs/story replies by webhook,
+  conversations with a Needs a person filter, reply publicly, in DM, or by DM.
+- Sends check Meta's windows first and record skipped/failed with a reason.
+- Migration 125: `ig_accounts`, `ig_conversations`, `ig_events`, `ig_sends`.
+
 ## feat(lead-ads): Ads page with a Lead forms tab
 - "Ad Leads" (Soon) is now "Ads": Lead forms tab (connect Pages, leads list,
   form filter, CSV, import) and the Click-to-WhatsApp tab (still coming soon).

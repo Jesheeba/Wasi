@@ -1,0 +1,224 @@
+// Instagram (Unified Login) ingest + sends (build-docs/features/instagram-automation.md).
+// Webhook entries arrive via routes/socialWebhook.js (object 'instagram').
+// Privileged pool: webhooks have no client session; every query names client_id.
+const { pool } = require('../db/pool');
+const socialMeta = require('../utils/socialMeta');
+const { decrypt } = require('../utils/encryption');
+
+const DM_WINDOW_MS = 24 * 60 * 60 * 1000;
+const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const LIMITS = { public: 2200, private: 1000, dm: 1000 };
+const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention']);
+
+const str = (v) => (typeof v === 'string' && v ? v : typeof v === 'number' ? String(v) : null);
+// Webhook times are seconds (entry.time) or milliseconds (messaging.timestamp).
+function toDate(v) {
+  const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v;
+  if (typeof n === 'number' && Number.isFinite(n) && n > 0) return new Date(n > 1e12 ? n : n * 1000);
+  return null;
+}
+
+function parseMessage(igUserId, m, fallbackTime) {
+  const message = m?.message;
+  if (!message || message.is_echo === true) return null; // echoes are our own sends
+  const mid = str(message.mid);
+  const sender = str(m.sender?.id);
+  if (!mid || !sender || sender === igUserId) return null;
+  const storyMention = (message.attachments || []).some((a) => a?.type === 'story_mention');
+  return {
+    kind: storyMention ? 'story_mention' : message.reply_to?.story ? 'story_reply' : 'dm',
+    providerId: mid,
+    authorId: sender,
+    authorHandle: null,
+    text: str(message.text),
+    mediaId: str(message.reply_to?.story?.id),
+    parentId: null,
+    occurredAt: toDate(m.timestamp ?? fallbackTime),
+    raw: m,
+  };
+}
+
+// Pure: one webhook entry -> events. Unknown shapes are skipped, never thrown on.
+function parseEntry(entry) {
+  const igUserId = str(entry?.id);
+  if (!igUserId) return [];
+  const out = [];
+  for (const m of Array.isArray(entry.messaging) ? entry.messaging : []) {
+    const ev = parseMessage(igUserId, m, entry.time);
+    if (ev) out.push(ev);
+  }
+  for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
+    const value = change?.value;
+    if (!value || typeof value !== 'object') continue;
+    if (change.field === 'messages') {
+      const ev = parseMessage(igUserId, value, entry.time);
+      if (ev) out.push(ev);
+    } else if (change.field === 'comments') {
+      const id = str(value.id) || str(value.comment_id);
+      if (!id) continue;
+      out.push({
+        kind: 'comment', providerId: id, authorId: str(value.from?.id), authorHandle: str(value.from?.username),
+        text: str(value.text), mediaId: str(value.media?.id), parentId: str(value.parent_id),
+        occurredAt: toDate(entry.time), raw: value,
+      });
+    } else if (change.field === 'mentions') {
+      const id = str(value.comment_id) || str(value.media_id);
+      if (!id) continue;
+      out.push({
+        kind: 'mention', providerId: id, authorId: null, authorHandle: null, text: null,
+        mediaId: str(value.media_id), parentId: null, occurredAt: toDate(entry.time), raw: value,
+        mention: { commentId: str(value.comment_id), mediaId: str(value.media_id) },
+      });
+    }
+  }
+  return out.map((e) => ({ ...e, igUserId }));
+}
+
+const igGraph = (path, opts = {}) => socialMeta.graph(path, { version: socialMeta.config().igGraphVersion, ...opts });
+
+// Graph error 190 = the token no longer works: stop using the account.
+async function markIfTokenDead(account, err) {
+  if (err?.metaError?.code !== 190) return;
+  await pool.query(
+    "update ig_accounts set status = 'expired', last_error = 'Instagram sign-in expired. Reconnect.' where id = $1",
+    [account.id]
+  );
+}
+
+// Mentions arrive as ids only; fetch text/author with the account token. Best effort.
+async function fillMention(account, token, ev) {
+  try {
+    const field = ev.mention.commentId
+      ? `mentioned_comment.comment_id(${ev.mention.commentId}){text,username,timestamp,media{id}}`
+      : `mentioned_media.media_id(${ev.mention.mediaId}){caption,username,timestamp}`;
+    const r = await igGraph(`/${account.ig_user_id}?fields=${encodeURIComponent(field)}`, { accessToken: token });
+    const m = r.mentioned_comment || r.mentioned_media || {};
+    ev.text = m.text || m.caption || null;
+    ev.authorHandle = m.username || null;
+    ev.mediaId = m.media?.id || ev.mediaId;
+  } catch (err) { await markIfTokenDead(account, err); }
+}
+
+async function fetchHandle(account, token, igsid) {
+  try { return (await igGraph(`/${igsid}?fields=username`, { accessToken: token })).username || null; } catch { return null; }
+}
+
+async function upsertConversation(account, ev) {
+  if (!ev.authorId) return null;
+  const messaging = MESSAGING_KINDS.has(ev.kind);
+  const { rows } = await pool.query(
+    `insert into ig_conversations (client_id, account_id, ig_user_id, handle, last_inbound_at, last_activity_at)
+     values ($1, $2, $3, $4, $5, now())
+     on conflict (account_id, ig_user_id) do update set
+       handle = coalesce(excluded.handle, ig_conversations.handle),
+       last_inbound_at = greatest(ig_conversations.last_inbound_at, excluded.last_inbound_at),
+       last_activity_at = now()
+     returning *`,
+    [account.client_id, account.id, ev.authorId, ev.authorHandle, messaging ? (ev.occurredAt || new Date()) : null]
+  );
+  return rows[0];
+}
+
+// Hooks run on each NEW, not-own event (rules, then AI). Filled in by the
+// automation steps; kept as a list so ingest does not depend on them.
+const NEW_EVENT_HOOKS = [];
+
+// Webhook entry for object 'instagram'. Idempotent on (account, provider_id).
+async function handleInstagramEntry(entry) {
+  const events = parseEntry(entry);
+  if (!events.length) return;
+  const { rows } = await pool.query("select * from ig_accounts where ig_user_id = $1 and status = 'active'", [str(entry.id)]);
+  const account = rows[0];
+  if (!account) return;
+  const token = decrypt(account.access_token_encrypted);
+  for (const ev of events) {
+    const exists = await pool.query('select 1 from ig_events where account_id = $1 and provider_id = $2', [account.id, ev.providerId]);
+    if (exists.rowCount) continue;
+    if (ev.kind === 'mention') await fillMention(account, token, ev);
+    if (MESSAGING_KINDS.has(ev.kind) && !ev.authorHandle) ev.authorHandle = await fetchHandle(account, token, ev.authorId);
+    const isOwn = ev.authorId === account.ig_user_id || (ev.authorHandle && ev.authorHandle === account.username);
+    const conversation = isOwn ? null : await upsertConversation(account, ev);
+    const inserted = await pool.query(
+      `insert into ig_events (client_id, account_id, conversation_id, kind, provider_id, author_id, author_handle, text,
+         media_id, parent_id, is_own, occurred_at, raw)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       on conflict (account_id, provider_id) do nothing returning *`,
+      [account.client_id, account.id, conversation?.id || null, ev.kind, ev.providerId, ev.authorId, ev.authorHandle,
+        ev.text, ev.mediaId, ev.parentId, Boolean(isOwn), ev.occurredAt, JSON.stringify(ev.raw ?? null)]
+    );
+    const row = inserted.rows[0];
+    if (!row || row.is_own) continue;
+    for (const hook of NEW_EVENT_HOOKS) {
+      // A failing automation must never lose the event or make Meta retry it.
+      try { await hook({ account, conversation, event: row }); } catch (err) {
+        console.error('instagram: automation hook failed', { eventId: row.id, error: err.message });
+      }
+    }
+  }
+}
+
+// Why a send is not allowed right now, or null. Checked again at send time.
+async function refusal({ channel, body, event, conversation }, now = new Date()) {
+  const text = String(body || '').trim();
+  if (!text) return 'Write a message first.';
+  if (text.length > LIMITS[channel]) return `Too long: Instagram allows ${LIMITS[channel]} characters here.`;
+  if (channel === 'dm') {
+    const at = conversation?.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : null;
+    if (at === null || now.getTime() - at >= DM_WINDOW_MS) return 'More than 24 hours since this person last messaged you. Instagram only allows a DM inside that window.';
+  }
+  if (channel === 'private' || channel === 'public') {
+    if (!event || !['comment', 'mention'].includes(event.kind)) return 'Pick a comment to reply to.';
+  }
+  if (channel === 'private') {
+    if (event.kind !== 'comment') return 'A private reply works only on a comment on your own post.';
+    const at = new Date(event.occurred_at || event.created_at).getTime();
+    if (now.getTime() - at >= PRIVATE_REPLY_WINDOW_MS) return 'More than 7 days since this comment. Instagram no longer allows a private reply.';
+    const sent = await pool.query("select 1 from ig_sends where event_id = $1 and channel = 'private' and status = 'sent'", [event.id]);
+    if (sent.rowCount) return 'This comment already got its one private reply.';
+  }
+  return null;
+}
+
+async function record(account, { channel, body, event, conversation, source, ruleId = null, sentBy = null }, status, extra = {}) {
+  const { rows } = await pool.query(
+    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning *`,
+    [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body),
+      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy]
+  );
+  return rows[0];
+}
+
+// Sends one reply and records it. Never throws for a Meta refusal: returns
+// the ig_sends row (status sent / skipped / failed) so callers can report it.
+async function send(account, req) {
+  const { channel, body, event } = req;
+  const why = account.status === 'active' ? await refusal(req) : 'This Instagram account is disconnected. Reconnect it in Wasi.';
+  if (why) return record(account, req, 'skipped', { reason: why });
+  const token = decrypt(account.access_token_encrypted);
+  try {
+    let r;
+    if (channel === 'dm') {
+      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { id: req.conversation.ig_user_id }, message: { text: body } } });
+    } else if (channel === 'private') {
+      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message: { text: body } } });
+    } else if (event.kind === 'mention') {
+      r = await igGraph(`/${account.ig_user_id}/mentions?${new URLSearchParams({ comment_id: event.provider_id, media_id: event.media_id || '', message: body })}`, { method: 'POST', accessToken: token });
+    } else {
+      r = await igGraph(`/${event.provider_id}/replies?${new URLSearchParams({ message: body })}`, { method: 'POST', accessToken: token });
+    }
+    const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
+    const convId = row.conversation_id;
+    if (convId && req.source === 'human') await pool.query('update ig_conversations set last_agent_reply_at = now(), ai_handover_reason = null, ai_handover_at = null where id = $1', [convId]);
+    return row;
+  } catch (err) {
+    await markIfTokenDead(account, err);
+    if (err.code === '23505') return record(account, req, 'skipped', { reason: 'This comment already got its one private reply.' });
+    return record(account, req, 'failed', { reason: err.message.slice(0, 500) });
+  }
+}
+
+module.exports = {
+  parseEntry, handleInstagramEntry, send, refusal, igGraph, NEW_EVENT_HOOKS,
+  DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS,
+};

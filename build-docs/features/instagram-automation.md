@@ -26,13 +26,20 @@ never-expiring token, on the approved permissions `instagram_basic`,
   (same meaning as the WhatsApp `chats` columns the AI gates read).
 - `ig_events`: kind `comment|mention|dm|story_reply|story_mention`,
   provider_id UNIQUE per account, author id/handle, text, media_id, parent_id,
-  created_at_provider, raw. Own-account items stored, never acted on.
+  occurred_at, raw. Own-account items stored, never acted on.
 - `ig_sends`: event_id, conversation_id, channel `public|private|dm`, body,
-  source `rule|ai|human`, rule_id, status `queued|sent|failed|shadow`,
-  provider_id, error. One row per outbound attempt.
+  source `rule|ai|human`, rule_id, status `sent|failed|shadow|skipped`,
+  reason, provider_id, sent_by. One row per outbound attempt; a partial
+  unique index allows one sent private reply per comment.
+- `send()` checks first (DM 24 h window, private reply 7 days + once,
+  length limits) and records a `skipped` row with the reason; it never throws.
+  A human send clears the handover. New, not-own events run `NEW_EVENT_HOOKS`
+  (IG2/IG3 plug in here); a hook error is logged, the webhook still answers 200.
 - Page `#view-instagram` (replaces placeholder): connect card, conversations
   list with "needs a person" filter, thread (events + sends), manual reply box
-  (for handover), mute AI per conversation.
+  (for handover), mute AI per conversation. Built (IG1): Reply publicly / Reply
+  in DM on comments, DM box disabled when the 24 h window is closed, Mark done,
+  Agents read and reply but cannot connect or disconnect.
 
 ### IG2 Comment rules + auto DM
 - `ig_rules`: applies_to `comment|dm|story`, ig_media_id (optional),

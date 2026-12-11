@@ -239,10 +239,9 @@
           <i data-lucide="message-square"></i>
           <span class="nav-text">Chat</span>
         </a>
-        <a class="nav-item" data-view="instagram" role="button" tabindex="0" title="Instagram - coming soon">
+        <a class="nav-item" data-view="instagram" role="button" tabindex="0" title="Instagram">
           <i data-lucide="camera"></i>
           <span class="nav-text">Instagram</span>
-          <span class="nav-soon">Soon</span>
         </a>
         <div class="nav-group-label">Audience</div>
         <a class="nav-item" data-view="contacts" role="button" tabindex="0">
@@ -1124,19 +1123,29 @@
 
         <!-- Coming soon (PLAN.md 2026-11-23, build-docs/features). No fake data:
              this page is listed in the nav so clients know it is planned. -->
+        <!-- Instagram (build-docs/features/instagram-automation.md): connect,
+             conversations (comments, mentions, DMs, story replies), what Wasi
+             sent, and a reply box for when a person takes over. -->
         <div id="view-instagram" class="view-container view-pad">
           <div class="page-title-bar">
             <div>
-              <h1 class="page-title">Instagram <span class="badge badge-info">Coming soon</span></h1>
-              <p class="page-subtitle">Reply to Instagram DMs from the same inbox</p>
+              <h1 class="page-title">Instagram</h1>
+              <p class="page-subtitle">Comments, mentions and DMs from your Instagram account, and what Wasi replied</p>
             </div>
           </div>
-          <div class="table-card" id="instagram-content">
-            <div class="empty-state">
-              <i data-lucide="camera" class="empty-icon" aria-hidden="true"></i>
-              <div class="empty-title">Instagram is coming soon</div>
-              <p>Connect your Instagram professional account and answer DMs alongside your WhatsApp chats.</p>
+          <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>
+          <div class="ig-layout" id="ig-layout" hidden>
+            <div class="table-card ig-list-card">
+              <div class="tabs ig-filter-tabs" role="tablist" aria-label="Conversations">
+                <button type="button" class="tab ig-filter-tab active" role="tab" id="ig-filter-all" aria-selected="true" aria-controls="ig-list-panel" data-ig-filter="all">All</button>
+                <button type="button" class="tab ig-filter-tab" role="tab" id="ig-filter-needs" aria-selected="false" aria-controls="ig-list-panel" data-ig-filter="needs_person" tabindex="-1">Needs a person</button>
+              </div>
+              <div id="ig-list-panel" role="tabpanel" aria-labelledby="ig-filter-all"><ul class="ig-list" id="ig-list" aria-label="Conversations"></ul></div>
+              <button type="button" class="btn-secondary btn-sm ig-more" id="ig-more" hidden>Load more</button>
             </div>
+            <section class="table-card ig-thread" id="ig-thread" aria-live="polite">
+              <div class="empty-state"><div class="empty-title">Pick a conversation</div><p>Comments, mentions, DMs and Wasi's replies show up here.</p></div>
+            </section>
           </div>
         </div>
 

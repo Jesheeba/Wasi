@@ -1327,3 +1327,24 @@ Four files failed on master. No app code changed; three tests were stale.
   `firstTimeGuidance` 8/9: the Agent invite test times out the same way with
   the UI changes stashed (pre-existing, not this change). `accessibility`
   9/11: the 2 are the known admin-page axe failures.
+
+## instagram-automation IG1 (connect + activity page), 2026-12-11
+- `instagram.test.js` 12/12 (embedded Postgres, Meta faked): connect callback
+  (account saved, fields subscribed, other client's account refused), webhook
+  parsing of DM/echo/story/comment/mention, duplicates ignored, hooks run once
+  per new event and a failing hook still answers 200, DM window and private
+  reply once/7 days enforced, token error 190 marks the account expired,
+  tenant isolation. Mutation check: removing the DM window check fails a test.
+- `instagramUI.test.js` 6/6 (Playwright, port 4020): no Soon badge, account
+  listed, Needs a person filter, thread shows inbound and replies, DM reply
+  sent to Meta, public comment reply, DM box disabled with no window, Mark done,
+  Agent has no Connect/Disconnect, empty client gets Connect, axe WCAG 2.2 AA
+  clean light + dark. Desktop and 390px screenshots checked.
+- Failures found and fixed: axe `listitem` - the `<ul>` itself had
+  `role="tabpanel"`, so its items lost their list; moved the role to a wrapper
+  `div`. Test fix (the test was wrong): it clicked Mark done after a human
+  reply, which already clears Needs a person by design; Mark done now first.
+- Changed by intent: `comingSoonPages` (no page is Soon now; asserts 0 badges).
+- Regression: instagram, socialWebhook, leadAds, leadAdsUI, comingSoonPages,
+  ctwaAdsPage, publicApiDocs pass; `accessibility` 9/11, the 2 are the known
+  admin `health` panel failures (CRM pages, including Instagram, pass).

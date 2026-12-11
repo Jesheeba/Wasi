@@ -44,6 +44,7 @@ const callsRouter = require('./routes/calls');
 const flowsEndpointRouter = require('./routes/flowsEndpoint');
 const adsRoutes = require('./routes/ads');
 const leadAdsRoutes = require('./routes/leadAds');
+const instagramRoutes = require('./routes/instagram');
 const apiV1LeadsRouter = require('./routes/apiV1Leads');
 const teamMembersRouter = require('./routes/teamMembers');
 const contactAttributesRouter = require('./routes/contactAttributes');
@@ -207,6 +208,8 @@ function createApp() {
   app.use('/api/ads/callback', webhookLimiter, adsRoutes.callbackRouter);
   app.use('/api/lead-ads/callback', webhookLimiter, leadAdsRoutes.callbackRouter);
   app.use('/api/lead-ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, leadAdsRoutes.router);
+  app.use('/api/instagram/callback', webhookLimiter, instagramRoutes.callbackRouter);
+  app.use('/api/instagram', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, instagramRoutes.router);
   app.use('/api/ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, adsRoutes.router);
   app.use('/api/team-members', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, teamMembersRouter);
   app.use('/api/contact-attributes', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactAttributesRouter);

@@ -3009,15 +3009,15 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
    module's own approved reference directly (not assumed from one
    screen): Template Library, Automation AND Analytics all use this
    treatment, not underline tabs. */
-.library-tabs, .automation-tabs, .analytics-tabs, .ads-tabs {
+.library-tabs, .automation-tabs, .analytics-tabs, .ads-tabs, .ig-filter-tabs {
   display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-muted);
   border-radius: 9px; border-bottom: none; margin-bottom: var(--sp-4); flex-shrink: 0;
 }
-.library-tabs .tab, .automation-tabs .tab, .analytics-tabs .tab, .ads-tabs .tab {
+.library-tabs .tab, .automation-tabs .tab, .analytics-tabs .tab, .ads-tabs .tab, .ig-filter-tabs .tab {
   padding: 6px 14px; border-radius: 7px; font-size: var(--fs-label);
   border-bottom: none; margin-bottom: 0;
 }
-.library-tabs .tab[aria-selected="true"], .automation-tabs .tab[aria-selected="true"], .analytics-tabs .tab[aria-selected="true"], .ads-tabs .tab[aria-selected="true"] {
+.library-tabs .tab[aria-selected="true"], .automation-tabs .tab[aria-selected="true"], .analytics-tabs .tab[aria-selected="true"], .ads-tabs .tab[aria-selected="true"], .ig-filter-tabs .tab[aria-selected="true"] {
   background: var(--bg-card); color: var(--text); font-weight: 600;
 }
 
@@ -3652,3 +3652,31 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 #chat-call-btn.is-unavailable { color: var(--text-muted); border-style: dashed; }
 /* .btn-secondary sets display, which beats the hidden attribute. */
 #chat-call-btn[hidden] { display: none; }
+
+/* Instagram page (build-docs/features/instagram-automation.md). */
+.ig-connect { margin-bottom: 1rem; }
+.ig-layout { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 1rem; align-items: start; }
+.ig-layout[hidden], .ig-more[hidden] { display: none; }
+.ig-list-card { padding: 12px; }
+.ig-filter-tabs { margin-bottom: 8px; }
+.ig-list { list-style: none; margin: 0; padding: 0; max-height: 65vh; overflow-y: auto; }
+.ig-conv { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 10px 8px; border: 0; border-bottom: 1px solid var(--border-light); background: transparent; color: var(--text); cursor: pointer; border-radius: 6px; }
+.ig-conv:hover, .ig-conv.active { background: var(--bg-muted); }
+.ig-conv-head { display: flex; justify-content: space-between; gap: 8px; }
+.ig-conv-text { color: var(--text-muted); font-size: var(--fs-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ig-conv .badge { align-self: flex-start; margin-top: 4px; }
+.ig-empty, .ig-pad { padding: 12px 8px; color: var(--text-muted); }
+.ig-thread { padding: 12px 16px; }
+.ig-thread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light); }
+.ig-thread-head .settings-card-title { margin: 0; }
+.ig-mute { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-label); }
+.ig-timeline { list-style: none; margin: 0; padding: 12px 0; display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
+.ig-msg { max-width: 80%; padding: 8px 12px; border-radius: 10px; background: var(--bg-muted); }
+.ig-msg p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ig-out { align-self: flex-end; background: var(--bg-card); border: 1px solid var(--border-light); }
+.ig-out-unsent { border-style: dashed; }
+.ig-msg-meta { font-size: var(--fs-caption); color: var(--text-muted); }
+.ig-msg-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ig-composer { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border-light); padding-top: 10px; }
+.ig-composer-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 860px) { .ig-layout { grid-template-columns: 1fr; } .ig-msg { max-width: 100%; } }

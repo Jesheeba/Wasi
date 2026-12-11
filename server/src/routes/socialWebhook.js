@@ -6,13 +6,14 @@ const auditLogRepo = require('../repositories/auditLogRepo');
 const { pool } = require('../db/pool');
 const socialMeta = require('../utils/socialMeta');
 const leadAdsService = require('../services/leadAdsService');
+const instagramService = require('../services/instagramService');
 const { createDataDeletionRouter, parseSignedRequest } = require('./metaDataDeletion');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = Router();
 
 // One handler per webhook `object`, each called with (entry).
-const HANDLERS = { page: leadAdsService.handlePageEntry };
+const HANDLERS = { page: leadAdsService.handlePageEntry, instagram: instagramService.handleInstagramEntry };
 
 router.get('/', (req, res) => {
   const { verifyToken } = socialMeta.config();
