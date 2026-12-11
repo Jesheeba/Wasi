@@ -22,6 +22,7 @@ const tagsRouter = require('./routes/tags');
 const onboardingRouter = require('./routes/onboarding');
 const metaWebhookRouter = require('./routes/metaWebhook');
 const metaDataDeletionRouter = require('./routes/metaDataDeletion');
+const socialWebhookRouter = require('./routes/socialWebhook');
 const billingRouter = require('./routes/billing');
 const razorpayWebhookRouter = require('./routes/razorpayWebhook');
 const adminRouter = require('./routes/admin');
@@ -214,6 +215,9 @@ function createApp() {
 
   // Meta calls these directly (no client JWT available).
   app.use('/webhooks/meta/data-deletion', webhookLimiter, metaDataDeletionRouter);
+  // Social Meta app (Lead Ads + Instagram): its own URL and secret, so the
+  // WhatsApp webhook below never sees or verifies these deliveries.
+  app.use('/webhooks/meta-social', webhookLimiter, socialWebhookRouter);
   app.use('/webhooks/meta', webhookLimiter, metaWebhookRouter);
   app.use('/webhooks/razorpay', webhookLimiter, razorpayWebhookRouter);
   app.use('/webhooks/woocommerce', webhookLimiter, wooWebhookRouter);

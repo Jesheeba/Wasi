@@ -1,0 +1,61 @@
+// Webhook for the social Meta app (Lead Ads + Instagram), mounted at
+// /webhooks/meta-social (build-docs/features/meta-social-foundation.md).
+// The WhatsApp webhook (routes/metaWebhook.js) is untouched by this file.
+const { Router } = require('express');
+const auditLogRepo = require('../repositories/auditLogRepo');
+const socialMeta = require('../utils/socialMeta');
+const { createDataDeletionRouter, parseSignedRequest } = require('./metaDataDeletion');
+const { asyncHandler } = require('../utils/asyncHandler');
+
+const router = Router();
+
+// One handler per webhook `object`, each called with (entry). Features
+// register here as they are built (lead ads: 'page', Instagram: 'instagram').
+const HANDLERS = {};
+
+router.get('/', (req, res) => {
+  const { verifyToken } = socialMeta.config();
+  if (verifyToken && req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === verifyToken) {
+    return res.status(200).send(req.query['hub.challenge']);
+  }
+  res.sendStatus(403);
+});
+
+// Callbacks Meta requires on every app that touches user data. Mounted before
+// POST / so their paths are matched first.
+router.use('/data-deletion', createDataDeletionRouter(() => socialMeta.config().appSecret));
+
+router.post('/deauthorize', asyncHandler(async (req, res) => {
+  const secret = socialMeta.config().appSecret;
+  if (!secret) return res.status(503).json({ error: 'Social Meta app not configured' });
+  const payload = parseSignedRequest(req.body?.signed_request, secret);
+  if (!payload) return res.status(401).json({ error: 'Invalid signed_request' });
+  await auditLogRepo.record({
+    actor_type: 'meta_social_deauthorize',
+    actor_id: null,
+    action: 'social_app_deauthorized',
+    target: `fb_user:${payload.user_id}`,
+  });
+  res.json({ ok: true });
+}));
+
+router.post('/', asyncHandler(async (req, res) => {
+  if (!socialMeta.isConfigured()) return res.status(503).json({ error: 'Social Meta app not configured' });
+  if (!socialMeta.verifySignature(req.rawBody, req.get('x-hub-signature-256'))) {
+    return res.status(401).json({ error: 'Invalid webhook signature' });
+  }
+  const { object, entry } = req.body || {};
+  const handler = HANDLERS[object];
+  if (!handler || !Array.isArray(entry)) {
+    console.warn(`[social-webhook] unhandled payload object=${object}`);
+    return res.sendStatus(200);
+  }
+  // Any handler error -> 500 so Meta retries; handlers are idempotent.
+  for (const e of entry) await handler(e);
+  res.sendStatus(200);
+}));
+
+// Exposed for features to register handlers and for tests.
+router.HANDLERS = HANDLERS;
+
+module.exports = router;

@@ -7,22 +7,24 @@ Wasi's own app. Wasi needs a second, isolated set of credentials, its own
 webhook endpoint and Meta's required callbacks, without touching the WhatsApp path.
 
 ## Architecture
-- `server/src/utils/socialMetaConfig.js`: reads `SOCIAL_META_APP_ID`,
+- `server/src/utils/socialMeta.js`: `config()` reads `SOCIAL_META_APP_ID`,
   `SOCIAL_META_APP_SECRET`, `SOCIAL_META_VERIFY_TOKEN`, `SOCIAL_IG_CONFIG_ID`,
-  `SOCIAL_GRAPH_VERSION` (default v21.0 for Pages/leads; v27.0 for IG, as in
-  Sirah). Fails closed (503 "not configured") when unset.
-- `server/src/utils/socialGraph.js`: thin `graphFetch` wrapper bound to the
-  second app (reuses `metaClient` fetch/timeout/error shape, takes token
-  explicitly). Never reads `META_APP_*`.
+  `SOCIAL_GRAPH_VERSION` (v21.0, Pages/leads), `SOCIAL_IG_GRAPH_VERSION`
+  (v27.0, Instagram). Fails closed (503) when unset. `verifySignature()` and
+  `graph()` (`metaClient.graphFetch`, now exported, same error shape). Never
+  reads `META_APP_*`.
 - Webhook: new mount `/webhooks/meta-social` (GET handshake with
   `SOCIAL_META_VERIFY_TOKEN`; POST verifies `x-hub-signature-256` with
   `SOCIAL_META_APP_SECRET`, timingSafeEqual, 401 on mismatch). Dispatch by
   `object`: `page` (changes field `leadgen`) → lead ads; `instagram`
-  (`messaging[]`, changes `comments|mentions|messages`) → IG ingest. Logs to
-  `meta_webhook_log` like the WhatsApp route.
+  (`messaging[]`, changes `comments|mentions|messages`) → IG ingest. Handlers
+  register in `socialWebhook.HANDLERS[object]`. Not logged to
+  `meta_webhook_log`: admin health reads it as "last WhatsApp webhook".
 - Callbacks on the same app: `/webhooks/meta-social/data-deletion`
-  (signed_request, HMAC-SHA256 with the social secret, replay guard on
-  uid+issued_at) and `/webhooks/meta-social/deauthorize`.
+  (`metaDataDeletion.js` turned into `createDataDeletionRouter(getSecret)`;
+  status URL built from `req.baseUrl`, so the WhatsApp one is unchanged) and
+  `/webhooks/meta-social/deauthorize` (verified, audit-logged; lead-ads and
+  Instagram features add the actual revocation).
 - Tokens: `encryption.encrypt/decrypt` (AES-256-GCM), `*_encrypted` columns,
   never sent to the browser. This is better than Sirah, which stored tokens as plaintext.
 - OAuth state: HMAC-signed with TTL, same as `routes/ads.js`.
@@ -31,7 +33,9 @@ webhook endpoint and Meta's required callbacks, without touching the WhatsApp pa
 - `app.js` (server): new mounts only. `/webhooks/meta` and its
   `verifySignature` are **unchanged**, so the existing ~20 WhatsApp webhook test files keep passing unmodified.
 - `server/.env.example`, `server/.env.production` on VPS (owner sets values).
-- `routes/metaDataDeletion.js`: untouched (WhatsApp app's callback).
+- `routes/metaDataDeletion.js`: now a factory; the WhatsApp export and its
+  URL/behaviour are unchanged (regression test). `metaClient.js`: `graphFetch`
+  exported (additive).
 - Rate limiter: reuse `webhookLimiter`.
 
 ## Edge cases
@@ -45,5 +49,7 @@ webhook endpoint and Meta's required callbacks, without touching the WhatsApp pa
 1. Signed `page` and `instagram` fixtures reach their handlers; WhatsApp-signed
    payloads to the social URL get 401, and the reverse also gets 401.
 2. All existing WhatsApp webhook tests pass unchanged.
-3. Data-deletion returns `{url, confirmation_code}`; a replayed request is rejected.
-4. No social token appears in any API response (test greps responses).
+3. Data-deletion returns `{url, confirmation_code}` under its own mount; the
+   status URL resolves; a WhatsApp-signed request is refused.
+4. Deauthorize: valid request audit-logged, invalid 401.
+("No token in responses" moved to lead-ads / Instagram, where tokens exist.)

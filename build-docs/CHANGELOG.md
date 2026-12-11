@@ -1,3 +1,9 @@
+## feat(meta-social-foundation): second Meta app webhook for Lead Ads + Instagram
+- `/webhooks/meta-social`: handshake, signature check with the social app's
+  secret, dispatch by webhook object (handlers added by the next features).
+- Data-deletion and deauthorize callbacks for the social app.
+- `SOCIAL_*` settings in `.env.example`. The WhatsApp webhook is unchanged.
+
 ## feat(team-invites): Send on WhatsApp from the invite dialog
 - When the invite email is not sent, the dialog has a Send on WhatsApp
   button: opens the inviter's own WhatsApp (wa.me) with a ready message

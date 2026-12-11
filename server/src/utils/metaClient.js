@@ -1493,6 +1493,8 @@ async function startCall(phoneNumberId, accessToken, toPhone, sdp) {
 }
 
 module.exports = {
+  // Shared with utils/socialMeta.js (second Meta app), same error shape.
+  graphFetch,
   getCallingSettings,
   setCallingStatus,
   callAction,

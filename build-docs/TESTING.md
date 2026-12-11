@@ -1272,3 +1272,17 @@ Four files failed on master. No app code changed; three tests were stale.
   back to HEAD): `tenantIsolation` test 3 (its template is never approved,
   so the broadcast is refused since the approval guard). Accessibility
   "every admin page" x2 (health / payment-reminders tables), as before.
+
+## meta-social-foundation, 2026-12-11
+- Local embedded Postgres. `socialWebhook.test.js` 12/12: AC1 social-signed
+  `page` payload reaches its handler; WhatsApp-signed payload refused on the
+  social URL and social-signed refused on `/webhooks/meta` (401); missing
+  signature 401; unknown object 200; handler error 500; not configured 503 /
+  handshake 403; social verify token handshake. AC3 data deletion status URL
+  under `/webhooks/meta-social/data-deletion` resolves, WhatsApp-signed
+  refused. Deauthorize audit-logged / invalid 401. Regression: WhatsApp data
+  deletion URL unchanged.
+- Regression (seeded embedded Postgres, scratchpad runner): 19 WhatsApp
+  webhook / forwarding / calling / flows / tier files 157/158. The 1 failure is
+  `comingSoonPages.test.js`: `playwright` not installed in this worktree
+  (environment, not this change).
