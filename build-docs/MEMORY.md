@@ -1,4 +1,20 @@
 # Project memory
+## 2026-12-11 - Lead Ads + Instagram move from Sirah CRM to Wasi (approved, building)
+- Owner: Meta approved the Instagram review on the "Sirah CRM Leads" app
+  (1671800907458020). That app powers Lead Ads + Instagram in Wasi only; the
+  WhatsApp app is unchanged. Full move: Sirah's versions are switched off after cutover.
+- Scope (narrowed by owner): ad lead pull, Instagram AI DM replies, comment
+  automation, auto DM. No approval workflow. Branch `feature/meta-social`,
+  merge only after owner confirms. Defaults taken: IG AI follows the AI legal
+  gate (shadow unless allowlisted); Leads tab inside the Ads page. Plan: PLAN.md 2026-12-11 section. Replaces the 2026-11-23 "on hold".
+- Own webhook URL + secret (`/webhooks/meta-social`, `SOCIAL_*`) so
+  WhatsApp signature checks and tests are not touched.
+- Unified Login only for Instagram; branch `feature/instagram-phase-1` not landed.
+- Lead forms do not set WhatsApp opt-in.
+- Meta approved submission of 2026-12-11 in full: pages_manage_ads,
+  instagram_basic, instagram_manage_comments, instagram_manage_messages; the
+  rest renewed. RD Interlock Bricks and the MLA already have Wasi accounts.
+
 ## 2026-12-08 - `calls` webhook field subscribed
 - Owner asked Claude to do it. Added through `POST /{app-id}/subscriptions`
   with only `fields=calls` (additive: the 6 existing fields kept their
