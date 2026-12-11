@@ -165,13 +165,14 @@
       notes: [],
     },
     ctwa: {
-      title: 'Click-to-WhatsApp Ads',
-      intro: 'Leads that came from your Facebook and Instagram ads that open a WhatsApp chat.',
+      title: 'Ads',
+      intro: 'Leads from your Facebook and Instagram ads: lead forms, and chats started from an ad.',
       steps: [
-        'See how many chats each ad started.',
-        'Open a lead to jump straight to that chat.',
+        'Lead forms: connect the Facebook Page that runs your lead ads. New leads appear here within seconds.',
+        'A lead with a phone number is also added to Contacts with the tag "Lead Ads".',
+        'Use Import past leads once to bring in leads Facebook still keeps (up to 90 days).',
       ],
-      notes: [],
+      notes: ['A lead form is not consent to WhatsApp marketing messages. Record consent separately before sending marketing templates.'],
     },
     instagram: {
       title: 'Instagram',

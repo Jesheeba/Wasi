@@ -20,7 +20,8 @@ const { pool } = require('../src/db/pool');
 const BASE = `http://localhost:${PORT}`;
 const EMAIL = `test-suite-comingsoon-${Date.now()}@wasi.local`;
 const PASSWORD = 'test-suite-password-12345';
-const SOON = ['instagram', 'ctwa'];
+// 'ctwa' left the list on 2026-12-11: the Ads page is live (Lead forms tab).
+const SOON = ['instagram'];
 const MANAGEMENT = ['whatsapp-flows', 'ctwa', 'ecommerce', 'integrations'];
 let server, browser, token;
 

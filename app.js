@@ -1120,7 +1120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetView === 'home') renderHome();
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
-    if (targetView === 'ctwa') renderCtwaView();
+    if (targetView === 'ctwa') renderAdsView();
     if (targetView === 'integrations') renderIntegrations();
     if (targetView === 'whatsapp-flows') renderWaForms();
     if (targetView === 'ecommerce') { renderEcommerce(); renderCatalogSetting(); }
@@ -11124,6 +11124,202 @@ document.addEventListener('DOMContentLoaded', () => {
       },
     }));
   }
+
+  // --- Ads page tabs + Lead forms (build-docs/features/lead-ads.md) ---
+  // Lead forms is live; the Click-to-WhatsApp tab keeps its own Coming soon.
+  const adsView = { tab: 'leads', before: null, formId: '' };
+  const LEADADS_RESULT_MESSAGES = {
+    connected: ['Facebook Page connected. New leads will appear here.', 'success'],
+    no_pages: ['Connected, but Facebook shared no Pages. Sign in again and tick your Page.', 'warning'],
+    taken: ['That Page is already connected to another Wasi account.', 'warning'],
+    cancelled: ['Page connection was cancelled', 'warning'],
+    expired: ['That sign-in took too long. Please try again.', 'warning'],
+    failed: ['Facebook did not connect the Page. Please try again.', 'warning'],
+  };
+  (function showLeadAdsResult() {
+    const params = new URLSearchParams(location.search);
+    const result = params.get('leadads');
+    if (!result) return;
+    const msg = LEADADS_RESULT_MESSAGES[result];
+    if (msg) showToast(result === 'connected' && params.get('n') > 1 ? `${params.get('n')} Facebook Pages connected. New leads will appear here.` : msg[0], msg[1]);
+    params.delete('leadads');
+    params.delete('n');
+    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
+  })();
+
+  function setAdsTab(tab) {
+    adsView.tab = tab === 'ctwa' ? 'ctwa' : 'leads';
+    document.querySelectorAll('.ads-tab').forEach((btn) => {
+      const active = btn.dataset.adsTab === adsView.tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.tabIndex = active ? 0 : -1;
+    });
+    document.getElementById('ads-panel-leads').hidden = adsView.tab !== 'leads';
+    document.getElementById('ads-panel-ctwa').hidden = adsView.tab !== 'ctwa';
+    if (adsView.tab === 'ctwa') renderCtwaView(); else renderLeadAds();
+  }
+  function renderAdsView() { setAdsTab(adsView.tab); }
+  document.querySelectorAll('.ads-tab').forEach((btn) => btn.addEventListener('click', () => setAdsTab(btn.dataset.adsTab)));
+  document.querySelector('.ads-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = [...document.querySelectorAll('.ads-tab')];
+    const next = tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length];
+    next.focus();
+    setAdsTab(next.dataset.adsTab);
+  });
+
+  async function connectLeadAdsPage() {
+    try {
+      const { url } = await authFetch('/api/lead-ads/connect', { method: 'POST' });
+      window.location.href = url;
+    } catch (err) { reportError(err); }
+  }
+
+  async function renderLeadAdsConnect() {
+    const box = document.getElementById('leadads-connect');
+    let st;
+    try { st = await authFetch('/api/lead-ads/status'); } catch (err) {
+      box.innerHTML = `<p class="settings-muted">Couldn't load your Facebook Pages: ${esc(err.message || 'error')}</p>`;
+      return null;
+    }
+    if (!st.configured) {
+      box.innerHTML = '<p class="settings-muted"><strong>Lead forms:</strong> not set up on this Wasi server yet.</p>';
+      return st;
+    }
+    if (!st.pages.length) {
+      box.innerHTML = `<div class="ctwa-ads-connect-row"><p><strong>Get your Facebook and Instagram lead-form leads here.</strong> Connect the Facebook Page that runs your lead ads. Wasi only reads leads; it can't change your ads.</p>
+        <button type="button" class="btn-primary btn-auto" id="leadads-connect-btn"><i data-lucide="link" class="icon-14"></i> Connect Facebook Page</button></div>`;
+      document.getElementById('leadads-connect-btn').addEventListener('click', connectLeadAdsPage);
+      refreshIcons();
+      return st;
+    }
+    const pageStatus = (p) => {
+      if (!p.subscribed) return `<span class="badge badge-warning">Needs reconnect</span>${p.lastError ? ` <span class="settings-muted">${esc(p.lastError)}</span>` : ''}`;
+      return p.isEnabled ? '<span class="badge badge-success">Receiving leads</span>' : '<span class="badge badge-neutral">Paused</span>';
+    };
+    box.innerHTML = `<div class="leadads-pages">
+        <h2 class="settings-card-title">Connected Facebook Pages</h2>
+        <ul class="leadads-page-list">${st.pages.map((p) => `
+          <li class="leadads-page" data-page="${esc(p.pageId)}">
+            <span class="leadads-page-name">${esc(p.pageName || p.pageId)}</span>
+            <span>${pageStatus(p)}</span>
+            <span class="leadads-page-actions">
+              <button type="button" class="btn-secondary btn-sm" data-leadads-toggle="${p.isEnabled ? 'pause' : 'resume'}">${p.isEnabled ? 'Pause' : 'Resume'}</button>
+              <button type="button" class="btn-secondary btn-sm" data-leadads-import>Import past leads</button>
+              <button type="button" class="btn-secondary btn-sm" data-leadads-disconnect>Disconnect</button>
+            </span>
+          </li>`).join('')}
+        </ul>
+        <button type="button" class="btn-secondary btn-sm" id="leadads-connect-more"><i data-lucide="plus" class="icon-14"></i> Connect another Page</button>
+      </div>`;
+    document.getElementById('leadads-connect-more').addEventListener('click', connectLeadAdsPage);
+    box.querySelectorAll('.leadads-page').forEach((li) => {
+      const pageId = li.dataset.page;
+      const name = li.querySelector('.leadads-page-name').textContent;
+      li.querySelector('[data-leadads-toggle]').addEventListener('click', async (e) => {
+        try {
+          await authFetch(`/api/lead-ads/pages/${encodeURIComponent(pageId)}`, { method: 'PATCH', body: JSON.stringify({ isEnabled: e.currentTarget.dataset.leadadsToggle === 'resume' }) });
+          renderLeadAdsConnect();
+        } catch (err) { reportError(err); }
+      });
+      li.querySelector('[data-leadads-import]').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Importing...';
+        try {
+          const r = await authFetch(`/api/lead-ads/pages/${encodeURIComponent(pageId)}/import`, { method: 'POST', timeoutMs: 180_000 });
+          showToast(r.imported ? `${r.imported} past lead${r.imported === 1 ? '' : 's'} imported` : 'No new past leads. Everything Facebook still keeps is already here.', 'success');
+          renderLeadAds();
+        } catch (err) {
+          reportError(err);
+          btn.disabled = false;
+          btn.textContent = 'Import past leads';
+        }
+      });
+      li.querySelector('[data-leadads-disconnect]').addEventListener('click', () => showConfirm({
+        title: `Disconnect ${name}?`, confirmLabel: 'Disconnect',
+        body: 'New leads from this Page stop coming into Wasi. Leads already here are kept.',
+        onConfirm: async () => {
+          try { await authFetch(`/api/lead-ads/pages/${encodeURIComponent(pageId)}`, { method: 'DELETE' }); showToast('Page disconnected', 'success'); } catch (err) { reportError(err); }
+          renderLeadAds();
+        },
+      }));
+    });
+    refreshIcons();
+    return st;
+  }
+
+  const leadAnswersCell = (answers) => {
+    const entries = Object.entries(answers || {});
+    if (!entries.length) return '-';
+    return `<details class="leadads-answers"><summary>${entries.length} answer${entries.length === 1 ? '' : 's'}</summary><dl>${entries.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`;
+  };
+  const leadRow = (l) => `
+    <tr>
+      <td data-label="Received">${esc(formatShortDate(l.created_time || l.created_at))}</td>
+      <td data-label="Name" class="analytics-name">${esc(l.name || '-')}${l.source === 'ig_lead_ads' ? ' <span class="badge badge-neutral">Instagram</span>' : ''}</td>
+      <td data-label="Phone">${esc(l.phone || '-')}</td>
+      <td data-label="Email">${esc(l.email || '-')}</td>
+      <td data-label="Form">${esc(l.form_name || '-')}</td>
+      <td data-label="Ad">${esc(l.ad_name || '-')}</td>
+      <td data-label="Answers">${leadAnswersCell(l.answers)}</td>
+    </tr>`;
+
+  async function loadLeadRows({ append }) {
+    const tbody = document.getElementById('leadads-tbody');
+    const more = document.getElementById('leadads-more');
+    const params = new URLSearchParams();
+    if (adsView.formId) params.set('formId', adsView.formId);
+    if (append && adsView.before) params.set('before', adsView.before);
+    if (!append) tbody.innerHTML = analyticsLoadingRow(7);
+    try {
+      const r = await authFetch(`/api/lead-ads/leads${params.toString() ? `?${params}` : ''}`);
+      if (state.currentView !== 'ctwa' || adsView.tab !== 'leads') return;
+      adsView.before = r.nextBefore;
+      const rows = r.leads.map(leadRow).join('');
+      if (append) tbody.insertAdjacentHTML('beforeend', rows);
+      else tbody.innerHTML = rows || analyticsEmptyRow(7, 'No leads yet', 'When someone fills in a lead form on your Facebook or Instagram ad, the lead shows up here within seconds.');
+      more.hidden = !r.nextBefore;
+      const select = document.getElementById('leadads-form');
+      select.innerHTML = `<option value="">All forms</option>${r.forms.map((f) => `<option value="${esc(f.form_id)}">${esc(f.form_name || f.form_id)} (${esc(formatCount(f.count))})</option>`).join('')}`;
+      select.value = adsView.formId;
+      document.getElementById('leadads-toolbar').hidden = !r.forms.length;
+    } catch (err) {
+      tbody.innerHTML = analyticsErrorRow(7, err.message || 'Couldn’t load leads.', 'leadads-retry');
+      document.getElementById('leadads-retry')?.addEventListener('click', () => loadLeadRows({ append: false }));
+    }
+  }
+
+  async function renderLeadAds() {
+    adsView.before = null;
+    await Promise.all([renderLeadAdsConnect(), loadLeadRows({ append: false })]);
+  }
+  document.getElementById('leadads-more')?.addEventListener('click', () => loadLeadRows({ append: true }));
+  document.getElementById('leadads-form')?.addEventListener('change', (e) => {
+    adsView.formId = e.target.value;
+    adsView.before = null;
+    loadLeadRows({ append: false });
+  });
+  document.getElementById('leadads-export')?.addEventListener('click', async () => {
+    // Bearer-token auth, so a plain link would 401: fetch, then save the blob
+    // (same approach as the broadcast recipients export).
+    const token = localStorage.getItem('client_token');
+    try {
+      const res = await fetch(`${API_BASE}/api/lead-ads/leads/export${adsView.formId ? `?formId=${encodeURIComponent(adsView.formId)}` : ''}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(`Download failed (${res.status})`);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'leads.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) { reportError(err); }
+  });
 
   // Ad Leads is "Coming soon" until Meta approves ad reporting (owner,
   // 2026-11-26). The working page stays in index.html (#ctwa-live); set this

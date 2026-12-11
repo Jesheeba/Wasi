@@ -270,10 +270,9 @@
           <i data-lucide="clipboard-list"></i>
           <span class="nav-text">Forms</span>
         </a>
-        <a class="nav-item" data-view="ctwa" role="button" tabindex="0" title="Ad Leads - coming soon">
+        <a class="nav-item" data-view="ctwa" role="button" tabindex="0" title="Ads">
           <i data-lucide="target"></i>
-          <span class="nav-text">Ad Leads</span>
-          <span class="nav-soon">Soon</span>
+          <span class="nav-text">Ads</span>
         </a>
         <div class="nav-group-label">Business</div>
         <a class="nav-item" data-view="payments" role="button" tabindex="0">
@@ -1150,10 +1149,41 @@
              hidden (#ctwa-live) until Meta approves ad reporting; app.js's
              CTWA_COMING_SOON switch turns it back on. -->
         <div id="view-ctwa" class="view-container view-pad">
+          <!-- Ads: Lead forms (build-docs/features/lead-ads.md) and
+               Click-to-WhatsApp (ctwa-ads-page.md, still coming soon). -->
+          <div class="page-title-bar">
+            <div>
+              <h1 class="page-title">Ads</h1>
+              <p class="page-subtitle">Leads and chats from your Facebook and Instagram ads</p>
+            </div>
+          </div>
+          <div class="tabs ads-tabs" role="tablist" aria-label="Ads">
+            <button type="button" class="tab ads-tab active" role="tab" id="ads-tab-leads" aria-selected="true" aria-controls="ads-panel-leads" data-ads-tab="leads">Lead forms</button>
+            <button type="button" class="tab ads-tab" role="tab" id="ads-tab-ctwa" aria-selected="false" aria-controls="ads-panel-ctwa" data-ads-tab="ctwa" tabindex="-1">Click-to-WhatsApp</button>
+          </div>
+
+          <div id="ads-panel-leads" role="tabpanel" aria-labelledby="ads-tab-leads">
+            <section class="profile-form-card leadads-connect" id="leadads-connect" aria-live="polite"></section>
+            <div class="leadads-toolbar" id="leadads-toolbar" hidden>
+              <label class="sr-only" for="leadads-form">Form</label>
+              <select id="leadads-form" class="form-input btn-auto"><option value="">All forms</option></select>
+              <button type="button" class="btn-secondary btn-auto" id="leadads-export"><i data-lucide="download" class="icon-14"></i> Download CSV</button>
+            </div>
+            <div class="table-card" id="leadads-card">
+              <table class="data-table stack-mobile">
+                <thead><tr><th>Received</th><th>Name</th><th>Phone</th><th>Email</th><th>Form</th><th>Ad</th><th>Answers</th></tr></thead>
+                <tbody id="leadads-tbody"></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn-secondary btn-auto leadads-more" id="leadads-more" hidden>Load more</button>
+            <p class="form-hint ctwa-note">A lead with a phone number is added to Contacts with the tag "Lead Ads". A lead form is not consent to WhatsApp marketing messages.</p>
+          </div>
+
+          <div id="ads-panel-ctwa" role="tabpanel" aria-labelledby="ads-tab-ctwa" hidden>
           <div id="ctwa-coming-soon">
             <div class="page-title-bar">
               <div>
-                <h1 class="page-title">Click-to-WhatsApp Ads <span class="badge badge-info">Coming soon</span></h1>
+                <h2 class="page-title">Click-to-WhatsApp Ads <span class="badge badge-info">Coming soon</span></h2>
                 <p class="page-subtitle">Chats started from your Facebook and Instagram ads</p>
               </div>
             </div>
@@ -1168,7 +1198,7 @@
           <div id="ctwa-live" hidden>
           <div class="page-title-bar">
             <div>
-              <h1 class="page-title">Click-to-WhatsApp Ads</h1>
+              <h2 class="page-title">Click-to-WhatsApp Ads</h2>
               <p class="page-subtitle">Chats started from your Facebook and Instagram ads</p>
             </div>
             <div class="page-actions">
@@ -1200,6 +1230,7 @@
             </table>
           </div>
           <p class="form-hint ctwa-note">Leads are the chats each ad started, counted by Wasi. Spend and clicks come from your connected Meta ad account; cost per lead = spend ÷ leads.</p>
+          </div>
           </div>
         </div>
 

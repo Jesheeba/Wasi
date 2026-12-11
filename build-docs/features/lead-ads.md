@@ -45,9 +45,12 @@ pulled by the client's own systems. Ported from Sirah CRM (`lib/meta.ts`,
     migration widening the two CHECKs (pattern 032). Enqueued with the
     client's waba; skipped if the client has no waba.
   - CSV export from the Leads view (formula-injection safe, reuse `csvExport.js`).
-- UI: "Leads" tab inside the Ads page `#view-ctwa` (list, filters by form/date, detail with all
-  answers, "Open chat" when a contact exists). Settings → Integrations →
-  "Facebook & Instagram Lead Ads" card (connect, pages on/off, disconnect, import).
+- UI: the nav item "Ad Leads" (was "Soon") is now "Ads", live, with two tabs:
+  **Lead forms** (default: connected Pages with Pause/Resume, Import past
+  leads, Disconnect, Connect another Page; leads table 50 per page + Load
+  more, form filter, answers in a disclosure, CSV download) and
+  **Click-to-WhatsApp** (unchanged, still behind `CTWA_COMING_SOON`).
+  Agents still don't see the page (`agentHiddenViews`). Help text updated.
 
 ## Impact map
 - `contacts`, `contact_tags`: inserts only through existing repo functions.

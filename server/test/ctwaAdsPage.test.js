@@ -129,15 +129,19 @@ async function openApp(t, hash) {
   await page.goto(`${BASE}/app#${hash}`);
   await page.reload();
   await page.waitForSelector(`#view-${hash}.active`);
+  // Since lead-ads.md (2026-12-11) the Ads page opens on Lead forms; this
+  // feature lives on the Click-to-WhatsApp tab.
+  if (hash === 'ctwa') await page.click('#ads-tab-ctwa');
   return page;
 }
 
 test('AC1-AC4 UI: nav opens the page, tiles + table, range filter, drill into chats, open a chat', async () => {
   const page = await openApp(token, 'ctwa');
   const nav = page.locator('.nav-item[data-view="ctwa"]');
-  // Coming soon again until Meta approves ad reporting (owner, 2026-11-26);
-  // openApp sets wasi_preview_ctwa=1 so the working page is still tested.
-  assert.equal(await nav.locator('.nav-soon').count(), 1, 'marked Soon');
+  // The Ads nav item is live since lead-ads.md (Lead forms tab); this tab is
+  // still Coming soon, and openApp sets wasi_preview_ctwa=1 so the working
+  // page is still tested.
+  assert.equal(await nav.locator('.nav-soon').count(), 0, 'Ads is live (Lead forms)');
   assert.equal(await page.locator('#ctwa-coming-soon').isHidden(), true, 'preview shows the live page');
 
   await page.waitForSelector('#ctwa-ads-tbody tr.ctwa-ad-row');

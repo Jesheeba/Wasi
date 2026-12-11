@@ -1304,3 +1304,26 @@ Four files failed on master. No app code changed; three tests were stale.
   102/103 (the 1 is `integrationsPage.test.js`, playwright not installed);
   `publicApiDocs.test.js` 7/7 after documenting `GET /api/v1/leads` and
   `lead.received`.
+
+## lead-ads (UI), 2026-12-11
+- `leadAdsUI.test.js` 5/5 (Playwright, port 4019, embedded Postgres): opens on
+  Lead forms, Page listed "Receiving leads", 50 rows + Load more -> 55,
+  answers expand; form filter; empty client gets Connect button and empty
+  state; Click-to-WhatsApp tab still says Coming soon, arrow keys switch
+  tabs; axe WCAG 2.2 AA clean light + dark. Desktop and 390px screenshots
+  checked.
+- Failures found and fixed: `hidden` lost to `.btn-*`/toolbar `display`
+  (Load more and toolbar stayed visible) -> `[hidden] { display: none }`
+  rule; dark-mode contrast on two `btn-ghost` buttons -> `btn-secondary`.
+  Test fixes (the tests were wrong): answers regex made case-insensitive
+  (CSS capitalises question names); test form ids made numeric (Meta form
+  ids are numeric and the API rejects others). One run reported a
+  file-level error after all 5 passed; 3 later runs clean.
+- Changed by intent: `comingSoonPages` (Ads no longer "Soon"),
+  `ctwaAdsPage` (Soon badge 0; opens the Click-to-WhatsApp tab first).
+- Regression (seeded embedded Postgres): comingSoonPages, ctwaAdsPage,
+  ctwaAdMetrics (needs META_APP_ID, normally from .env), ctwaConversions,
+  integrationsPage, publicApiDocs, socialWebhook, leadAds pass.
+  `firstTimeGuidance` 8/9: the Agent invite test times out the same way with
+  the UI changes stashed (pre-existing, not this change). `accessibility`
+  9/11: the 2 are the known admin-page axe failures.

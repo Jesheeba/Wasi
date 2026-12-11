@@ -1,3 +1,7 @@
+## feat(lead-ads): Ads page with a Lead forms tab
+- "Ad Leads" (Soon) is now "Ads": Lead forms tab (connect Pages, leads list,
+  form filter, CSV, import) and the Click-to-WhatsApp tab (still coming soon).
+
 ## feat(lead-ads): Facebook/Instagram lead-form leads into Wasi (server)
 - Connect Facebook Pages (social Meta app), receive leads by webhook, link
   or create the contact (tag "Lead Ads", opt-in unchanged), import past leads.
