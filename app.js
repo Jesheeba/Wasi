@@ -4746,66 +4746,6 @@ document.addEventListener('DOMContentLoaded', () => {
     in_appeal: 'badge-info',
   };
 
-  // Rebuilt wholesale on every renderTemplates() call - keyed by template id,
-  // read by showTemplateHoverPopover below.
-  let templateHoverPreviewById = {};
-
-  function positionTemplateHoverPopover(triggerEl, popover) {
-    const rect = triggerEl.getBoundingClientRect();
-    const margin = 8;
-    let left = Math.min(rect.left, window.innerWidth - popover.offsetWidth - margin);
-    left = Math.max(margin, left);
-    let top = rect.bottom + 6;
-    if (top + popover.offsetHeight > window.innerHeight - margin) {
-      top = Math.max(margin, rect.top - popover.offsetHeight - 6);
-    }
-    popover.style.left = `${left}px`;
-    popover.style.top = `${top}px`;
-  }
-
-  function showTemplateHoverPopover(triggerEl) {
-    const popover = document.getElementById('template-hover-popover');
-    const html = templateHoverPreviewById[triggerEl.dataset.hoverTemplate];
-    if (!popover || !html) return;
-    popover.innerHTML = html;
-    popover.classList.add('open');
-    positionTemplateHoverPopover(triggerEl, popover);
-  }
-
-  function hideTemplateHoverPopover() {
-    document.getElementById('template-hover-popover')?.classList.remove('open');
-  }
-
-  // Delegated once (renderTemplates rebuilds #templates-grid's markup on
-  // every call, which would drop a listener bound to an individual
-  // trigger). mouseover/mouseout (not mouseenter/mouseleave, which don't
-  // bubble) + a relatedTarget containment check, so moving the mouse
-  // between the name and the badge inside the same trigger doesn't
-  // flicker the popover closed and back open.
-  (function bindTemplateHoverPopover() {
-    const grid = document.getElementById('templates-grid');
-    if (!grid) return;
-    grid.addEventListener('mouseover', (e) => {
-      const trigger = e.target.closest('.template-hover-trigger');
-      if (trigger && !trigger.contains(e.relatedTarget)) showTemplateHoverPopover(trigger);
-    });
-    grid.addEventListener('mouseout', (e) => {
-      const trigger = e.target.closest('.template-hover-trigger');
-      if (trigger && !trigger.contains(e.relatedTarget)) hideTemplateHoverPopover();
-    });
-    grid.addEventListener('focusin', (e) => {
-      const trigger = e.target.closest('.template-hover-trigger');
-      if (trigger) showTemplateHoverPopover(trigger);
-    });
-    grid.addEventListener('focusout', (e) => {
-      const trigger = e.target.closest('.template-hover-trigger');
-      if (trigger && !trigger.contains(e.relatedTarget)) hideTemplateHoverPopover();
-    });
-    // A fixed-position popover doesn't move with the page, so close it
-    // rather than let it float over the wrong card once the user scrolls.
-    window.addEventListener('scroll', hideTemplateHoverPopover, true);
-  })();
-
   // Meta moved the template to another category (migration 109): either
   // at approval (submitted as Utility, approved as Marketing) or later.
   function templateCategoryChanged(t) {
@@ -4837,7 +4777,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderTemplates() {
     const templatesGrid = document.getElementById('templates-grid');
     if (!templatesGrid) return;
-    hideTemplateHoverPopover(); // the grid's about to be rebuilt - don't leave a popover open over a stale/removed card
 
     if (templatesView.loadState === 'loading') {
       templatesGrid.className = 'templates-grid';
@@ -4881,7 +4820,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    templateHoverPreviewById = {};
     templatesGrid.className = 'templates-grid';
     templatesGrid.innerHTML = filtered.map((t) => {
       const status = t.status || 'pending';
@@ -4906,42 +4844,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `<p class="template-rejection-reason">Not found on Meta as of the last sync - may have been deleted in WhatsApp Manager.</p>`
         : '';
 
-      // Submitted = created_at (the row is created at submit time). Approved/
-      // rejected time = updated_at - every writer that changes status to/from
-      // approved/rejected/pending also bumps updated_at in the same query
-      // (messageTemplatesRepo.js's updateStatus/updateFromMetaSync/
-      // updateContent), and nothing else touches updated_at without also
-      // changing status, so it's a reliable "last status change" timestamp,
-      // not just a generic edit marker. Still pending: only a submitted time
-      // to show, since there's no status change yet.
-      const submittedAt = t.created_at ? new Date(t.created_at).toLocaleString() : null;
-      const statusAt = t.updated_at ? new Date(t.updated_at).toLocaleString() : null;
-      const showStatusChange = status !== 'pending' && statusAt && statusAt !== submittedAt;
-
-      // Same bubble renderer the "Preview in chat" modal and the Create/Edit
-      // live preview use (renderTemplateBubbleMarkup) - so this hover card
-      // can never show a different rendering of the template than what
-      // actually sends. body_param_examples mirrors openTemplateChatPreview's
-      // own read-only preview (no live params to fill in here either).
-      // Wrapped in .template-preview-frame (the same WhatsApp-wallpaper
-      // background the Preview-in-chat modal uses) so this actually looks
-      // like a WhatsApp chat window, not a bare bubble on white.
-      //
-      // Kept in a lookup map (templateHoverPreviewById), not inlined into
-      // each card's own markup - the single #template-hover-popover element
-      // (index.html) reads from this map on hover/focus. See that
-      // element's own comment for why a popover nested per-card doesn't work.
-      templateHoverPreviewById[t.id] = `
-        <div class="template-preview-frame"><div class="msg-bubble msg-out template-preview-bubble">${renderTemplateBubbleMarkup(t, t.body_param_examples || {})}</div></div>
-        <div class="template-hover-meta">
-          ${submittedAt ? `<div>Submitted ${esc(submittedAt)}</div>` : ''}
-          ${showStatusChange ? `<div>${esc(statusLabel)} ${esc(statusAt)}</div>` : ''}
-        </div>`;
-
       return `
         <div class="template-card">
           <div class="template-card-main">
-            <div class="template-card-head template-hover-trigger" tabindex="0" data-hover-template="${esc(t.id)}">
+            <div class="template-card-head">
               <span class="template-card-name">${esc(t.name)}</span>
               <span class="badge ${badgeCls}">${esc(statusLabel)}</span>
             </div>
