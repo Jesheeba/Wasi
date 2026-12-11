@@ -1,4 +1,14 @@
 # Project memory
+## 2026-12-11 - SEO/AEO for the public site
+- Site was not indexable in practice (no robots/sitemap, never submitted).
+  Built: `features/seo-aeo.md`. Search Console verification needs the
+  owner's Google account. IndexNow key is public by design.
+- Bare "wasi" is dominated by WebAssembly (WASI); target "Wasi WhatsApp CRM".
+- Copy issues seen, not changed (owner to decide): landing says "Start Free
+  Trial" / "No credit card to start" though unpaid signups are blocked
+  (unpaid-signup-block); FAQ says Meta bills "per conversation" (Meta moved
+  to per-message pricing 2025-07-01).
+
 ## 2026-12-08 - `calls` webhook field subscribed
 - Owner asked Claude to do it. Added through `POST /{app-id}/subscriptions`
   with only `fields=calls` (additive: the 6 existing fields kept their

@@ -257,6 +257,15 @@ function createApp() {
   // index.html/app.js) is reachable at /app; marketing's own "Log in" links
   // point there (marketing/index.html, marketing/signup.html).
   app.get('/', (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'index.html')));
+  // Search and AI-answer-engine files (build-docs/features/seo-aeo.md). Served
+  // from marketing/seo/ at the root paths crawlers look for. The IndexNow key
+  // file lets us notify Bing/Yandex of changed URLs; it is a public ownership
+  // proof, not a secret.
+  const SEO_DIR = path.join(REPO_ROOT, 'marketing', 'seo');
+  app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'robots.txt')));
+  app.get('/sitemap.xml', (req, res) => res.type('application/xml').sendFile(path.join(SEO_DIR, 'sitemap.xml')));
+  app.get('/llms.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'llms.txt')));
+  app.get('/dc70f954122d4687b16109d54191de3a.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'indexnow-key.txt')));
   // Public API reference (build-docs/features/public-api-docs.md) - no auth.
   // Bare /api is where developers guess first - send them to the docs.
   app.get(['/api', '/api/'], (req, res) => res.redirect(302, '/developers'));

@@ -717,3 +717,10 @@ Status: PENDING (owner)
 4. Log in as an Agent: no Remove/Resend buttons.
 
 Status: PENDING (owner)
+
+## 44. SEO/AEO (after deploy)
+1. Open https://wasi.sirahagents.com/robots.txt, /sitemap.xml, /llms.txt: each loads as text/XML.
+2. Paste https://wasi.sirahagents.com into https://search.google.com/test/rich-results: Organization, SoftwareApplication, FAQ detected, no errors.
+3. Paste the link in a WhatsApp chat to yourself: the green Wasi preview card appears.
+4. Google Search Console: property verified, sitemap shows "Success".
+5. In 1-4 weeks search "Wasi WhatsApp CRM" on Google and Bing.

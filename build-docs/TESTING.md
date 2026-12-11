@@ -1,5 +1,14 @@
 # Testing
 
+## seo-aeo, 2026-12-11
+- seoAeo.test.js 8/8 (no DB): AC1-AC8 from `features/seo-aeo.md`.
+- Regression: publicApiDocs 7/7, marketingBrand 9/9, themeAndVisualRefresh
+  13/13, designSystemPhase1 19/19.
+- Not run: oneSystem, accessibility (need :4000, held by another session's
+  server, plus a local Postgres). Instead axe-core (wcag2a/aa, 21aa, 22aa)
+  on /, /developers, signup, privacy, terms on an ephemeral port: zero
+  violations, zero page errors. Change is head-only (meta + JSON-LD).
+
 ## pro-redesign-program phase 8, 2026-12-04
 - accessibility.test.js 11/11 (local Postgres, :4000): AC1 axe-core 4.14
   (wcag2a/aa, 21a/aa, 22aa) zero violations on CRM sign-in + every CRM nav

@@ -1,0 +1,46 @@
+# Wasi
+
+> Wasi is a WhatsApp CRM and automation platform for businesses, built by Sirah Digital (India) on Meta's official WhatsApp Cloud API. A business connects its own WhatsApp number in a few minutes through Meta's Embedded Signup and then runs a shared team inbox, contacts, broadcast campaigns, message templates, no-code automation flows and analytics from one place.
+
+Website: https://wasi.sirahagents.com
+Company: Sirah Digital, India
+
+## What Wasi does
+
+- Shared WhatsApp inbox: several team members answer customers from one WhatsApp Business number, with tags, notes, assignment and quick replies.
+- Contacts and CRM: searchable contacts with tags, custom attributes, segments and marketing-consent status; CSV import.
+- Broadcast campaigns: send Meta-approved template messages to segmented audiences, with pacing and per-recipient delivered/read/failed reporting.
+- Message templates: create, submit, edit and track Meta template approval from the dashboard.
+- Automation: keyword rules and a visual flow builder (buttons, questions, forms, delays) that reply instantly.
+- WhatsApp Forms (WhatsApp Flows), click-to-WhatsApp ad lead tracking, WooCommerce order messages and catalog product messages.
+- AI assistant (rolling out to accounts gradually): answers customer questions from the business's own knowledge and hands over to a person when it should.
+- Developer API (Hub API) and an MCP server so other apps and AI assistants can send WhatsApp messages and read data through the business's own account. Also available: a Zapier app and an n8n node.
+
+## Setup
+
+1. Create an account (business name, email, password).
+2. Choose a plan.
+3. Connect WhatsApp through Meta's Embedded Signup inside Wasi (about two minutes). No BSP paperwork.
+4. Start chatting, import contacts and send campaigns.
+
+Numbers already on another WhatsApp provider can be moved to Wasi; Wasi coordinates the release.
+
+## Pricing (INR per month, plus Meta's WhatsApp message charges at cost)
+
+- Starter - Rs 999/month: 1 WhatsApp number, 500 conversations/month, shared inbox, contacts, basic keyword automation.
+- Growth - Rs 2,999/month: everything in Starter, 3,000 conversations/month, broadcast campaigns, templates and tags, analytics.
+- Scale - Rs 7,999/month: multiple WhatsApp numbers, unlimited conversations (Meta message charges still apply), team seats and roles, API access, priority support.
+
+Meta bills its WhatsApp message charges separately; Wasi passes them through at cost.
+
+## Key pages
+
+- [Home and pricing](https://wasi.sirahagents.com/): product overview, pricing and FAQ.
+- [API reference](https://wasi.sirahagents.com/developers): Hub API endpoints, webhooks, error codes.
+- [Sign up](https://wasi.sirahagents.com/marketing/signup.html)
+- [Privacy policy](https://wasi.sirahagents.com/marketing/privacy.html)
+- [Terms of service](https://wasi.sirahagents.com/marketing/terms.html)
+
+## Not to be confused with
+
+Wasi (this product) is a WhatsApp CRM. It is unrelated to WASI, the WebAssembly System Interface.

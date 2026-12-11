@@ -1,0 +1,13 @@
+# Wasi - https://wasi.sirahagents.com
+# Public pages are open to every search engine and AI answer engine.
+# The logged-in app, admin console and API are not content.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /flow-editor/
+Disallow: /design/
+Disallow: /downloads/
+Disallow: /webhooks/
+
+Sitemap: https://wasi.sirahagents.com/sitemap.xml

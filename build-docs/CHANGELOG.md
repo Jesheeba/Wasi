@@ -1,3 +1,10 @@
+## feat(seo-aeo): robots, sitemap, structured data, llms.txt, IndexNow
+- `/robots.txt`, `/sitemap.xml`, `/llms.txt`, IndexNow key file (were 404).
+- Landing page: canonical, Open Graph/Twitter card with `img/og-wasi.png`,
+  JSON-LD (Organization, WebSite, SoftwareApplication + INR plans, FAQPage).
+- Canonical + OG on developers, signup, privacy, terms, delete-account;
+  noindex on the CRM app, admin, reset/verify/invite pages, old landing.html.
+
 ## feat(team-invites): Send on WhatsApp from the invite dialog
 - When the invite email is not sent, the dialog has a Send on WhatsApp
   button: opens the inviter's own WhatsApp (wa.me) with a ready message
