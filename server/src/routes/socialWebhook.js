@@ -7,6 +7,7 @@ const { pool } = require('../db/pool');
 const socialMeta = require('../utils/socialMeta');
 const leadAdsService = require('../services/leadAdsService');
 const instagramService = require('../services/instagramService');
+require('../services/igAutomation'); // registers rules + AI on new Instagram events
 const { createDataDeletionRouter, parseSignedRequest } = require('./metaDataDeletion');
 const { asyncHandler } = require('../utils/asyncHandler');
 

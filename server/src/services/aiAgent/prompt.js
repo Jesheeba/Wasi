@@ -59,14 +59,15 @@ function businessBlock(agent) {
 // history: [{ direction: 'in'|'out', body }], oldest first, ending with the
 // customer's message being answered. No phone numbers or names are passed
 // (SPEC 11.4); bodies only.
-function buildPrompt(agent, history) {
+// channel: 'WhatsApp' (default, unchanged) or 'Instagram'.
+function buildPrompt(agent, history, { channel = 'WhatsApp' } = {}) {
   let turns = history
     .filter((m) => m.body && String(m.body).trim())
     .slice(-MAX_TURNS)
     .map((m) => ({ role: m.direction === 'in' ? 'user' : 'assistant', content: String(m.body).slice(0, MAX_CHARS_PER_TURN) }));
   while (turns.length && turns[0].role !== 'user') turns = turns.slice(1); // the API needs a user turn first
   return {
-    system: [{ type: 'text', text: RULES }, { type: 'text', text: businessBlock(agent) }],
+    system: [{ type: 'text', text: channel === 'WhatsApp' ? RULES : RULES.replaceAll('WhatsApp', channel) }, { type: 'text', text: businessBlock(agent) }],
     messages: turns,
   };
 }

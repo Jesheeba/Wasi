@@ -1,0 +1,190 @@
+// Instagram automation (build-docs/features/instagram-automation.md, IG2 + IG3).
+// One hook on instagramService.NEW_EVENT_HOOKS, run once per new, not-own event:
+//   blocklist -> keyword rules (comment / DM / story reply) -> AI DM reply.
+// Rules reply at once (inside the webhook). The AI reply runs after the
+// webhook has answered Meta (a model call can take seconds); a restart in
+// between loses that one reply, the DM itself stays in the inbox.
+// Privileged pool: no client session here; every query names the client.
+const { pool } = require('../db/pool');
+const instagram = require('./instagramService');
+const { matchesTrigger } = require('./automationEngine');
+const aiAgentRepo = require('../repositories/aiAgentRepo');
+const aiConfig = require('./aiAgent/config');
+const gates = require('./aiAgent/gates');
+const prompt = require('./aiAgent/prompt');
+const model = require('./aiAgent/model');
+const knowledge = require('./aiAgent/knowledge');
+const { resolveApiKey } = require('./aiAgent/agentService');
+
+const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 30, daily_cap: 200, blocklist: [], ai_enabled: false };
+const RULE_TARGET = { comment: 'comment', dm: 'dm', story_reply: 'story' };
+const AI_KINDS = new Set(['dm', 'story_reply']);
+
+async function getSettings(clientId, db = pool) {
+  const { rows } = await db.query('select * from ig_settings where client_id = $1', [clientId]);
+  return rows[0] || { client_id: clientId, ...DEFAULT_SETTINGS };
+}
+
+const blockedWord = (blocklist, text) => (text ? (blocklist || []).find((w) => matchesTrigger(w, text)) || null : null);
+
+// Pure: the first enabled rule for this event (rules already in priority order).
+// '*' matches any comment; DMs and story replies need a keyword.
+function matchRule(rules, event) {
+  const target = RULE_TARGET[event.kind];
+  if (!target) return null;
+  return rules.find((r) => r.enabled && r.applies_to === target
+    && (!r.media_id || r.media_id === event.media_id)
+    && r.keywords.some((k) => (k.trim() === '*' ? target === 'comment' : matchesTrigger(k, event.text)))) || null;
+}
+
+function actionsFor(rule) {
+  if (rule.action === 'public_reply') return [{ channel: 'public', body: rule.reply_text }];
+  if (rule.action === 'private_reply') return [{ channel: 'private', body: rule.dm_text }];
+  if (rule.action === 'both') return [{ channel: 'public', body: rule.reply_text }, { channel: 'private', body: rule.dm_text }];
+  return [{ channel: 'dm', body: rule.reply_text }];
+}
+
+// Why no automatic reply may go out now, or null. Caps count rule + AI sends.
+async function limitReason(clientId, settings, conversationId, { perAuthor }) {
+  if (settings.auto_paused) return 'Automatic replies are paused.';
+  const { rows: [n] } = await pool.query(
+    `select count(*) filter (where created_at > now() - interval '1 hour')::int as hour, count(*)::int as day
+       from ig_sends where client_id = $1 and source in ('rule', 'ai') and status = 'sent' and created_at > now() - interval '1 day'`,
+    [clientId]
+  );
+  if (n.hour >= settings.hourly_cap) return `Hourly limit reached (${settings.hourly_cap} automatic replies).`;
+  if (n.day >= settings.daily_cap) return `Daily limit reached (${settings.daily_cap} automatic replies).`;
+  if (perAuthor) {
+    const r = await pool.query(
+      "select 1 from ig_sends where conversation_id = $1 and source = 'rule' and status = 'sent' and created_at > now() - interval '10 minutes' limit 1",
+      [conversationId]
+    );
+    if (r.rowCount) return 'Already auto-replied to this person in the last 10 minutes.';
+  }
+  return null;
+}
+
+async function flagForHuman(conversationId, reason, { cooldown = false } = {}) {
+  await pool.query(
+    `update ig_conversations set ai_handover_reason = $2, ai_handover_at = now(),
+       ai_cooldown_until = case when $3 then now() + interval '2 hours' else ai_cooldown_until end
+     where id = $1`,
+    [conversationId, reason, cooldown]
+  );
+}
+
+async function runRule(account, conversation, event, rule, settings) {
+  const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: true });
+  const out = [];
+  for (const a of actionsFor(rule)) {
+    const req = { ...a, event, conversation, source: 'rule', ruleId: rule.id };
+    out.push(why ? await instagram.record(account, req, 'skipped', { reason: why }) : await instagram.send(account, req));
+  }
+  return out;
+}
+
+// --- IG3: AI DM replies (reuses the client's WhatsApp AI agent setup) ---
+
+async function history(conversationId) {
+  const { rows } = await pool.query(
+    `select direction, body from (
+       select 'in' as direction, text as body, coalesce(occurred_at, created_at) as at
+         from ig_events where conversation_id = $1 and kind in ('dm', 'story_reply')
+       union all
+       select 'out', body, created_at from ig_sends where conversation_id = $1 and channel = 'dm' and status = 'sent'
+     ) h order by at desc limit 12`,
+    [conversationId]
+  );
+  return rows.reverse();
+}
+
+async function replyWithAi({ account, conversation, event }, now = new Date()) {
+  const clientId = account.client_id;
+  // Legal gate, fails closed: an unlisted client's messages never reach a model.
+  if (!aiConfig.igPilotIncludes(clientId)) return { gate: 'not_in_pilot' };
+  await aiAgentRepo.rollPeriod(pool, clientId);
+  const agent = await aiAgentRepo.findByClientId(pool, clientId);
+  const apiKey = agent ? await resolveApiKey(pool, clientId) : null;
+  const { rows: [conv] } = await pool.query(
+    'select c.*, cl.status as client_status from ig_conversations c join clients cl on cl.id = c.client_id where c.id = $1',
+    [conversation.id]
+  );
+  const { rows: [recent] } = await pool.query(
+    "select count(*)::int as n from ig_sends where conversation_id = $1 and source = 'ai' and status = 'sent' and created_at > now() - interval '1 hour'",
+    [conv.id]
+  );
+  const decision = gates.decide({
+    // last_human_reply_at plays the WhatsApp chats.last_agent_reply_at role in gate 4.
+    agent, client: { status: conv.client_status }, chat: { ...conv, last_agent_reply_at: conv.last_human_reply_at }, hasKey: Boolean(apiKey),
+    recentRepliesInChat: recent.n, now, pilotAllowed: true,
+  });
+  if (!decision.pass) {
+    if (decision.handover) await flagForHuman(conv.id, decision.handover);
+    return { gate: decision.gate };
+  }
+  const why = await limitReason(clientId, await getSettings(clientId), conv.id, { perAuthor: false });
+  if (why) { await flagForHuman(conv.id, `AI did not reply: ${why}`); return { gate: 'limit' }; }
+
+  const live = agent.mode === 'live';
+  const reply = (body, extra = {}) => (live
+    ? instagram.send(account, { channel: 'dm', body, event, conversation: conv, source: 'ai', ...extra })
+    : instagram.record(account, { channel: 'dm', body, event, conversation: conv, source: 'ai', ...extra }, 'shadow'));
+
+  if (!knowledge.getKnowledgeFor(agent)?.trim()) {
+    await reply(agent.fallback_message);
+    await flagForHuman(conv.id, 'No knowledge configured for the assistant');
+    return { outcome: 'no_knowledge' };
+  }
+  const { system, messages } = prompt.buildPrompt(agent, await history(conv.id), { channel: 'Instagram' });
+  let result;
+  try {
+    result = await model.callModel({ apiKey, model: agent.model, system, messages });
+  } catch (err) {
+    const reason = model.describeError(err);
+    console.error('igAutomation: model call failed', { clientId, reason });
+    await flagForHuman(conv.id, `AI error (${reason})`);
+    return { outcome: 'model_error' };
+  }
+  const usage = { model: result.model || model.modelFor(apiKey, agent.model), costPaise: result.costPaise ?? null };
+  if (prompt.isRefusal(result.text)) {
+    await reply(gates.handoverText(agent, now), usage);
+    await flagForHuman(conv.id, 'Question outside what the assistant was told', { cooldown: true });
+    return { outcome: 'refused_out_of_scope' };
+  }
+  const row = await reply(result.text, usage);
+  if (!live) return { outcome: 'shadow' };
+  if (row.status !== 'sent') {
+    await flagForHuman(conv.id, 'AI reply could not be sent');
+    return { outcome: 'send_failed' };
+  }
+  await aiAgentRepo.incrementReplies(pool, clientId); // same monthly meter as WhatsApp
+  return { outcome: 'sent' };
+}
+
+// Background AI replies; tests await settle() instead of sleeping.
+const inFlight = new Set();
+function startAi(ctx) {
+  const p = replyWithAi(ctx)
+    .catch((err) => console.error('igAutomation: AI reply failed', { eventId: ctx.event.id, error: err.message }))
+    .finally(() => inFlight.delete(p));
+  inFlight.add(p);
+}
+const settle = () => Promise.all([...inFlight]);
+
+async function automate({ account, conversation, event }) {
+  if (!conversation) return; // mentions: no person to reply to here
+  const settings = await getSettings(account.client_id);
+  const blocked = blockedWord(settings.blocklist, event.text);
+  if (blocked) return flagForHuman(conversation.id, `Contains a blocked word: "${blocked}"`);
+  const { rows: rules } = await pool.query(
+    'select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at',
+    [account.client_id]
+  );
+  const rule = matchRule(rules, event);
+  if (rule) return runRule(account, conversation, event, rule, settings);
+  if (settings.ai_enabled && AI_KINDS.has(event.kind) && event.text) startAi({ account, conversation, event });
+}
+
+instagram.NEW_EVENT_HOOKS.push(automate);
+
+module.exports = { automate, matchRule, blockedWord, getSettings, replyWithAi, settle, DEFAULT_SETTINGS };

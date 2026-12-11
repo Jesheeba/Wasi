@@ -181,9 +181,15 @@
         'Connect your Instagram professional account (Admin or Manager).',
         'Open a conversation to see everything that person sent and every reply.',
         'Reply to a comment publicly or in DM, or send a DM inside 24 hours of their last message.',
-        'Needs a person: conversations the AI handed over. Reply, then Mark done.',
+        'Rules (Admin or Manager): reply automatically when a comment, DM or story reply has a keyword, publicly and/or by DM.',
+        'Settings: pause, hourly and daily limits, blocked words, and AI replies to DMs no rule answered.',
+        'Needs a person: the AI handed over, or a blocked word came in. Reply, then Mark done.',
       ],
-      notes: ['Instagram allows one DM reply per comment, within 7 days of the comment.'],
+      notes: [
+        'Instagram allows one DM reply per comment, within 7 days of the comment, and DMs only within 24 hours of the person\'s last message.',
+        'One automatic reply per person every 10 minutes, so nobody gets flooded.',
+        'AI replies use your WhatsApp AI assistant\'s knowledge and monthly limit.',
+      ],
     },
   };
 

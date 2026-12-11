@@ -104,11 +104,11 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [events, sends] = await Promise.all([
     req.db.query('select id, kind, text, media_id, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
-    req.db.query('select id, event_id, channel, body, source, status, reason, created_at from ig_sends where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query('select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, r.name as rule_name from ig_sends s left join ig_rules r on r.id = s.rule_id where s.conversation_id = $1 order by s.created_at limit 500', [c.id]),
   ]);
   const timeline = [
     ...events.rows.map((e) => ({ type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at })),
-    ...sends.rows.map((s) => ({ type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, status: s.status, reason: s.reason, at: s.created_at })),
+    ...sends.rows.map((s) => ({ type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   res.json({
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
@@ -153,6 +153,148 @@ router.post('/conversations/:id/reply', anyRole, asyncHandler(async (req, res) =
   const result = await instagram.send(acc[0], { channel, body: text, event, conversation, source: 'human', sentBy: req.actorId });
   if (result.status !== 'sent') return res.status(result.status === 'skipped' ? 409 : 502).json({ error: result.reason });
   res.json({ id: result.id, status: result.status });
+}));
+
+// --- IG2/IG3: rules, settings (Owner/Admin/Manager) ---
+const igAutomation = require('../services/igAutomation');
+const aiConfig = require('../services/aiAgent/config');
+const aiAgentRepo = require('../repositories/aiAgentRepo');
+
+const COMMENT_ACTIONS = ['public_reply', 'private_reply', 'both'];
+const optText = (max) => z.string().trim().max(max).nullish().transform((v) => v || null);
+const ruleBody = z.object({
+  name: z.string().trim().min(1).max(80),
+  appliesTo: z.enum(['comment', 'dm', 'story']),
+  mediaId: z.string().regex(/^\d{1,30}$/).nullish().transform((v) => v || null),
+  keywords: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
+  action: z.enum(['public_reply', 'private_reply', 'both', 'dm_reply']),
+  replyText: optText(2200),
+  dmText: optText(1000),
+  enabled: z.boolean().default(true),
+  priority: z.number().int().min(-100).max(100).default(0),
+}).superRefine((r, ctx) => {
+  const issue = (path, message) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+  const forComment = r.appliesTo === 'comment';
+  if (forComment ? !COMMENT_ACTIONS.includes(r.action) : r.action !== 'dm_reply') {
+    issue('action', forComment ? 'A comment rule replies publicly, privately, or both.' : 'A DM or story rule replies by DM.');
+  }
+  if (!forComment && r.mediaId) issue('mediaId', 'Only comment rules can be limited to one post.');
+  if (!forComment && r.keywords.includes('*')) issue('keywords', '"*" (any comment) works only for comments. DM rules need keywords; the AI answers the rest.');
+  if (['public_reply', 'both', 'dm_reply'].includes(r.action) && !r.replyText) issue('replyText', 'Write the reply.');
+  if (['private_reply', 'both'].includes(r.action) && !r.dmText) issue('dmText', 'Write the private reply (sent by DM).');
+  if (r.action === 'dm_reply' && r.replyText && r.replyText.length > instagram.LIMITS.dm) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} characters.`);
+});
+const ruleView = (r) => ({
+  id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
+  replyText: r.reply_text, dmText: r.dm_text, enabled: r.enabled, priority: r.priority,
+});
+const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority];
+
+router.get('/rules', managers, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query('select * from ig_rules where client_id = $1 order by priority desc, created_at', [req.clientId]);
+  res.json({ rules: rows.map(ruleView) });
+}));
+
+router.post('/rules', managers, asyncHandler(async (req, res) => {
+  const b = ruleBody.parse(req.body);
+  const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
+  if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
+  const { rows } = await req.db.query(
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
+    [req.clientId, ...ruleParams(b)]
+  );
+  res.status(201).json(ruleView(rows[0]));
+}));
+
+router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
+  const b = ruleBody.parse(req.body);
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
+  const { rows } = await req.db.query(
+    `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
+       dm_text = $9, enabled = $10, priority = $11, updated_at = now()
+     where client_id = $1 and id = $2 returning *`,
+    [req.clientId, req.params.id, ...ruleParams(b)]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'Rule not found' });
+  res.json(ruleView(rows[0]));
+}));
+
+router.delete('/rules/:id', managers, asyncHandler(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
+  const { rowCount } = await req.db.query('delete from ig_rules where client_id = $1 and id = $2', [req.clientId, req.params.id]);
+  if (!rowCount) return res.status(404).json({ error: 'Rule not found' });
+  res.status(204).send();
+}));
+
+// "Try a message": which rule would answer it (nothing is sent).
+router.post('/rules/test', managers, asyncHandler(async (req, res) => {
+  const { appliesTo, text, mediaId } = z.object({
+    appliesTo: z.enum(['comment', 'dm', 'story']), text: z.string().max(2200), mediaId: z.string().max(30).nullish(),
+  }).parse(req.body);
+  const settings = await igAutomation.getSettings(req.clientId, req.db);
+  const blocked = igAutomation.blockedWord(settings.blocklist, text);
+  const { rows } = await req.db.query('select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at', [req.clientId]);
+  const kind = { comment: 'comment', dm: 'dm', story: 'story_reply' }[appliesTo];
+  // No post picked: post-limited rules count too (the reply says which post).
+  const candidates = mediaId ? rows : rows.map((r) => ({ ...r, media_id: null }));
+  const match = blocked ? null : igAutomation.matchRule(candidates, { kind, text, media_id: mediaId || null });
+  const rule = match && rows.find((r) => r.id === match.id);
+  res.json({ blocked, rule: rule ? ruleView(rule) : null });
+}));
+
+const settingsBody = z.object({
+  autoPaused: z.boolean(),
+  hourlyCap: z.number().int().min(1).max(200),
+  dailyCap: z.number().int().min(1).max(1000),
+  blocklist: z.array(z.string().trim().min(1).max(60)).max(100),
+  aiEnabled: z.boolean(),
+});
+
+async function settingsView(req) {
+  const s = await igAutomation.getSettings(req.clientId, req.db);
+  const agent = await aiAgentRepo.findByClientId(req.db, req.clientId);
+  return {
+    autoPaused: s.auto_paused, hourlyCap: s.hourly_cap, dailyCap: s.daily_cap, blocklist: s.blocklist, aiEnabled: s.ai_enabled,
+    ai: {
+      allowed: aiConfig.igPilotIncludes(req.clientId), // Wasi has opened AI on Instagram for this client
+      agentReady: Boolean(agent && agent.is_enabled && agent.ai_consent_at),
+      mode: agent?.mode || null,
+    },
+  };
+}
+
+router.get('/settings', managers, asyncHandler(async (req, res) => res.json(await settingsView(req))));
+
+router.put('/settings', managers, asyncHandler(async (req, res) => {
+  const b = settingsBody.parse(req.body);
+  if (b.dailyCap < b.hourlyCap) return res.status(400).json({ error: 'The daily limit cannot be lower than the hourly limit.' });
+  const blocklist = [...new Set(b.blocklist)];
+  await req.db.query(
+    `insert into ig_settings (client_id, auto_paused, hourly_cap, daily_cap, blocklist, ai_enabled)
+     values ($1, $2, $3, $4, $5, $6)
+     on conflict (client_id) do update set auto_paused = excluded.auto_paused, hourly_cap = excluded.hourly_cap,
+       daily_cap = excluded.daily_cap, blocklist = excluded.blocklist, ai_enabled = excluded.ai_enabled, updated_at = now()`,
+    [req.clientId, b.autoPaused, b.hourlyCap, b.dailyCap, blocklist, b.aiEnabled]
+  );
+  res.json(await settingsView(req));
+}));
+
+// Recent posts for the rule's post picker.
+router.get('/media', managers, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query("select * from ig_accounts where client_id = $1 and status = 'active' order by connected_at limit 1", [req.clientId]);
+  if (!rows[0]) return res.json({ media: [] });
+  await req.commitAndRelease();
+  try {
+    const r = await instagram.igGraph(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,thumbnail_url,media_url,permalink,timestamp&limit=25`,
+      { accessToken: decrypt(rows[0].access_token_encrypted) });
+    res.json({ media: (r.data || []).map((m) => ({
+      id: String(m.id), caption: (m.caption || '').slice(0, 120), type: m.media_type,
+      thumbnail: m.thumbnail_url || (m.media_type === 'VIDEO' ? null : m.media_url) || null, permalink: m.permalink, at: m.timestamp,
+    })) });
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load your Instagram posts. Try again, or reconnect Instagram.' });
+  }
 }));
 
 // Public: Meta's redirect after the Instagram (Unified Login) sign-in.

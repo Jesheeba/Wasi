@@ -1134,6 +1134,12 @@
             </div>
           </div>
           <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>
+          <!-- Rules + Settings tabs: Owner/Admin/Manager only (app.js shows them). -->
+          <div class="tabs ig-page-tabs" role="tablist" aria-label="Instagram" id="ig-page-tabs" hidden>
+            <button type="button" class="tab ig-page-tab active" role="tab" id="ig-tab-inbox" aria-selected="true" aria-controls="ig-layout" data-ig-tab="inbox">Conversations</button>
+            <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-rules" aria-selected="false" aria-controls="ig-rules" data-ig-tab="rules" tabindex="-1">Rules</button>
+            <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-settings" aria-selected="false" aria-controls="ig-settings" data-ig-tab="settings" tabindex="-1">Settings</button>
+          </div>
           <div class="ig-layout" id="ig-layout" hidden>
             <div class="table-card ig-list-card">
               <div class="tabs ig-filter-tabs" role="tablist" aria-label="Conversations">
@@ -1146,6 +1152,90 @@
             <section class="table-card ig-thread" id="ig-thread" aria-live="polite">
               <div class="empty-state"><div class="empty-title">Pick a conversation</div><p>Comments, mentions, DMs and Wasi's replies show up here.</p></div>
             </section>
+          </div>
+          <div class="ig-rules" id="ig-rules" role="tabpanel" aria-labelledby="ig-tab-rules" hidden>
+            <section class="table-card ig-card">
+              <div class="ig-card-head">
+                <div>
+                  <h2 class="settings-card-title">Rules</h2>
+                  <p class="form-hint">Reply automatically when a comment, DM or story reply contains a keyword. The first matching rule answers; higher priority goes first.</p>
+                </div>
+                <button type="button" class="btn-primary btn-auto" id="ig-rule-new"><i data-lucide="plus" class="icon-14"></i> New rule</button>
+              </div>
+              <form class="ig-rule-form" id="ig-rule-form" hidden novalidate>
+                <h3 class="ig-form-title" id="ig-rule-form-title">New rule</h3>
+                <div class="ig-form-grid">
+                  <div class="form-group"><label class="form-label" for="ig-rule-name">Name</label>
+                    <input id="ig-rule-name" class="form-input" maxlength="80" required placeholder="Price question"></div>
+                  <div class="form-group"><label class="form-label" for="ig-rule-applies">When someone</label>
+                    <select id="ig-rule-applies" class="form-input">
+                      <option value="comment">comments on a post</option>
+                      <option value="dm">sends a DM</option>
+                      <option value="story">replies to your story</option>
+                    </select></div>
+                  <div class="form-group" id="ig-rule-media-group"><label class="form-label" for="ig-rule-media">On which post</label>
+                    <select id="ig-rule-media" class="form-input"><option value="">Any post</option></select></div>
+                  <div class="form-group"><label class="form-label" for="ig-rule-keywords">Keywords</label>
+                    <input id="ig-rule-keywords" class="form-input" required placeholder="price, rate, cost" aria-describedby="ig-rule-keywords-hint">
+                    <p class="form-hint" id="ig-rule-keywords-hint">Separate with commas. Whole words, any case. For comments, * means any comment.</p></div>
+                  <div class="form-group" id="ig-rule-action-group"><label class="form-label" for="ig-rule-action">Reply</label>
+                    <select id="ig-rule-action" class="form-input">
+                      <option value="both">Publicly and by DM</option>
+                      <option value="public_reply">Publicly only</option>
+                      <option value="private_reply">By DM only</option>
+                    </select></div>
+                  <div class="form-group"><label class="form-label" for="ig-rule-priority">Priority</label>
+                    <input id="ig-rule-priority" class="form-input" type="number" min="-100" max="100" value="0"></div>
+                </div>
+                <div class="form-group" id="ig-rule-reply-group"><label class="form-label" for="ig-rule-reply" id="ig-rule-reply-label">Public reply</label>
+                  <textarea id="ig-rule-reply" class="form-input" rows="2" maxlength="2200"></textarea></div>
+                <div class="form-group" id="ig-rule-dm-group"><label class="form-label" for="ig-rule-dm">DM to the person who commented</label>
+                  <textarea id="ig-rule-dm" class="form-input" rows="2" maxlength="1000" aria-describedby="ig-rule-dm-hint"></textarea>
+                  <p class="form-hint" id="ig-rule-dm-hint">Instagram allows one DM per comment, within 7 days.</p></div>
+                <label class="ig-check"><input type="checkbox" id="ig-rule-enabled" checked> Rule is on</label>
+                <div class="ig-composer-actions">
+                  <button type="button" class="btn-secondary btn-sm" id="ig-rule-cancel">Cancel</button>
+                  <button type="submit" class="btn-primary btn-auto">Save rule</button>
+                </div>
+              </form>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Instagram rules">
+                <table class="data-table ig-rules-table">
+                  <thead><tr><th scope="col">Rule</th><th scope="col">When</th><th scope="col">Keywords</th><th scope="col">Reply</th><th scope="col">On</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                  <tbody id="ig-rules-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="table-card ig-card">
+              <h2 class="settings-card-title">Try a message</h2>
+              <p class="form-hint">See which rule would answer. Nothing is sent.</p>
+              <form class="ig-try" id="ig-try-form">
+                <label class="sr-only" for="ig-try-kind">Type</label>
+                <select id="ig-try-kind" class="form-input"><option value="comment">Comment</option><option value="dm">DM</option><option value="story">Story reply</option></select>
+                <label class="sr-only" for="ig-try-text">Message</label>
+                <input id="ig-try-text" class="form-input" maxlength="2200" placeholder="What is the price?">
+                <button type="submit" class="btn-secondary btn-sm">Check</button>
+              </form>
+              <p class="ig-try-result" id="ig-try-result" aria-live="polite"></p>
+            </section>
+          </div>
+          <div class="ig-settings" id="ig-settings" role="tabpanel" aria-labelledby="ig-tab-settings" hidden>
+            <form class="table-card ig-card" id="ig-settings-form">
+              <h2 class="settings-card-title">Automatic replies</h2>
+              <label class="ig-check"><input type="checkbox" id="ig-set-paused"> Pause all automatic replies (rules and AI)</label>
+              <div class="ig-form-grid">
+                <div class="form-group"><label class="form-label" for="ig-set-hourly">Most automatic replies per hour</label>
+                  <input id="ig-set-hourly" class="form-input" type="number" min="1" max="200" required></div>
+                <div class="form-group"><label class="form-label" for="ig-set-daily">Most automatic replies per day</label>
+                  <input id="ig-set-daily" class="form-input" type="number" min="1" max="1000" required></div>
+              </div>
+              <div class="form-group"><label class="form-label" for="ig-set-blocklist">Blocked words</label>
+                <textarea id="ig-set-blocklist" class="form-input" rows="2" aria-describedby="ig-set-blocklist-hint"></textarea>
+                <p class="form-hint" id="ig-set-blocklist-hint">Separate with commas. A comment or DM with one of these gets no automatic reply and shows under Needs a person.</p></div>
+              <h2 class="settings-card-title">AI replies to DMs</h2>
+              <label class="ig-check"><input type="checkbox" id="ig-set-ai" aria-describedby="ig-set-ai-hint"> Let the AI assistant answer DMs that no rule answered</label>
+              <p class="form-hint" id="ig-set-ai-hint"></p>
+              <div class="ig-composer-actions"><button type="submit" class="btn-primary btn-auto">Save settings</button></div>
+            </form>
           </div>
         </div>
 

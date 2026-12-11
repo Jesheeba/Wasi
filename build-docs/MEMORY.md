@@ -6,7 +6,7 @@
 - Scope (narrowed by owner): ad lead pull, Instagram AI DM replies, comment
   automation, auto DM. No approval workflow. Branch `feature/meta-social`,
   merge only after owner confirms. Defaults taken: IG AI follows the AI legal
-  gate (shadow unless allowlisted); Leads tab inside the Ads page. Plan: PLAN.md 2026-12-11 section. Replaces the 2026-11-23 "on hold".
+  gate; Leads tab inside the Ads page. Plan: PLAN.md 2026-12-11 section. Replaces the 2026-11-23 "on hold".
 - Own webhook URL + secret (`/webhooks/meta-social`, `SOCIAL_*`) so
   WhatsApp signature checks and tests are not touched.
 - Unified Login only for Instagram; branch `feature/instagram-phase-1` not landed.
@@ -14,6 +14,13 @@
 - Meta approved submission of 2026-12-11 in full: pages_manage_ads,
   instagram_basic, instagram_manage_comments, instagram_manage_messages; the
   rest renewed. RD Interlock Bricks and the MLA already have Wasi accounts.
+- IG AI legal gate fails closed (changed from "shadow for the rest"): only
+  clients in `AI_IG_LIVE_CLIENTS` reach a model; shadow would still send
+  real customer text to a model. Inside it, `ai_agents.mode` picks live/shadow.
+- IG AI has no job table: runs after the webhook answers; a restart loses
+  that one reply (DM stays in the inbox). Revisit if volume grows.
+- Owner chose (2026-12-11) to build in the main clone `clone_crm_sirah`, not a
+  worktree. Master WIP there (customer location etc.) is in `git stash@{0}`.
 
 ## 2026-12-08 - `calls` webhook field subscribed
 - Owner asked Claude to do it. Added through `POST /{app-id}/subscriptions`

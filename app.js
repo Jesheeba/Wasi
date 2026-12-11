@@ -11323,7 +11323,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --- Instagram (build-docs/features/instagram-automation.md) ---
-  const igView = { filter: 'all', before: null, openId: null, target: null };
+  const igView = { tab: 'inbox', filter: 'all', before: null, openId: null, target: null };
   const IG_RESULT_MESSAGES = {
     connected: ['Instagram connected. New comments and DMs will appear here.', 'success'],
     no_accounts: ['Connected, but Meta shared no Instagram account. Sign in again and pick your account.', 'warning'],
@@ -11359,21 +11359,21 @@ document.addEventListener('DOMContentLoaded', () => {
     let st;
     try { st = await authFetch('/api/instagram/status'); } catch (err) {
       box.innerHTML = `<p class="settings-muted">Couldn't load Instagram: ${esc(err.message || 'error')}</p>`;
-      layout.hidden = true;
+      hideIgPanels();
       return;
     }
     const canManage = state.actorRole !== 'Agent';
     const active = st.accounts.filter((a) => a.status !== 'revoked');
     if (!st.configured && !active.length) {
       box.innerHTML = '<p class="settings-muted"><strong>Instagram:</strong> not set up on this Wasi server yet.</p>';
-      layout.hidden = true;
+      hideIgPanels();
       return;
     }
     if (!active.length) {
       box.innerHTML = `<div class="ctwa-ads-connect-row"><p><strong>Answer Instagram comments and DMs automatically.</strong> Connect your Instagram professional account. Wasi can reply to comments, send DMs to people who comment or message you, and hand over to your team.</p>
         ${canManage ? '<button type="button" class="btn-primary btn-auto" id="ig-connect-btn"><i data-lucide="link" class="icon-14"></i> Connect Instagram</button>' : '<p class="settings-muted">Ask an Admin to connect Instagram.</p>'}</div>`;
       document.getElementById('ig-connect-btn')?.addEventListener('click', connectInstagram);
-      layout.hidden = true;
+      hideIgPanels();
       refreshIcons();
       return;
     }
@@ -11401,8 +11401,10 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       });
     }));
-    layout.hidden = false;
-    loadIgList({ append: false });
+    // Rules + Settings are for Owner/Admin/Manager; Agents get the inbox only.
+    document.getElementById('ig-page-tabs').hidden = !canManage;
+    if (canManage) { layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox'); } else { layout.removeAttribute('role'); layout.removeAttribute('aria-labelledby'); }
+    setIgTab(canManage ? igView.tab : 'inbox');
   }
 
   async function loadIgList({ append }) {
@@ -11463,7 +11465,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const state2 = t.status === 'sent' ? '' : t.status === 'shadow' ? ' · AI draft, not sent' : ` · Not sent: ${t.reason || t.status}`;
     return `<li class="ig-msg ig-out${t.status === 'sent' ? '' : ' ig-out-unsent'}">
-      <span class="ig-msg-meta">${esc(IG_SOURCE_LABEL[t.source] || t.source)} · ${esc(IG_CHANNEL_LABEL[t.channel] || t.channel)} · ${esc(formatShortDate(t.at))}${esc(state2)}</span>
+      <span class="ig-msg-meta">${esc(IG_SOURCE_LABEL[t.source] || t.source)}${t.ruleName ? `: ${esc(t.ruleName)}` : ''} · ${esc(IG_CHANNEL_LABEL[t.channel] || t.channel)} · ${esc(formatShortDate(t.at))}${esc(state2)}</span>
       <p>${esc(t.text)}</p>
     </li>`;
   }
@@ -11528,6 +11530,181 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     draw();
   }
+
+  // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
+  const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply' };
+  const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM' };
+  const igRules = { list: [], editing: null, media: null };
+  const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
+  const igVal = (id) => document.getElementById(id).value;
+
+  function hideIgPanels() {
+    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+  }
+
+  function setIgTab(tab) {
+    igView.tab = ['rules', 'settings'].includes(tab) ? tab : 'inbox';
+    document.querySelectorAll('.ig-page-tab').forEach((b) => {
+      const on = b.dataset.igTab === igView.tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
+    document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
+    document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
+    if (igView.tab === 'rules') loadIgRules();
+    else if (igView.tab === 'settings') loadIgSettings();
+    else loadIgList({ append: false });
+  }
+  document.querySelectorAll('.ig-page-tab').forEach((b) => b.addEventListener('click', () => setIgTab(b.dataset.igTab)));
+  document.getElementById('ig-page-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = [...document.querySelectorAll('.ig-page-tab')];
+    const i = tabs.indexOf(document.activeElement);
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    next.focus();
+    setIgTab(next.dataset.igTab);
+  });
+
+  async function loadIgRules() {
+    const tbody = document.getElementById('ig-rules-tbody');
+    try { igRules.list = (await authFetch('/api/instagram/rules')).rules; } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6">Couldn't load rules: ${esc(err.message || 'error')}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = igRules.list.map((r) => `<tr data-ig-rule="${esc(r.id)}">
+        <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
+        <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
+        <td>${esc(r.keywords.join(', '))}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}</td>
+        <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
+        <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
+      </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
+    const ruleOf = (el) => igRules.list.find((r) => r.id === el.closest('[data-ig-rule]').dataset.igRule);
+    tbody.querySelectorAll('[data-ig-rule-toggle]').forEach((el) => el.addEventListener('change', async () => {
+      const r = ruleOf(el);
+      try {
+        await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'PUT', body: JSON.stringify({ ...r, enabled: el.checked }) });
+        r.enabled = el.checked;
+      } catch (err) { el.checked = !el.checked; reportError(err); }
+    }));
+    tbody.querySelectorAll('[data-ig-rule-edit]').forEach((el) => el.addEventListener('click', () => openIgRuleForm(ruleOf(el))));
+    tbody.querySelectorAll('[data-ig-rule-delete]').forEach((el) => el.addEventListener('click', () => {
+      const r = ruleOf(el);
+      showConfirm({
+        title: `Delete rule "${r.name}"?`, confirmLabel: 'Delete', body: 'Replies it already sent stay in the conversations.',
+        onConfirm: async () => {
+          try { await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'DELETE' }); showToast('Rule deleted', 'success'); } catch (err) { reportError(err); }
+          loadIgRules();
+        },
+      });
+    }));
+  }
+
+  function syncIgRuleForm() {
+    const comment = igVal('ig-rule-applies') === 'comment';
+    const action = igVal('ig-rule-action');
+    document.getElementById('ig-rule-media-group').hidden = !comment;
+    document.getElementById('ig-rule-action-group').hidden = !comment;
+    document.getElementById('ig-rule-reply-group').hidden = comment && action === 'private_reply';
+    document.getElementById('ig-rule-dm-group').hidden = !comment || action === 'public_reply';
+    document.getElementById('ig-rule-reply-label').textContent = comment ? 'Public reply' : 'DM reply';
+  }
+
+  async function openIgRuleForm(rule) {
+    igRules.editing = rule || null;
+    const r = rule || { name: '', appliesTo: 'comment', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0 };
+    document.getElementById('ig-rule-form-title').textContent = rule ? `Edit rule: ${rule.name}` : 'New rule';
+    document.getElementById('ig-rule-name').value = r.name;
+    document.getElementById('ig-rule-applies').value = r.appliesTo;
+    document.getElementById('ig-rule-keywords').value = r.keywords.join(', ');
+    document.getElementById('ig-rule-action').value = r.appliesTo === 'comment' ? r.action : 'both';
+    document.getElementById('ig-rule-reply').value = r.replyText || '';
+    document.getElementById('ig-rule-dm').value = r.dmText || '';
+    document.getElementById('ig-rule-priority').value = r.priority;
+    document.getElementById('ig-rule-enabled').checked = r.enabled;
+    document.getElementById('ig-rule-form').hidden = false;
+    syncIgRuleForm();
+    document.getElementById('ig-rule-name').focus();
+    if (!igRules.media) {
+      try { igRules.media = (await authFetch('/api/instagram/media')).media; } catch { igRules.media = []; }
+    }
+    const sel = document.getElementById('ig-rule-media');
+    sel.innerHTML = `<option value="">Any post</option>${igRules.media.map((m) => `<option value="${esc(m.id)}">${esc(m.caption || m.permalink || `Post ${m.id}`)}</option>`).join('')}`;
+    if (r.mediaId && !igRules.media.some((m) => m.id === r.mediaId)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(r.mediaId)}">Post ${esc(r.mediaId)}</option>`);
+    sel.value = r.mediaId || '';
+  }
+  function closeIgRuleForm() {
+    igRules.editing = null;
+    document.getElementById('ig-rule-form').hidden = true;
+    document.getElementById('ig-rule-new').focus();
+  }
+  document.getElementById('ig-rule-new')?.addEventListener('click', () => openIgRuleForm(null));
+  document.getElementById('ig-rule-cancel')?.addEventListener('click', closeIgRuleForm);
+  document.getElementById('ig-rule-applies')?.addEventListener('change', syncIgRuleForm);
+  document.getElementById('ig-rule-action')?.addEventListener('change', syncIgRuleForm);
+  document.getElementById('ig-rule-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const comment = igVal('ig-rule-applies') === 'comment';
+    const shown = (id) => !document.getElementById(id).hidden;
+    const body = {
+      name: igVal('ig-rule-name').trim(), appliesTo: igVal('ig-rule-applies'), mediaId: comment ? igVal('ig-rule-media') || null : null,
+      keywords: splitWords(igVal('ig-rule-keywords')), action: comment ? igVal('ig-rule-action') : 'dm_reply',
+      replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
+      dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
+      enabled: document.getElementById('ig-rule-enabled').checked, priority: Number(igVal('ig-rule-priority')) || 0,
+    };
+    const id = igRules.editing?.id;
+    try {
+      await authFetch(id ? `/api/instagram/rules/${encodeURIComponent(id)}` : '/api/instagram/rules', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+      showToast('Rule saved', 'success');
+      closeIgRuleForm();
+      loadIgRules();
+    } catch (err) { reportError(err); }
+  });
+  document.getElementById('ig-try-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const kind = igVal('ig-try-kind');
+    const out = document.getElementById('ig-try-result');
+    try {
+      const r = await authFetch('/api/instagram/rules/test', { method: 'POST', body: JSON.stringify({ appliesTo: kind, text: igVal('ig-try-text') }) });
+      out.textContent = r.blocked ? `Contains the blocked word "${r.blocked}": no automatic reply. It shows under Needs a person.`
+        : r.rule ? `Rule "${r.rule.name}" would answer (${IG_ACTION_LABEL[r.rule.action]})${r.rule.mediaId ? ', on its one post only' : ''}.`
+          : kind === 'comment' ? 'No rule matches. Nothing is sent.' : 'No rule matches. The AI answers it if AI replies are on.';
+    } catch (err) { reportError(err); }
+  });
+
+  function fillIgSettings(s) {
+    document.getElementById('ig-set-paused').checked = s.autoPaused;
+    document.getElementById('ig-set-hourly').value = s.hourlyCap;
+    document.getElementById('ig-set-daily').value = s.dailyCap;
+    document.getElementById('ig-set-blocklist').value = s.blocklist.join(', ');
+    const ai = document.getElementById('ig-set-ai');
+    const ready = s.ai.allowed && s.ai.agentReady;
+    ai.checked = s.aiEnabled;
+    ai.disabled = !ready && !s.aiEnabled; // can always be switched off
+    document.getElementById('ig-set-ai-hint').textContent = !s.ai.allowed
+      ? 'Not available for your account yet. Wasi turns it on after a check; ask Wasi support.'
+      : !s.ai.agentReady ? 'Set up and switch on your AI assistant first (Settings, AI assistant). It uses the same knowledge as WhatsApp.'
+        : s.ai.mode !== 'live' ? 'Your assistant is in practice mode: its replies show as drafts in the conversation and are not sent.'
+          : 'Uses the same knowledge, key and monthly limit as your WhatsApp AI assistant. Questions it cannot answer go to Needs a person.';
+  }
+  async function loadIgSettings() {
+    try { fillIgSettings(await authFetch('/api/instagram/settings')); } catch (err) { reportError(err); }
+  }
+  document.getElementById('ig-settings-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = {
+      autoPaused: document.getElementById('ig-set-paused').checked,
+      hourlyCap: Number(igVal('ig-set-hourly')), dailyCap: Number(igVal('ig-set-daily')),
+      blocklist: splitWords(igVal('ig-set-blocklist')), aiEnabled: document.getElementById('ig-set-ai').checked,
+    };
+    try {
+      fillIgSettings(await authFetch('/api/instagram/settings', { method: 'PUT', body: JSON.stringify(body) }));
+      showToast('Settings saved', 'success');
+    } catch (err) { reportError(err); }
+  });
 
   // Ad Leads is "Coming soon" until Meta approves ad reporting (owner,
   // 2026-11-26). The working page stays in index.html (#ctwa-live); set this

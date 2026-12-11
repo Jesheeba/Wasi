@@ -3009,15 +3009,15 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
    module's own approved reference directly (not assumed from one
    screen): Template Library, Automation AND Analytics all use this
    treatment, not underline tabs. */
-.library-tabs, .automation-tabs, .analytics-tabs, .ads-tabs, .ig-filter-tabs {
+.library-tabs, .automation-tabs, .analytics-tabs, .ads-tabs, .ig-filter-tabs, .ig-page-tabs {
   display: inline-flex; gap: 2px; padding: 3px; background: var(--bg-muted);
   border-radius: 9px; border-bottom: none; margin-bottom: var(--sp-4); flex-shrink: 0;
 }
-.library-tabs .tab, .automation-tabs .tab, .analytics-tabs .tab, .ads-tabs .tab, .ig-filter-tabs .tab {
+.library-tabs .tab, .automation-tabs .tab, .analytics-tabs .tab, .ads-tabs .tab, .ig-filter-tabs .tab, .ig-page-tabs .tab {
   padding: 6px 14px; border-radius: 7px; font-size: var(--fs-label);
   border-bottom: none; margin-bottom: 0;
 }
-.library-tabs .tab[aria-selected="true"], .automation-tabs .tab[aria-selected="true"], .analytics-tabs .tab[aria-selected="true"], .ads-tabs .tab[aria-selected="true"], .ig-filter-tabs .tab[aria-selected="true"] {
+.library-tabs .tab[aria-selected="true"], .automation-tabs .tab[aria-selected="true"], .analytics-tabs .tab[aria-selected="true"], .ads-tabs .tab[aria-selected="true"], .ig-filter-tabs .tab[aria-selected="true"], .ig-page-tabs .tab[aria-selected="true"] {
   background: var(--bg-card); color: var(--text); font-weight: 600;
 }
 
@@ -3679,4 +3679,19 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .ig-msg-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .ig-composer { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border-light); padding-top: 10px; }
 .ig-composer-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ig-page-tabs { margin-bottom: 1rem; }
+.ig-page-tabs[hidden], .ig-rules[hidden], .ig-settings[hidden], .ig-rule-form[hidden], .ig-rule-form .form-group[hidden] { display: none; }
+.ig-rules, .ig-settings { display: grid; gap: 1rem; }
+.ig-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.ig-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ig-card .settings-card-title { margin: 0; }
+.ig-rule-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-light); border-radius: 10px; }
+.ig-form-title { margin: 0; font-size: var(--fs-body, 1rem); }
+.ig-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; }
+.ig-check { display: inline-flex; gap: 8px; align-items: center; }
+.ig-row-actions { white-space: nowrap; text-align: right; }
+.ig-try { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ig-try .form-input { width: auto; flex: 1 1 180px; }
+.ig-try select.form-input { flex: 0 0 auto; }
+.ig-try-result:empty { display: none; }
 @media (max-width: 860px) { .ig-layout { grid-template-columns: 1fr; } .ig-msg { max-width: 100%; } }

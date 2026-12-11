@@ -34,6 +34,14 @@ function pilotAllows(clientId, phone) {
   });
 }
 
+// AI_IG_LIVE_CLIENTS - the same legal gate for Instagram, which has no phone:
+// comma-separated client ids, or `*`. Unset or empty means nobody: no model
+// call is ever made on an Instagram message of an unlisted client.
+function igPilotIncludes(clientId) {
+  const list = parseList('AI_IG_LIVE_CLIENTS');
+  return list.includes('*') || list.includes(clientId);
+}
+
 function platformKeyAllowed(clientId) {
   return Boolean(process.env.ANTHROPIC_API_KEY) && parseList('AI_PLATFORM_KEY_CLIENT_IDS').includes(clientId);
 }
@@ -41,4 +49,4 @@ function platformKeyAllowed(clientId) {
 const DEFAULT_MODEL = 'claude-haiku-4-5';
 const USD_TO_INR = Number(process.env.AI_USD_TO_INR) || 88;
 
-module.exports = { pilotIncludesClient, pilotAllows, platformKeyAllowed, DEFAULT_MODEL, USD_TO_INR };
+module.exports = { pilotIncludesClient, pilotAllows, igPilotIncludes, platformKeyAllowed, DEFAULT_MODEL, USD_TO_INR };

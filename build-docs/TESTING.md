@@ -1348,3 +1348,34 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression: instagram, socialWebhook, leadAds, leadAdsUI, comingSoonPages,
   ctwaAdsPage, publicApiDocs pass; `accessibility` 9/11, the 2 are the known
   admin `health` panel failures (CRM pages, including Instagram, pass).
+
+## instagram-automation IG2 + IG3 (rules, auto DM, AI DM replies), 2026-12-11
+- `igAutomation.test.js` 15/15 (embedded Postgres, Meta and the model
+  stubbed): matching (priority, whole words, `*` comments only, post filter);
+  AC3 comment rule public + private reply once, replay sends nothing; AC4 DM
+  and story keyword rules; AC5 10-min per person, pause, hourly cap, blocklist
+  (no rule, no AI, Needs a person); rules/settings API (Agent 403, invalid
+  rules 400, other client 404, test box, posts); AC6 AI: legal gate, switch,
+  answers from knowledge with an Instagram prompt and usage counted, rule
+  beats AI, refusal -> handover + cooldown, shadow, model error, person active.
+  Mutation checks: removing the legal gate, the 10-min limit or the blocklist
+  each fails a test.
+- `instagramUI.test.js` 8/8: adds Rules tab (create with post, list, try,
+  edit, off, delete; DM rule shows DM box only), Settings tab (save, AI
+  explains why unavailable), Agent has no Rules/Settings tabs, axe light +
+  dark on all three tabs. Screenshots checked.
+- Failures found and fixed: "Try a message" ignored post-limited rules when no
+  post was picked (found by the UI test) -> it now finds them and says so.
+  `chatsLastAgentReplyAt` source scan flagged `ig_conversations.last_agent_reply_at`
+  (from IG1; not run then) -> column renamed `last_human_reply_at` (migration
+  125 never deployed) instead of loosening the WhatsApp guard. Test fix: a
+  Playwright wait on an `<option>` needs `state: 'attached'`.
+- Environment: this folder's `.env` sets `TEST_ADMIN_*` to production values;
+  against embedded Postgres the run needs the seeded demo admin
+  (`TEST_ADMIN_EMAIL=admin@wasi.local TEST_ADMIN_PASSWORD=dev-only-admin-password`).
+- Regression: aiAgent, aiAgentEnqueue, aiJobs, openaiProvider, setupAgent,
+  apiV1Automation, automationRuleViewEdit, instagram, socialWebhook, leadAds,
+  publicApiDocs, chatsLastAgentReplyAt 158/158; comingSoonPages, ctwaAdsPage,
+  leadAdsUI, instagramUI, aiAgentUI pass; `accessibility` 9/11, the 2 are the
+  known admin `health` panel failures.
+

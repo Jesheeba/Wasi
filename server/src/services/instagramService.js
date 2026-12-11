@@ -179,12 +179,12 @@ async function refusal({ channel, body, event, conversation }, now = new Date())
   return null;
 }
 
-async function record(account, { channel, body, event, conversation, source, ruleId = null, sentBy = null }, status, extra = {}) {
+async function record(account, { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null }, status, extra = {}) {
   const { rows } = await pool.query(
-    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning *`,
-    [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body),
-      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy]
+    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning *`,
+    [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body ?? ''),
+      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise]
   );
   return rows[0];
 }
@@ -209,7 +209,7 @@ async function send(account, req) {
     }
     const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
     const convId = row.conversation_id;
-    if (convId && req.source === 'human') await pool.query('update ig_conversations set last_agent_reply_at = now(), ai_handover_reason = null, ai_handover_at = null where id = $1', [convId]);
+    if (convId && req.source === 'human') await pool.query('update ig_conversations set last_human_reply_at = now(), ai_handover_reason = null, ai_handover_at = null where id = $1', [convId]);
     return row;
   } catch (err) {
     await markIfTokenDead(account, err);
@@ -219,6 +219,6 @@ async function send(account, req) {
 }
 
 module.exports = {
-  parseEntry, handleInstagramEntry, send, refusal, igGraph, NEW_EVENT_HOOKS,
+  parseEntry, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS,
 };

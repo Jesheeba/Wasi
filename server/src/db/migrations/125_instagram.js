@@ -39,7 +39,7 @@ exports.up = (pgm) => {
     ig_user_id: { type: 'text', notNull: true },
     handle: { type: 'text' },
     last_inbound_at: { type: 'timestamptz' }, // last DM / story reply: opens the 24 h DM window
-    last_agent_reply_at: { type: 'timestamptz' },
+    last_human_reply_at: { type: 'timestamptz' }, // a person replied (fed to the AI's human-active gate)
     ai_muted: { type: 'boolean', notNull: true, default: false },
     ai_cooldown_until: { type: 'timestamptz' },
     ai_handover_reason: { type: 'text' }, // set = "needs a person"

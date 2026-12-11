@@ -1,4 +1,4 @@
-// Instagram page UI (build-docs/features/instagram-automation.md, IG1).
+// Instagram page UI (build-docs/features/instagram-automation.md, IG1-IG3).
 // Real browser (Playwright) against a throwaway embedded Postgres; Meta
 // faked in this process (graph.facebook.com only).
 const PORT = 4020;
@@ -27,6 +27,7 @@ before(async () => {
   global.fetch = async (url, opts = {}) => {
     const u = String(url);
     if (!u.includes('graph.facebook.com')) return realFetch(url, opts);
+    if (/\/media$/.test(new URL(u).pathname)) return { ok: true, status: 200, json: async () => ({ data: [{ id: '1801', caption: 'Red interlock bricks launch', media_type: 'IMAGE', media_url: 'https://cdn.test/1.jpg' }] }) };
     graphPosts.push({ path: new URL(u).pathname, search: new URL(u).search, body: opts.body ? JSON.parse(opts.body) : null });
     return { ok: true, status: 200, json: async () => ({ id: `out.${graphPosts.length}` }) };
   };
@@ -140,6 +141,7 @@ test('UI: an Agent can read and reply but gets no Connect/Disconnect buttons', a
   await page.waitForSelector('[data-ig-account]');
   assert.equal(await page.locator('[data-ig-disconnect]').count(), 0);
   await page.waitForSelector('[data-ig-conv]');
+  assert.equal(await page.isVisible('#ig-page-tabs'), false, 'no Rules/Settings tabs for an Agent');
   await page.close();
 });
 
@@ -147,6 +149,68 @@ test('UI: a client with no account gets the Connect button, not fake data', asyn
   const page = await openIg(emptyToken);
   await page.waitForSelector('#ig-connect-btn');
   assert.equal(await page.isVisible('#ig-layout'), false);
+  await page.close();
+});
+
+test('UI: Rules tab: add a comment rule with a post, see it listed, try a message, edit, switch off, delete', async () => {
+  const page = await openIg(tokenOwner);
+  await page.waitForSelector('[data-ig-conv]');
+  await page.click('#ig-tab-rules');
+  await page.waitForSelector('#ig-rules-tbody >> text=No rules yet');
+  await page.click('#ig-rule-new');
+  await page.waitForSelector('#ig-rule-media option[value="1801"]', { state: 'attached' });
+  await page.fill('#ig-rule-name', 'Price');
+  await page.selectOption('#ig-rule-media', '1801');
+  await page.fill('#ig-rule-keywords', 'price, rate,price');
+  await page.fill('#ig-rule-reply', 'Sent you a DM!');
+  await page.fill('#ig-rule-dm', 'Rs 38 per brick.');
+  await page.click('#ig-rule-form button[type="submit"]');
+  await page.waitForSelector('[data-ig-rule]');
+  assert.equal(await page.isVisible('#ig-rule-form'), false);
+  assert.match(await page.locator('[data-ig-rule]').innerText(), /Price[\s\S]*One post[\s\S]*Comment[\s\S]*price, rate[\s\S]*Public reply \+ DM/);
+  const saved = (await pool.query("select * from ig_rules where name = 'Price'")).rows[0];
+  assert.deepEqual([saved.media_id, saved.keywords, saved.action, saved.dm_text], ['1801', ['price', 'rate'], 'both', 'Rs 38 per brick.']);
+  // A DM rule shows the DM box only (no post, no public reply).
+  await page.click('#ig-rule-new');
+  await page.selectOption('#ig-rule-applies', 'dm');
+  assert.equal(await page.isVisible('#ig-rule-media'), false);
+  assert.equal(await page.isVisible('#ig-rule-dm'), false);
+  assert.equal(await page.locator('#ig-rule-reply-label').innerText(), 'DM reply');
+  await page.click('#ig-rule-cancel');
+  await page.fill('#ig-try-text', 'what is the RATE');
+  await page.click('#ig-try-form button[type="submit"]');
+  await page.waitForFunction(() => /Rule "Price" would answer/.test(document.getElementById('ig-try-result').textContent));
+  await page.click('[data-ig-rule-edit]');
+  await page.fill('#ig-rule-keywords', 'price, rate, cost');
+  await page.click('#ig-rule-form button[type="submit"]');
+  await page.waitForFunction(() => /cost/.test(document.getElementById('ig-rules-tbody').innerText));
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/instagram/rules/') && r.request().method() === 'PUT'),
+    page.uncheck('[data-ig-rule-toggle]'),
+  ]);
+  assert.equal((await pool.query("select enabled from ig_rules where name = 'Price'")).rows[0].enabled, false);
+  await page.click('[data-ig-rule-delete]');
+  await page.click('#modal-confirm-action-btn');
+  await page.waitForSelector('#ig-rules-tbody >> text=No rules yet');
+  await page.close();
+});
+
+test('UI: Settings tab: limits and blocked words save; AI explains why it is not available', async () => {
+  const page = await openIg(tokenOwner);
+  await page.waitForSelector('[data-ig-conv]');
+  await page.click('#ig-tab-settings');
+  await page.waitForFunction(() => document.getElementById('ig-set-hourly').value === '30');
+  assert.match(await page.locator('#ig-set-ai-hint').innerText(), /Not available for your account yet/);
+  assert.equal(await page.isDisabled('#ig-set-ai'), true);
+  await page.fill('#ig-set-hourly', '10');
+  await page.fill('#ig-set-daily', '50');
+  await page.fill('#ig-set-blocklist', 'scam, fake');
+  await page.check('#ig-set-paused');
+  await page.click('#ig-settings-form button[type="submit"]');
+  await page.waitForSelector('text=Settings saved');
+  const row = (await pool.query('select * from ig_settings')).rows[0];
+  assert.deepEqual([row.hourly_cap, row.daily_cap, row.blocklist, row.auto_paused], [10, 50, ['scam', 'fake'], true]);
+  await pool.query('update ig_settings set auto_paused = false');
   await page.close();
 });
 
@@ -165,6 +229,25 @@ test('UI: the Instagram page passes axe (WCAG 2.2 AA), light and dark', async ()
     });
     assert.deepEqual(violations, [], theme);
   }
+  // Rules (form open) and Settings tabs too.
+  await page.click('#ig-tab-rules');
+  await page.click('#ig-rule-new');
+  await page.waitForSelector('#ig-rule-media option[value="1801"]', { state: 'attached' });
+  for (const tab of ['rules', 'settings']) {
+    if (tab === 'settings') { await page.click('#ig-tab-settings'); await page.waitForFunction(() => document.getElementById('ig-set-hourly').value !== ''); }
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      const violations = await page.evaluate(async () => {
+        const r = await window.axe.run(document.getElementById('view-instagram'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } });
+        return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+      });
+      assert.deepEqual(violations, [], `${tab} ${theme}`);
+    }
+    const dir = process.env.LEADADS_SHOTS || require('os').tmpdir();
+    await page.screenshot({ path: path.join(dir, `instagram-${tab}.png`), fullPage: true });
+  }
+  await page.click('#ig-tab-inbox');
+  await page.waitForSelector('[data-ig-conv]');
   const dir = process.env.LEADADS_SHOTS || require('os').tmpdir();
   await page.screenshot({ path: path.join(dir, 'instagram-desktop.png') });
   await page.setViewportSize({ width: 390, height: 844 });

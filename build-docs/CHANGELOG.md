@@ -1,3 +1,13 @@
+## feat(instagram-automation): keyword rules, auto DM and AI DM replies (IG2 + IG3)
+- Rules tab: comments, DMs or story replies with a keyword get a public reply
+  and/or a DM; one post or any; "Try a message" box.
+- Settings tab: pause, hourly/daily limits, blocked words (go to Needs a
+  person), AI replies to DMs no rule answered.
+- AI uses the WhatsApp AI assistant's knowledge, key and monthly limit; only
+  for clients Wasi lists in `AI_IG_LIVE_CLIENTS`. Hands over to a person when
+  it cannot answer.
+- Migration 126: `ig_rules`, `ig_settings`, AI model/cost on `ig_sends`.
+
 ## feat(instagram-automation): connect Instagram, see comments and DMs, reply (IG1)
 - Instagram page (no longer Soon): connect an account (Instagram Login,
   social Meta app), comments/mentions/DMs/story replies by webhook,

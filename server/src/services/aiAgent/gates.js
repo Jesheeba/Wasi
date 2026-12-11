@@ -73,13 +73,15 @@ function handoverText(agent, now = new Date()) {
 const off = (reason) => ({ pass: false, gate: 'agent_off', log: false, detail: { reason }, handover: null });
 const stop = (gate, detail = null, handover = null) => ({ pass: false, gate, log: true, detail, handover });
 
-function decide({ agent, client, chat, contactPhone, hasKey, recentRepliesInChat = 0, now = new Date() }) {
+// pilotAllowed: Instagram has no phone, so its caller decides the pilot itself
+// (config.igPilotIncludes). WhatsApp leaves it out and the phone check runs.
+function decide({ agent, client, chat, contactPhone, hasKey, recentRepliesInChat = 0, now = new Date(), pilotAllowed }) {
   // Gate 1 - agent on, consented, keyed, client in good standing, in pilot, in schedule.
   if (!agent || !agent.is_enabled) return off('disabled');
   if (!agent.ai_consent_at) return off('no_consent');
   if (client && serviceBlockReason(client.status)) return off(serviceBlockReason(client.status));
   if (!hasKey) return stop('no_api_key');
-  if (!config.pilotAllows(agent.client_id, contactPhone)) return stop('not_in_pilot');
+  if (!(pilotAllowed ?? config.pilotAllows(agent.client_id, contactPhone))) return stop('not_in_pilot');
   if (agent.schedule_mode === 'outside_hours' && withinStaffHours(agent.staff_hours, agent.timezone, now)) {
     return stop('outside_schedule');
   }

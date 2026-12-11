@@ -22,7 +22,7 @@ never-expiring token, on the approved permissions `instagram_basic`,
 - `ig_accounts`: client_id, ig_user_id UNIQUE, username, access_token_encrypted,
   status `active|expired|revoked`. Graph error 190 -> `expired` + reconnect banner.
 - `ig_conversations` (one per IG user per account): last_inbound_at,
-  ai_muted, ai_cooldown_until, ai_handover_reason/at, last_agent_reply_at
+  ai_muted, ai_cooldown_until, ai_handover_reason/at, last_human_reply_at
   (same meaning as the WhatsApp `chats` columns the AI gates read).
 - `ig_events`: kind `comment|mention|dm|story_reply|story_mention`,
   provider_id UNIQUE per account, author id/handle, text, media_id, parent_id,
@@ -41,35 +41,45 @@ never-expiring token, on the approved permissions `instagram_basic`,
   in DM on comments, DM box disabled when the 24 h window is closed, Mark done,
   Agents read and reply but cannot connect or disconnect.
 
-### IG2 Comment rules + auto DM
-- `ig_rules`: applies_to `comment|dm|story`, ig_media_id (optional),
-  keywords[] (or `*` for comments only), action `public_reply|private_reply|both|dm_reply`,
-  reply_text, dm_text, enabled, priority.
-- `ig_settings` (per client): auto_paused, hourly_cap 30, daily_cap 200,
-  blocklist[], ai_enabled.
-- Matching reuses `automationEngine.matchesTrigger`. Runs only on newly
-  ingested events. Blocklist hit -> no auto reply, flag "needs a person".
-  One rule reply per event; same author at most once per 10 min; caps.
-- Sending: `{comment}/replies` (public), `{ig_user}/messages` with
-  `recipient.comment_id` (private reply, once, <= 7 days) or `recipient.id`
-  (DM, <= 24 h after the user's last DM). Window re-checked at send time.
-- Rules editor on the Instagram page (post picker via `{ig_user}/media`, test box).
-  Owner/Admin/Manager.
+### IG2 Comment rules + auto DM (built)
+- `ig_rules` (migration 126): name, applies_to `comment|dm|story`, media_id
+  (comments only; null = any post), keywords[] (`*` = any comment; comments
+  only), action `public_reply|private_reply|both` (comments) or `dm_reply`
+  (DM/story), reply_text, dm_text, enabled, priority. Max 100 per client.
+- `ig_settings` (one row per client, defaults when absent): auto_paused,
+  hourly_cap 30, daily_cap 200, blocklist[], ai_enabled (false).
+- `services/igAutomation.js` registers one hook on `NEW_EVENT_HOOKS`:
+  blocklist -> first matching rule (priority desc, oldest first, whole-word
+  `matchesTrigger`) -> AI. Blocklist hit: no rule, no AI, "Needs a person".
+- Limits before a rule sends: pause, hourly/daily caps (rule + AI sends),
+  one rule reply per person per 10 min. A blocked send is recorded as
+  `skipped` with the reason (shown as "Not sent: ..." in the thread).
+- Sends go through `instagramService.send` (windows re-checked at send time).
+- Page: Rules tab (list, on/off, edit, delete, post picker from
+  `{ig}/media`, "Try a message" box; with no post picked it also finds
+  post-limited rules) and Settings tab. Owner/Admin/Manager only.
 
-### IG3 AI DM replies
-- Runs only when no DM rule matched (same order as WhatsApp: rules first, AI after).
-- Reuses `services/aiAgent/{prompt,model,knowledge}` and the client's
-  `ai_agents` row (same key, knowledge, consent, monthly cap, model). New
-  `services/aiAgent/igAgentService.js` mirrors `agentService.handleJob` with an
-  Instagram conversation and Instagram send.
-- Gates: same `gates.decide` inputs mapped from `ig_conversations`
-  (window, mute, cooldown, human active, cap, rate). Pilot gate: Instagram has
-  no phone, so allow only clients listed by id in a new `AI_IG_LIVE_CLIENTS` env;
-  everyone else runs in shadow (logged in `ig_sends` as `shadow`, never sent).
-- Refusal token -> handover message, conversation flagged "needs a person",
-  cooldown 2 h. Usage counted on the same `replies_used` meter.
-- Job queue: reuse `ai_jobs` if its schema allows a non-chat job, else a small
-  `ig_ai_jobs` table. Decide while reading `aiAgentRunner` during IG3.
+### IG3 AI DM replies (built)
+- DMs and story replies with text, only when no rule matched and
+  `ig_settings.ai_enabled`.
+- Legal gate fails closed: only clients listed in `AI_IG_LIVE_CLIENTS`
+  (ids or `*`) ever reach a model. Decision 2026-12-11: the doc said "shadow
+  for everyone else", but shadow still sends real customer text to a model,
+  which the WhatsApp legal gate forbids. Inside the gate the client's
+  `ai_agents.mode` decides: live sends, shadow records a draft.
+- Reuses the WhatsApp agent: key (own or platform), knowledge, model,
+  monthly cap and `replies_used` meter, `gates.decide` (new optional
+  `pilotAllowed`), `prompt.buildPrompt` (new optional `channel`, swaps
+  "WhatsApp" for "Instagram"). WhatsApp calls are unchanged.
+- Gate 4 reads `ig_conversations.last_human_reply_at` (set by a person's
+  reply) as `last_agent_reply_at`; the name differs so the WhatsApp guard
+  that only chatsRepo writes `last_agent_reply_at` stays strict.
+- No job table: the AI reply runs after the webhook has answered Meta.
+  A restart mid-call loses that reply; the DM stays in the inbox.
+- Refusal: handover text sent (live), "Needs a person", 2 h cooldown. Model
+  error, no knowledge, cap or send failure: "Needs a person". No retry
+  (same as WhatsApp). `ig_sends.model`/`cost_paise` record AI usage
+  (`ai_replies` is tied to WhatsApp chats, so IG usage is not in its report).
 
 ## Impact map
 - `/webhooks/meta-social` dispatch (foundation).
@@ -86,7 +96,7 @@ never-expiring token, on the approved permissions `instagram_basic`,
 - Caps reached or paused -> nothing sent, event shows "not sent: limit".
 - Account disconnected while queued -> sends fail "account disconnected".
 - Comment deleted before send -> failed, logged.
-- AI model error -> one retry then handover. Never sends the refusal token.
+- AI model error -> handover (no retry, as WhatsApp). Never sends the refusal token.
 - Non-role accounts: needs Advanced Access (approved 2026-12-11); confirm live.
 - Which secret signs Unified Login webhooks: confirm on first live connect.
 
