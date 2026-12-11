@@ -12,6 +12,7 @@ let pgServer;
 let server;
 let baseUrl;
 let socialRouter;
+let realPageHandler;
 let pool;
 
 const sign = (body, secret) => `sha256=${crypto.createHmac('sha256', secret).update(body).digest('hex')}`;
@@ -49,6 +50,7 @@ before(async () => {
   });
   const { createApp } = require('../src/app');
   socialRouter = require('../src/routes/socialWebhook');
+  realPageHandler = socialRouter.HANDLERS.page;
   pool = require('../src/db/pool').pool;
   server = createApp().listen(0);
   await new Promise((r) => server.once('listening', r));
@@ -70,7 +72,7 @@ test('AC1: a payload signed with the social secret reaches the handler for its o
     const res = await postSigned('/webhooks/meta-social', PAGE_PAYLOAD, SOCIAL_SECRET);
     assert.equal(res.status, 200);
     assert.deepEqual(seen, ['404434762750224']);
-  } finally { delete socialRouter.HANDLERS.page; }
+  } finally { socialRouter.HANDLERS.page = realPageHandler; }
 });
 
 test('AC1: a WhatsApp-app signature is rejected on the social URL (401), handler not called', async () => {
@@ -80,7 +82,7 @@ test('AC1: a WhatsApp-app signature is rejected on the social URL (401), handler
     const res = await postSigned('/webhooks/meta-social', PAGE_PAYLOAD, WA_SECRET);
     assert.equal(res.status, 401);
     assert.equal(called, false);
-  } finally { delete socialRouter.HANDLERS.page; }
+  } finally { socialRouter.HANDLERS.page = realPageHandler; }
 });
 
 test('AC1: a social-app signature is rejected on the WhatsApp URL (401)', async () => {
@@ -103,7 +105,7 @@ test('edge: a handler error returns 500 so Meta retries', async () => {
   try {
     const res = await postSigned('/webhooks/meta-social', PAGE_PAYLOAD, SOCIAL_SECRET);
     assert.equal(res.status, 500);
-  } finally { delete socialRouter.HANDLERS.page; }
+  } finally { socialRouter.HANDLERS.page = realPageHandler; }
 });
 
 test('edge: app not configured -> POST 503, GET handshake 403', async () => {

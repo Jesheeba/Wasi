@@ -43,6 +43,8 @@ const whatsappToolsRouter = require('./routes/whatsappTools');
 const callsRouter = require('./routes/calls');
 const flowsEndpointRouter = require('./routes/flowsEndpoint');
 const adsRoutes = require('./routes/ads');
+const leadAdsRoutes = require('./routes/leadAds');
+const apiV1LeadsRouter = require('./routes/apiV1Leads');
 const teamMembersRouter = require('./routes/teamMembers');
 const contactAttributesRouter = require('./routes/contactAttributes');
 const paymentLinksRouter = require('./routes/paymentLinks');
@@ -203,6 +205,8 @@ function createApp() {
   app.use('/api/calls', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, callsRouter);
   // The ads sign-in callback is a public browser redirect from Meta (signed state), so it is mounted before the authenticated /api/ads routes.
   app.use('/api/ads/callback', webhookLimiter, adsRoutes.callbackRouter);
+  app.use('/api/lead-ads/callback', webhookLimiter, leadAdsRoutes.callbackRouter);
+  app.use('/api/lead-ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, leadAdsRoutes.router);
   app.use('/api/ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, adsRoutes.router);
   app.use('/api/team-members', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, teamMembersRouter);
   app.use('/api/contact-attributes', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactAttributesRouter);
@@ -237,6 +241,7 @@ function createApp() {
   app.use('/api/v1/templates', apiLimiter, apiV1TemplatesRouter);
   app.use('/api/v1/conversations', apiLimiter, apiV1ConversationsRouter);
   app.use('/api/v1/contacts', apiLimiter, apiV1ContactsRouter);
+  app.use('/api/v1/leads', apiLimiter, apiV1LeadsRouter);
   app.use('/api/v1/account', apiLimiter, apiV1AccountRouter);
   // Zapier REST Hook subscribe/unsubscribe (build plan Phase 4) - same Hub
   // API shape as the five routers above, not a client-facing resource.

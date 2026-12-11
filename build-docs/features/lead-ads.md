@@ -17,15 +17,17 @@ pulled by the client's own systems. Ported from Sirah CRM (`lib/meta.ts`,
     name, email, phone (E.164), contact_id FK nullable,
    , status `new|contacted|qualified|lost`, created_time, created_at.
     Lead-form leads only (Instagram events live in `ig_events`).
-- Connect (Owner/Admin): Facebook Login dialog on the social app with
+- Connect (Owner, Admin or Manager, same as `routes/ads.js`): Facebook Login dialog on the social app with
   `pages_show_list, pages_manage_metadata, pages_read_engagement, leads_retrieval,
   business_management, pages_manage_ads` (scope list proven in Sirah) → code
   → long-lived user token → `me/accounts` → per Page `POST subscribed_apps?subscribed_fields=leadgen`.
   A Page already owned by another client is refused.
-- Webhook `leadgen`: insert `leads` row ON CONFLICT (leadgen_id) DO NOTHING;
-  if it is new, call `GET {leadgen_id}?fields=field_data,created_time,ad_id,ad_name,adset_id,campaign_id,campaign_name,form_id,platform`
-  and form name. If that Graph call fails, delete the row and return 500 so Meta retries. This needs no retry
-  runner.
+- Webhook `leadgen` (`services/leadAdsService.handlePageEntry`): skip if the
+  leadgen_id is stored; otherwise `GET {leadgen_id}?fields=field_data,created_time,ad_id,ad_name,adset_id,campaign_id,campaign_name,form_id,platform`
+  (+ form name, best effort), then insert ON CONFLICT (leadgen_id) DO NOTHING.
+  A Graph failure throws before anything is stored -> 500 -> Meta retries. No
+  retry runner. Contact link and forwarding failures after the insert are
+  logged, never thrown (a retry would skip the stored lead).
 - Field mapping: same key lists as Sirah `mapLead` (email/phone/company/name
   aliases, `full_name` split). Phone normalised with the client's default
   country code.
@@ -36,7 +38,9 @@ pulled by the client's own systems. Ported from Sirah CRM (`lib/meta.ts`,
 - Import past leads: `{page}/leadgen_forms` → `{form}/leads` (paged), insert
   missing leadgen_ids. Needs `pages_manage_ads`.
 - Pull/forward:
-  - Hub API `GET /api/v1/leads?since=&limit=` (existing API keys + `apiLimiter`).
+  - Hub API `GET /api/v1/leads?since=&limit=` (existing API keys + `apiLimiter`),
+    oldest first; `next_since` keeps microseconds so a batch never repeats.
+    Documented in `marketing/developers.html`.
   - Forwarding event `lead.received`: added to `WEBHOOK_EVENT_TYPES`, with a
     migration widening the two CHECKs (pattern 032). Enqueued with the
     client's waba; skipped if the client has no waba.
@@ -63,8 +67,9 @@ pulled by the client's own systems. Ported from Sirah CRM (`lib/meta.ts`,
 - Lead deleted at Meta (90 days) → import can't recover; documented.
 - `pages_manage_ads` not granted → Import button disabled with reason; live
   webhook still works (`leads_retrieval` only).
-- Data deletion for a Facebook user → delete their pages, and the leads of those
-  pages that have no contact; leads with a contact keep their data but lose the link to Meta.
+- Data deletion request → logged with a confirmation code for manual
+  follow-up in the admin console (same as the WhatsApp app). Deauthorize →
+  that person's Pages set `subscribed=false` with a "Reconnect" message.
 - Formula injection in CSV; HTML in answers escaped in UI.
 
 ## Acceptance criteria

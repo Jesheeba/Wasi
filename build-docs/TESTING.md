@@ -1286,3 +1286,21 @@ Four files failed on master. No app code changed; three tests were stale.
   webhook / forwarding / calling / flows / tier files 157/158. The 1 failure is
   `comingSoonPages.test.js`: `playwright` not installed in this worktree
   (environment, not this change).
+
+## lead-ads (server), 2026-12-11
+- Local embedded Postgres, Meta faked. `leadAds.test.js` 11/11: mapLead;
+  AC7 Agent 403, connect URL on the social app with leads scopes; callback
+  stores the Page token encrypted, subscribes `leadgen`, status never returns
+  a token; another client cannot take the Page; forged state -> expired. AC1/
+  AC3 signed leadgen -> mapped lead, contact tagged "Lead Ads",
+  opt_in_status stays `unknown`, `lead.received` queued, replay adds none.
+  AC2 Graph failure -> 500 and no row, retry succeeds. Disabled/unknown Page
+  stores nothing. AC4 import follows paging, second run imports 0. AC5 Hub
+  API scoped per key, `since` paging without repeats. Leads list/CSV
+  (formula neutralised), Agent 403. Deauthorize, disconnect.
+- Mutation check: removing the Page-ownership clause in the callback upsert
+  fails the "another client cannot take" test.
+- Regression: `socialWebhook` + 14 WhatsApp webhook/forwarding/API files
+  102/103 (the 1 is `integrationsPage.test.js`, playwright not installed);
+  `publicApiDocs.test.js` 7/7 after documenting `GET /api/v1/leads` and
+  `lead.received`.

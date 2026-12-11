@@ -1,3 +1,9 @@
+## feat(lead-ads): Facebook/Instagram lead-form leads into Wasi (server)
+- Connect Facebook Pages (social Meta app), receive leads by webhook, link
+  or create the contact (tag "Lead Ads", opt-in unchanged), import past leads.
+- Pull: `GET /api/v1/leads`; push: new `lead.received` webhook event.
+- Migration 124: `meta_lead_pages`, `leads`, event CHECKs widened.
+
 ## feat(meta-social-foundation): second Meta app webhook for Lead Ads + Instagram
 - `/webhooks/meta-social`: handshake, signature check with the social app's
   secret, dispatch by webhook object (handlers added by the next features).

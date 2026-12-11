@@ -34,4 +34,30 @@ function verifySignature(rawBody, signatureHeader) {
 // Graph call on this app's default version; callers pass the token explicitly.
 const graph = (path, opts = {}) => graphFetch(path, { version: config().graphVersion, ...opts });
 
-module.exports = { config, isConfigured, verifySignature, graph };
+// Facebook Login code -> short-lived user token -> long-lived (~60 days) user
+// token, on this app's credentials.
+async function exchangeCodeForLongLivedToken(code, redirectUri) {
+  const { appId, appSecret } = config();
+  const q = (params) => `/oauth/access_token?${new URLSearchParams({ client_id: appId, client_secret: appSecret, ...params })}`;
+  const short = await graph(q({ redirect_uri: redirectUri, code }));
+  const long = await graph(q({ grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token }));
+  return long.access_token;
+}
+
+// Follows Graph cursor paging (`paging.next`, an absolute URL that already
+// carries the token) until done or `max` items. Uses the same fetch/error
+// shape as graph() via graphFetch on the URL's own path.
+async function graphAll(path, accessToken, max = 5000) {
+  const items = [];
+  let page = await graph(path, { accessToken });
+  for (;;) {
+    items.push(...(page.data || []));
+    const next = page.paging?.next;
+    if (!next || items.length >= max) break;
+    const url = new URL(next);
+    page = await graphFetch(`${url.pathname.replace(/^\/v[\d.]+/, '')}${url.search}`, { version: url.pathname.split('/')[1] });
+  }
+  return items.slice(0, max);
+}
+
+module.exports = { config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };

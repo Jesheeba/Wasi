@@ -1078,3 +1078,6 @@ module.exports = router;
 // logic (ingestion shape/idempotency/contact-and-chat resolution) doesn't
 // need to exercise.
 module.exports.handleMessageEchoes = handleMessageEchoes;
+// Used by services/leadAdsService.js to forward lead.received through the
+// same targets and queue as WhatsApp events.
+module.exports.enqueueForwards = enqueueForwards;

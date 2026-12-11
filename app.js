@@ -10188,6 +10188,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { value: 'message.status', label: 'Message status (sent / delivered / read / failed)' },
     { value: 'message_template_status_update', label: 'Template status update (approved / rejected)' },
     { value: 'account_update', label: 'Account update' },
+    { value: 'lead.received', label: 'New lead from a Facebook / Instagram lead form' },
   ];
 
   function renderWebhookEventsFieldset(checkedEvents) {

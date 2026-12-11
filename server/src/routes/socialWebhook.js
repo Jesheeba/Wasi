@@ -3,15 +3,16 @@
 // The WhatsApp webhook (routes/metaWebhook.js) is untouched by this file.
 const { Router } = require('express');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const { pool } = require('../db/pool');
 const socialMeta = require('../utils/socialMeta');
+const leadAdsService = require('../services/leadAdsService');
 const { createDataDeletionRouter, parseSignedRequest } = require('./metaDataDeletion');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = Router();
 
-// One handler per webhook `object`, each called with (entry). Features
-// register here as they are built (lead ads: 'page', Instagram: 'instagram').
-const HANDLERS = {};
+// One handler per webhook `object`, each called with (entry).
+const HANDLERS = { page: leadAdsService.handlePageEntry };
 
 router.get('/', (req, res) => {
   const { verifyToken } = socialMeta.config();
@@ -36,6 +37,12 @@ router.post('/deauthorize', asyncHandler(async (req, res) => {
     action: 'social_app_deauthorized',
     target: `fb_user:${payload.user_id}`,
   });
+  // The person removed the app: their Page tokens stop working, so stop
+  // using them (the client reconnects from Settings).
+  await pool.query(
+    "update meta_lead_pages set subscribed = false, last_error = 'App removed in Facebook settings. Reconnect.' where fb_user_id = $1",
+    [String(payload.user_id)]
+  );
   res.json({ ok: true });
 }));
 
