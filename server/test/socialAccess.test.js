@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { startEmbeddedPostgres } = require('./support/embeddedPostgres');
 
 const SECRET = 'test-social-app-secret';
+const IG_SECRET = 'test-instagram-app-secret';
 const STAMP = Date.now();
 const IG = '17841400000000077';
 const PAGE = '109000000000077';
@@ -21,7 +22,7 @@ before(async () => {
   Object.assign(process.env, {
     DATABASE_URL: pgServer.url, TEST_DATABASE_URL: pgServer.url,
     JWT_SECRET: process.env.JWT_SECRET || 'test-jwt-secret', SERVER_SECRET: process.env.SERVER_SECRET || 'test-server-secret',
-    SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: SECRET, SOCIAL_IG_CONFIG_ID: '1', APP_URL: 'https://wasi.test',
+    SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: SECRET, SOCIAL_IG_APP_SECRET: IG_SECRET, SOCIAL_IG_CONFIG_ID: '1', APP_URL: 'https://wasi.test',
   });
   global.fetch = async (url, opts = {}) => {
     const u = String(url);
@@ -63,20 +64,22 @@ after(async () => {
   delete process.env.SOCIAL_CLIENTS;
   delete process.env.SOCIAL_RELAY_PAGE_URL;
   delete process.env.SOCIAL_RELAY_INSTAGRAM_URL;
+  delete process.env.SOCIAL_RELAY_IG_LOGIN_URL;
+  delete process.env.SOCIAL_IG_APP_SECRET;
   if (server) await new Promise((r) => server.close(r));
   if (pool) await pool.end().catch(() => {});
   if (pgServer) await pgServer.stop();
 });
 
 const api = (path, token, opts = {}) => realFetch(`${base}${path}`, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
-const sign = (raw) => `sha256=${crypto.createHmac('sha256', SECRET).update(raw).digest('hex')}`;
-async function webhook(payload) {
+const sign = (raw, secret = SECRET) => `sha256=${crypto.createHmac('sha256', secret).update(raw).digest('hex')}`;
+async function webhook(payload, secret = SECRET) {
   const raw = JSON.stringify(payload);
-  const r = await realFetch(`${base}/webhooks/meta-social`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': sign(raw) }, body: raw });
+  const r = await realFetch(`${base}/webhooks/meta-social`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': sign(raw, secret) }, body: raw });
   await router.lastRelay;
   return { status: r.status, raw };
 }
-const igDm = (mid) => ({ object: 'instagram', entry: [{ id: IG, time: 1, messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: IG }, timestamp: Date.now(), message: { mid, text: 'hi' } }] }] });
+const igDm = (mid, ig = IG) => ({ object: 'instagram', entry: [{ id: ig, time: 1, messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: ig }, timestamp: Date.now(), message: { mid, text: 'hi' } }] }] });
 const lead = (id) => ({ object: 'page', entry: [{ id: PAGE, time: 1, changes: [{ field: 'leadgen', value: { leadgen_id: id, page_id: PAGE, form_id: 'F1' } }] }] });
 
 test('switch: a listed client gets Lead Ads and Instagram; others get "not enabled", never data', async () => {
@@ -149,5 +152,43 @@ test('pass-on: off when unset; an http:// address is ignored', async () => {
   process.env.SOCIAL_RELAY_INSTAGRAM_URL = 'http://sirah.test/insecure';
   await webhook(lead('LEADRELAY3'));
   await webhook(igDm('mid.relay.3'));
+  assert.equal(relayed.length, 0);
+});
+
+// Accounts connected through the Instagram-login-compatible flow get webhooks from the
+// app's Instagram login product, signed with the Instagram app secret
+// (build-docs/features/instagram-login-webhooks.md).
+test('instagram login: an event signed with the Instagram app secret is accepted, stored and passed on to its own address', async () => {
+  const IG2 = '17841400000000078';
+  const { encrypt } = require('../src/utils/encryption');
+  await pool.query("insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted) values ($1, $2, 'tnpsc_ig', $3)", [tnpsc, IG2, encrypt('t')]);
+  process.env.SOCIAL_RELAY_INSTAGRAM_URL = 'https://sirah.test/api/meta/instagram-webhook';
+  process.env.SOCIAL_RELAY_IG_LOGIN_URL = 'https://sirah.test/api/ig/webhook';
+  try {
+    relayed.length = 0;
+    const r = await webhook(igDm('mid.iglogin.1', IG2), IG_SECRET);
+    assert.equal(r.status, 200);
+    assert.equal((await pool.query("select count(*)::int as n from ig_events where provider_id = 'mid.iglogin.1'")).rows[0].n, 1, 'stored for the connected account');
+    assert.deepEqual(relayed.map((x) => x.url), ['https://sirah.test/api/ig/webhook'], 'Instagram-login events go to the Instagram-login address');
+    assert.equal(relayed[0].body, r.raw);
+    assert.equal(relayed[0].sig, sign(r.raw, IG_SECRET), 'Meta\'s own Instagram signature kept');
+    relayed.length = 0;
+    await webhook(igDm('mid.iglogin.2', IG2));
+    assert.deepEqual(relayed.map((x) => x.url), ['https://sirah.test/api/meta/instagram-webhook'], 'app-signed events keep their address');
+  } finally {
+    delete process.env.SOCIAL_RELAY_IG_LOGIN_URL;
+    delete process.env.SOCIAL_RELAY_INSTAGRAM_URL;
+  }
+});
+
+test('instagram login: any other secret is refused; no Instagram secret set means only the app secret works', async () => {
+  relayed.length = 0;
+  assert.equal((await webhook(igDm('mid.iglogin.bad'), 'some-other-secret')).status, 401);
+  const saved = process.env.SOCIAL_IG_APP_SECRET;
+  delete process.env.SOCIAL_IG_APP_SECRET;
+  try {
+    assert.equal((await webhook(igDm('mid.iglogin.unset'), IG_SECRET)).status, 401);
+    assert.equal((await webhook(igDm('mid.iglogin.app'))).status, 200);
+  } finally { process.env.SOCIAL_IG_APP_SECRET = saved; }
   assert.equal(relayed.length, 0);
 });

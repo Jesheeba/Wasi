@@ -219,6 +219,8 @@ async function handleInstagramEntry(entry) {
   if (!events.length && !reactions.length) return;
   const { rows } = await pool.query("select * from ig_accounts where ig_user_id = $1 and status = 'active'", [str(entry.id)]);
   const account = rows[0];
+  // Ids only, never message text: shows an id mismatch instead of a silent drop.
+  if (!account) console.warn('[instagram] event for an unknown account', { entryId: str(entry.id), events: events.length });
   if (!account || !socialMeta.clientAllowed(account.client_id)) return;
   // A reaction to one of our messages: shown on that message in the thread.
   for (const r of reactions) {

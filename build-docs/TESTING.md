@@ -1481,3 +1481,11 @@ Four files failed on master. No app code changed; three tests were stale.
   2 Graph calls (second carries `after`); no account = empty list, no call; rule picker lists
   151 options, search "group 4" leaves one reel selected, clearing keeps the choice.
 - Regression: instagramUI, instagram, instagramFiles 34/34.
+
+## Instagram login webhooks (2026-12-12)
+- `socialAccess.test.js` 9/9 (2 new): event signed with the Instagram app secret is accepted,
+  stored for the connected account and passed on to `SOCIAL_RELAY_IG_LOGIN_URL` with Meta's
+  signature; app-signed events keep `SOCIAL_RELAY_INSTAGRAM_URL`; any other secret, or the
+  Instagram secret when unset, gets 401 and is never passed on.
+- Regression: instagram, instagramFiles, instagramPostPicker, instagramRich, instagramUI,
+  leadAds, leadAdsUI, socialWebhook 78/78.

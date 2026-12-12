@@ -1,3 +1,9 @@
+## fix(instagram-webhooks): accept Instagram-login webhooks
+- No comment or DM on @mentorstnpsc ever reached Wasi: the app's "API setup with Instagram
+  login" product sends them to Sirah CRM's own address, signed with the Instagram app secret.
+- `/webhooks/meta-social` now also accepts that signature (`SOCIAL_IG_APP_SECRET`) and passes
+  those events on to `SOCIAL_RELAY_IG_LOGIN_URL`; an event for an unknown account is logged (ids only).
+
 ## feat(instagram-post-picker): list every post and reel, searchable
 - Rule "On which post" and inbox "Share a post" showed only Instagram's first page (~20).
   `GET /api/instagram/media` now follows paging (up to 500); both pickers get a caption search.

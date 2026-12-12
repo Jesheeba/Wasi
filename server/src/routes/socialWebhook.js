@@ -50,11 +50,10 @@ router.post('/deauthorize', asyncHandler(async (req, res) => {
 
 router.post('/', asyncHandler(async (req, res) => {
   if (!socialMeta.isConfigured()) return res.status(503).json({ error: 'Social Meta app not configured' });
-  if (!socialMeta.verifySignature(req.rawBody, req.get('x-hub-signature-256'))) {
-    return res.status(401).json({ error: 'Invalid webhook signature' });
-  }
+  const signedBy = socialMeta.verifySignature(req.rawBody, req.get('x-hub-signature-256'));
+  if (!signedBy) return res.status(401).json({ error: 'Invalid webhook signature' });
   const { object, entry } = req.body || {};
-  relay(object, req.rawBody, req.get('x-hub-signature-256'));
+  relay(signedBy === 'instagram' ? 'instagram_login' : object, req.rawBody, req.get('x-hub-signature-256'));
   const handler = HANDLERS[object];
   if (!handler || !Array.isArray(entry)) {
     console.warn(`[social-webhook] unhandled payload object=${object}`);
@@ -67,10 +66,12 @@ router.post('/', asyncHandler(async (req, res) => {
 
 // Pass-on while other systems still use this Meta app (one webhook address per
 // app): every signed payload goes, unchanged with Meta's own signature, to the
-// address set for its object. SOCIAL_RELAY_PAGE_URL / SOCIAL_RELAY_INSTAGRAM_URL;
-// unset = no pass-on. Not awaited: Wasi's own handling and Meta's 200 never
-// wait on, or fail because of, the other system. A failed pass-on is logged.
-const RELAY_ENV = { page: 'SOCIAL_RELAY_PAGE_URL', instagram: 'SOCIAL_RELAY_INSTAGRAM_URL' };
+// address set for its object. SOCIAL_RELAY_PAGE_URL / SOCIAL_RELAY_INSTAGRAM_URL, and
+// SOCIAL_RELAY_IG_LOGIN_URL for events signed with the Instagram app secret (the
+// other system checks that signature at a different address); unset = no pass-on.
+// Not awaited: Wasi's own handling and Meta's 200 never wait on, or fail because
+// of, the other system. A failed pass-on is logged.
+const RELAY_ENV = { page: 'SOCIAL_RELAY_PAGE_URL', instagram: 'SOCIAL_RELAY_INSTAGRAM_URL', instagram_login: 'SOCIAL_RELAY_IG_LOGIN_URL' };
 function relay(object, rawBody, signature) {
   const url = process.env[RELAY_ENV[object]];
   if (!url || !url.startsWith('https://')) return null;

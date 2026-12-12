@@ -768,3 +768,8 @@ Status: PENDING (owner)
 1. TNPSC Mentors > Instagram > Rules > New rule > applies to Comment.
 2. Expected: the search box says "Search N posts" with N = all their posts (100+), not ~20.
 3. Type a word from an old reel's caption: that reel is selected. Same in the inbox Share a post.
+
+## 51. Instagram comments reach Wasi (after deploy + callback change)
+1. From another Instagram account, comment on the post the TNPSC "Test" rule watches.
+2. Expected: within a minute the comment is in Wasi's Instagram inbox and the rule's reply is sent.
+3. Sirah CRM still gets the same comment (its Instagram webhook keeps working).
