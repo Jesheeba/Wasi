@@ -4,6 +4,34 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Approved 2026-12-11 - Meta Lead Ads + Instagram automation (moved from Sirah CRM, building)
+- Goal: Wasi clients get Facebook/Instagram lead-form leads and Instagram
+  automation (AI DM replies, comment replies, auto DM) next to WhatsApp.
+- Scope (owner, 2026-12-11): ad lead pull; Instagram DM auto-reply with AI;
+  comment automation; auto DM (comment -> private reply, DM keyword reply,
+  story reply/mention -> DM). Branch `feature/meta-social`; merge to master
+  only after owner confirmation.
+- Defaults taken (owner did not pick; changeable): Instagram AI follows the
+  WhatsApp AI legal gate (live only on allowlisted accounts, shadow
+  otherwise); no approval workflow (rule replies auto-send within caps);
+  Leads shown as a tab in the Ads page.
+- Key decision: runs on the approved "Sirah CRM Leads" Meta app (second
+  credentials `SOCIAL_*`) on its own webhook URL. `/webhooks/meta` (WhatsApp)
+  and its tests stay byte-identical.
+- Out of scope: approval workflow, Page-linked DM bot, reports, Sirah's RD
+  relay and lead-feed keys (Hub API keys replace them), Sirah historical data.
+- Build order (each a tested local commit):
+  1. `features/meta-social-foundation.md`: config, social webhook, callbacks.
+  2. `features/lead-ads.md`: Pages connect, leadgen ingest, contacts, import,
+     Leads tab, Hub API pull, `lead.received` forwarding.
+  3. `features/instagram-automation.md`: IG connect + activity page ->
+     comment/DM keyword rules + auto DM -> AI DM replies.
+  4. `features/meta-social-cutover.md`: re-onboard clients, repoint Meta
+     webhooks, verify, backfill, switch off in Sirah after 7 clean days.
+- Permissions: all approved 2026-12-11 (Instagram trio + `pages_manage_ads`).
+  Moving clients already have Wasi accounts. Outside code: `SOCIAL_*` env on
+  the VPS; Meta App Domains and redirect URIs.
+
 ## Approved 2026-12-08 - WhatsApp calling phase 2 (built)
 - Goal: the business calls the customer from the chat: permission request,
   Call, Call back. Doc: `features/whatsapp-calling-phase2.md`.

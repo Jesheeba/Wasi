@@ -1,3 +1,43 @@
+## feat(meta-social-foundation): Lead Ads + Instagram per client, events passed on to Sirah CRM
+- `SOCIAL_CLIENTS` lists who gets Lead Ads + Instagram (first: TNPSC Mentors).
+  Everyone else still sees "Soon".
+- `SOCIAL_RELAY_PAGE_URL` / `SOCIAL_RELAY_INSTAGRAM_URL`: Wasi forwards Meta's
+  events unchanged to Sirah CRM, so its clients keep working when the
+  webhook points at Wasi.
+
+## feat(instagram-automation): keyword rules, auto DM and AI DM replies (IG2 + IG3)
+- Rules tab: comments, DMs or story replies with a keyword get a public reply
+  and/or a DM; one post or any; "Try a message" box.
+- Settings tab: pause, hourly/daily limits, blocked words (go to Needs a
+  person), AI replies to DMs no rule answered.
+- AI uses the WhatsApp AI assistant's knowledge, key and monthly limit; only
+  for clients Wasi lists in `AI_IG_LIVE_CLIENTS`. Hands over to a person when
+  it cannot answer.
+- Migration 126: `ig_rules`, `ig_settings`, AI model/cost on `ig_sends`.
+
+## feat(instagram-automation): connect Instagram, see comments and DMs, reply (IG1)
+- Instagram page (no longer Soon): connect an account (Instagram Login,
+  social Meta app), comments/mentions/DMs/story replies by webhook,
+  conversations with a Needs a person filter, reply publicly, in DM, or by DM.
+- Sends check Meta's windows first and record skipped/failed with a reason.
+- Migration 125: `ig_accounts`, `ig_conversations`, `ig_events`, `ig_sends`.
+
+## feat(lead-ads): Ads page with a Lead forms tab
+- "Ad Leads" (Soon) is now "Ads": Lead forms tab (connect Pages, leads list,
+  form filter, CSV, import) and the Click-to-WhatsApp tab (still coming soon).
+
+## feat(lead-ads): Facebook/Instagram lead-form leads into Wasi (server)
+- Connect Facebook Pages (social Meta app), receive leads by webhook, link
+  or create the contact (tag "Lead Ads", opt-in unchanged), import past leads.
+- Pull: `GET /api/v1/leads`; push: new `lead.received` webhook event.
+- Migration 124: `meta_lead_pages`, `leads`, event CHECKs widened.
+
+## feat(meta-social-foundation): second Meta app webhook for Lead Ads + Instagram
+- `/webhooks/meta-social`: handshake, signature check with the social app's
+  secret, dispatch by webhook object (handlers added by the next features).
+- Data-deletion and deauthorize callbacks for the social app.
+- `SOCIAL_*` settings in `.env.example`. The WhatsApp webhook is unchanged.
+
 ## feat(seo-aeo): robots, sitemap, structured data, llms.txt, IndexNow
 - `/robots.txt`, `/sitemap.xml`, `/llms.txt`, IndexNow key file (were 404).
 - Landing page: canonical, Open Graph/Twitter card with `img/og-wasi.png`,

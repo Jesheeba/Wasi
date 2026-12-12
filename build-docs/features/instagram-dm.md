@@ -1,5 +1,7 @@
 # Instagram DMs
 
+> **Superseded 2026-12-11** by `instagram-automation.md` (Unified Login, social Meta app). Kept for history.
+
 ## Purpose
 `view-instagram` is an honest "not connected" placeholder. Phase 1 code
 (connect + basic inbox) already exists on branch

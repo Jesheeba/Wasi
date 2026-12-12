@@ -1281,3 +1281,131 @@ Four files failed on master. No app code changed; three tests were stale.
   back to HEAD): `tenantIsolation` test 3 (its template is never approved,
   so the broadcast is refused since the approval guard). Accessibility
   "every admin page" x2 (health / payment-reminders tables), as before.
+
+## meta-social-foundation, 2026-12-11
+- Local embedded Postgres. `socialWebhook.test.js` 12/12: AC1 social-signed
+  `page` payload reaches its handler; WhatsApp-signed payload refused on the
+  social URL and social-signed refused on `/webhooks/meta` (401); missing
+  signature 401; unknown object 200; handler error 500; not configured 503 /
+  handshake 403; social verify token handshake. AC3 data deletion status URL
+  under `/webhooks/meta-social/data-deletion` resolves, WhatsApp-signed
+  refused. Deauthorize audit-logged / invalid 401. Regression: WhatsApp data
+  deletion URL unchanged.
+- Regression (seeded embedded Postgres, scratchpad runner): 19 WhatsApp
+  webhook / forwarding / calling / flows / tier files 157/158. The 1 failure is
+  `comingSoonPages.test.js`: `playwright` not installed in this worktree
+  (environment, not this change).
+
+## lead-ads (server), 2026-12-11
+- Local embedded Postgres, Meta faked. `leadAds.test.js` 11/11: mapLead;
+  AC7 Agent 403, connect URL on the social app with leads scopes; callback
+  stores the Page token encrypted, subscribes `leadgen`, status never returns
+  a token; another client cannot take the Page; forged state -> expired. AC1/
+  AC3 signed leadgen -> mapped lead, contact tagged "Lead Ads",
+  opt_in_status stays `unknown`, `lead.received` queued, replay adds none.
+  AC2 Graph failure -> 500 and no row, retry succeeds. Disabled/unknown Page
+  stores nothing. AC4 import follows paging, second run imports 0. AC5 Hub
+  API scoped per key, `since` paging without repeats. Leads list/CSV
+  (formula neutralised), Agent 403. Deauthorize, disconnect.
+- Mutation check: removing the Page-ownership clause in the callback upsert
+  fails the "another client cannot take" test.
+- Regression: `socialWebhook` + 14 WhatsApp webhook/forwarding/API files
+  102/103 (the 1 is `integrationsPage.test.js`, playwright not installed);
+  `publicApiDocs.test.js` 7/7 after documenting `GET /api/v1/leads` and
+  `lead.received`.
+
+## lead-ads (UI), 2026-12-11
+- `leadAdsUI.test.js` 5/5 (Playwright, port 4019, embedded Postgres): opens on
+  Lead forms, Page listed "Receiving leads", 50 rows + Load more -> 55,
+  answers expand; form filter; empty client gets Connect button and empty
+  state; Click-to-WhatsApp tab still says Coming soon, arrow keys switch
+  tabs; axe WCAG 2.2 AA clean light + dark. Desktop and 390px screenshots
+  checked.
+- Failures found and fixed: `hidden` lost to `.btn-*`/toolbar `display`
+  (Load more and toolbar stayed visible) -> `[hidden] { display: none }`
+  rule; dark-mode contrast on two `btn-ghost` buttons -> `btn-secondary`.
+  Test fixes (the tests were wrong): answers regex made case-insensitive
+  (CSS capitalises question names); test form ids made numeric (Meta form
+  ids are numeric and the API rejects others). One run reported a
+  file-level error after all 5 passed; 3 later runs clean.
+- Changed by intent: `comingSoonPages` (Ads no longer "Soon"),
+  `ctwaAdsPage` (Soon badge 0; opens the Click-to-WhatsApp tab first).
+- Regression (seeded embedded Postgres): comingSoonPages, ctwaAdsPage,
+  ctwaAdMetrics (needs META_APP_ID, normally from .env), ctwaConversions,
+  integrationsPage, publicApiDocs, socialWebhook, leadAds pass.
+  `firstTimeGuidance` 8/9: the Agent invite test times out the same way with
+  the UI changes stashed (pre-existing, not this change). `accessibility`
+  9/11: the 2 are the known admin-page axe failures.
+
+## instagram-automation IG1 (connect + activity page), 2026-12-11
+- `instagram.test.js` 12/12 (embedded Postgres, Meta faked): connect callback
+  (account saved, fields subscribed, other client's account refused), webhook
+  parsing of DM/echo/story/comment/mention, duplicates ignored, hooks run once
+  per new event and a failing hook still answers 200, DM window and private
+  reply once/7 days enforced, token error 190 marks the account expired,
+  tenant isolation. Mutation check: removing the DM window check fails a test.
+- `instagramUI.test.js` 6/6 (Playwright, port 4020): no Soon badge, account
+  listed, Needs a person filter, thread shows inbound and replies, DM reply
+  sent to Meta, public comment reply, DM box disabled with no window, Mark done,
+  Agent has no Connect/Disconnect, empty client gets Connect, axe WCAG 2.2 AA
+  clean light + dark. Desktop and 390px screenshots checked.
+- Failures found and fixed: axe `listitem` - the `<ul>` itself had
+  `role="tabpanel"`, so its items lost their list; moved the role to a wrapper
+  `div`. Test fix (the test was wrong): it clicked Mark done after a human
+  reply, which already clears Needs a person by design; Mark done now first.
+- Changed by intent: `comingSoonPages` (no page is Soon now; asserts 0 badges).
+- Regression: instagram, socialWebhook, leadAds, leadAdsUI, comingSoonPages,
+  ctwaAdsPage, publicApiDocs pass; `accessibility` 9/11, the 2 are the known
+  admin `health` panel failures (CRM pages, including Instagram, pass).
+
+## instagram-automation IG2 + IG3 (rules, auto DM, AI DM replies), 2026-12-11
+- `igAutomation.test.js` 15/15 (embedded Postgres, Meta and the model
+  stubbed): matching (priority, whole words, `*` comments only, post filter);
+  AC3 comment rule public + private reply once, replay sends nothing; AC4 DM
+  and story keyword rules; AC5 10-min per person, pause, hourly cap, blocklist
+  (no rule, no AI, Needs a person); rules/settings API (Agent 403, invalid
+  rules 400, other client 404, test box, posts); AC6 AI: legal gate, switch,
+  answers from knowledge with an Instagram prompt and usage counted, rule
+  beats AI, refusal -> handover + cooldown, shadow, model error, person active.
+  Mutation checks: removing the legal gate, the 10-min limit or the blocklist
+  each fails a test.
+- `instagramUI.test.js` 8/8: adds Rules tab (create with post, list, try,
+  edit, off, delete; DM rule shows DM box only), Settings tab (save, AI
+  explains why unavailable), Agent has no Rules/Settings tabs, axe light +
+  dark on all three tabs. Screenshots checked.
+- Failures found and fixed: "Try a message" ignored post-limited rules when no
+  post was picked (found by the UI test) -> it now finds them and says so.
+  `chatsLastAgentReplyAt` source scan flagged `ig_conversations.last_agent_reply_at`
+  (from IG1; not run then) -> column renamed `last_human_reply_at` (migration
+  125 never deployed) instead of loosening the WhatsApp guard. Test fix: a
+  Playwright wait on an `<option>` needs `state: 'attached'`.
+- Environment: this folder's `.env` sets `TEST_ADMIN_*` to production values;
+  against embedded Postgres the run needs the seeded demo admin
+  (`TEST_ADMIN_EMAIL=admin@wasi.local TEST_ADMIN_PASSWORD=dev-only-admin-password`).
+- Regression: aiAgent, aiAgentEnqueue, aiJobs, openaiProvider, setupAgent,
+  apiV1Automation, automationRuleViewEdit, instagram, socialWebhook, leadAds,
+  publicApiDocs, chatsLastAgentReplyAt 158/158; comingSoonPages, ctwaAdsPage,
+  leadAdsUI, instagramUI, aiAgentUI pass; `accessibility` 9/11, the 2 are the
+  known admin `health` panel failures.
+
+## meta-social per-client switch + pass-on, 2026-12-12
+- `socialAccess.test.js` 7/7: listed client gets Lead Ads + Instagram; others
+  get `{enabled:false}` / 403 `social_not_enabled` (tenant routes, connect,
+  `/api/v1/leads`), connect callbacks redirect `not_enabled`, their webhook
+  events are not stored; empty = nobody, `*` = all. Pass-on: body
+  byte-identical with Meta's signature to the Page / Instagram address; bad
+  signature never passed on; a failing other system leaves Wasi's 200; unset
+  or http:// = off. Mutation checks: removing the webhook switch or the route
+  switch fails tests.
+- Changed by intent: feature tests set `SOCIAL_CLIENTS='*'`; `comingSoonPages`
+  (client not listed: Instagram + Ads show Soon again), `ctwaAdsPage`,
+  `leadAdsUI`, `instagramUI` count visible Soon badges (the badge stays in the
+  page, hidden, for listed clients).
+- Environment: the local demo held port 4000, which many UI tests use; first
+  runs were invalid and were rerun with the port free. Two page-load timeouts
+  on a busy machine passed on rerun.
+- Regression: server suites (AI agent, automation, Instagram, Lead Ads,
+  webhooks, public API docs, data deletion) pass; comingSoonPages,
+  ctwaAdsPage, automationRuleViewEdit, leadAdsUI, instagramUI, aiAgentUI,
+  integrationsPage pass; `accessibility` 9/11 (known admin `health` panel).
+

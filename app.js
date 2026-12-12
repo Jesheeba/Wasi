@@ -755,6 +755,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // like being logged out, this made it worse by also losing their place.
     // Falls back to 'home' (pro-redesign-program phase 3) for a missing/unrecognized hash (a fresh login,
     // a stale/renamed view, or a hash left over from something else).
+    await applySocialAccess();
     const requestedView = location.hash.slice(1);
     switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
     startPolling();
@@ -1120,7 +1121,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetView === 'home') renderHome();
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
-    if (targetView === 'ctwa') renderCtwaView();
+    if (targetView === 'ctwa') renderAdsView();
+    if (targetView === 'instagram') renderInstagram();
     if (targetView === 'integrations') renderIntegrations();
     if (targetView === 'whatsapp-flows') renderWaForms();
     if (targetView === 'ecommerce') { renderEcommerce(); renderCatalogSetting(); }
@@ -10188,6 +10190,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { value: 'message.status', label: 'Message status (sent / delivered / read / failed)' },
     { value: 'message_template_status_update', label: 'Template status update (approved / rejected)' },
     { value: 'account_update', label: 'Account update' },
+    { value: 'lead.received', label: 'New lead from a Facebook / Instagram lead form' },
   ];
 
   function renderWebhookEventsFieldset(checkedEvents) {
@@ -11123,6 +11126,602 @@ document.addEventListener('DOMContentLoaded', () => {
       },
     }));
   }
+
+  // --- Ads page tabs + Lead forms (build-docs/features/lead-ads.md) ---
+  // Lead forms is live; the Click-to-WhatsApp tab keeps its own Coming soon.
+  const adsView = { tab: 'leads', before: null, formId: '' };
+  const LEADADS_RESULT_MESSAGES = {
+    connected: ['Facebook Page connected. New leads will appear here.', 'success'],
+    not_enabled: ['Lead forms are not switched on for this account yet.', 'warning'],
+    no_pages: ['Connected, but Facebook shared no Pages. Sign in again and tick your Page.', 'warning'],
+    taken: ['That Page is already connected to another Wasi account.', 'warning'],
+    cancelled: ['Page connection was cancelled', 'warning'],
+    expired: ['That sign-in took too long. Please try again.', 'warning'],
+    failed: ['Facebook did not connect the Page. Please try again.', 'warning'],
+  };
+  (function showLeadAdsResult() {
+    const params = new URLSearchParams(location.search);
+    const result = params.get('leadads');
+    if (!result) return;
+    const msg = LEADADS_RESULT_MESSAGES[result];
+    if (msg) showToast(result === 'connected' && params.get('n') > 1 ? `${params.get('n')} Facebook Pages connected. New leads will appear here.` : msg[0], msg[1]);
+    params.delete('leadads');
+    params.delete('n');
+    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
+  })();
+
+  function setAdsTab(tab) {
+    adsView.tab = tab === 'ctwa' || !state.socialEnabled ? 'ctwa' : 'leads';
+    document.querySelectorAll('.ads-tab').forEach((btn) => {
+      const active = btn.dataset.adsTab === adsView.tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.tabIndex = active ? 0 : -1;
+    });
+    document.getElementById('ads-panel-leads').hidden = adsView.tab !== 'leads';
+    document.getElementById('ads-panel-ctwa').hidden = adsView.tab !== 'ctwa';
+    if (adsView.tab === 'ctwa') renderCtwaView(); else renderLeadAds();
+  }
+  function renderAdsView() { setAdsTab(adsView.tab); }
+  document.querySelectorAll('.ads-tab').forEach((btn) => btn.addEventListener('click', () => setAdsTab(btn.dataset.adsTab)));
+  document.querySelector('.ads-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = [...document.querySelectorAll('.ads-tab:not([hidden])')];
+    const next = tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length];
+    next.focus();
+    setAdsTab(next.dataset.adsTab);
+  });
+
+  async function connectLeadAdsPage() {
+    try {
+      const { url } = await authFetch('/api/lead-ads/connect', { method: 'POST' });
+      window.location.href = url;
+    } catch (err) { reportError(err); }
+  }
+
+  async function renderLeadAdsConnect() {
+    const box = document.getElementById('leadads-connect');
+    let st;
+    try { st = await authFetch('/api/lead-ads/status'); } catch (err) {
+      box.innerHTML = `<p class="settings-muted">Couldn't load your Facebook Pages: ${esc(err.message || 'error')}</p>`;
+      return null;
+    }
+    if (!st.configured) {
+      box.innerHTML = '<p class="settings-muted"><strong>Lead forms:</strong> not set up on this Wasi server yet.</p>';
+      return st;
+    }
+    if (!st.pages.length) {
+      box.innerHTML = `<div class="ctwa-ads-connect-row"><p><strong>Get your Facebook and Instagram lead-form leads here.</strong> Connect the Facebook Page that runs your lead ads. Wasi only reads leads; it can't change your ads.</p>
+        <button type="button" class="btn-primary btn-auto" id="leadads-connect-btn"><i data-lucide="link" class="icon-14"></i> Connect Facebook Page</button></div>`;
+      document.getElementById('leadads-connect-btn').addEventListener('click', connectLeadAdsPage);
+      refreshIcons();
+      return st;
+    }
+    const pageStatus = (p) => {
+      if (!p.subscribed) return `<span class="badge badge-warning">Needs reconnect</span>${p.lastError ? ` <span class="settings-muted">${esc(p.lastError)}</span>` : ''}`;
+      return p.isEnabled ? '<span class="badge badge-success">Receiving leads</span>' : '<span class="badge badge-neutral">Paused</span>';
+    };
+    box.innerHTML = `<div class="leadads-pages">
+        <h2 class="settings-card-title">Connected Facebook Pages</h2>
+        <ul class="leadads-page-list">${st.pages.map((p) => `
+          <li class="leadads-page" data-page="${esc(p.pageId)}">
+            <span class="leadads-page-name">${esc(p.pageName || p.pageId)}</span>
+            <span>${pageStatus(p)}</span>
+            <span class="leadads-page-actions">
+              <button type="button" class="btn-secondary btn-sm" data-leadads-toggle="${p.isEnabled ? 'pause' : 'resume'}">${p.isEnabled ? 'Pause' : 'Resume'}</button>
+              <button type="button" class="btn-secondary btn-sm" data-leadads-import>Import past leads</button>
+              <button type="button" class="btn-secondary btn-sm" data-leadads-disconnect>Disconnect</button>
+            </span>
+          </li>`).join('')}
+        </ul>
+        <button type="button" class="btn-secondary btn-sm" id="leadads-connect-more"><i data-lucide="plus" class="icon-14"></i> Connect another Page</button>
+      </div>`;
+    document.getElementById('leadads-connect-more').addEventListener('click', connectLeadAdsPage);
+    box.querySelectorAll('.leadads-page').forEach((li) => {
+      const pageId = li.dataset.page;
+      const name = li.querySelector('.leadads-page-name').textContent;
+      li.querySelector('[data-leadads-toggle]').addEventListener('click', async (e) => {
+        try {
+          await authFetch(`/api/lead-ads/pages/${encodeURIComponent(pageId)}`, { method: 'PATCH', body: JSON.stringify({ isEnabled: e.currentTarget.dataset.leadadsToggle === 'resume' }) });
+          renderLeadAdsConnect();
+        } catch (err) { reportError(err); }
+      });
+      li.querySelector('[data-leadads-import]').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Importing...';
+        try {
+          const r = await authFetch(`/api/lead-ads/pages/${encodeURIComponent(pageId)}/import`, { method: 'POST', timeoutMs: 180_000 });
+          showToast(r.imported ? `${r.imported} past lead${r.imported === 1 ? '' : 's'} imported` : 'No new past leads. Everything Facebook still keeps is already here.', 'success');
+          renderLeadAds();
+        } catch (err) {
+          reportError(err);
+          btn.disabled = false;
+          btn.textContent = 'Import past leads';
+        }
+      });
+      li.querySelector('[data-leadads-disconnect]').addEventListener('click', () => showConfirm({
+        title: `Disconnect ${name}?`, confirmLabel: 'Disconnect',
+        body: 'New leads from this Page stop coming into Wasi. Leads already here are kept.',
+        onConfirm: async () => {
+          try { await authFetch(`/api/lead-ads/pages/${encodeURIComponent(pageId)}`, { method: 'DELETE' }); showToast('Page disconnected', 'success'); } catch (err) { reportError(err); }
+          renderLeadAds();
+        },
+      }));
+    });
+    refreshIcons();
+    return st;
+  }
+
+  const leadAnswersCell = (answers) => {
+    const entries = Object.entries(answers || {});
+    if (!entries.length) return '-';
+    return `<details class="leadads-answers"><summary>${entries.length} answer${entries.length === 1 ? '' : 's'}</summary><dl>${entries.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`;
+  };
+  const leadRow = (l) => `
+    <tr>
+      <td data-label="Received">${esc(formatShortDate(l.created_time || l.created_at))}</td>
+      <td data-label="Name" class="analytics-name">${esc(l.name || '-')}${l.source === 'ig_lead_ads' ? ' <span class="badge badge-neutral">Instagram</span>' : ''}</td>
+      <td data-label="Phone">${esc(l.phone || '-')}</td>
+      <td data-label="Email">${esc(l.email || '-')}</td>
+      <td data-label="Form">${esc(l.form_name || '-')}</td>
+      <td data-label="Ad">${esc(l.ad_name || '-')}</td>
+      <td data-label="Answers">${leadAnswersCell(l.answers)}</td>
+    </tr>`;
+
+  async function loadLeadRows({ append }) {
+    const tbody = document.getElementById('leadads-tbody');
+    const more = document.getElementById('leadads-more');
+    const params = new URLSearchParams();
+    if (adsView.formId) params.set('formId', adsView.formId);
+    if (append && adsView.before) params.set('before', adsView.before);
+    if (!append) tbody.innerHTML = analyticsLoadingRow(7);
+    try {
+      const r = await authFetch(`/api/lead-ads/leads${params.toString() ? `?${params}` : ''}`);
+      if (state.currentView !== 'ctwa' || adsView.tab !== 'leads') return;
+      adsView.before = r.nextBefore;
+      const rows = r.leads.map(leadRow).join('');
+      if (append) tbody.insertAdjacentHTML('beforeend', rows);
+      else tbody.innerHTML = rows || analyticsEmptyRow(7, 'No leads yet', 'When someone fills in a lead form on your Facebook or Instagram ad, the lead shows up here within seconds.');
+      more.hidden = !r.nextBefore;
+      const select = document.getElementById('leadads-form');
+      select.innerHTML = `<option value="">All forms</option>${r.forms.map((f) => `<option value="${esc(f.form_id)}">${esc(f.form_name || f.form_id)} (${esc(formatCount(f.count))})</option>`).join('')}`;
+      select.value = adsView.formId;
+      document.getElementById('leadads-toolbar').hidden = !r.forms.length;
+    } catch (err) {
+      tbody.innerHTML = analyticsErrorRow(7, err.message || 'Couldn’t load leads.', 'leadads-retry');
+      document.getElementById('leadads-retry')?.addEventListener('click', () => loadLeadRows({ append: false }));
+    }
+  }
+
+  async function renderLeadAds() {
+    adsView.before = null;
+    await Promise.all([renderLeadAdsConnect(), loadLeadRows({ append: false })]);
+  }
+  document.getElementById('leadads-more')?.addEventListener('click', () => loadLeadRows({ append: true }));
+  document.getElementById('leadads-form')?.addEventListener('change', (e) => {
+    adsView.formId = e.target.value;
+    adsView.before = null;
+    loadLeadRows({ append: false });
+  });
+  document.getElementById('leadads-export')?.addEventListener('click', async () => {
+    // Bearer-token auth, so a plain link would 401: fetch, then save the blob
+    // (same approach as the broadcast recipients export).
+    const token = localStorage.getItem('client_token');
+    try {
+      const res = await fetch(`${API_BASE}/api/lead-ads/leads/export${adsView.formId ? `?formId=${encodeURIComponent(adsView.formId)}` : ''}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(`Download failed (${res.status})`);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'leads.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) { reportError(err); }
+  });
+
+  // --- Instagram (build-docs/features/instagram-automation.md) ---
+  const igView = { tab: 'inbox', filter: 'all', before: null, openId: null, target: null };
+  const IG_RESULT_MESSAGES = {
+    connected: ['Instagram connected. New comments and DMs will appear here.', 'success'],
+    not_enabled: ['Instagram is not switched on for this account yet.', 'warning'],
+    no_accounts: ['Connected, but Meta shared no Instagram account. Sign in again and pick your account.', 'warning'],
+    taken: ['That Instagram account is already connected to another Wasi account.', 'warning'],
+    cancelled: ['Instagram connection was cancelled', 'warning'],
+    expired: ['That sign-in took too long. Please try again.', 'warning'],
+    failed: ['Meta did not connect Instagram. Please try again.', 'warning'],
+  };
+  (function showInstagramResult() {
+    const params = new URLSearchParams(location.search);
+    const result = params.get('instagram');
+    if (!result) return;
+    const msg = IG_RESULT_MESSAGES[result];
+    if (msg) showToast(msg[0], msg[1]);
+    params.delete('instagram');
+    params.delete('n');
+    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
+  })();
+  const IG_KIND_LABEL = { comment: 'Comment', mention: 'Mention', dm: 'DM', story_reply: 'Story reply', story_mention: 'Story mention' };
+  const IG_SOURCE_LABEL = { human: 'You', rule: 'Rule', ai: 'AI' };
+  const IG_CHANNEL_LABEL = { dm: 'DM', public: 'Public reply', private: 'Private reply' };
+
+  async function connectInstagram() {
+    try {
+      const { url } = await authFetch('/api/instagram/connect', { method: 'POST' });
+      window.location.href = url;
+    } catch (err) { reportError(err); }
+  }
+
+  async function renderInstagram() {
+    const box = document.getElementById('ig-connect');
+    const layout = document.getElementById('ig-layout');
+    let st;
+    try { st = await authFetch('/api/instagram/status'); } catch (err) {
+      box.innerHTML = `<p class="settings-muted">Couldn't load Instagram: ${esc(err.message || 'error')}</p>`;
+      hideIgPanels();
+      return;
+    }
+    document.getElementById('ig-soon').hidden = st.enabled;
+    box.hidden = !st.enabled;
+    if (!st.enabled) { hideIgPanels(); refreshIcons(); return; }
+    const canManage = state.actorRole !== 'Agent';
+    const active = st.accounts.filter((a) => a.status !== 'revoked');
+    if (!st.configured && !active.length) {
+      box.innerHTML = '<p class="settings-muted"><strong>Instagram:</strong> not set up on this Wasi server yet.</p>';
+      hideIgPanels();
+      return;
+    }
+    if (!active.length) {
+      box.innerHTML = `<div class="ctwa-ads-connect-row"><p><strong>Answer Instagram comments and DMs automatically.</strong> Connect your Instagram professional account. Wasi can reply to comments, send DMs to people who comment or message you, and hand over to your team.</p>
+        ${canManage ? '<button type="button" class="btn-primary btn-auto" id="ig-connect-btn"><i data-lucide="link" class="icon-14"></i> Connect Instagram</button>' : '<p class="settings-muted">Ask an Admin to connect Instagram.</p>'}</div>`;
+      document.getElementById('ig-connect-btn')?.addEventListener('click', connectInstagram);
+      hideIgPanels();
+      refreshIcons();
+      return;
+    }
+    const accStatus = (a) => (a.status === 'active'
+      ? (a.webhookSubscribed ? '<span class="badge badge-success">Connected</span>' : `<span class="badge badge-warning">Not receiving</span> <span class="settings-muted">${esc(a.lastError || '')}</span>`)
+      : '<span class="badge badge-warning">Needs reconnect</span>');
+    box.innerHTML = `<ul class="leadads-page-list">${active.map((a) => `
+        <li class="leadads-page" data-ig-account="${esc(a.igUserId)}">
+          <span class="leadads-page-name">@${esc(a.username || a.igUserId)}</span>
+          <span>${accStatus(a)}</span>
+          ${canManage ? `<span class="leadads-page-actions">
+            ${a.status !== 'active' ? '<button type="button" class="btn-secondary btn-sm" data-ig-reconnect>Reconnect</button>' : ''}
+            <button type="button" class="btn-secondary btn-sm" data-ig-disconnect>Disconnect</button>
+          </span>` : ''}
+        </li>`).join('')}</ul>`;
+    box.querySelectorAll('[data-ig-reconnect]').forEach((b) => b.addEventListener('click', connectInstagram));
+    box.querySelectorAll('[data-ig-disconnect]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.closest('[data-ig-account]').dataset.igAccount;
+      showConfirm({
+        title: 'Disconnect Instagram?', confirmLabel: 'Disconnect',
+        body: 'Wasi stops receiving and answering comments and DMs. Past conversations are kept.',
+        onConfirm: async () => {
+          try { await authFetch(`/api/instagram/accounts/${encodeURIComponent(id)}`, { method: 'DELETE' }); showToast('Instagram disconnected', 'success'); } catch (err) { reportError(err); }
+          renderInstagram();
+        },
+      });
+    }));
+    // Rules + Settings are for Owner/Admin/Manager; Agents get the inbox only.
+    document.getElementById('ig-page-tabs').hidden = !canManage;
+    if (canManage) { layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox'); } else { layout.removeAttribute('role'); layout.removeAttribute('aria-labelledby'); }
+    setIgTab(canManage ? igView.tab : 'inbox');
+  }
+
+  async function loadIgList({ append }) {
+    const list = document.getElementById('ig-list');
+    const params = new URLSearchParams({ filter: igView.filter });
+    if (append && igView.before) params.set('before', igView.before);
+    if (!append) igView.before = null;
+    try {
+      const r = await authFetch(`/api/instagram/conversations?${params}`);
+      if (state.currentView !== 'instagram') return;
+      igView.before = r.nextBefore;
+      const items = r.conversations.map((c) => `
+        <li><button type="button" class="ig-conv${c.id === igView.openId ? ' active' : ''}" data-ig-conv="${esc(c.id)}">
+          <span class="ig-conv-head"><strong>@${esc(c.handle || c.igUserId)}</strong> <span class="settings-muted">${esc(formatShortDate(c.lastActivityAt))}</span></span>
+          <span class="ig-conv-text">${c.lastKind ? `${esc(IG_KIND_LABEL[c.lastKind] || '')}: ` : ''}${esc((c.lastText || '').slice(0, 80))}</span>
+          ${c.needsPerson ? '<span class="badge badge-warning">Needs a person</span>' : ''}
+        </button></li>`).join('');
+      if (append) list.insertAdjacentHTML('beforeend', items);
+      else list.innerHTML = items || `<li class="ig-empty">${igView.filter === 'needs_person' ? 'Nothing waiting for a person.' : 'No comments or DMs yet. They appear here as soon as someone writes.'}</li>`;
+      document.getElementById('ig-more').hidden = !r.nextBefore;
+      list.querySelectorAll('[data-ig-conv]').forEach((b) => b.addEventListener('click', () => openIgConversation(b.dataset.igConv)));
+    } catch (err) {
+      list.innerHTML = `<li class="ig-empty">Couldn't load conversations: ${esc(err.message || 'error')}</li>`;
+    }
+  }
+
+  function setIgFilter(filter) {
+    igView.filter = filter === 'needs_person' ? 'needs_person' : 'all';
+    document.querySelectorAll('.ig-filter-tab').forEach((b) => {
+      const on = b.dataset.igFilter === igView.filter;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById('ig-list-panel').setAttribute('aria-labelledby', igView.filter === 'all' ? 'ig-filter-all' : 'ig-filter-needs');
+    loadIgList({ append: false });
+  }
+  document.querySelectorAll('.ig-filter-tab').forEach((b) => b.addEventListener('click', () => setIgFilter(b.dataset.igFilter)));
+  document.querySelector('.ig-filter-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const next = document.querySelector(`.ig-filter-tab:not([aria-selected="true"])`);
+    next.focus();
+    setIgFilter(next.dataset.igFilter);
+  });
+  document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
+
+  function igTimelineItem(t) {
+    if (t.type === 'in') {
+      const replyable = t.kind === 'comment' || t.kind === 'mention';
+      return `<li class="ig-msg ig-in">
+        <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))}</span>
+        <p>${esc(t.text || '(no text)')}</p>
+        ${replyable ? `<span class="ig-msg-actions">
+          <button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>
+          ${t.kind === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
+        </span>` : ''}
+      </li>`;
+    }
+    const state2 = t.status === 'sent' ? '' : t.status === 'shadow' ? ' · AI draft, not sent' : ` · Not sent: ${t.reason || t.status}`;
+    return `<li class="ig-msg ig-out${t.status === 'sent' ? '' : ' ig-out-unsent'}">
+      <span class="ig-msg-meta">${esc(IG_SOURCE_LABEL[t.source] || t.source)}${t.ruleName ? `: ${esc(t.ruleName)}` : ''} · ${esc(IG_CHANNEL_LABEL[t.channel] || t.channel)} · ${esc(formatShortDate(t.at))}${esc(state2)}</span>
+      <p>${esc(t.text)}</p>
+    </li>`;
+  }
+
+  function igComposerLabel(c) {
+    if (!igView.target) return c.dmOpen ? 'Direct message' : 'Direct message (closed: more than 24 hours since their last message)';
+    return igView.target.channel === 'private' ? 'Reply in DM to this comment' : 'Public reply to this comment';
+  }
+
+  async function openIgConversation(id) {
+    igView.openId = id;
+    igView.target = null;
+    document.querySelectorAll('.ig-conv').forEach((b) => b.classList.toggle('active', b.dataset.igConv === id));
+    const box = document.getElementById('ig-thread');
+    box.innerHTML = '<p class="settings-muted ig-pad">Loading...</p>';
+    let c;
+    try { c = await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`); } catch (err) {
+      box.innerHTML = `<p class="settings-muted ig-pad">Couldn't load this conversation: ${esc(err.message || 'error')}</p>`;
+      return;
+    }
+    const draw = () => {
+      box.innerHTML = `
+        <div class="ig-thread-head">
+          <h2 class="settings-card-title">@${esc(c.handle || '')}</h2>
+          ${c.needsPerson ? '<span class="badge badge-warning">Needs a person</span> <button type="button" class="btn-secondary btn-sm" id="ig-resolve">Mark done</button>' : ''}
+          <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
+        </div>
+        <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        <form class="ig-composer" id="ig-composer">
+          <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
+          <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200" ${!igView.target && !c.dmOpen ? 'disabled' : ''}></textarea>
+          <div class="ig-composer-actions">
+            ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
+            <button type="submit" class="btn-primary btn-auto" ${!igView.target && !c.dmOpen ? 'disabled' : ''}>Send</button>
+          </div>
+        </form>`;
+      box.querySelectorAll('[data-ig-reply]').forEach((b) => b.addEventListener('click', () => {
+        igView.target = { channel: b.dataset.igReply, eventId: b.dataset.igEvent };
+        draw();
+        document.getElementById('ig-reply-text').focus();
+      }));
+      document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
+      document.getElementById('ig-resolve')?.addEventListener('click', async () => {
+        try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ resolved: true }) }); openIgConversation(id); loadIgList({ append: false }); } catch (err) { reportError(err); }
+      });
+      document.getElementById('ig-ai-mute').addEventListener('change', async (e) => {
+        try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ aiMuted: e.target.checked }) }); } catch (err) { reportError(err); }
+      });
+      document.getElementById('ig-composer').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = document.getElementById('ig-reply-text').value.trim();
+        if (!text) return;
+        const payload = igView.target ? { channel: igView.target.channel, eventId: igView.target.eventId, text } : { channel: 'dm', text };
+        try {
+          await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body: JSON.stringify(payload) });
+          showToast('Sent', 'success');
+          openIgConversation(id);
+        } catch (err) { reportError(err); }
+      });
+      const tl = box.querySelector('.ig-timeline');
+      tl.scrollTop = tl.scrollHeight;
+    };
+    draw();
+  }
+
+  // Lead Ads + Instagram are on only for clients in SOCIAL_CLIENTS (server).
+  // Others keep the "Soon" badges and the Click-to-WhatsApp tab only.
+  async function applySocialAccess() {
+    let enabled = false;
+    try { enabled = Boolean((await authFetch('/api/instagram/status')).enabled); } catch { enabled = false; }
+    state.socialEnabled = enabled;
+    document.querySelectorAll('[data-social-soon]').forEach((el) => { el.hidden = enabled; });
+    document.getElementById('ads-tab-leads').hidden = !enabled;
+    if (!enabled) adsView.tab = 'ctwa';
+  }
+
+  // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
+  const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply' };
+  const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM' };
+  const igRules = { list: [], editing: null, media: null };
+  const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
+  const igVal = (id) => document.getElementById(id).value;
+
+  function hideIgPanels() {
+    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+  }
+
+  function setIgTab(tab) {
+    igView.tab = ['rules', 'settings'].includes(tab) ? tab : 'inbox';
+    document.querySelectorAll('.ig-page-tab').forEach((b) => {
+      const on = b.dataset.igTab === igView.tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
+    document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
+    document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
+    if (igView.tab === 'rules') loadIgRules();
+    else if (igView.tab === 'settings') loadIgSettings();
+    else loadIgList({ append: false });
+  }
+  document.querySelectorAll('.ig-page-tab').forEach((b) => b.addEventListener('click', () => setIgTab(b.dataset.igTab)));
+  document.getElementById('ig-page-tabs')?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const tabs = [...document.querySelectorAll('.ig-page-tab')];
+    const i = tabs.indexOf(document.activeElement);
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    next.focus();
+    setIgTab(next.dataset.igTab);
+  });
+
+  async function loadIgRules() {
+    const tbody = document.getElementById('ig-rules-tbody');
+    try { igRules.list = (await authFetch('/api/instagram/rules')).rules; } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6">Couldn't load rules: ${esc(err.message || 'error')}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = igRules.list.map((r) => `<tr data-ig-rule="${esc(r.id)}">
+        <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
+        <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
+        <td>${esc(r.keywords.join(', '))}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}</td>
+        <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
+        <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
+      </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
+    const ruleOf = (el) => igRules.list.find((r) => r.id === el.closest('[data-ig-rule]').dataset.igRule);
+    tbody.querySelectorAll('[data-ig-rule-toggle]').forEach((el) => el.addEventListener('change', async () => {
+      const r = ruleOf(el);
+      try {
+        await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'PUT', body: JSON.stringify({ ...r, enabled: el.checked }) });
+        r.enabled = el.checked;
+      } catch (err) { el.checked = !el.checked; reportError(err); }
+    }));
+    tbody.querySelectorAll('[data-ig-rule-edit]').forEach((el) => el.addEventListener('click', () => openIgRuleForm(ruleOf(el))));
+    tbody.querySelectorAll('[data-ig-rule-delete]').forEach((el) => el.addEventListener('click', () => {
+      const r = ruleOf(el);
+      showConfirm({
+        title: `Delete rule "${r.name}"?`, confirmLabel: 'Delete', body: 'Replies it already sent stay in the conversations.',
+        onConfirm: async () => {
+          try { await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'DELETE' }); showToast('Rule deleted', 'success'); } catch (err) { reportError(err); }
+          loadIgRules();
+        },
+      });
+    }));
+  }
+
+  function syncIgRuleForm() {
+    const comment = igVal('ig-rule-applies') === 'comment';
+    const action = igVal('ig-rule-action');
+    document.getElementById('ig-rule-media-group').hidden = !comment;
+    document.getElementById('ig-rule-action-group').hidden = !comment;
+    document.getElementById('ig-rule-reply-group').hidden = comment && action === 'private_reply';
+    document.getElementById('ig-rule-dm-group').hidden = !comment || action === 'public_reply';
+    document.getElementById('ig-rule-reply-label').textContent = comment ? 'Public reply' : 'DM reply';
+  }
+
+  async function openIgRuleForm(rule) {
+    igRules.editing = rule || null;
+    const r = rule || { name: '', appliesTo: 'comment', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0 };
+    document.getElementById('ig-rule-form-title').textContent = rule ? `Edit rule: ${rule.name}` : 'New rule';
+    document.getElementById('ig-rule-name').value = r.name;
+    document.getElementById('ig-rule-applies').value = r.appliesTo;
+    document.getElementById('ig-rule-keywords').value = r.keywords.join(', ');
+    document.getElementById('ig-rule-action').value = r.appliesTo === 'comment' ? r.action : 'both';
+    document.getElementById('ig-rule-reply').value = r.replyText || '';
+    document.getElementById('ig-rule-dm').value = r.dmText || '';
+    document.getElementById('ig-rule-priority').value = r.priority;
+    document.getElementById('ig-rule-enabled').checked = r.enabled;
+    document.getElementById('ig-rule-form').hidden = false;
+    syncIgRuleForm();
+    document.getElementById('ig-rule-name').focus();
+    if (!igRules.media) {
+      try { igRules.media = (await authFetch('/api/instagram/media')).media; } catch { igRules.media = []; }
+    }
+    const sel = document.getElementById('ig-rule-media');
+    sel.innerHTML = `<option value="">Any post</option>${igRules.media.map((m) => `<option value="${esc(m.id)}">${esc(m.caption || m.permalink || `Post ${m.id}`)}</option>`).join('')}`;
+    if (r.mediaId && !igRules.media.some((m) => m.id === r.mediaId)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(r.mediaId)}">Post ${esc(r.mediaId)}</option>`);
+    sel.value = r.mediaId || '';
+  }
+  function closeIgRuleForm() {
+    igRules.editing = null;
+    document.getElementById('ig-rule-form').hidden = true;
+    document.getElementById('ig-rule-new').focus();
+  }
+  document.getElementById('ig-rule-new')?.addEventListener('click', () => openIgRuleForm(null));
+  document.getElementById('ig-rule-cancel')?.addEventListener('click', closeIgRuleForm);
+  document.getElementById('ig-rule-applies')?.addEventListener('change', syncIgRuleForm);
+  document.getElementById('ig-rule-action')?.addEventListener('change', syncIgRuleForm);
+  document.getElementById('ig-rule-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const comment = igVal('ig-rule-applies') === 'comment';
+    const shown = (id) => !document.getElementById(id).hidden;
+    const body = {
+      name: igVal('ig-rule-name').trim(), appliesTo: igVal('ig-rule-applies'), mediaId: comment ? igVal('ig-rule-media') || null : null,
+      keywords: splitWords(igVal('ig-rule-keywords')), action: comment ? igVal('ig-rule-action') : 'dm_reply',
+      replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
+      dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
+      enabled: document.getElementById('ig-rule-enabled').checked, priority: Number(igVal('ig-rule-priority')) || 0,
+    };
+    const id = igRules.editing?.id;
+    try {
+      await authFetch(id ? `/api/instagram/rules/${encodeURIComponent(id)}` : '/api/instagram/rules', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+      showToast('Rule saved', 'success');
+      closeIgRuleForm();
+      loadIgRules();
+    } catch (err) { reportError(err); }
+  });
+  document.getElementById('ig-try-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const kind = igVal('ig-try-kind');
+    const out = document.getElementById('ig-try-result');
+    try {
+      const r = await authFetch('/api/instagram/rules/test', { method: 'POST', body: JSON.stringify({ appliesTo: kind, text: igVal('ig-try-text') }) });
+      out.textContent = r.blocked ? `Contains the blocked word "${r.blocked}": no automatic reply. It shows under Needs a person.`
+        : r.rule ? `Rule "${r.rule.name}" would answer (${IG_ACTION_LABEL[r.rule.action]})${r.rule.mediaId ? ', on its one post only' : ''}.`
+          : kind === 'comment' ? 'No rule matches. Nothing is sent.' : 'No rule matches. The AI answers it if AI replies are on.';
+    } catch (err) { reportError(err); }
+  });
+
+  function fillIgSettings(s) {
+    document.getElementById('ig-set-paused').checked = s.autoPaused;
+    document.getElementById('ig-set-hourly').value = s.hourlyCap;
+    document.getElementById('ig-set-daily').value = s.dailyCap;
+    document.getElementById('ig-set-blocklist').value = s.blocklist.join(', ');
+    const ai = document.getElementById('ig-set-ai');
+    const ready = s.ai.allowed && s.ai.agentReady;
+    ai.checked = s.aiEnabled;
+    ai.disabled = !ready && !s.aiEnabled; // can always be switched off
+    document.getElementById('ig-set-ai-hint').textContent = !s.ai.allowed
+      ? 'Not available for your account yet. Wasi turns it on after a check; ask Wasi support.'
+      : !s.ai.agentReady ? 'Set up and switch on your AI assistant first (Settings, AI assistant). It uses the same knowledge as WhatsApp.'
+        : s.ai.mode !== 'live' ? 'Your assistant is in practice mode: its replies show as drafts in the conversation and are not sent.'
+          : 'Uses the same knowledge, key and monthly limit as your WhatsApp AI assistant. Questions it cannot answer go to Needs a person.';
+  }
+  async function loadIgSettings() {
+    try { fillIgSettings(await authFetch('/api/instagram/settings')); } catch (err) { reportError(err); }
+  }
+  document.getElementById('ig-settings-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = {
+      autoPaused: document.getElementById('ig-set-paused').checked,
+      hourlyCap: Number(igVal('ig-set-hourly')), dailyCap: Number(igVal('ig-set-daily')),
+      blocklist: splitWords(igVal('ig-set-blocklist')), aiEnabled: document.getElementById('ig-set-ai').checked,
+    };
+    try {
+      fillIgSettings(await authFetch('/api/instagram/settings', { method: 'PUT', body: JSON.stringify(body) }));
+      showToast('Settings saved', 'success');
+    } catch (err) { reportError(err); }
+  });
 
   // Ad Leads is "Coming soon" until Meta approves ad reporting (owner,
   // 2026-11-26). The working page stays in index.html (#ctwa-live); set this

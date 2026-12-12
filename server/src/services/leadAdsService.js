@@ -1,0 +1,157 @@
+// Meta Lead Ads ingest (build-docs/features/lead-ads.md). Called from the
+// social webhook (routes/socialWebhook.js, object 'page') and from "Import
+// past leads". Uses the privileged pool: there is no client session here.
+const { pool } = require('../db/pool');
+const socialMeta = require('../utils/socialMeta');
+const { decrypt } = require('../utils/encryption');
+const { normalizePhone, isValidPhone } = require('../utils/csvContacts');
+const contactsRepo = require('../repositories/contactsRepo');
+const tagsRepo = require('../repositories/tagsRepo');
+const contactTagsRepo = require('../repositories/contactTagsRepo');
+const wabasRepo = require('../repositories/wabasRepo');
+
+const LEAD_FIELDS = 'field_data,created_time,ad_id,ad_name,adset_id,campaign_id,campaign_name,form_id,platform';
+const LEAD_TAG = 'Lead Ads';
+
+// Same key lists as Sirah CRM's mapLead: Meta's standard question keys plus
+// common custom names. Anything else stays only in field_data.
+const KEYS = {
+  email: ['email', 'email_address'],
+  phone: ['phone_number', 'phone', 'mobile_number', 'mobile', 'whatsapp_number', 'contact_number'],
+  first: ['first_name'],
+  last: ['last_name'],
+  full: ['full_name', 'name'],
+};
+
+function mapLead(fieldData) {
+  const get = (keys) => {
+    const f = (fieldData || []).find((x) => keys.includes(String(x.name || '').toLowerCase()));
+    const v = f?.values?.[0];
+    return v == null ? null : String(v).trim() || null;
+  };
+  const name = [get(KEYS.first), get(KEYS.last)].filter(Boolean).join(' ') || get(KEYS.full);
+  const rawPhone = get(KEYS.phone);
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  return { name: name || null, email: get(KEYS.email), phone: phone && isValidPhone(phone) ? phone : null };
+}
+
+async function findPage(pageId) {
+  const { rows } = await pool.query('select * from meta_lead_pages where page_id = $1', [pageId]);
+  return rows[0] || null;
+}
+
+// Inserts one lead (idempotent on leadgen_id), links/creates the contact when
+// the phone is usable, and forwards lead.received. Returns the new row, or
+// null when the lead already existed. Opt-in status is never changed: a lead
+// form is not WhatsApp marketing consent.
+async function saveLead(page, lead, formName) {
+  const mapped = mapLead(lead.field_data);
+  const { rows } = await pool.query(
+    `insert into leads (client_id, source, leadgen_id, page_id, form_id, form_name, ad_id, ad_name, adset_id,
+       campaign_id, campaign_name, field_data, name, email, phone, created_time)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+     on conflict (leadgen_id) do nothing
+     returning *`,
+    [page.client_id, lead.platform === 'ig' ? 'ig_lead_ads' : 'fb_lead_ads', String(lead.id), page.page_id,
+      lead.form_id || null, formName || null, lead.ad_id || null, lead.ad_name || null, lead.adset_id || null,
+      lead.campaign_id || null, lead.campaign_name || null, JSON.stringify(lead.field_data || []),
+      mapped.name, mapped.email, mapped.phone, lead.created_time || null]
+  );
+  const row = rows[0];
+  if (!row) return null;
+
+  // The lead is saved; a failure below must not throw, or Meta's retry would
+  // find the lead already stored and skip the contact/forward for good.
+  try {
+    if (row.phone) {
+      const contact = await contactsRepo.upsertByPhone(pool, row.client_id, { phone: row.phone, name: row.name });
+      const tag = await tagsRepo.findOrCreateByName(pool, row.client_id, LEAD_TAG);
+      await contactTagsRepo.add(pool, row.client_id, contact.id, tag.id);
+      await pool.query('update leads set contact_id = $2 where id = $1', [row.id, contact.id]);
+      row.contact_id = contact.id;
+    }
+  } catch (err) {
+    console.error('leadAds: linking the contact failed', { leadId: row.id, error: err.message });
+  }
+  try {
+    await forwardLead(row);
+  } catch (err) {
+    console.error('leadAds: forwarding lead.received failed', { leadId: row.id, error: err.message });
+  }
+  return row;
+}
+
+async function forwardLead(row) {
+  const waba = await wabasRepo.findByClientId(row.client_id);
+  if (!waba) return; // forwarding is keyed by the client's WhatsApp account
+  // Required lazily: metaWebhook.js pulls in the whole WhatsApp pipeline.
+  const { enqueueForwards } = require('../routes/metaWebhook');
+  await enqueueForwards(waba, 'lead.received', { lead: toApi(row) });
+}
+
+// The public shape (Hub API, forwarding, CSV): never internal ids beyond the lead's own.
+function toApi(row) {
+  return {
+    id: row.id,
+    source: row.source,
+    leadgen_id: row.leadgen_id,
+    page_id: row.page_id,
+    form_id: row.form_id,
+    form_name: row.form_name,
+    ad_id: row.ad_id,
+    ad_name: row.ad_name,
+    adset_id: row.adset_id,
+    campaign_id: row.campaign_id,
+    campaign_name: row.campaign_name,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    contact_id: row.contact_id,
+    status: row.status,
+    answers: Object.fromEntries((row.field_data || []).map((f) => [f.name, (f.values || []).join(', ')])),
+    created_time: row.created_time,
+    created_at: row.created_at,
+  };
+}
+
+async function formName(formId, token) {
+  if (!formId) return null;
+  try {
+    return (await socialMeta.graph(`/${formId}?fields=name`, { accessToken: token })).name || null;
+  } catch { return null; } // best effort: the lead matters, the label does not
+}
+
+// Webhook entry for object 'page'. A Graph failure throws, so the webhook
+// answers 500 and Meta retries; nothing was stored yet, so the retry is clean.
+async function handlePageEntry(entry) {
+  for (const change of entry.changes || []) {
+    if (change.field !== 'leadgen') continue;
+    const value = change.value || {};
+    const page = await findPage(String(value.page_id || entry.id));
+    if (!page || !page.is_enabled || !value.leadgen_id || !socialMeta.clientAllowed(page.client_id)) continue;
+    const exists = await pool.query('select 1 from leads where leadgen_id = $1', [String(value.leadgen_id)]);
+    if (exists.rowCount) continue;
+    const token = decrypt(page.access_token_encrypted);
+    const lead = await socialMeta.graph(`/${value.leadgen_id}?fields=${LEAD_FIELDS}`, { accessToken: token });
+    await saveLead(page, { ...lead, id: value.leadgen_id }, await formName(lead.form_id, token));
+  }
+}
+
+// "Import past leads": every form on the Page, every lead Meta still holds
+// (Meta keeps 90 days). Needs pages_manage_ads. Returns counts.
+async function importPastLeads(page) {
+  const token = decrypt(page.access_token_encrypted);
+  const forms = await socialMeta.graphAll(`/${page.page_id}/leadgen_forms?fields=id,name&limit=100`, token, 500);
+  let imported = 0;
+  let skipped = 0;
+  for (const form of forms) {
+    const leads = await socialMeta.graphAll(`/${form.id}/leads?fields=id,${LEAD_FIELDS}&limit=100`, token);
+    for (const lead of leads) {
+      if (await saveLead(page, { ...lead, form_id: lead.form_id || form.id }, form.name)) imported += 1;
+      else skipped += 1;
+    }
+  }
+  return { forms: forms.length, imported, skipped };
+}
+
+module.exports = { handlePageEntry, importPastLeads, mapLead, toApi, findPage, LEAD_TAG };

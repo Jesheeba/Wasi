@@ -1,0 +1,347 @@
+// Instagram page API (build-docs/features/instagram-automation.md, IG1).
+// `router`: tenant-scoped. Viewing and replying: Admin/Manager/Agent (it is
+// an inbox). Connect/disconnect: Admin/Manager. `callbackRouter` is public:
+// Meta redirects the browser there (signed state, as routes/ads.js).
+const { Router } = require('express');
+const { z } = require('zod');
+const { pool } = require('../db/pool');
+const { asyncHandler } = require('../utils/asyncHandler');
+const { requireRole } = require('../middleware/requireRole');
+const { encrypt, decrypt } = require('../utils/encryption');
+const socialMeta = require('../utils/socialMeta');
+const instagram = require('../services/instagramService');
+const { signState, readState } = require('./ads');
+
+const IG_FIELDS = 'comments,mentions,messages';
+const LIST_LIMIT = 50;
+const baseUrl = () => String(process.env.APP_URL || '').replace(/\/+$/, '');
+const redirectUri = () => `${baseUrl()}/api/instagram/callback`;
+const isConfigured = () => socialMeta.isConfigured() && Boolean(socialMeta.config().igConfigId) && baseUrl().startsWith('https://');
+const anyRole = requireRole('Admin', 'Manager', 'Agent');
+const managers = requireRole('Admin', 'Manager');
+
+const accountView = (a) => ({
+  igUserId: a.ig_user_id, username: a.username, status: a.status,
+  webhookSubscribed: a.webhook_subscribed, lastError: a.last_error, connectedAt: a.connected_at,
+});
+
+const router = Router();
+router.use(socialMeta.requireSocialClient);
+
+router.get('/status', anyRole, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query('select * from ig_accounts where client_id = $1 order by connected_at', [req.clientId]);
+  res.json({ enabled: true, configured: isConfigured(), accounts: rows.map(accountView) });
+}));
+
+router.post('/connect', managers, asyncHandler(async (req, res) => {
+  if (!isConfigured()) return res.status(409).json({ error: 'Instagram is not set up on this Wasi server yet (Meta app configuration needed).' });
+  const url = new URL('https://www.facebook.com/dialog/oauth');
+  url.searchParams.set('client_id', socialMeta.config().appId);
+  url.searchParams.set('config_id', socialMeta.config().igConfigId);
+  url.searchParams.set('redirect_uri', redirectUri());
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('state', signState(req.clientId));
+  res.json({ url: url.toString() });
+}));
+
+router.delete('/accounts/:igUserId', managers, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query('select * from ig_accounts where client_id = $1 and ig_user_id = $2', [req.clientId, req.params.igUserId]);
+  const account = rows[0];
+  if (!account) return res.status(404).json({ error: 'Account not found' });
+  if (account.status === 'active') {
+    try {
+      await instagram.igGraph(`/${account.ig_user_id}/subscribed_apps`, { method: 'DELETE', accessToken: decrypt(account.access_token_encrypted) });
+    } catch (err) {
+      console.warn('instagram: unsubscribing failed', { igUserId: account.ig_user_id, error: err.message });
+    }
+  }
+  // History stays (conversations, what was sent); the token is wiped.
+  await req.db.query(
+    "update ig_accounts set status = 'revoked', access_token_encrypted = '', webhook_subscribed = false where id = $1",
+    [account.id]
+  );
+  res.status(204).send();
+}));
+
+const listQuery = z.object({
+  filter: z.enum(['all', 'needs_person']).default('all'),
+  before: z.string().datetime({ offset: true }).optional(),
+});
+const CURSOR = `to_char(c.last_activity_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor`;
+
+router.get('/conversations', anyRole, asyncHandler(async (req, res) => {
+  const { filter, before } = listQuery.parse(req.query);
+  const params = [req.clientId];
+  let where = 'c.client_id = $1';
+  if (filter === 'needs_person') where += ' and c.ai_handover_reason is not null';
+  if (before) { params.push(before); where += ` and c.last_activity_at < $${params.length}`; }
+  const { rows } = await req.db.query(
+    `select c.*, ${CURSOR}, a.username as account_username,
+       (select coalesce(e.text, '') from ig_events e where e.conversation_id = c.id order by e.created_at desc limit 1) as last_text,
+       (select e.kind from ig_events e where e.conversation_id = c.id order by e.created_at desc limit 1) as last_kind
+     from ig_conversations c join ig_accounts a on a.id = c.account_id
+     where ${where} order by c.last_activity_at desc limit ${LIST_LIMIT + 1}`,
+    params
+  );
+  const page = rows.slice(0, LIST_LIMIT);
+  res.json({
+    conversations: page.map((c) => ({
+      id: c.id, handle: c.handle, igUserId: c.ig_user_id, account: c.account_username, lastText: c.last_text, lastKind: c.last_kind,
+      lastActivityAt: c.last_activity_at, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
+      dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+    })),
+    nextBefore: rows.length > LIST_LIMIT ? page[page.length - 1].cursor : null,
+  });
+}));
+
+async function ownConversation(req) {
+  if (!z.string().uuid().safeParse(req.params.id).success) return null;
+  const { rows } = await req.db.query('select * from ig_conversations where client_id = $1 and id = $2', [req.clientId, req.params.id]);
+  return rows[0] || null;
+}
+
+router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
+  const c = await ownConversation(req);
+  if (!c) return res.status(404).json({ error: 'Conversation not found' });
+  const [events, sends] = await Promise.all([
+    req.db.query('select id, kind, text, media_id, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query('select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, r.name as rule_name from ig_sends s left join ig_rules r on r.id = s.rule_id where s.conversation_id = $1 order by s.created_at limit 500', [c.id]),
+  ]);
+  const timeline = [
+    ...events.rows.map((e) => ({ type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at })),
+    ...sends.rows.map((s) => ({ type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at })),
+  ].sort((a, b) => new Date(a.at) - new Date(b.at));
+  res.json({
+    id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
+    dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+    timeline,
+  });
+}));
+
+router.patch('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
+  const body = z.object({ aiMuted: z.boolean().optional(), resolved: z.literal(true).optional() }).parse(req.body);
+  const c = await ownConversation(req);
+  if (!c) return res.status(404).json({ error: 'Conversation not found' });
+  await req.db.query(
+    `update ig_conversations set ai_muted = coalesce($2, ai_muted),
+       ai_handover_reason = case when $3 then null else ai_handover_reason end,
+       ai_handover_at = case when $3 then null else ai_handover_at end
+     where id = $1`,
+    [c.id, body.aiMuted ?? null, Boolean(body.resolved)]
+  );
+  res.json({ ok: true });
+}));
+
+const replyBody = z.object({
+  channel: z.enum(['dm', 'public', 'private']),
+  text: z.string().trim().min(1).max(2200),
+  eventId: z.string().uuid().optional(),
+});
+
+router.post('/conversations/:id/reply', anyRole, asyncHandler(async (req, res) => {
+  const { channel, text, eventId } = replyBody.parse(req.body);
+  const conversation = await ownConversation(req);
+  if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+  let event = null;
+  if (channel !== 'dm') {
+    const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId || null, conversation.id]);
+    event = rows[0] || null;
+    if (!event) return res.status(400).json({ error: 'Pick the comment to reply to.' });
+  }
+  const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
+  // The Graph call and its record use the privileged pool; free this connection first.
+  await req.commitAndRelease();
+  const result = await instagram.send(acc[0], { channel, body: text, event, conversation, source: 'human', sentBy: req.actorId });
+  if (result.status !== 'sent') return res.status(result.status === 'skipped' ? 409 : 502).json({ error: result.reason });
+  res.json({ id: result.id, status: result.status });
+}));
+
+// --- IG2/IG3: rules, settings (Owner/Admin/Manager) ---
+const igAutomation = require('../services/igAutomation');
+const aiConfig = require('../services/aiAgent/config');
+const aiAgentRepo = require('../repositories/aiAgentRepo');
+
+const COMMENT_ACTIONS = ['public_reply', 'private_reply', 'both'];
+const optText = (max) => z.string().trim().max(max).nullish().transform((v) => v || null);
+const ruleBody = z.object({
+  name: z.string().trim().min(1).max(80),
+  appliesTo: z.enum(['comment', 'dm', 'story']),
+  mediaId: z.string().regex(/^\d{1,30}$/).nullish().transform((v) => v || null),
+  keywords: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
+  action: z.enum(['public_reply', 'private_reply', 'both', 'dm_reply']),
+  replyText: optText(2200),
+  dmText: optText(1000),
+  enabled: z.boolean().default(true),
+  priority: z.number().int().min(-100).max(100).default(0),
+}).superRefine((r, ctx) => {
+  const issue = (path, message) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+  const forComment = r.appliesTo === 'comment';
+  if (forComment ? !COMMENT_ACTIONS.includes(r.action) : r.action !== 'dm_reply') {
+    issue('action', forComment ? 'A comment rule replies publicly, privately, or both.' : 'A DM or story rule replies by DM.');
+  }
+  if (!forComment && r.mediaId) issue('mediaId', 'Only comment rules can be limited to one post.');
+  if (!forComment && r.keywords.includes('*')) issue('keywords', '"*" (any comment) works only for comments. DM rules need keywords; the AI answers the rest.');
+  if (['public_reply', 'both', 'dm_reply'].includes(r.action) && !r.replyText) issue('replyText', 'Write the reply.');
+  if (['private_reply', 'both'].includes(r.action) && !r.dmText) issue('dmText', 'Write the private reply (sent by DM).');
+  if (r.action === 'dm_reply' && r.replyText && r.replyText.length > instagram.LIMITS.dm) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} characters.`);
+});
+const ruleView = (r) => ({
+  id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
+  replyText: r.reply_text, dmText: r.dm_text, enabled: r.enabled, priority: r.priority,
+});
+const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority];
+
+router.get('/rules', managers, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query('select * from ig_rules where client_id = $1 order by priority desc, created_at', [req.clientId]);
+  res.json({ rules: rows.map(ruleView) });
+}));
+
+router.post('/rules', managers, asyncHandler(async (req, res) => {
+  const b = ruleBody.parse(req.body);
+  const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
+  if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
+  const { rows } = await req.db.query(
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
+    [req.clientId, ...ruleParams(b)]
+  );
+  res.status(201).json(ruleView(rows[0]));
+}));
+
+router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
+  const b = ruleBody.parse(req.body);
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
+  const { rows } = await req.db.query(
+    `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
+       dm_text = $9, enabled = $10, priority = $11, updated_at = now()
+     where client_id = $1 and id = $2 returning *`,
+    [req.clientId, req.params.id, ...ruleParams(b)]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'Rule not found' });
+  res.json(ruleView(rows[0]));
+}));
+
+router.delete('/rules/:id', managers, asyncHandler(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
+  const { rowCount } = await req.db.query('delete from ig_rules where client_id = $1 and id = $2', [req.clientId, req.params.id]);
+  if (!rowCount) return res.status(404).json({ error: 'Rule not found' });
+  res.status(204).send();
+}));
+
+// "Try a message": which rule would answer it (nothing is sent).
+router.post('/rules/test', managers, asyncHandler(async (req, res) => {
+  const { appliesTo, text, mediaId } = z.object({
+    appliesTo: z.enum(['comment', 'dm', 'story']), text: z.string().max(2200), mediaId: z.string().max(30).nullish(),
+  }).parse(req.body);
+  const settings = await igAutomation.getSettings(req.clientId, req.db);
+  const blocked = igAutomation.blockedWord(settings.blocklist, text);
+  const { rows } = await req.db.query('select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at', [req.clientId]);
+  const kind = { comment: 'comment', dm: 'dm', story: 'story_reply' }[appliesTo];
+  // No post picked: post-limited rules count too (the reply says which post).
+  const candidates = mediaId ? rows : rows.map((r) => ({ ...r, media_id: null }));
+  const match = blocked ? null : igAutomation.matchRule(candidates, { kind, text, media_id: mediaId || null });
+  const rule = match && rows.find((r) => r.id === match.id);
+  res.json({ blocked, rule: rule ? ruleView(rule) : null });
+}));
+
+const settingsBody = z.object({
+  autoPaused: z.boolean(),
+  hourlyCap: z.number().int().min(1).max(200),
+  dailyCap: z.number().int().min(1).max(1000),
+  blocklist: z.array(z.string().trim().min(1).max(60)).max(100),
+  aiEnabled: z.boolean(),
+});
+
+async function settingsView(req) {
+  const s = await igAutomation.getSettings(req.clientId, req.db);
+  const agent = await aiAgentRepo.findByClientId(req.db, req.clientId);
+  return {
+    autoPaused: s.auto_paused, hourlyCap: s.hourly_cap, dailyCap: s.daily_cap, blocklist: s.blocklist, aiEnabled: s.ai_enabled,
+    ai: {
+      allowed: aiConfig.igPilotIncludes(req.clientId), // Wasi has opened AI on Instagram for this client
+      agentReady: Boolean(agent && agent.is_enabled && agent.ai_consent_at),
+      mode: agent?.mode || null,
+    },
+  };
+}
+
+router.get('/settings', managers, asyncHandler(async (req, res) => res.json(await settingsView(req))));
+
+router.put('/settings', managers, asyncHandler(async (req, res) => {
+  const b = settingsBody.parse(req.body);
+  if (b.dailyCap < b.hourlyCap) return res.status(400).json({ error: 'The daily limit cannot be lower than the hourly limit.' });
+  const blocklist = [...new Set(b.blocklist)];
+  await req.db.query(
+    `insert into ig_settings (client_id, auto_paused, hourly_cap, daily_cap, blocklist, ai_enabled)
+     values ($1, $2, $3, $4, $5, $6)
+     on conflict (client_id) do update set auto_paused = excluded.auto_paused, hourly_cap = excluded.hourly_cap,
+       daily_cap = excluded.daily_cap, blocklist = excluded.blocklist, ai_enabled = excluded.ai_enabled, updated_at = now()`,
+    [req.clientId, b.autoPaused, b.hourlyCap, b.dailyCap, blocklist, b.aiEnabled]
+  );
+  res.json(await settingsView(req));
+}));
+
+// Recent posts for the rule's post picker.
+router.get('/media', managers, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query("select * from ig_accounts where client_id = $1 and status = 'active' order by connected_at limit 1", [req.clientId]);
+  if (!rows[0]) return res.json({ media: [] });
+  await req.commitAndRelease();
+  try {
+    const r = await instagram.igGraph(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,thumbnail_url,media_url,permalink,timestamp&limit=25`,
+      { accessToken: decrypt(rows[0].access_token_encrypted) });
+    res.json({ media: (r.data || []).map((m) => ({
+      id: String(m.id), caption: (m.caption || '').slice(0, 120), type: m.media_type,
+      thumbnail: m.thumbnail_url || (m.media_type === 'VIDEO' ? null : m.media_url) || null, permalink: m.permalink, at: m.timestamp,
+    })) });
+  } catch (err) {
+    res.status(502).json({ error: 'Could not load your Instagram posts. Try again, or reconnect Instagram.' });
+  }
+}));
+
+// Public: Meta's redirect after the Instagram (Unified Login) sign-in.
+const callbackRouter = Router();
+callbackRouter.get('/', asyncHandler(async (req, res) => {
+  const back = (result, n) => res.redirect(`${baseUrl()}/app?instagram=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#instagram`);
+  const clientId = readState(req.query.state);
+  if (!clientId) return back('expired');
+  if (!socialMeta.clientAllowed(clientId)) return back('not_enabled');
+  if (req.query.error || !req.query.code) return back('cancelled');
+  if (!socialMeta.isConfigured()) return back('failed');
+  try {
+    const { appId, appSecret } = socialMeta.config();
+    const q = new URLSearchParams({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri(), code: String(req.query.code) });
+    // Unified Login returns a Business Integration System User token that does not expire.
+    const { access_token: token } = await instagram.igGraph(`/oauth/access_token?${q}`);
+    if (!token) throw new Error('Meta returned no access token');
+    const accounts = (await socialMeta.graphAll('/me/assigned_instagram_accounts?fields=id,username&limit=100', token, 50, socialMeta.config().igGraphVersion))
+      .filter((a) => a.id);
+    let connected = 0;
+    let taken = 0;
+    for (const a of accounts) {
+      const { rows } = await pool.query(
+        `insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted)
+         values ($1, $2, $3, $4)
+         on conflict (ig_user_id) do update set username = excluded.username, status = 'active',
+           access_token_encrypted = excluded.access_token_encrypted, last_error = null, connected_at = now()
+         where ig_accounts.client_id = excluded.client_id
+         returning *`,
+        [clientId, String(a.id), a.username || null, encrypt(token)]
+      );
+      if (!rows[0]) { taken += 1; continue; }
+      try {
+        await instagram.igGraph(`/${a.id}/subscribed_apps?subscribed_fields=${IG_FIELDS}`, { method: 'POST', accessToken: token });
+        await pool.query('update ig_accounts set webhook_subscribed = true where id = $1', [rows[0].id]);
+      } catch (err) {
+        await pool.query('update ig_accounts set webhook_subscribed = false, last_error = $2 where id = $1', [rows[0].id, err.message.slice(0, 500)]);
+      }
+      connected += 1;
+    }
+    if (connected) return back('connected', connected);
+    return back(taken ? 'taken' : 'no_accounts');
+  } catch (err) {
+    console.error('instagram: connecting failed', { clientId, error: err.message });
+    return back('failed');
+  }
+}));
+
+module.exports = { router, callbackRouter };

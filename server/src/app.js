@@ -22,6 +22,7 @@ const tagsRouter = require('./routes/tags');
 const onboardingRouter = require('./routes/onboarding');
 const metaWebhookRouter = require('./routes/metaWebhook');
 const metaDataDeletionRouter = require('./routes/metaDataDeletion');
+const socialWebhookRouter = require('./routes/socialWebhook');
 const billingRouter = require('./routes/billing');
 const razorpayWebhookRouter = require('./routes/razorpayWebhook');
 const adminRouter = require('./routes/admin');
@@ -42,6 +43,9 @@ const whatsappToolsRouter = require('./routes/whatsappTools');
 const callsRouter = require('./routes/calls');
 const flowsEndpointRouter = require('./routes/flowsEndpoint');
 const adsRoutes = require('./routes/ads');
+const leadAdsRoutes = require('./routes/leadAds');
+const instagramRoutes = require('./routes/instagram');
+const apiV1LeadsRouter = require('./routes/apiV1Leads');
 const teamMembersRouter = require('./routes/teamMembers');
 const contactAttributesRouter = require('./routes/contactAttributes');
 const paymentLinksRouter = require('./routes/paymentLinks');
@@ -202,6 +206,10 @@ function createApp() {
   app.use('/api/calls', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, callsRouter);
   // The ads sign-in callback is a public browser redirect from Meta (signed state), so it is mounted before the authenticated /api/ads routes.
   app.use('/api/ads/callback', webhookLimiter, adsRoutes.callbackRouter);
+  app.use('/api/lead-ads/callback', webhookLimiter, leadAdsRoutes.callbackRouter);
+  app.use('/api/lead-ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, leadAdsRoutes.router);
+  app.use('/api/instagram/callback', webhookLimiter, instagramRoutes.callbackRouter);
+  app.use('/api/instagram', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, instagramRoutes.router);
   app.use('/api/ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, adsRoutes.router);
   app.use('/api/team-members', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, teamMembersRouter);
   app.use('/api/contact-attributes', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactAttributesRouter);
@@ -214,6 +222,9 @@ function createApp() {
 
   // Meta calls these directly (no client JWT available).
   app.use('/webhooks/meta/data-deletion', webhookLimiter, metaDataDeletionRouter);
+  // Social Meta app (Lead Ads + Instagram): its own URL and secret, so the
+  // WhatsApp webhook below never sees or verifies these deliveries.
+  app.use('/webhooks/meta-social', webhookLimiter, socialWebhookRouter);
   app.use('/webhooks/meta', webhookLimiter, metaWebhookRouter);
   app.use('/webhooks/razorpay', webhookLimiter, razorpayWebhookRouter);
   app.use('/webhooks/woocommerce', webhookLimiter, wooWebhookRouter);
@@ -233,6 +244,7 @@ function createApp() {
   app.use('/api/v1/templates', apiLimiter, apiV1TemplatesRouter);
   app.use('/api/v1/conversations', apiLimiter, apiV1ConversationsRouter);
   app.use('/api/v1/contacts', apiLimiter, apiV1ContactsRouter);
+  app.use('/api/v1/leads', apiLimiter, apiV1LeadsRouter);
   app.use('/api/v1/account', apiLimiter, apiV1AccountRouter);
   // Zapier REST Hook subscribe/unsubscribe (build plan Phase 4) - same Hub
   // API shape as the five routers above, not a client-facing resource.

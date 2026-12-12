@@ -165,19 +165,31 @@
       notes: [],
     },
     ctwa: {
-      title: 'Click-to-WhatsApp Ads',
-      intro: 'Leads that came from your Facebook and Instagram ads that open a WhatsApp chat.',
+      title: 'Ads',
+      intro: 'Leads from your Facebook and Instagram ads: lead forms, and chats started from an ad.',
       steps: [
-        'See how many chats each ad started.',
-        'Open a lead to jump straight to that chat.',
+        'Lead forms: connect the Facebook Page that runs your lead ads. New leads appear here within seconds.',
+        'A lead with a phone number is also added to Contacts with the tag "Lead Ads".',
+        'Use Import past leads once to bring in leads Facebook still keeps (up to 90 days).',
       ],
-      notes: [],
+      notes: ['A lead form is not consent to WhatsApp marketing messages. Record consent separately before sending marketing templates.'],
     },
     instagram: {
       title: 'Instagram',
-      intro: 'Instagram messages in the same inbox. This is coming soon.',
-      steps: [],
-      notes: [],
+      intro: 'Comments, mentions and DMs from your Instagram account, and what Wasi replied.',
+      steps: [
+        'Connect your Instagram professional account (Admin or Manager).',
+        'Open a conversation to see everything that person sent and every reply.',
+        'Reply to a comment publicly or in DM, or send a DM inside 24 hours of their last message.',
+        'Rules (Admin or Manager): reply automatically when a comment, DM or story reply has a keyword, publicly and/or by DM.',
+        'Settings: pause, hourly and daily limits, blocked words, and AI replies to DMs no rule answered.',
+        'Needs a person: the AI handed over, or a blocked word came in. Reply, then Mark done.',
+      ],
+      notes: [
+        'Instagram allows one DM reply per comment, within 7 days of the comment, and DMs only within 24 hours of the person\'s last message.',
+        'One automatic reply per person every 10 minutes, so nobody gets flooded.',
+        'AI replies use your WhatsApp AI assistant\'s knowledge and monthly limit.',
+      ],
     },
   };
 
