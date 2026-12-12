@@ -11391,11 +11391,21 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="leadads-page-name">@${esc(a.username || a.igUserId)}</span>
           <span>${accStatus(a)}</span>
           ${canManage ? `<span class="leadads-page-actions">
+            ${a.status === 'active' && a.webhookSubscribed && !a.webhookCurrent ? '<button type="button" class="btn-secondary btn-sm" data-ig-resubscribe>Receive button taps and reactions</button>' : ''}
             ${a.status !== 'active' ? '<button type="button" class="btn-secondary btn-sm" data-ig-reconnect>Reconnect</button>' : ''}
             <button type="button" class="btn-secondary btn-sm" data-ig-disconnect>Disconnect</button>
           </span>` : ''}
         </li>`).join('')}</ul>`;
     box.querySelectorAll('[data-ig-reconnect]').forEach((b) => b.addEventListener('click', connectInstagram));
+    box.querySelectorAll('[data-ig-resubscribe]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.closest('[data-ig-account]').dataset.igAccount;
+      b.disabled = true; b.setAttribute('aria-busy', 'true');
+      try {
+        const r = await authFetch(`/api/instagram/accounts/${encodeURIComponent(id)}/resubscribe`, { method: 'POST' });
+        showToast(r.current ? 'Instagram now sends button taps and reactions to Wasi.' : `Meta accepted only: ${r.fields}`, r.current ? 'success' : 'warning');
+        renderInstagram();
+      } catch (err) { reportError(err); b.disabled = false; b.removeAttribute('aria-busy'); }
+    }));
     box.querySelectorAll('[data-ig-disconnect]').forEach((b) => b.addEventListener('click', () => {
       const id = b.closest('[data-ig-account]').dataset.igAccount;
       showConfirm({
@@ -11464,9 +11474,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))}</span>
         ${(t.attachments || []).map(igAttachmentHtml).join('')}
         ${t.text || !t.attachments?.length ? `<p>${esc(t.text || '(no text)')}</p>` : ''}
+        ${t.ourReaction ? '<span class="ig-reaction" title="You reacted">&#10084;&#65039;</span>' : ''}
         ${replyable ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>
           ${t.kind === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
+        </span>` : ''}
+        ${t.canReact ? `<span class="ig-msg-actions">
+          <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
+          <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
         </span>` : ''}
       </li>`;
     }
@@ -11475,7 +11490,25 @@ document.addEventListener('DOMContentLoaded', () => {
       <span class="ig-msg-meta">${esc(IG_SOURCE_LABEL[t.source] || t.source)}${t.ruleName ? `: ${esc(t.ruleName)}` : ''} · ${esc(IG_CHANNEL_LABEL[t.channel] || t.channel)} · ${esc(formatShortDate(t.at))}${esc(state2)}</span>
       ${t.file ? `<button type="button" class="ig-file" data-ig-file="${esc(t.file.id)}"><i data-lucide="${IG_FILE_ICON[t.file.kind] || 'paperclip'}" class="icon-14"></i> ${esc(t.file.name)} <span class="settings-muted">${esc(igFileSize(t.file.bytes))}</span></button>` : ''}
       ${t.text ? `<p>${esc(t.text)}</p>` : ''}
+      ${igExtraHtml(t.extra)}
+      ${t.customerReaction ? `<span class="ig-reaction" title="They reacted">${esc(IG_REACTION_EMOJI[t.customerReaction] || t.customerReaction)}</span>` : ''}
     </li>`;
+  }
+
+  // Instagram sends reactions by name ("love") or as the emoji itself.
+  const IG_REACTION_EMOJI = { love: '\u2764\uFE0F' };
+  // What a DM carried besides text and a file.
+  function igExtraHtml(x) {
+    if (!x) return '';
+    const parts = [];
+    if (x.heart) parts.push('<p>&#10084;&#65039; (heart sticker)</p>');
+    if (x.mediaShareId) parts.push(`<p class="settings-muted">Shared your post ${esc(x.mediaShareId)}</p>`);
+    if (x.replyToEventId) parts.push('<p class="settings-muted">Quoting their message</p>');
+    if (x.quickReplies?.length) parts.push(`<span class="ig-chips">${x.quickReplies.map((q) => `<span class="ig-chip">${esc(q)}</span>`).join('')}</span>`);
+    if (x.cards?.length) {
+      parts.push(`<ul class="ig-cards-sent">${x.cards.map((c) => `<li><strong>${esc(c.title)}</strong>${c.subtitle ? `<br><span class="settings-muted">${esc(c.subtitle)}</span>` : ''}${c.buttons?.length ? `<span class="ig-chips">${c.buttons.map((b) => `<span class="ig-chip">${esc(b)}</span>`).join('')}</span>` : ''}</li>`).join('')}</ul>`);
+    }
+    return parts.join('');
   }
 
   const IG_FILE_ICON = { file: 'file-text', image: 'image', video: 'video', audio: 'music' };
@@ -11509,6 +11542,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function openIgConversation(id) {
     igView.openId = id;
     igView.target = null;
+    igView.quote = null;
     document.querySelectorAll('.ig-conv').forEach((b) => b.classList.toggle('active', b.dataset.igConv === id));
     const box = document.getElementById('ig-thread');
     box.innerHTML = '<p class="settings-muted ig-pad">Loading...</p>';
@@ -11527,12 +11561,22 @@ document.addEventListener('DOMContentLoaded', () => {
         <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
         <form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
+          ${igView.quote && !igView.target ? `<div class="ig-file-chosen" id="ig-quote-box"><span>Quoting: ${esc((igView.quote.text || 'their message').slice(0, 80))}</span>
+            <button type="button" class="btn-secondary btn-sm" id="ig-quote-cancel" aria-label="Stop quoting">Remove</button></div>` : ''}
           <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200" ${!igView.target && !c.dmOpen ? 'disabled' : ''}></textarea>
           ${igView.target?.channel === 'public' ? '' : '<span class="settings-help" id="ig-reply-bytes" aria-live="polite"></span>'}
           <div class="ig-file-chosen" id="ig-file-chosen" hidden></div>
+          ${!igView.target && c.dmOpen ? `<label class="form-label" for="ig-reply-qr">Quick-reply buttons (optional)</label>
+          <input id="ig-reply-qr" class="form-input" placeholder="Yes, No, Call me" aria-describedby="ig-reply-qr-hint">
+          <span class="settings-help" id="ig-reply-qr-hint">Separate with commas. Up to 13, 20 characters each. Not shown on Instagram on a computer.</span>
+          <div class="ig-share" id="ig-share" hidden><label class="form-label" for="ig-share-select">Share one of your posts</label>
+            <select id="ig-share-select" class="form-input"><option value="">Loading posts...</option></select>
+            <button type="button" class="btn-secondary btn-sm" id="ig-share-send">Send post</button></div>` : ''}
           <div class="ig-composer-actions">
             ${!igView.target && c.dmOpen ? `<label class="btn-secondary btn-sm ig-attach" for="ig-file-input"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
-            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">` : ''}
+            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">
+            <button type="button" class="btn-secondary btn-sm" id="ig-heart-send"><span aria-hidden="true">&#10084;&#65039;</span> Send heart</button>
+            <button type="button" class="btn-secondary btn-sm" id="ig-share-toggle" aria-expanded="false" aria-controls="ig-share">Share a post</button>` : ''}
             ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
             <button type="submit" class="btn-primary btn-auto" ${!igView.target && !c.dmOpen ? 'disabled' : ''}>Send</button>
           </div>
@@ -11543,6 +11587,48 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ig-reply-text').focus();
       }));
       document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
+      box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
+        const ev = c.timeline.find((t) => t.id === b.dataset.igQuote);
+        igView.target = null;
+        igView.quote = { eventId: ev.id, text: ev.text };
+        draw();
+        document.getElementById('ig-reply-text')?.focus();
+      }));
+      document.getElementById('ig-quote-cancel')?.addEventListener('click', () => { igView.quote = null; draw(); });
+      box.querySelectorAll('[data-ig-react]').forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/react`, { method: 'POST', body: JSON.stringify({ eventId: b.dataset.igReact, on: b.dataset.igOn === '1' }) });
+          openIgConversation(id);
+        } catch (err) { reportError(err); b.disabled = false; }
+      }));
+      // Heart sticker and post shares are DMs of their own (no text).
+      const sendRich = async (extra, btn) => {
+        btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+        try {
+          await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body: JSON.stringify({ channel: 'dm', text: '', ...extra }) });
+          showToast('Sent', 'success');
+          openIgConversation(id);
+        } catch (err) { reportError(err); btn.disabled = false; btn.removeAttribute('aria-busy'); }
+      };
+      document.getElementById('ig-heart-send')?.addEventListener('click', (e) => sendRich({ heart: true }, e.currentTarget));
+      document.getElementById('ig-share-toggle')?.addEventListener('click', async (e) => {
+        const panel = document.getElementById('ig-share');
+        panel.hidden = !panel.hidden;
+        e.currentTarget.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+        if (panel.hidden) return;
+        const sel = document.getElementById('ig-share-select');
+        if (!igRules.media) {
+          try { igRules.media = (await authFetch('/api/instagram/media')).media; } catch { igRules.media = []; }
+        }
+        sel.innerHTML = igRules.media.length ? igRules.media.map((m) => `<option value="${esc(m.id)}">${esc(m.caption || m.permalink || `Post ${m.id}`)}</option>`).join('')
+          : '<option value="">No posts found</option>';
+        sel.focus();
+      });
+      document.getElementById('ig-share-send')?.addEventListener('click', (e) => {
+        const mediaId = document.getElementById('ig-share-select').value;
+        if (mediaId) sendRich({ mediaShareId: mediaId }, e.currentTarget);
+      });
       document.getElementById('ig-resolve')?.addEventListener('click', async () => {
         try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ resolved: true }) }); openIgConversation(id); loadIgList({ append: false }); } catch (err) { reportError(err); }
       });
@@ -11578,13 +11664,18 @@ document.addEventListener('DOMContentLoaded', () => {
         submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true');
         try {
           let body;
+          const quickReplies = splitWords(document.getElementById('ig-reply-qr')?.value);
+          const replyToEventId = !igView.target && igView.quote ? igView.quote.eventId : undefined;
           if (chosenFile) {
+            if (quickReplies.length) { showToast('Send quick-reply buttons with a text message, not with a file.', 'warning'); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); return; }
             body = new FormData();
             body.append('channel', 'dm');
             body.append('text', text);
+            if (replyToEventId) body.append('replyToEventId', replyToEventId);
             body.append('file', chosenFile);
           } else {
-            body = JSON.stringify(igView.target ? { channel: igView.target.channel, eventId: igView.target.eventId, text } : { channel: 'dm', text });
+            body = JSON.stringify(igView.target ? { channel: igView.target.channel, eventId: igView.target.eventId, text }
+              : { channel: 'dm', text, ...(quickReplies.length ? { quickReplies } : {}), ...(replyToEventId ? { replyToEventId } : {}) });
           }
           const r = await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body });
           if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
@@ -11613,7 +11704,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
   const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply' };
   const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM' };
-  const igRules = { list: [], editing: null, media: null, file: null };
+  const igRules = { list: [], editing: null, media: null, file: null, cards: [] };
   const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
   const igVal = (id) => document.getElementById(id).value;
 
@@ -11656,7 +11747,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${esc(r.keywords.join(', '))}</td>
-        <td>${esc(IG_ACTION_LABEL[r.action])}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
         <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
         <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
@@ -11690,7 +11781,71 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ig-rule-dm-group').hidden = !comment || action === 'public_reply';
     document.getElementById('ig-rule-reply-label').textContent = comment ? 'Public reply' : 'DM reply';
     document.getElementById('ig-rule-file-group').hidden = comment;
+    document.getElementById('ig-rule-qr-group').hidden = comment;
+    document.getElementById('ig-rule-cards-group').hidden = comment;
   }
+
+  // Card editor: igRules.cards = [{ title, subtitle, imageFileId, image, buttonsText }].
+  // Buttons are one per line, "Label | https://link" or "Label | words to send back".
+  const igCardButtons = (text) => String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf('|');
+    const label = (i < 0 ? l : l.slice(0, i)).trim();
+    return { label, value: (i < 0 ? label : l.slice(i + 1).trim()) || label };
+  });
+  function readIgCards() {
+    document.querySelectorAll('[data-ig-card]').forEach((el) => {
+      const c = igRules.cards[Number(el.dataset.igCard)];
+      c.title = el.querySelector('[data-f="title"]').value;
+      c.subtitle = el.querySelector('[data-f="subtitle"]').value;
+      c.buttonsText = el.querySelector('[data-f="buttons"]').value;
+    });
+  }
+  function drawIgCards() {
+    const box = document.getElementById('ig-rule-cards');
+    box.innerHTML = igRules.cards.map((c, i) => `<div class="ig-card-edit" data-ig-card="${i}">
+        <div class="ig-card-head"><strong>Card ${i + 1}</strong>
+          <button type="button" class="btn-secondary btn-sm" data-ig-card-remove aria-label="Remove card ${i + 1}">Remove</button></div>
+        <label class="form-label" for="ig-card-title-${i}">Title</label>
+        <input id="ig-card-title-${i}" class="form-input" data-f="title" maxlength="80" value="${esc(c.title || '')}">
+        <label class="form-label" for="ig-card-sub-${i}">Subtitle (optional)</label>
+        <input id="ig-card-sub-${i}" class="form-input" data-f="subtitle" maxlength="80" value="${esc(c.subtitle || '')}">
+        <span class="form-label" id="ig-card-img-label-${i}">Picture (optional, PNG/JPEG)</span>
+        ${c.image ? `<span class="ig-file-chosen"><span><i data-lucide="image" class="icon-14"></i> ${esc(c.image.name)}</span>
+          <button type="button" class="btn-secondary btn-sm" data-ig-card-img-remove aria-label="Remove picture from card ${i + 1}">Remove</button></span>`
+    : `<label class="btn-secondary btn-sm ig-attach" for="ig-card-img-${i}"><i data-lucide="image" class="icon-14"></i> Add picture</label>
+          <input type="file" id="ig-card-img-${i}" class="sr-only" accept=".png,.jpg,.jpeg" data-ig-card-img aria-labelledby="ig-card-img-label-${i}">`}
+        <label class="form-label" for="ig-card-btn-${i}">Buttons (optional, up to 3, one per line)</label>
+        <textarea id="ig-card-btn-${i}" class="form-input" rows="2" data-f="buttons" placeholder="Join now | https://example.com/join&#10;Fees | fees">${esc(c.buttonsText || '')}</textarea>
+      </div>`).join('');
+    document.getElementById('ig-rule-card-add').hidden = igRules.cards.length >= 10;
+    box.querySelectorAll('[data-ig-card-remove]').forEach((b) => b.addEventListener('click', () => {
+      readIgCards(); igRules.cards.splice(Number(b.closest('[data-ig-card]').dataset.igCard), 1); drawIgCards();
+    }));
+    box.querySelectorAll('[data-ig-card-img-remove]').forEach((b) => b.addEventListener('click', () => {
+      readIgCards(); const c = igRules.cards[Number(b.closest('[data-ig-card]').dataset.igCard)]; c.image = null; c.imageFileId = null; drawIgCards();
+    }));
+    box.querySelectorAll('[data-ig-card-img]').forEach((inp) => inp.addEventListener('change', async () => {
+      const picked = inp.files[0];
+      if (!picked) return;
+      readIgCards();
+      const c = igRules.cards[Number(inp.closest('[data-ig-card]').dataset.igCard)];
+      try {
+        const body = new FormData();
+        body.append('file', picked);
+        const f = await authFetch('/api/instagram/files', { method: 'POST', body });
+        if (f.kind !== 'image') { showToast('A card picture must be a PNG or JPEG image.', 'warning'); return; }
+        c.image = f; c.imageFileId = f.id;
+        drawIgCards();
+      } catch (err) { reportError(err); }
+    }));
+    if (window.lucide) window.lucide.createIcons();
+  }
+  document.getElementById('ig-rule-card-add')?.addEventListener('click', () => {
+    readIgCards();
+    if (igRules.cards.length < 10) igRules.cards.push({ title: '', subtitle: '', imageFileId: null, image: null, buttonsText: '' });
+    drawIgCards();
+    document.getElementById(`ig-card-title-${igRules.cards.length - 1}`)?.focus();
+  });
 
   function showIgRuleFile() {
     const f = igRules.file;
@@ -11721,6 +11876,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const r = rule || { name: '', appliesTo: 'dm', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0, file: null };
     igRules.file = r.file || null;
     showIgRuleFile();
+    document.getElementById('ig-rule-qr').value = (r.quickReplies || []).join(', ');
+    igRules.cards = (r.cards || []).map((c) => ({
+      title: c.title, subtitle: c.subtitle || '', imageFileId: c.imageFileId || null,
+      image: c.imageFileId ? { id: c.imageFileId, name: 'Picture' } : null,
+      buttonsText: (c.buttons || []).map((b) => (b.value && b.value !== b.label ? `${b.label} | ${b.value}` : b.label)).join('\n'),
+    }));
+    drawIgCards();
     document.getElementById('ig-rule-form-title').textContent = rule ? `Edit rule: ${rule.name}` : 'New rule';
     document.getElementById('ig-rule-name').value = r.name;
     document.getElementById('ig-rule-applies').value = r.appliesTo;
@@ -11760,6 +11922,10 @@ document.addEventListener('DOMContentLoaded', () => {
       replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
       dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
       fileId: comment ? null : igRules.file?.id || null,
+      quickReplies: comment ? null : splitWords(igVal('ig-rule-qr')),
+      cards: comment ? null : (readIgCards(), igRules.cards.map((c) => ({
+        title: c.title.trim(), subtitle: c.subtitle.trim() || null, imageFileId: c.imageFileId || null, buttons: igCardButtons(c.buttonsText),
+      }))),
       enabled: document.getElementById('ig-rule-enabled').checked, priority: Number(igVal('ig-rule-priority')) || 0,
     };
     const id = igRules.editing?.id;

@@ -1447,3 +1447,20 @@ Four files failed on master. No app code changed; three tests were stale.
 - `instagramUI` 10/10: received photo button + shared-post link (`noopener noreferrer`);
   axe passes with attachments in the thread.
 - Regression: `igAutomation`, `instagram`, `socialWebhook` (49/49 with the UI file).
+
+## Instagram rich DMs, phase D (2026-12-12)
+- New `instagramRich.test.js` 11/11 (embedded Postgres, Meta + storage faked): message
+  shapes (quick replies, heart, MEDIA_SHARE, cards web_url vs postback); composer buttons
+  reach Meta and show in the thread, over-long / no-text / 14 buttons refused before Meta;
+  heart and post share; quote sends `reply_to.mid`, another conversation's message 400;
+  react/unreact with `love`, other client 404, closed window 409 before Meta; their
+  reaction set and cleared on our send, unknown mid ignored; postback stored once as a DM
+  with the label and a keyword rule answers it; rule validation (comment rule, cards
+  without text, http link, 11 cards, PDF as card picture, unknown picture); rule sends
+  cards with a signed picture link then text with buttons, no signed link in the thread;
+  webhook field fallback, resubscribe route, total refusal marks not subscribed.
+- `instagramUI` 12/12 (2 new): resubscribe button, heart/quote/buttons/heart sticker/post
+  share from the inbox; rule form buttons + card saved, hidden for comment rules; axe passes
+  with a card open.
+- First run failed on the test itself (a fixed 2025 timestamp closed the 24h window).
+- Regression: instagramFiles, igAutomation, instagram, socialWebhook 48/48; socialAccess 7/7.

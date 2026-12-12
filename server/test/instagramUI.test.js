@@ -263,6 +263,65 @@ test('UI: Settings tab: limits and blocked words save; AI explains why it is not
   await page.close();
 });
 
+test('UI: rich DMs (phase D): heart a message, quote it, quick-reply buttons, heart sticker, share a post, resubscribe', async () => {
+  const page = await openIg(tokenOwner);
+  await page.waitForSelector('[data-ig-resubscribe]');
+  await page.click('[data-ig-resubscribe]');
+  await page.waitForSelector('text=button taps and reactions to Wasi');
+  assert.match(graphPosts.at(-1).search, /messaging_postbacks/);
+  await page.waitForFunction(() => !document.querySelector('[data-ig-resubscribe]'));
+  await page.click('[data-ig-conv] >> text=priya.k');
+  await page.waitForSelector('[data-ig-react]');
+  const msg = page.locator('.ig-in', { hasText: 'Do you deliver to Chennai?' });
+  await msg.locator('[data-ig-react]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-ig-react]')].some((b) => b.getAttribute('aria-pressed') === 'true'));
+  assert.deepEqual(graphPosts.at(-1).body, { recipient: { id: 'U1' }, sender_action: 'react', payload: { message_id: 'mid.1', reaction: 'love' } });
+  await page.locator('.ig-in', { hasText: 'Do you deliver to Chennai?' }).locator('[data-ig-quote]').click();
+  await page.waitForSelector('#ig-quote-box');
+  assert.match(await page.locator('#ig-quote-box').innerText(), /Quoting: Do you deliver to Chennai\?/);
+  await page.fill('#ig-reply-text', 'Yes, all of Chennai.');
+  await page.fill('#ig-reply-qr', 'Order now, Price list');
+  await page.click('#ig-composer button[type="submit"]');
+  await page.waitForFunction(() => /Quoting their message/.test(document.querySelector('.ig-timeline')?.innerText || ''));
+  const sent = graphPosts.at(-1).body;
+  assert.deepEqual(sent.reply_to, { mid: 'mid.1' });
+  assert.deepEqual(sent.message.quick_replies.map((q) => q.title), ['Order now', 'Price list']);
+  assert.match(await page.locator('.ig-timeline').innerText(), /Order now[\s\S]*Price list/);
+  await page.click('#ig-heart-send');
+  await page.waitForFunction(() => /heart sticker/.test(document.querySelector('.ig-timeline')?.innerText || ''));
+  assert.deepEqual(graphPosts.at(-1).body.message, { attachment: { type: 'like_heart' } });
+  await page.click('#ig-share-toggle');
+  await page.waitForSelector('#ig-share-select option[value="1801"]', { state: 'attached' });
+  await page.click('#ig-share-send');
+  await page.waitForFunction(() => /Shared your post 1801/.test(document.querySelector('.ig-timeline')?.innerText || ''));
+  assert.deepEqual(graphPosts.at(-1).body.message, { attachment: { type: 'MEDIA_SHARE', payload: { id: '1801' } } });
+  await page.close();
+});
+
+test('UI: rule form: quick-reply buttons and a card save; comment rules hide both', async () => {
+  const page = await openIg(tokenOwner);
+  await page.click('#ig-tab-rules');
+  await page.click('#ig-rule-new');
+  await page.fill('#ig-rule-name', 'Courses');
+  await page.fill('#ig-rule-keywords', 'courses');
+  await page.fill('#ig-rule-reply', 'Our courses:');
+  await page.fill('#ig-rule-qr', 'Fees, Talk to a person');
+  await page.click('#ig-rule-card-add');
+  await page.fill('#ig-card-title-0', 'Group 4');
+  await page.fill('#ig-card-btn-0', 'Join | https://tnpsc.example/join\nFees');
+  await page.selectOption('#ig-rule-applies', 'comment');
+  assert.equal(await page.locator('#ig-rule-cards-group').isHidden(), true);
+  assert.equal(await page.locator('#ig-rule-qr-group').isHidden(), true);
+  await page.selectOption('#ig-rule-applies', 'dm');
+  await page.click('#ig-rule-form button[type="submit"]');
+  await page.waitForSelector('text=Rule saved');
+  const row = (await pool.query("select quick_replies, cards from ig_rules where name = 'Courses'")).rows[0];
+  assert.deepEqual(row.quick_replies, ['Fees', 'Talk to a person']);
+  assert.deepEqual(row.cards, [{ title: 'Group 4', subtitle: null, imageFileId: null, buttons: [{ label: 'Join', value: 'https://tnpsc.example/join' }, { label: 'Fees', value: 'Fees' }] }]);
+  await page.waitForFunction(() => /\+ 2 buttons[\s\S]*\+ 1 card/.test(document.getElementById('ig-rules-tbody').innerText));
+  await page.close();
+});
+
 test('UI: the Instagram page passes axe (WCAG 2.2 AA), light and dark', async () => {
   const AXE = fs.readFileSync(path.join(__dirname, '..', '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
   const page = await openIg(tokenOwner);
@@ -282,6 +341,7 @@ test('UI: the Instagram page passes axe (WCAG 2.2 AA), light and dark', async ()
   await page.click('#ig-tab-rules');
   await page.click('#ig-rule-new');
   await page.waitForSelector('#ig-rule-media option[value="1801"]', { state: 'attached' });
+  await page.click('#ig-rule-card-add');
   for (const tab of ['rules', 'settings']) {
     if (tab === 'settings') { await page.click('#ig-tab-settings'); await page.waitForFunction(() => document.getElementById('ig-set-hourly').value !== ''); }
     for (const theme of ['light', 'dark']) {

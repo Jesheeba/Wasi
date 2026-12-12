@@ -42,6 +42,10 @@ function checkFile(file) {
   return { kind, ext, mime: EXT_MIME[ext] };
 }
 const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention']);
+// Rich DMs (phase D; Meta docs read 2026-12-12). Quick replies and cards do not show on
+// Instagram on a computer, so a rule with cards also sends its text.
+const QUICK_REPLY = { max: 13, title: 20 };
+const CARDS = { max: 10, title: 80, subtitle: 80, buttons: 3, label: 20, value: 1000 };
 const SIGNED_LINK_FOR_META_S = 60 * 60; // Meta downloads it right away
 
 // Stores a checked file privately (Supabase Storage) and records it. Returns the ig_files row.
@@ -95,13 +99,41 @@ function parseMessage(igUserId, m, fallbackTime) {
   };
 }
 
+// A tap on a card button or an ice breaker arrives as a postback. It is kept as a DM whose
+// text is the button label (what the person saw), so rules and the AI treat it like typing it.
+function parsePostback(igUserId, m, fallbackTime) {
+  const sender = str(m.sender?.id);
+  const pb = m.postback;
+  const text = str(pb.title) || str(pb.payload);
+  if (!sender || sender === igUserId || !text) return null;
+  const at = m.timestamp ?? fallbackTime;
+  return {
+    kind: 'dm', providerId: str(pb.mid) || `postback:${sender}:${at}`, authorId: sender, authorHandle: null,
+    text, attachments: null, mediaId: null, parentId: null, occurredAt: toDate(at), raw: m,
+  };
+}
+
+// Pure: reactions in one webhook entry -> [{ mid, emoji|null, by }]. Unreact = emoji null.
+function parseReactions(entry) {
+  const igUserId = str(entry?.id);
+  const out = [];
+  for (const m of Array.isArray(entry?.messaging) ? entry.messaging : []) {
+    const r = m?.reaction;
+    const mid = str(r?.mid);
+    const by = str(m.sender?.id);
+    if (!mid || !by || by === igUserId) continue;
+    out.push({ mid, by, emoji: r.action === 'unreact' ? null : (str(r.emoji) || str(r.reaction) || 'love').slice(0, 16) });
+  }
+  return out;
+}
+
 // Pure: one webhook entry -> events. Unknown shapes are skipped, never thrown on.
 function parseEntry(entry) {
   const igUserId = str(entry?.id);
   if (!igUserId) return [];
   const out = [];
   for (const m of Array.isArray(entry.messaging) ? entry.messaging : []) {
-    const ev = parseMessage(igUserId, m, entry.time);
+    const ev = m?.postback ? parsePostback(igUserId, m, entry.time) : parseMessage(igUserId, m, entry.time);
     if (ev) out.push(ev);
   }
   for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
@@ -183,10 +215,16 @@ const NEW_EVENT_HOOKS = [];
 // Webhook entry for object 'instagram'. Idempotent on (account, provider_id).
 async function handleInstagramEntry(entry) {
   const events = parseEntry(entry);
-  if (!events.length) return;
+  const reactions = parseReactions(entry);
+  if (!events.length && !reactions.length) return;
   const { rows } = await pool.query("select * from ig_accounts where ig_user_id = $1 and status = 'active'", [str(entry.id)]);
   const account = rows[0];
   if (!account || !socialMeta.clientAllowed(account.client_id)) return;
+  // A reaction to one of our messages: shown on that message in the thread.
+  for (const r of reactions) {
+    await pool.query('update ig_sends set customer_reaction = $3 where account_id = $1 and provider_id = $2', [account.id, r.mid, r.emoji]);
+  }
+  if (!events.length) return;
   const token = decrypt(account.access_token_encrypted);
   for (const ev of events) {
     const exists = await pool.query('select 1 from ig_events where account_id = $1 and provider_id = $2', [account.id, ev.providerId]);
@@ -217,10 +255,17 @@ async function handleInstagramEntry(entry) {
 }
 
 // Why a send is not allowed right now, or null. Checked again at send time.
-async function refusal({ channel, body, event, conversation, file }, now = new Date()) {
+async function refusal({ channel, body, event, conversation, file, heart, mediaShareId, cards, quickReplies }, now = new Date()) {
   const text = String(body || '').trim();
-  if (file && channel !== 'dm') return 'Files can be sent only in a direct message.';
-  if (!text && !file) return 'Write a message first.';
+  const rich = Boolean(file || heart || mediaShareId || cards?.length);
+  if ((rich || quickReplies?.length) && channel !== 'dm') return 'Files, buttons, cards, hearts and shared posts can be sent only in a direct message.';
+  if (!text && !rich) return 'Write a message first.';
+  if (quickReplies?.length) {
+    if (!text || rich) return 'Quick-reply buttons go with a text message.';
+    if (quickReplies.length > QUICK_REPLY.max) return `Instagram allows at most ${QUICK_REPLY.max} quick-reply buttons.`;
+    if (quickReplies.some((q) => !q || q.length > QUICK_REPLY.title)) return `Each quick-reply button can be at most ${QUICK_REPLY.title} characters.`;
+  }
+  if (cards && cards.length > CARDS.max) return `Instagram allows at most ${CARDS.max} cards.`;
   if (BYTE_LIMITED.has(channel) && Buffer.byteLength(text, 'utf8') > LIMITS[channel]) {
     return `Too long: Instagram allows ${LIMITS[channel]} bytes in a DM (about ${LIMITS[channel]} English or 330 Tamil characters).`;
   }
@@ -242,14 +287,47 @@ async function refusal({ channel, body, event, conversation, file }, now = new D
   return null;
 }
 
-async function record(account, { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null, file = null }, status, extra = {}) {
+// What a send carried besides text and a file, for the thread view (no signed links).
+function richExtra(req) {
+  const x = {};
+  if (req.quickReplies?.length) x.quickReplies = req.quickReplies;
+  if (req.heart) x.heart = true;
+  if (req.mediaShareId) x.mediaShareId = req.mediaShareId;
+  if (req.cards?.length) x.cards = req.cards.map((c) => ({ title: c.title, subtitle: c.subtitle || null, buttons: (c.buttons || []).map((b) => b.label) }));
+  if (req.replyToEventId) x.replyToEventId = req.replyToEventId;
+  return Object.keys(x).length ? x : null;
+}
+
+async function record(account, req, status, extra = {}) {
+  const { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null, file = null } = req;
+  const rich = richExtra(req);
   const { rows } = await pool.query(
-    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning *`,
+    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id, extra)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
     [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body ?? ''),
-      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null]
+      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null, rich ? JSON.stringify(rich) : null]
   );
   return rows[0];
+}
+
+// Pure: the Graph `message` for a DM. Card images and files must already be signed links.
+function dmMessage(req) {
+  if (req.file) return { attachment: { type: req.file.kind, payload: { url: req.file.url } } };
+  if (req.heart) return { attachment: { type: 'like_heart' } };
+  if (req.mediaShareId) return { attachment: { type: 'MEDIA_SHARE', payload: { id: req.mediaShareId } } };
+  if (req.cards?.length) {
+    return { attachment: { type: 'template', payload: { template_type: 'generic', elements: req.cards.map((c) => ({
+      title: c.title,
+      ...(c.subtitle ? { subtitle: c.subtitle } : {}),
+      ...(c.imageUrl ? { image_url: c.imageUrl } : {}),
+      ...(c.buttons?.length ? { buttons: c.buttons.map((b) => (/^https:\/\//i.test(b.value)
+        ? { type: 'web_url', url: b.value, title: b.label }
+        : { type: 'postback', title: b.label, payload: b.value || b.label })) } : {}),
+    })) } } };
+  }
+  const message = { text: req.body };
+  if (req.quickReplies?.length) message.quick_replies = req.quickReplies.map((t) => ({ content_type: 'text', title: t, payload: t }));
+  return message;
 }
 
 // Sends one reply and records it. Never throws for a Meta refusal: returns
@@ -263,8 +341,9 @@ async function send(account, req) {
     let r;
     if (channel === 'dm') {
       // A file goes by a short-lived signed link that Meta downloads (req.file.url).
-      const message = req.file ? { attachment: { type: req.file.kind, payload: { url: req.file.url } } } : { text: body };
-      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { id: req.conversation.ig_user_id }, message } });
+      const payload = { recipient: { id: req.conversation.ig_user_id }, message: dmMessage(req) };
+      if (req.replyToMid) payload.reply_to = { mid: req.replyToMid };
+      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: payload });
     } else if (channel === 'private') {
       r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message: { text: body } } });
     } else if (event.kind === 'mention') {
@@ -283,7 +362,47 @@ async function send(account, req) {
   }
 }
 
+// Our heart on one of their messages (on = true) or taking it back. Instagram's send API
+// takes only the "love" reaction; same 24-hour window as a DM. Returns null or why not.
+async function react(account, conversation, event, on, now = new Date()) {
+  const at = conversation?.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : null;
+  if (at === null || now.getTime() - at >= DM_WINDOW_MS) return 'More than 24 hours since this person last messaged you. Instagram only allows a reaction inside that window.';
+  if (account.status !== 'active') return 'This Instagram account is disconnected. Reconnect it in Wasi.';
+  try {
+    await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: decrypt(account.access_token_encrypted), body: {
+      recipient: { id: conversation.ig_user_id }, sender_action: on ? 'react' : 'unreact',
+      payload: on ? { message_id: event.provider_id, reaction: 'love' } : { message_id: event.provider_id },
+    } });
+  } catch (err) {
+    await markIfTokenDead(account, err);
+    return `Instagram refused: ${err.message}`.slice(0, 500);
+  }
+  await pool.query('update ig_events set our_reaction = $2 where id = $1', [event.id, on ? 'love' : null]);
+  return null;
+}
+
+// Webhook fields to ask for, best first. Meta's docs name the reactions field two ways,
+// so each step drops one field; whatever Meta accepts is stored on the account.
+const FIELD_SETS = [
+  'comments,mentions,messages,messaging_postbacks,message_reactions',
+  'comments,mentions,messages,messaging_postbacks,messaging_reactions',
+  'comments,mentions,messages,messaging_postbacks',
+  'comments,mentions,messages',
+];
+async function subscribeAccount(accountId, igUserId, token) {
+  let lastError = null;
+  for (const fields of FIELD_SETS) {
+    try {
+      await igGraph(`/${igUserId}/subscribed_apps?subscribed_fields=${fields}`, { method: 'POST', accessToken: token });
+      await pool.query('update ig_accounts set webhook_subscribed = true, webhook_fields = $2, last_error = null where id = $1', [accountId, fields]);
+      return { fields };
+    } catch (err) { lastError = err; if (err?.metaError?.code === 190) break; }
+  }
+  await pool.query('update ig_accounts set webhook_subscribed = false, last_error = $2 where id = $1', [accountId, lastError.message.slice(0, 500)]);
+  return { error: lastError.message };
+}
+
 module.exports = {
-  parseEntry, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, dmMessage, react, subscribeAccount, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

@@ -44,3 +44,10 @@ Wrong type/oversize -> refused before upload, clear message. Window closed -> re
 - An incoming photo and PDF are viewable in Wasi after Meta's link expires.
 - "Comment SYLLABUS" on a TNPSC post leads to the PDF in the commenter's DMs.
 - Quick-reply tap triggers the matching rule.
+
+## Phase D, built 2026-12-12 (migration 130)
+- Composer: quick-reply buttons (13 max, 20 chars, text only), heart sticker (`like_heart`), share own post (`MEDIA_SHARE`, picker from `/media`, now open to Agents), quote a message (top-level `reply_to.mid`), heart reaction on a DM (`sender_action` react/unreact, payload `message_id` + `reaction: "love"`; Instagram's send API takes only `love`).
+- Rules (DM/story): quick-reply buttons and up to 10 cards (title 80, subtitle 80, PNG/JPEG picture from `/files`, 3 buttons: an https link = `web_url`, anything else = postback). Cards need the reply text (not shown on desktop). Send order: file, cards, then the text; a rule without buttons keeps text first.
+- Inbound: a card button / ice-breaker tap (`messaging[].postback`) is stored as a DM whose text is the button label, so rules and AI handle it like typed text; a quick-reply tap already arrives as text. `messaging[].reaction` on our message sets `ig_sends.customer_reaction` (emoji, or the reaction name).
+- Webhook fields: `subscribeAccount` tries `messaging_postbacks` + `message_reactions`, then `messaging_reactions`, then without reactions, then the base set; stores what Meta accepted in `ig_accounts.webhook_fields`. Accounts connected earlier show a "Receive button taps and reactions" button (`POST /accounts/:igUserId/resubscribe`).
+- Not live-checked: the reactions field name, whether postbacks/reactions reach a Unified Login account, card rendering. Meta's App Dashboard Instagram webhook fields must include `messaging_postbacks` and `message_reactions` too.

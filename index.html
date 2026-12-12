@@ -1209,6 +1209,15 @@
                   <label class="btn-secondary btn-sm ig-attach" for="ig-rule-file-input" id="ig-rule-file-pick"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
                   <input type="file" id="ig-rule-file-input" class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.mp4,.mov,.webm,.ogg,.avi,.aac,.m4a,.wav" aria-labelledby="ig-rule-file-label" aria-describedby="ig-rule-file-hint">
                   <p class="form-hint" id="ig-rule-file-hint">Sent right after the reply. PDF, video or audio up to 25 MB; PNG/JPEG up to 8 MB.</p></div>
+                <div class="form-group" id="ig-rule-qr-group"><label class="form-label" for="ig-rule-qr">Quick-reply buttons (optional)</label>
+                  <input id="ig-rule-qr" class="form-input" placeholder="Fees, Batch timings, Talk to a person" aria-describedby="ig-rule-qr-hint">
+                  <p class="form-hint" id="ig-rule-qr-hint">Separate with commas. Up to 13 buttons, 20 characters each. Shown under the reply; a tap sends that word back, so other rules can answer it. Not shown on Instagram on a computer.</p></div>
+                <fieldset class="form-group ig-cards" id="ig-rule-cards-group">
+                  <legend class="form-label">Cards (optional)</legend>
+                  <p class="form-hint" id="ig-rule-cards-hint">A swipeable row of up to 10 cards, sent after the reply. Each button opens an https:// link, or sends its words back like a typed message. Not shown on Instagram on a computer, so keep the reply text.</p>
+                  <div id="ig-rule-cards"></div>
+                  <button type="button" class="btn-secondary btn-sm" id="ig-rule-card-add"><i data-lucide="plus" class="icon-14"></i> Add card</button>
+                </fieldset>
                 <label class="ig-check"><input type="checkbox" id="ig-rule-enabled" checked> Rule is on</label>
                 <div class="ig-composer-actions">
                   <button type="button" class="btn-secondary btn-sm" id="ig-rule-cancel">Cancel</button>

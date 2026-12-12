@@ -1,3 +1,11 @@
+## feat(instagram-rich-messages): buttons, cards, hearts, quotes and reactions in Instagram DMs (IG4 phase D)
+- Inbox: quick-reply buttons, Send heart, Share a post, Quote a message, Heart on a
+  message; the thread shows buttons/cards sent and the person's reaction.
+- DM/story rules: quick-reply buttons and a card carousel (picture, 3 buttons each).
+- Button taps arrive as messages (the label), so other rules and the AI answer them.
+- Webhook fields re-requested with a fallback chain; older accounts get a button.
+  Migration 130.
+
 ## feat(instagram-dm-files): show and keep media people send (IG4 phase B)
 - Photos, videos, voice notes, files and story mentions in a DM are copied from
   Meta's expiring CDN link into private storage in the background and open from

@@ -77,10 +77,30 @@ async function runRule(account, conversation, event, rule, settings) {
   const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: true });
   const out = [];
   const actions = actionsFor(rule).filter((a) => a.body); // a DM rule may be file-only
-  if (rule.file_id && rule.applies_to !== 'comment') actions.push({ channel: 'dm', body: '', fileId: rule.file_id });
-  for (const { fileId, ...a } of actions) {
+  if (rule.applies_to !== 'comment') {
+    // Text, then file, then cards. Quick-reply buttons disappear once another message
+    // arrives, so a rule with buttons sends its text last.
+    const text = actions.splice(0, actions.length);
+    if (rule.file_id) actions.push({ channel: 'dm', body: '', fileId: rule.file_id });
+    if (rule.cards?.length) actions.push({ channel: 'dm', body: '', cardsOf: rule.cards });
+    const withButtons = text.map((t) => (rule.quick_replies?.length ? { ...t, quickReplies: rule.quick_replies } : t));
+    if (rule.quick_replies?.length) actions.push(...withButtons); else actions.unshift(...withButtons);
+  }
+  for (const { fileId, cardsOf, ...a } of actions) {
     const req = { ...a, event, conversation, source: 'rule', ruleId: rule.id };
+    if (cardsOf) req.cards = cardsOf;
     if (why) { out.push(await instagram.record(account, req, 'skipped', { reason: why })); continue; }
+    if (cardsOf) {
+      try {
+        req.cards = await Promise.all(cardsOf.map(async (c) => {
+          const img = c.imageFileId ? await instagram.fileForSend(account.client_id, c.imageFileId) : null;
+          return { ...c, imageUrl: img?.url || null };
+        }));
+      } catch (err) {
+        out.push(await instagram.record(account, req, 'failed', { reason: `Could not prepare the card pictures: ${err.message}`.slice(0, 500) }));
+        continue;
+      }
+    }
     if (fileId) {
       let file = null;
       try { file = await instagram.fileForSend(account.client_id, fileId); } catch (err) {

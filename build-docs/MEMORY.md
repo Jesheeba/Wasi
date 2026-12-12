@@ -12,6 +12,10 @@
 - Phase C caveat: a private reply to a comment may be text-only (not stated by Meta);
   live-test before relying on a file inside it.
 - Buttons/carousels are not shown on Instagram desktop: always include plain text.
+- Phase D: Wasi's heart reaction is "love" only (Instagram's send API). A button/ice
+  breaker tap is stored as a DM with the button label as text, so rules and AI need no
+  separate payload handling. A rule with quick-reply buttons sends its text last
+  (buttons vanish once another message arrives). Cards require reply text.
 
 ## 2026-12-11 - Lead Ads + Instagram move from Sirah CRM to Wasi (approved, building)
 - Owner: Meta approved the Instagram review on the "Sirah CRM Leads" app

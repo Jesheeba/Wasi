@@ -746,3 +746,13 @@ Status: PENDING (owner)
 2. Expected in Wasi: "Photo" and "Voice note" open the files (also after a day: Meta's
    own links expire); "Shared post" opens the post on Instagram; the list shows
    "Photo" etc. for the last message.
+
+## 48. Instagram buttons, cards, hearts (after migration 130 + deploy)
+1. App Dashboard (Sirah CRM Leads) > Instagram > Webhooks: subscribe `messaging_postbacks`
+   and `message_reactions`. In Wasi press "Receive button taps and reactions" on the account.
+2. From a phone DM the account, then in Wasi: Heart that message, Quote it, send a reply with
+   buttons "Fees, Timings", Send heart, Share a post.
+3. Expected on the phone: heart on your message, quoted reply, two buttons (phone app only),
+   heart sticker, the post. Tap "Fees": a DM rule with keyword fees answers.
+4. Make a DM rule with one card (picture + "Join | https://..." button); trigger it. Expected:
+   the card, then the text. Heart one of Wasi's messages on the phone: the heart shows in Wasi.

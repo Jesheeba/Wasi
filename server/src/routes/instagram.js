@@ -15,7 +15,6 @@ const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 
-const IG_FIELDS = 'comments,mentions,messages';
 const LIST_LIMIT = 50;
 const baseUrl = () => String(process.env.APP_URL || '').replace(/\/+$/, '');
 const redirectUri = () => `${baseUrl()}/api/instagram/callback`;
@@ -26,6 +25,8 @@ const managers = requireRole('Admin', 'Manager');
 const accountView = (a) => ({
   igUserId: a.ig_user_id, username: a.username, status: a.status,
   webhookSubscribed: a.webhook_subscribed, lastError: a.last_error, connectedAt: a.connected_at,
+  // False when the account was subscribed before button taps and reactions were asked for.
+  webhookCurrent: a.webhook_fields === instagram.FIELD_SETS[0],
 });
 
 const router = Router();
@@ -45,6 +46,16 @@ router.post('/connect', managers, asyncHandler(async (req, res) => {
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('state', signState(req.clientId));
   res.json({ url: url.toString() });
+}));
+
+// Ask Meta again for every webhook field (button taps, reactions) on an account.
+router.post('/accounts/:igUserId/resubscribe', managers, asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query("select * from ig_accounts where client_id = $1 and ig_user_id = $2 and status = 'active'", [req.clientId, req.params.igUserId]);
+  if (!rows[0]) return res.status(404).json({ error: 'Account not found' });
+  await req.commitAndRelease();
+  const r = await instagram.subscribeAccount(rows[0].id, rows[0].ig_user_id, decrypt(rows[0].access_token_encrypted));
+  if (r.error) return res.status(502).json({ error: `Instagram refused: ${r.error}` });
+  res.json({ fields: r.fields, current: r.fields === instagram.FIELD_SETS[0] });
 }));
 
 router.delete('/accounts/:igUserId', managers, asyncHandler(async (req, res) => {
@@ -106,6 +117,9 @@ const attachmentsView = (list) => (Array.isArray(list) && list.length ? list.map
   url: a.fileId ? null : a.url || null, error: a.fileId ? null : a.error || null,
 })) : null);
 
+// A real Instagram message id (not a synthesized postback id) on a DM-type event.
+const canReactTo = (e) => ['dm', 'story_reply', 'story_mention'].includes(e.kind) && Boolean(e.provider_id) && !e.provider_id.startsWith('postback:');
+
 async function ownConversation(req) {
   if (!z.string().uuid().safeParse(req.params.id).success) return null;
   const { rows } = await req.db.query('select * from ig_conversations where client_id = $1 and id = $2', [req.clientId, req.params.id]);
@@ -116,17 +130,21 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [events, sends] = await Promise.all([
-    req.db.query('select id, kind, text, media_id, attachments, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
-    req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, r.name as rule_name,
+    req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
      where s.conversation_id = $1 order by s.created_at limit 500`, [c.id]),
   ]);
   const timeline = [
-    ...events.rows.map((e) => ({ type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments) })),
+    ...events.rows.map((e) => ({
+      type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments),
+      ourReaction: e.our_reaction, canReact: canReactTo(e),
+    })),
     ...sends.rows.map((s) => ({
       type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at,
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
+      extra: s.extra || null, customerReaction: s.customer_reaction,
     })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   res.json({
@@ -154,6 +172,10 @@ const replyBody = z.object({
   channel: z.enum(['dm', 'public', 'private']),
   text: z.string().trim().max(2200).default(''),
   eventId: z.string().uuid().optional(),
+  quickReplies: z.array(z.string().trim().min(1).max(instagram.QUICK_REPLY.title)).max(instagram.QUICK_REPLY.max).optional(),
+  replyToEventId: z.string().uuid().optional(),
+  heart: z.boolean().optional(),
+  mediaShareId: z.string().regex(/^\d{1,30}$/).optional(),
 });
 // One file per DM (phase A); multer leaves JSON requests alone.
 const uploadFile = multer({ storage: multer.memoryStorage(), limits: { fileSize: objectStorage.MAX_FILE_BYTES, files: 1 } }).single('file');
@@ -165,9 +187,21 @@ const SIGNED_LINK_FOR_VIEW_S = 10 * 60;
 const fileView = (f) => (f ? { id: f.id, name: f.file_name, kind: f.kind, bytes: f.bytes } : null);
 
 router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async (req, res) => {
-  const { channel, text, eventId } = replyBody.parse({ ...req.body, eventId: req.body?.eventId || undefined });
+  const { channel, text, eventId, quickReplies, replyToEventId, heart, mediaShareId } = replyBody.parse({
+    ...req.body, eventId: req.body?.eventId || undefined, replyToEventId: req.body?.replyToEventId || undefined,
+  });
   const conversation = await ownConversation(req);
   if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+  if (req.file && (quickReplies?.length || heart || mediaShareId)) return res.status(400).json({ error: 'Send the file on its own.' });
+  // Quoting one of their messages: Instagram needs its message id.
+  let replyToMid = null;
+  if (replyToEventId) {
+    if (channel !== 'dm') return res.status(400).json({ error: 'Only a direct message can quote a message.' });
+    const { rows } = await req.db.query('select kind, provider_id from ig_events where id = $1 and conversation_id = $2', [replyToEventId, conversation.id]);
+    if (!rows[0] || !canReactTo(rows[0])) return res.status(400).json({ error: 'That message cannot be quoted.' });
+    replyToMid = rows[0].provider_id;
+  }
+  const rich = { quickReplies, heart: heart || undefined, mediaShareId, replyToEventId, replyToMid };
   if (req.file) {
     const checked = instagram.checkFile(req.file);
     if (checked.error) return res.status(400).json({ error: checked.error });
@@ -184,7 +218,7 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
       console.error('instagram: storing a file failed', { clientId: req.clientId, error: err.message });
       return res.status(502).json({ error: 'Could not store the file. Please try again.' });
     }
-    const sent = await instagram.send(acc[0], { channel: 'dm', body: '', file, conversation, source: 'human', sentBy: req.actorId });
+    const sent = await instagram.send(acc[0], { channel: 'dm', body: '', file, conversation, source: 'human', sentBy: req.actorId, replyToEventId, replyToMid });
     if (sent.status !== 'sent') return res.status(sent.status === 'skipped' ? 409 : 502).json({ error: sent.reason });
     // A caption goes as its own message right after the file.
     let caption = null;
@@ -200,9 +234,23 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
   const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
   // The Graph call and its record use the privileged pool; free this connection first.
   await req.commitAndRelease();
-  const result = await instagram.send(acc[0], { channel, body: text, event, conversation, source: 'human', sentBy: req.actorId });
+  const result = await instagram.send(acc[0], { channel, body: text, event, conversation, source: 'human', sentBy: req.actorId, ...(channel === 'dm' ? rich : {}) });
   if (result.status !== 'sent') return res.status(result.status === 'skipped' ? 409 : 502).json({ error: result.reason });
   res.json({ id: result.id, status: result.status });
+}));
+
+// Heart one of their messages, or take it back.
+router.post('/conversations/:id/react', anyRole, asyncHandler(async (req, res) => {
+  const { eventId, on } = z.object({ eventId: z.string().uuid(), on: z.boolean() }).parse(req.body);
+  const conversation = await ownConversation(req);
+  if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+  const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId, conversation.id]);
+  if (!rows[0] || !canReactTo(rows[0])) return res.status(400).json({ error: 'You can react only to a direct message.' });
+  const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
+  await req.commitAndRelease();
+  const why = await instagram.react(acc[0], conversation, rows[0], on);
+  if (why) return res.status(409).json({ error: why });
+  res.json({ ok: true, ourReaction: on ? 'love' : null });
 }));
 
 // Upload a file to use in a rule (Owner/Admin/Manager). Stored once, reused by every send.
@@ -246,6 +294,17 @@ const ruleBody = z.object({
   replyText: optText(2200),
   dmText: optText(1000),
   fileId: z.string().uuid().nullish().transform((v) => v || null),
+  quickReplies: z.array(z.string().trim().min(1).max(instagram.QUICK_REPLY.title)).max(instagram.QUICK_REPLY.max).nullish()
+    .transform((v) => (v && v.length ? [...new Set(v)] : null)),
+  cards: z.array(z.object({
+    title: z.string().trim().min(1).max(instagram.CARDS.title),
+    subtitle: optText(instagram.CARDS.subtitle),
+    imageFileId: z.string().uuid().nullish().transform((v) => v || null),
+    buttons: z.array(z.object({
+      label: z.string().trim().min(1).max(instagram.CARDS.label),
+      value: z.string().trim().min(1).max(instagram.CARDS.value),
+    })).max(instagram.CARDS.buttons).default([]),
+  })).max(instagram.CARDS.max).nullish().transform((v) => (v && v.length ? v : null)),
   enabled: z.boolean().default(true),
   priority: z.number().int().min(-100).max(100).default(0),
 }).superRefine((r, ctx) => {
@@ -257,6 +316,16 @@ const ruleBody = z.object({
   if (!forComment && r.mediaId) issue('mediaId', 'Only comment rules can be limited to one post.');
   if (!forComment && r.keywords.includes('*')) issue('keywords', '"*" (any comment) works only for comments. DM rules need keywords; the AI answers the rest.');
   if (forComment && r.fileId) issue('fileId', 'Files can be sent only by DM and story-reply rules.');
+  if (forComment && r.quickReplies) issue('quickReplies', 'Quick-reply buttons work only in DM and story-reply rules.');
+  if (forComment && r.cards) issue('cards', 'Cards work only in DM and story-reply rules.');
+  if (!forComment && r.quickReplies && !r.replyText) issue('quickReplies', 'Quick-reply buttons need a reply text to go with.');
+  // Cards do not show on Instagram on a computer: the text is what those people see.
+  if (!forComment && r.cards && !r.replyText) issue('replyText', 'Write a reply text too: cards do not show on Instagram on a computer.');
+  for (const [i, c] of (r.cards || []).entries()) {
+    for (const b of c.buttons) {
+      if (/^http:\/\//i.test(b.value)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['cards', i], message: `Card ${i + 1}: links must start with https://` });
+    }
+  }
   if (['public_reply', 'both'].includes(r.action) && !r.replyText) issue('replyText', 'Write the reply.');
   if (r.action === 'dm_reply' && !r.replyText && !r.fileId) issue('replyText', 'Write the reply or attach a file.');
   if (['private_reply', 'both'].includes(r.action) && !r.dmText) issue('dmText', 'Write the private reply (sent by DM).');
@@ -266,18 +335,27 @@ const ruleBody = z.object({
 });
 // The file must be this client's own.
 async function checkRuleFile(req, b) {
-  if (!b.fileId) return null;
-  const { rows } = await req.db.query('select id from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
-  return rows[0] ? null : 'That file was not found. Upload it again.';
+  if (b.fileId) {
+    const { rows } = await req.db.query('select id from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
+    if (!rows[0]) return 'That file was not found. Upload it again.';
+  }
+  const images = (b.cards || []).map((c) => c.imageFileId).filter(Boolean);
+  if (images.length) {
+    const { rows } = await req.db.query("select id from ig_files where client_id = $1 and id = any($2::uuid[]) and kind = 'image'", [req.clientId, images]);
+    if (rows.length !== new Set(images).size) return 'A card picture was not found or is not a PNG/JPEG image. Upload it again.';
+  }
+  return null;
 }
 const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file_bytes
   from ig_rules r left join ig_files f on f.id = r.file_id where r.client_id = $1`;
 const ruleView = (r) => ({
   id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
   replyText: r.reply_text, dmText: r.dm_text, enabled: r.enabled, priority: r.priority,
+  quickReplies: r.quick_replies || null, cards: r.cards || null,
   file: r.file_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
 });
-const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId];
+const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId,
+  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null];
 const oneRule = async (req, id) => (await req.db.query(`${RULES_SQL} and r.id = $2`, [req.clientId, id])).rows[0];
 
 router.get('/rules', managers, asyncHandler(async (req, res) => {
@@ -292,8 +370,8 @@ router.post('/rules', managers, asyncHandler(async (req, res) => {
   const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
   if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
   const { rows } = await req.db.query(
-    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
     [req.clientId, ...ruleParams(b)]
   );
   res.status(201).json(ruleView(await oneRule(req, rows[0].id)));
@@ -306,7 +384,7 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (fileError) return res.status(400).json({ error: fileError });
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
-       dm_text = $9, enabled = $10, priority = $11, file_id = $12, updated_at = now()
+       dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, updated_at = now()
      where client_id = $1 and id = $2 returning id`,
     [req.clientId, req.params.id, ...ruleParams(b)]
   );
@@ -374,8 +452,8 @@ router.put('/settings', managers, asyncHandler(async (req, res) => {
   res.json(await settingsView(req));
 }));
 
-// Recent posts for the rule's post picker.
-router.get('/media', managers, asyncHandler(async (req, res) => {
+// Recent posts: the rule's post picker and "Share a post" in the inbox.
+router.get('/media', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query("select * from ig_accounts where client_id = $1 and status = 'active' order by connected_at limit 1", [req.clientId]);
   if (!rows[0]) return res.json({ media: [] });
   await req.commitAndRelease();
@@ -421,12 +499,7 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
         [clientId, String(a.id), a.username || null, encrypt(token)]
       );
       if (!rows[0]) { taken += 1; continue; }
-      try {
-        await instagram.igGraph(`/${a.id}/subscribed_apps?subscribed_fields=${IG_FIELDS}`, { method: 'POST', accessToken: token });
-        await pool.query('update ig_accounts set webhook_subscribed = true where id = $1', [rows[0].id]);
-      } catch (err) {
-        await pool.query('update ig_accounts set webhook_subscribed = false, last_error = $2 where id = $1', [rows[0].id, err.message.slice(0, 500)]);
-      }
+      await instagram.subscribeAccount(rows[0].id, String(a.id), token);
       connected += 1;
     }
     if (connected) return back('connected', connected);

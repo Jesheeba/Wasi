@@ -3687,6 +3687,17 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 a.ig-file { text-decoration: none; }
 .ig-file-missing { cursor: default; }
 .ig-file-missing:hover { border-color: var(--border-light); }
+.ig-reaction { display: inline-block; margin-top: 4px; font-size: 0.875rem; }
+.ig-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ig-chip { padding: 2px 8px; border: 1px solid var(--border-light); border-radius: 999px; font-size: 0.75rem; color: var(--text-main); }
+.ig-cards-sent { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ig-cards-sent li { padding: 6px 10px; border: 1px solid var(--border-light); border-radius: var(--r-sm); font-size: 0.875rem; }
+.ig-share { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
+.ig-share[hidden] { display: none; }
+.ig-share .form-input { flex: 1 1 200px; }
+.ig-cards { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ig-card-edit { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--border-light); border-radius: var(--r-sm); }
+.ig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ig-page-tabs { margin-bottom: 1rem; }
 .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], .ig-connect[hidden] { display: none; }
 .ig-page-tabs[hidden], .ig-rules[hidden], .ig-settings[hidden], .ig-rule-form[hidden], .ig-rule-form .form-group[hidden] { display: none; }
