@@ -488,15 +488,18 @@ router.put('/profile', managers, asyncHandler(async (req, res) => {
   res.json({ iceBreakers: b.iceBreakers, menu: b.menu });
 }));
 
-// Recent posts: the rule's post picker and "Share a post" in the inbox.
+// Posts and reels, newest first, for the rule's post picker and "Share a post" in the
+// inbox. Instagram pages its answer (and may return fewer than `limit` per page), so
+// follow every page, up to MEDIA_MAX (build-docs/features/instagram-post-picker.md).
+const MEDIA_MAX = 500;
 router.get('/media', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query("select * from ig_accounts where client_id = $1 and status = 'active' order by connected_at limit 1", [req.clientId]);
   if (!rows[0]) return res.json({ media: [] });
   await req.commitAndRelease();
   try {
-    const r = await instagram.igGraph(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,thumbnail_url,media_url,permalink,timestamp&limit=25`,
-      { accessToken: decrypt(rows[0].access_token_encrypted) });
-    res.json({ media: (r.data || []).map((m) => ({
+    const items = await socialMeta.graphAll(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,thumbnail_url,media_url,permalink,timestamp&limit=100`,
+      decrypt(rows[0].access_token_encrypted), MEDIA_MAX, socialMeta.config().igGraphVersion);
+    res.json({ media: items.map((m) => ({
       id: String(m.id), caption: (m.caption || '').slice(0, 120), type: m.media_type,
       thumbnail: m.thumbnail_url || (m.media_type === 'VIDEO' ? null : m.media_url) || null, permalink: m.permalink, at: m.timestamp,
     })) });

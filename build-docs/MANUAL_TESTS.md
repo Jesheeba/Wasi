@@ -763,3 +763,8 @@ Status: PENDING (owner)
 2. On a phone open a new DM to the account: the starters show; tap one, a matching rule
    answers. The menu shows in the chat; "Fees" sends Fees.
 3. Open that DM in Wasi and start typing: the phone shows Seen, then typing.
+
+## 50. Instagram post picker shows every reel (after deploy)
+1. TNPSC Mentors > Instagram > Rules > New rule > applies to Comment.
+2. Expected: the search box says "Search N posts" with N = all their posts (100+), not ~20.
+3. Type a word from an old reel's caption: that reel is selected. Same in the inbox Share a post.

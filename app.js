@@ -11573,6 +11573,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <input id="ig-reply-qr" class="form-input" placeholder="Yes, No, Call me" aria-describedby="ig-reply-qr-hint">
           <span class="settings-help" id="ig-reply-qr-hint">Separate with commas. Up to 13, 20 characters each. Not shown on Instagram on a computer.</span>
           <div class="ig-share" id="ig-share" hidden><label class="form-label" for="ig-share-select">Share one of your posts</label>
+            <input type="search" id="ig-share-search" class="form-input" placeholder="Loading posts..." aria-label="Search your posts" aria-controls="ig-share-select" autocomplete="off">
             <select id="ig-share-select" class="form-input"><option value="">Loading posts...</option></select>
             <button type="button" class="btn-secondary btn-sm" id="ig-share-send">Send post</button></div>` : ''}
           <div class="ig-composer-actions">
@@ -11621,12 +11622,11 @@ document.addEventListener('DOMContentLoaded', () => {
         e.currentTarget.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
         if (panel.hidden) return;
         const sel = document.getElementById('ig-share-select');
-        if (!igRules.media) {
-          try { igRules.media = (await authFetch('/api/instagram/media')).media; } catch { igRules.media = []; }
-        }
-        sel.innerHTML = igRules.media.length ? igRules.media.map((m) => `<option value="${esc(m.id)}">${esc(m.caption || m.permalink || `Post ${m.id}`)}</option>`).join('')
-          : '<option value="">No posts found</option>';
-        sel.focus();
+        const search = document.getElementById('ig-share-search');
+        await igLoadMedia();
+        igFillPostPicker(sel, search);
+        search.oninput = () => igFillPostPicker(sel, search);
+        search.focus();
       });
       document.getElementById('ig-share-send')?.addEventListener('click', (e) => {
         const mediaId = document.getElementById('ig-share-select').value;
@@ -11715,6 +11715,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const igRules = { list: [], editing: null, media: null, file: null, cards: [] };
   const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
   const igVal = (id) => document.getElementById(id).value;
+
+  // Post pickers (rule "On which post", inbox "Share a post"): every post and reel,
+  // narrowed by the search box beside the select. `any` = label of a leading "" option;
+  // `keep` = id to keep selected (shown as "Post <id>" if no longer in the list).
+  async function igLoadMedia() {
+    if (!igRules.media) {
+      try { igRules.media = (await authFetch('/api/instagram/media')).media; } catch { igRules.media = []; }
+    }
+    return igRules.media;
+  }
+  const igPostLabel = (m) => [m.type === 'VIDEO' ? 'Reel' : 'Post', m.at ? new Date(m.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '', m.caption || m.permalink || m.id].filter(Boolean).join(' · ');
+  function igFillPostPicker(sel, search, { any, keep } = {}) {
+    const q = (search?.value || '').trim().toLowerCase();
+    const media = igRules.media || [];
+    const hits = media.filter((m) => !q || `${m.caption} ${m.permalink}`.toLowerCase().includes(q));
+    if (search) search.placeholder = media.length ? `Search ${media.length} posts by caption` : 'No posts found';
+    sel.innerHTML = (any ? `<option value="">${esc(any)}</option>` : '')
+      + hits.map((m) => `<option value="${esc(m.id)}">${esc(igPostLabel(m))}</option>`).join('')
+      + (!any && !hits.length ? `<option value="">${media.length ? 'No posts match' : 'No posts found'}</option>` : '');
+    if (keep && ![...sel.options].some((o) => o.value === keep)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(keep)}">Post ${esc(keep)}</option>`);
+    if (keep) sel.value = keep;
+    else if (q && hits.length) sel.value = hits[0].id;
+  }
 
   function hideIgPanels() {
     ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
@@ -11903,13 +11926,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ig-rule-form').hidden = false;
     syncIgRuleForm();
     document.getElementById('ig-rule-name').focus();
-    if (!igRules.media) {
-      try { igRules.media = (await authFetch('/api/instagram/media')).media; } catch { igRules.media = []; }
-    }
+    await igLoadMedia();
     const sel = document.getElementById('ig-rule-media');
-    sel.innerHTML = `<option value="">Any post</option>${igRules.media.map((m) => `<option value="${esc(m.id)}">${esc(m.caption || m.permalink || `Post ${m.id}`)}</option>`).join('')}`;
-    if (r.mediaId && !igRules.media.some((m) => m.id === r.mediaId)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(r.mediaId)}">Post ${esc(r.mediaId)}</option>`);
-    sel.value = r.mediaId || '';
+    const search = document.getElementById('ig-rule-media-search');
+    search.value = '';
+    igFillPostPicker(sel, search, { any: 'Any post', keep: r.mediaId || '' });
+    search.oninput = () => igFillPostPicker(sel, search, { any: 'Any post', keep: sel.value && !search.value ? sel.value : '' });
   }
   function closeIgRuleForm() {
     igRules.editing = null;

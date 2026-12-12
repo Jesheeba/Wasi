@@ -3695,6 +3695,7 @@ a.ig-file { text-decoration: none; }
 .ig-share { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
 .ig-share[hidden] { display: none; }
 .ig-share .form-input { flex: 1 1 200px; }
+#ig-rule-media-search { margin-bottom: 6px; }
 .ig-cards { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ig-card-edit { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--border-light); border-radius: var(--r-sm); }
 .ig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

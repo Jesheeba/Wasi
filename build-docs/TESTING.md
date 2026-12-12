@@ -1475,3 +1475,9 @@ Four files failed on master. No app code changed; three tests were stale.
   `typing_on`; starters/menu saved and shown after reload; axe passes on Settings.
 - Regression: instagramFiles, igAutomation, instagram, socialWebhook, socialAccess 55/55;
   oneSystem + themeAndVisualRefresh 21/21.
+
+## Instagram post picker (2026-12-12)
+- `instagramPostPicker.test.js` 3/3 (new): 150 posts over two pages returned in order with
+  2 Graph calls (second carries `after`); no account = empty list, no call; rule picker lists
+  151 options, search "group 4" leaves one reel selected, clearing keeps the choice.
+- Regression: instagramUI, instagram, instagramFiles 34/34.

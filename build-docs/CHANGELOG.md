@@ -1,3 +1,7 @@
+## feat(instagram-post-picker): list every post and reel, searchable
+- Rule "On which post" and inbox "Share a post" showed only Instagram's first page (~20).
+  `GET /api/instagram/media` now follows paging (up to 500); both pickers get a caption search.
+
 ## feat(instagram-rich-messages): conversation starters, menu, seen and typing (IG4 phase E)
 - Settings: up to 4 conversation starters and 5 menu buttons, saved on Instagram
   (Meta's error shown if refused). Taps reach rules and the AI as text.
