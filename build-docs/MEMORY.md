@@ -24,6 +24,11 @@
   `https://sirah-crm-tfvi.vercel.app/api/meta/instagram-webhook`). `page` (Lead Ads) and
   `user` webhooks NOT moved. Meta accepted `message_reactions` (field name confirmed).
   To undo: point the `instagram` object back at Sirah CRM's URL.
+- 2026-12-12, owner asked me to fix it: @mentorstnpsc moved in the DB from the demo client
+  (00000000-...-0001, "Sirah Digital") to "TNPSC mentors NEW" (2efbb748), the login TNPSC
+  actually uses (153 chats, messages daily; old "TNPSC mentors" b1adaffc idle since 4 Nov).
+  No Instagram history existed yet. Audit row `ig_account_moved`. The demo client's "Test"
+  rule (every comment, public reply) no longer applies to @mentorstnpsc.
 
 ## 2026-12-11 - Lead Ads + Instagram move from Sirah CRM to Wasi (approved, building)
 - Owner: Meta approved the Instagram review on the "Sirah CRM Leads" app
