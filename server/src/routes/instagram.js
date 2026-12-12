@@ -239,6 +239,17 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
   res.json({ id: result.id, status: result.status });
 }));
 
+// "Seen" when someone opens the conversation and "typing..." from the reply box. Best
+// effort: the inbox never waits on or reports these.
+router.post('/conversations/:id/:action(seen|typing)', anyRole, asyncHandler(async (req, res) => {
+  const conversation = await ownConversation(req);
+  if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+  const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
+  await req.commitAndRelease();
+  const why = await instagram.senderAction(acc[0], conversation, req.params.action === 'seen' ? 'mark_seen' : 'typing_on');
+  res.json({ ok: !why, reason: why });
+}));
+
 // Heart one of their messages, or take it back.
 router.post('/conversations/:id/react', anyRole, asyncHandler(async (req, res) => {
   const { eventId, on } = z.object({ eventId: z.string().uuid(), on: z.boolean() }).parse(req.body);
@@ -450,6 +461,31 @@ router.put('/settings', managers, asyncHandler(async (req, res) => {
     [req.clientId, b.autoPaused, b.hourlyCap, b.dailyCap, blocklist, b.aiEnabled]
   );
   res.json(await settingsView(req));
+}));
+
+// Conversation starters + menu of the (first) connected account (Owner/Admin/Manager).
+const P = instagram.PROFILE;
+const profileBodySchema = z.object({
+  iceBreakers: z.array(z.string().trim().min(1).max(P.question)).max(P.questions),
+  menu: z.array(z.object({ label: z.string().trim().min(1).max(P.label), value: z.string().trim().min(1).max(1000) })).max(P.menu),
+}).superRefine((b, ctx) => {
+  if (b.menu.some((m) => /^http:\/\//i.test(m.value))) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['menu'], message: 'Menu links must start with https://' });
+});
+const activeAccount = async (req) => (await req.db.query("select * from ig_accounts where client_id = $1 and status = 'active' order by connected_at limit 1", [req.clientId])).rows[0];
+
+router.get('/profile', managers, asyncHandler(async (req, res) => {
+  const a = await activeAccount(req);
+  res.json({ connected: Boolean(a), iceBreakers: a?.ice_breakers || [], menu: a?.persistent_menu || [] });
+}));
+
+router.put('/profile', managers, asyncHandler(async (req, res) => {
+  const b = profileBodySchema.parse(req.body);
+  const a = await activeAccount(req);
+  if (!a) return res.status(409).json({ error: 'Connect Instagram first.' });
+  await req.commitAndRelease();
+  const r = await instagram.setProfile(a, { iceBreakers: [...new Set(b.iceBreakers)], menu: b.menu });
+  if (r.error) return res.status(502).json({ error: `Instagram refused: ${r.error}` });
+  res.json({ iceBreakers: b.iceBreakers, menu: b.menu });
 }));
 
 // Recent posts: the rule's post picker and "Share a post" in the inbox.

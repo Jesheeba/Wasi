@@ -1464,3 +1464,14 @@ Four files failed on master. No app code changed; three tests were stale.
   with a card open.
 - First run failed on the test itself (a fixed 2025 timestamp closed the 24h window).
 - Regression: instagramFiles, igAutomation, instagram, socialWebhook 48/48; socialAccess 7/7.
+
+## Instagram phase E (2026-12-12)
+- `instagramRich.test.js` 13/13 (2 new): seen/typing sent as `mark_seen`/`typing_on`,
+  nothing sent outside the window, other client 404; starters + menu POST body (web_url vs
+  postback), read back, clearing the menu sends DELETE `persistent_menu`, Meta refusal
+  502 with Meta's text and nothing stored, 5 starters / http link / 81 chars 400, client
+  without an account 409.
+- `instagramUI` 13/13 (1 new): open DM -> one `mark_seen`; three keystrokes -> one
+  `typing_on`; starters/menu saved and shown after reload; axe passes on Settings.
+- Regression: instagramFiles, igAutomation, instagram, socialWebhook, socialAccess 55/55;
+  oneSystem + themeAndVisualRefresh 21/21.

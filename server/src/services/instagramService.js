@@ -381,6 +381,54 @@ async function react(account, conversation, event, on, now = new Date()) {
   return null;
 }
 
+// typing_on / mark_seen on a DM conversation, inside the 24-hour window. Best effort:
+// returns null, or why it was not sent (never throws). Not yet confirmed live for a
+// Unified Login account (Meta documents sender actions with Page tokens).
+async function senderAction(account, conversation, action, now = new Date()) {
+  const at = conversation?.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : null;
+  if (at === null || now.getTime() - at >= DM_WINDOW_MS) return 'outside the 24-hour window';
+  if (account.status !== 'active') return 'account disconnected';
+  try {
+    await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: decrypt(account.access_token_encrypted), body: {
+      recipient: { id: conversation.ig_user_id }, sender_action: action,
+    } });
+    return null;
+  } catch (err) {
+    await markIfTokenDead(account, err);
+    return err.message.slice(0, 300);
+  }
+}
+
+// Conversation starters (up to 4 questions) and the persistent menu. A tap arrives as a
+// postback (see parsePostback), so rules and the AI see the question or label as text.
+// Endpoint for a Unified Login account is not confirmed: Meta's error is shown as is.
+const PROFILE = { questions: 4, question: 80, menu: 5, label: 30 };
+function profileBody({ iceBreakers, menu }) {
+  const body = { platform: 'instagram' };
+  if (iceBreakers.length) body.ice_breakers = [{ locale: 'default', call_to_actions: iceBreakers.map((q) => ({ question: q, payload: q })) }];
+  if (menu.length) {
+    body.persistent_menu = [{ locale: 'default', call_to_actions: menu.map((m) => (/^https:\/\//i.test(m.value)
+      ? { type: 'web_url', title: m.label, url: m.value }
+      : { type: 'postback', title: m.label, payload: m.value || m.label })) }];
+  }
+  return body;
+}
+async function setProfile(account, { iceBreakers, menu }) {
+  const token = decrypt(account.access_token_encrypted);
+  const path = `/${account.ig_user_id}/messenger_profile`;
+  try {
+    const clear = [!iceBreakers.length && 'ice_breakers', !menu.length && 'persistent_menu'].filter(Boolean);
+    if (clear.length) await igGraph(path, { method: 'DELETE', accessToken: token, body: { platform: 'instagram', fields: clear } });
+    if (iceBreakers.length || menu.length) await igGraph(path, { method: 'POST', accessToken: token, body: profileBody({ iceBreakers, menu }) });
+  } catch (err) {
+    await markIfTokenDead(account, err);
+    return { error: err.message.slice(0, 500) };
+  }
+  await pool.query('update ig_accounts set ice_breakers = $2, persistent_menu = $3 where id = $1',
+    [account.id, iceBreakers.length ? JSON.stringify(iceBreakers) : null, menu.length ? JSON.stringify(menu) : null]);
+  return {};
+}
+
 // Webhook fields to ask for, best first. Meta's docs name the reactions field two ways,
 // so each step drops one field; whatever Meta accepts is stored on the account.
 const FIELD_SETS = [
@@ -403,6 +451,6 @@ async function subscribeAccount(accountId, igUserId, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, dmMessage, react, subscribeAccount, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, dmMessage, react, subscribeAccount, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

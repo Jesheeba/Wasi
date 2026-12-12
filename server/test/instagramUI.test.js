@@ -15,6 +15,7 @@ const STAMP = Date.now();
 const IG = '17841400000000002';
 const realFetch = global.fetch;
 const graphPosts = [];
+const senderActions = [];
 let pgServer; let server; let pool; let browser; let tokenOwner; let agentToken; let emptyToken;
 
 before(async () => {
@@ -28,7 +29,10 @@ before(async () => {
     const u = String(url);
     if (!u.includes('graph.facebook.com')) return realFetch(url, opts);
     if (/\/media$/.test(new URL(u).pathname)) return { ok: true, status: 200, json: async () => ({ data: [{ id: '1801', caption: 'Red interlock bricks launch', media_type: 'IMAGE', media_url: 'https://cdn.test/1.jpg' }] }) };
-    graphPosts.push({ path: new URL(u).pathname, search: new URL(u).search, body: opts.body ? JSON.parse(opts.body) : null });
+    const body = opts.body ? JSON.parse(opts.body) : null;
+    // Seen / typing (phase E) are kept apart so the other tests read real sends.
+    if (['mark_seen', 'typing_on'].includes(body?.sender_action)) { senderActions.push(body.sender_action); return { ok: true, status: 200, json: async () => ({}) }; }
+    graphPosts.push({ path: new URL(u).pathname, search: new URL(u).search, method: opts.method, body });
     return { ok: true, status: 200, json: async () => ({ id: `out.${graphPosts.length}` }) };
   };
   const { createApp } = require('../src/app');
@@ -319,6 +323,31 @@ test('UI: rule form: quick-reply buttons and a card save; comment rules hide bot
   assert.deepEqual(row.quick_replies, ['Fees', 'Talk to a person']);
   assert.deepEqual(row.cards, [{ title: 'Group 4', subtitle: null, imageFileId: null, buttons: [{ label: 'Join', value: 'https://tnpsc.example/join' }, { label: 'Fees', value: 'Fees' }] }]);
   await page.waitForFunction(() => /\+ 2 buttons[\s\S]*\+ 1 card/.test(document.getElementById('ig-rules-tbody').innerText));
+  await page.close();
+});
+
+test('UI: phase E: opening a DM marks it seen, typing sends typing once; starters and menu save on Instagram', async () => {
+  senderActions.length = 0;
+  const page = await openIg(tokenOwner);
+  await page.click('[data-ig-conv] >> text=priya.k');
+  await page.waitForSelector('#ig-reply-text');
+  await page.type('#ig-reply-text', 'Hel');
+  await page.waitForTimeout(300);
+  assert.deepEqual(senderActions, ['mark_seen', 'typing_on'], 'one typing_on for several keystrokes');
+  await page.click('#ig-tab-settings');
+  await page.waitForFunction(() => document.getElementById('ig-set-hourly').value !== '');
+  await page.fill('#ig-ice-0', 'What is the price?');
+  await page.fill('#ig-menu', 'Website | https://rd.example\nPrice list');
+  await page.click('#ig-profile-form button[type="submit"]');
+  await page.waitForSelector('text=Saved on Instagram');
+  const post = graphPosts.filter((p) => p.path.endsWith('/messenger_profile')).at(-1);
+  assert.deepEqual(post.body.ice_breakers[0].call_to_actions, [{ question: 'What is the price?', payload: 'What is the price?' }]);
+  assert.deepEqual(post.body.persistent_menu[0].call_to_actions.map((c) => c.type), ['web_url', 'postback']);
+  await page.reload();
+  await page.waitForSelector('#view-instagram.active');
+  await page.click('#ig-tab-settings');
+  await page.waitForFunction(() => document.getElementById('ig-ice-0').value === 'What is the price?');
+  assert.equal(await page.inputValue('#ig-menu'), 'Website | https://rd.example\nPrice list');
   await page.close();
 });
 

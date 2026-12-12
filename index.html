@@ -1262,6 +1262,24 @@
               <p class="form-hint" id="ig-set-ai-hint"></p>
               <div class="ig-composer-actions"><button type="submit" class="btn-primary btn-auto">Save settings</button></div>
             </form>
+            <form class="table-card ig-card" id="ig-profile-form">
+              <h2 class="settings-card-title">Conversation starters and menu</h2>
+              <p class="form-hint">Shown on Instagram before someone first messages you (starters) and in the chat menu. A tap sends the question or button words to you, so your rules and the AI answer it. Not shown on Instagram on a computer.</p>
+              <fieldset class="ig-cards">
+                <legend class="form-label">Starter questions (up to 4)</legend>
+                <div class="ig-form-grid">
+                  <input id="ig-ice-0" class="form-input" maxlength="80" aria-label="Starter question 1" placeholder="What are the fees?">
+                  <input id="ig-ice-1" class="form-input" maxlength="80" aria-label="Starter question 2" placeholder="When does the next batch start?">
+                  <input id="ig-ice-2" class="form-input" maxlength="80" aria-label="Starter question 3">
+                  <input id="ig-ice-3" class="form-input" maxlength="80" aria-label="Starter question 4">
+                </div>
+              </fieldset>
+              <div class="form-group"><label class="form-label" for="ig-menu">Menu buttons (up to 5, one per line)</label>
+                <textarea id="ig-menu" class="form-input" rows="3" aria-describedby="ig-menu-hint" placeholder="Website | https://example.com&#10;Fees"></textarea>
+                <p class="form-hint" id="ig-menu-hint">"Label | https://link" opens a link; a label alone (or "Label | words") sends those words. Labels up to 30 characters.</p></div>
+              <p class="form-hint" id="ig-profile-status" aria-live="polite"></p>
+              <div class="ig-composer-actions"><button type="submit" class="btn-primary btn-auto">Save on Instagram</button></div>
+            </form>
           </div>
         </div>
 

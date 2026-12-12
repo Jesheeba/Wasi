@@ -1,3 +1,9 @@
+## feat(instagram-rich-messages): conversation starters, menu, seen and typing (IG4 phase E)
+- Settings: up to 4 conversation starters and 5 menu buttons, saved on Instagram
+  (Meta's error shown if refused). Taps reach rules and the AI as text.
+- Inbox: "seen" when a DM is opened, "typing..." while replying (best effort).
+- 7-day human agent tag not built (needs Meta App Review). Migration 131.
+
 ## feat(instagram-rich-messages): buttons, cards, hearts, quotes and reactions in Instagram DMs (IG4 phase D)
 - Inbox: quick-reply buttons, Send heart, Share a post, Quote a message, Heart on a
   message; the thread shows buttons/cards sent and the person's reaction.

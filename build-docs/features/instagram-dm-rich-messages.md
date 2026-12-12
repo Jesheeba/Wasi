@@ -51,3 +51,10 @@ Wrong type/oversize -> refused before upload, clear message. Window closed -> re
 - Inbound: a card button / ice-breaker tap (`messaging[].postback`) is stored as a DM whose text is the button label, so rules and AI handle it like typed text; a quick-reply tap already arrives as text. `messaging[].reaction` on our message sets `ig_sends.customer_reaction` (emoji, or the reaction name).
 - Webhook fields: `subscribeAccount` tries `messaging_postbacks` + `message_reactions`, then `messaging_reactions`, then without reactions, then the base set; stores what Meta accepted in `ig_accounts.webhook_fields`. Accounts connected earlier show a "Receive button taps and reactions" button (`POST /accounts/:igUserId/resubscribe`).
 - Not live-checked: the reactions field name, whether postbacks/reactions reach a Unified Login account, card rendering. Meta's App Dashboard Instagram webhook fields must include `messaging_postbacks` and `message_reactions` too.
+
+## Phase E, built 2026-12-12 (migration 131)
+- Settings tab "Conversation starters and menu": up to 4 starter questions (80 chars) and up to 5 menu buttons (30 chars; "Label | https://link" = web_url, else postback). Saved through `POST/DELETE /{ig_user_id}/messenger_profile` with `platform: instagram`; Wasi stores them only after Meta accepts, and shows Meta's error otherwise. Question/label limits are Messenger's; 5 menu buttons is Wasi's own cap.
+- A starter or menu tap arrives as a postback, already handled in phase D (DM with the label as text).
+- Inbox: opening a DM inside the window sends `mark_seen`; typing in the reply box sends `typing_on` at most every 20 s. Best effort, never blocks or reports.
+- Not live-checked: whether `/{ig_user_id}/messenger_profile` and sender actions accept a Unified Login (Business Integration System User) token; Meta documents them with Page tokens.
+- Not built: the 7-day human agent tag. It needs Meta's Human Agent permission (App Review) and its Instagram request shape was not confirmed; replies after 24 hours stay refused.

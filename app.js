@@ -11551,6 +11551,9 @@ document.addEventListener('DOMContentLoaded', () => {
       box.innerHTML = `<p class="settings-muted ig-pad">Couldn't load this conversation: ${esc(err.message || 'error')}</p>`;
       return;
     }
+    // Best effort, never waited on: "seen" for the person, "typing..." while replying.
+    if (c.dmOpen) authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/seen`, { method: 'POST' }).catch(() => {});
+    let lastTyping = 0;
     const draw = () => {
       box.innerHTML = `
         <div class="ig-thread-head">
@@ -11655,6 +11658,11 @@ document.addEventListener('DOMContentLoaded', () => {
         bytesNote.classList.toggle('text-danger', n > 1000);
       };
       textEl.addEventListener('input', updateBytes);
+      textEl.addEventListener('input', () => {
+        if (igView.target || !c.dmOpen || Date.now() - lastTyping < 20000) return;
+        lastTyping = Date.now();
+        authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/typing`, { method: 'POST' }).catch(() => {});
+      });
       document.getElementById('ig-composer').addEventListener('submit', async (e) => {
         e.preventDefault();
         const text = textEl.value.trim();
@@ -11965,7 +11973,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function loadIgSettings() {
     try { fillIgSettings(await authFetch('/api/instagram/settings')); } catch (err) { reportError(err); }
+    try { fillIgProfile(await authFetch('/api/instagram/profile')); } catch (err) { reportError(err); }
   }
+  function fillIgProfile(p) {
+    for (let i = 0; i < 4; i += 1) document.getElementById(`ig-ice-${i}`).value = p.iceBreakers?.[i] || '';
+    document.getElementById('ig-menu').value = (p.menu || []).map((m) => (m.value && m.value !== m.label ? `${m.label} | ${m.value}` : m.label)).join('\n');
+    document.getElementById('ig-profile-status').textContent = p.connected === false ? 'Connect Instagram first.' : '';
+  }
+  document.getElementById('ig-profile-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = {
+      iceBreakers: [0, 1, 2, 3].map((i) => igVal(`ig-ice-${i}`).trim()).filter(Boolean),
+      menu: igCardButtons(igVal('ig-menu')),
+    };
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    try {
+      fillIgProfile(await authFetch('/api/instagram/profile', { method: 'PUT', body: JSON.stringify(body) }));
+      showToast('Saved on Instagram', 'success');
+    } catch (err) { reportError(err); } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  });
   document.getElementById('ig-settings-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const body = {

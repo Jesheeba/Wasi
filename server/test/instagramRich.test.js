@@ -1,4 +1,4 @@
-// Instagram rich DMs, phase D (build-docs/features/instagram-dm-rich-messages.md):
+// Instagram rich DMs, phases D + E (build-docs/features/instagram-dm-rich-messages.md):
 // quick-reply buttons, heart sticker, post share, quoting, reactions both ways,
 // button taps (postbacks), cards in rules, webhook field subscription.
 // Real embedded Postgres; Meta and Supabase Storage faked via fetch.
@@ -17,6 +17,7 @@ let clientA; let tokenA; let tokenB; let conv;
 
 const graphCalls = [];
 let rejectFields = [];
+let profileError = null;
 const json = (status, b) => ({ ok: status < 300, status, json: async () => b, text: async () => JSON.stringify(b) });
 function fakeGraph(u, opts) {
   const url = new URL(u);
@@ -30,6 +31,7 @@ function fakeGraph(u, opts) {
     if (rejectFields.some((f) => fields.split(',').includes(f))) return json(400, { error: { message: `(#100) Invalid field ${fields}`, code: 100 } });
     return json(200, { success: true });
   }
+  if (p === `/${IG}/messenger_profile`) return profileError ? json(400, { error: { message: profileError, code: 100 } }) : json(200, { result: 'success' });
   if (method === 'POST' && p === `/${IG}/messages`) return json(200, body.sender_action ? { recipient_id: 'x' } : { recipient_id: 'x', message_id: `mid.out.${graphCalls.length}` });
   return json(404, { error: { message: `unknown ${method} ${p}` } });
 }
@@ -249,4 +251,50 @@ test('webhook fields: falls back when Meta rejects a field name, stores what was
   assert.match((await ig.subscribeAccount(acc.id, IG, 'token')).error, /Invalid field/);
   assert.equal((await one('select webhook_subscribed from ig_accounts where id = $1', [acc.id])).webhook_subscribed, false);
   rejectFields = [];
+});
+
+test('phase E: seen and typing go to Meta as sender actions; outside the window nothing is sent', async () => {
+  for (const [route, action] of [['seen', 'mark_seen'], ['typing', 'typing_on']]) {
+    const r = await api(`/api/instagram/conversations/${conv}/${route}`, tokenA, { method: 'POST' });
+    assert.deepEqual(await r.json(), { ok: true, reason: null });
+    assert.deepEqual(lastSend().body, { recipient: { id: 'IGSID1' }, sender_action: action });
+  }
+  await pool.query("update ig_conversations set last_inbound_at = now() - interval '25 hours' where id = $1", [conv]);
+  const n = graphCalls.length;
+  const r = await api(`/api/instagram/conversations/${conv}/typing`, tokenA, { method: 'POST' });
+  assert.equal((await r.json()).ok, false);
+  assert.equal(graphCalls.length, n);
+  await pool.query('update ig_conversations set last_inbound_at = now() where id = $1', [conv]);
+  assert.equal((await api(`/api/instagram/conversations/${conv}/seen`, tokenB, { method: 'POST' })).status, 404);
+});
+
+test('phase E: starters and menu saved on Instagram, shown back; clearing deletes; Meta refusal shown and nothing stored', async () => {
+  const put = (b, token = tokenA) => api('/api/instagram/profile', token, { method: 'PUT', body: JSON.stringify(b) });
+  const n = graphCalls.length;
+  const r = await put({ iceBreakers: ['What are the fees?', 'Next batch?'], menu: [{ label: 'Website', value: 'https://tnpsc.example' }, { label: 'Fees', value: 'Fees' }] });
+  assert.equal(r.status, 200);
+  const calls = graphCalls.slice(n).filter((c) => c.path === `/${IG}/messenger_profile`);
+  assert.deepEqual(calls.map((c) => c.method), ['POST']);
+  assert.deepEqual(calls[0].body, {
+    platform: 'instagram',
+    ice_breakers: [{ locale: 'default', call_to_actions: [{ question: 'What are the fees?', payload: 'What are the fees?' }, { question: 'Next batch?', payload: 'Next batch?' }] }],
+    persistent_menu: [{ locale: 'default', call_to_actions: [{ type: 'web_url', title: 'Website', url: 'https://tnpsc.example' }, { type: 'postback', title: 'Fees', payload: 'Fees' }] }],
+  });
+  let got = await (await api('/api/instagram/profile', tokenA)).json();
+  assert.deepEqual(got.iceBreakers, ['What are the fees?', 'Next batch?']);
+  const m = graphCalls.length;
+  assert.equal((await put({ iceBreakers: ['Fees?'], menu: [] })).status, 200);
+  const del = graphCalls.slice(m).find((c) => c.method === 'DELETE');
+  assert.deepEqual(del.body, { platform: 'instagram', fields: ['persistent_menu'] });
+  profileError = '(#100) Unsupported request';
+  const bad = await put({ iceBreakers: ['Changed?'], menu: [] });
+  assert.equal(bad.status, 502);
+  assert.match((await bad.json()).error, /Instagram refused: \(#100\) Unsupported request/);
+  profileError = null;
+  got = await (await api('/api/instagram/profile', tokenA)).json();
+  assert.deepEqual([got.iceBreakers, got.menu], [['Fees?'], []]);
+  assert.equal((await put({ iceBreakers: ['a', 'b', 'c', 'd', 'e'], menu: [] })).status, 400);
+  assert.equal((await put({ iceBreakers: [], menu: [{ label: 'Site', value: 'http://insecure' }] })).status, 400);
+  assert.equal((await put({ iceBreakers: ['x'.repeat(81)], menu: [] })).status, 400);
+  assert.equal((await put({ iceBreakers: ['Hi'], menu: [] }, tokenB)).status, 409, 'other client has no account');
 });

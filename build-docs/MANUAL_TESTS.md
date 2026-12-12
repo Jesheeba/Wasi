@@ -756,3 +756,10 @@ Status: PENDING (owner)
    heart sticker, the post. Tap "Fees": a DM rule with keyword fees answers.
 4. Make a DM rule with one card (picture + "Join | https://..." button); trigger it. Expected:
    the card, then the text. Heart one of Wasi's messages on the phone: the heart shows in Wasi.
+
+## 49. Instagram starters, menu, seen/typing (after migration 131 + deploy)
+1. Instagram > Settings: starters "What are the fees?", "Next batch?"; menu "Website |
+   https://..." and "Fees". Save on Instagram. If Meta refuses, note its exact error.
+2. On a phone open a new DM to the account: the starters show; tap one, a matching rule
+   answers. The menu shows in the chat; "Fees" sends Fees.
+3. Open that DM in Wasi and start typing: the phone shows Seen, then typing.

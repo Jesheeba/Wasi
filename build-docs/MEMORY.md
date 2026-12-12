@@ -16,6 +16,8 @@
   breaker tap is stored as a DM with the button label as text, so rules and AI need no
   separate payload handling. A rule with quick-reply buttons sends its text last
   (buttons vanish once another message arrives). Cards require reply text.
+- Phase E: starters/menu are stored in Wasi only after Meta accepts them. The 7-day
+  human agent tag is not built (needs Meta App Review + unconfirmed request shape).
 
 ## 2026-12-11 - Lead Ads + Instagram move from Sirah CRM to Wasi (approved, building)
 - Owner: Meta approved the Instagram review on the "Sirah CRM Leads" app
