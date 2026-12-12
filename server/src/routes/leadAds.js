@@ -67,8 +67,10 @@ router.patch('/pages/:pageId', asyncHandler(async (req, res) => {
 router.delete('/pages/:pageId', asyncHandler(async (req, res) => {
   const page = await ownPage(req);
   if (!page) return res.status(404).json({ error: 'Page not found' });
+  // Meta sends a linked Instagram account's events only while the app stays on its Page.
+  const { rows: usedByIg } = await pool.query("select 1 from ig_accounts where page_id = $1 and status = 'active' limit 1", [page.page_id]);
   try {
-    await socialMeta.graph(`/${page.page_id}/subscribed_apps`, { method: 'DELETE', accessToken: decrypt(page.access_token_encrypted) });
+    if (!usedByIg.length) await socialMeta.graph(`/${page.page_id}/subscribed_apps`, { method: 'DELETE', accessToken: decrypt(page.access_token_encrypted) });
   } catch (err) {
     // The Page may already have removed the app; the row goes either way.
     console.warn('leadAds: unsubscribing the Page failed', { pageId: page.page_id, error: err.message });

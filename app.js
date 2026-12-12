@@ -11386,12 +11386,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const accStatus = (a) => (a.status === 'active'
       ? (a.webhookSubscribed ? '<span class="badge badge-success">Connected</span>' : `<span class="badge badge-warning">Not receiving</span> <span class="settings-muted">${esc(a.lastError || '')}</span>`)
       : '<span class="badge badge-warning">Needs reconnect</span>');
+    // Meta sends comments and DMs only when the app is on the account's linked Facebook Page.
+    const PAGE_WARN = {
+      no_page: 'Meta shows no Facebook Page linked to this account, so it sends no comments or DMs. On Facebook, open your Page: Settings, Linked accounts, Instagram, and connect this account. Then press Check again.',
+      failed: 'Meta refused to add Wasi to the Facebook Page linked to this account. Reconnect Instagram as a Page admin, then press Check again.',
+    };
+    const pageWarn = (a) => (a.status === 'active' && PAGE_WARN[a.pageCheck] ? `<p class="settings-muted ig-page-warn" role="status"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> ${PAGE_WARN[a.pageCheck]}</p>` : '');
     box.innerHTML = `<ul class="leadads-page-list">${active.map((a) => `
         <li class="leadads-page" data-ig-account="${esc(a.igUserId)}">
           <span class="leadads-page-name">@${esc(a.username || a.igUserId)}</span>
           <span>${accStatus(a)}</span>
+          ${pageWarn(a)}
           ${canManage ? `<span class="leadads-page-actions">
             ${a.status === 'active' && a.webhookSubscribed && !a.webhookCurrent ? '<button type="button" class="btn-secondary btn-sm" data-ig-resubscribe>Receive button taps and reactions</button>' : ''}
+            ${a.status === 'active' && a.pageCheck !== 'subscribed' ? `<button type="button" class="btn-secondary btn-sm" data-ig-page-check>${a.pageCheck ? 'Check again' : 'Check Facebook Page'}</button>` : ''}
             ${a.status !== 'active' ? '<button type="button" class="btn-secondary btn-sm" data-ig-reconnect>Reconnect</button>' : ''}
             <button type="button" class="btn-secondary btn-sm" data-ig-disconnect>Disconnect</button>
           </span>` : ''}
@@ -11403,6 +11411,16 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const r = await authFetch(`/api/instagram/accounts/${encodeURIComponent(id)}/resubscribe`, { method: 'POST' });
         showToast(r.current ? 'Instagram now sends button taps and reactions to Wasi.' : `Meta accepted only: ${r.fields}`, r.current ? 'success' : 'warning');
+        renderInstagram();
+      } catch (err) { reportError(err); b.disabled = false; b.removeAttribute('aria-busy'); }
+    }));
+    box.querySelectorAll('[data-ig-page-check]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.closest('[data-ig-account]').dataset.igAccount;
+      b.disabled = true; b.setAttribute('aria-busy', 'true');
+      try {
+        const r = await authFetch(`/api/instagram/accounts/${encodeURIComponent(id)}/resubscribe`, { method: 'POST' });
+        const ok = r.pageCheck === 'subscribed';
+        showToast(ok ? 'Wasi is on the linked Facebook Page. Comments and DMs can now reach Wasi.' : 'Still not ready. See the note on the account.', ok ? 'success' : 'warning');
         renderInstagram();
       } catch (err) { reportError(err); b.disabled = false; b.removeAttribute('aria-busy'); }
     }));

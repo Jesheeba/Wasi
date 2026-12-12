@@ -452,7 +452,61 @@ async function subscribeAccount(accountId, igUserId, token) {
   return { error: lastError.message };
 }
 
+// Meta sends an account's comments and DMs only when its linked Facebook Page has this app
+// installed (any Page field). Find that Page with the tokens Wasi holds (the client's Lead Ads
+// Pages first, then the Instagram connection's own), install the app if missing, and store the
+// outcome (build-docs/features/instagram-page-subscribe.md). Never throws.
+async function ensurePage(account, token) {
+  const igUserId = String(account.ig_user_id);
+  try {
+    const tokensFor = new Map(); // page id -> tokens that can act on it
+    let pageId = null;
+    const consider = (id, pageToken, igId) => {
+      if (!id || !pageToken) return;
+      tokensFor.set(String(id), [...(tokensFor.get(String(id)) || []), pageToken]);
+      if (!pageId && String(igId || '') === igUserId) pageId = String(id);
+    };
+    const { rows: leadPages } = await pool.query('select page_id, access_token_encrypted from meta_lead_pages where client_id = $1', [account.client_id]);
+    for (const p of leadPages) {
+      try {
+        const pageToken = decrypt(p.access_token_encrypted);
+        const r = await socialMeta.graph(`/${p.page_id}?fields=instagram_business_account`, { accessToken: pageToken });
+        consider(p.page_id, pageToken, r.instagram_business_account?.id);
+      } catch { /* dead Page token: try the others */ }
+    }
+    try {
+      for (const p of await socialMeta.graphAll('/me/accounts?fields=id,access_token,instagram_business_account&limit=100', token, 200)) {
+        consider(p.id, p.access_token, p.instagram_business_account?.id);
+      }
+    } catch { /* the Instagram token may not be allowed to list Pages */ }
+
+    let check = 'no_page';
+    if (pageId) {
+      check = 'failed';
+      const { appId } = socialMeta.config();
+      for (const pageToken of tokensFor.get(pageId)) {
+        try {
+          const { data = [] } = await socialMeta.graph(`/${pageId}/subscribed_apps`, { accessToken: pageToken });
+          // Already installed: leave it, because a POST replaces the field list (would drop leadgen).
+          if (!data.some((a) => String(a.id) === String(appId))) {
+            await socialMeta.graph(`/${pageId}/subscribed_apps?subscribed_fields=leadgen`, { method: 'POST', accessToken: pageToken });
+          }
+          check = 'subscribed';
+          break;
+        } catch (err) {
+          console.warn('instagram: subscribing the linked Page failed', { igUserId, pageId, error: err.message });
+        }
+      }
+    }
+    await pool.query('update ig_accounts set page_id = $2, page_check = $3 where id = $1', [account.id, pageId, check]);
+    return { pageId, check };
+  } catch (err) {
+    console.warn('instagram: checking the linked Page failed', { igUserId, error: err.message });
+    return { pageId: null, check: null };
+  }
+}
+
 module.exports = {
-  parseEntry, parseReactions, dmMessage, react, subscribeAccount, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, dmMessage, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

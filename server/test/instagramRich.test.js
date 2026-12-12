@@ -243,7 +243,8 @@ test('webhook fields: falls back when Meta rejects a field name, stores what was
   assert.equal(st.accounts[0].webhookCurrent, false);
   rejectFields = [];
   const r = await api(`/api/instagram/accounts/${IG}/resubscribe`, tokenA, { method: 'POST' });
-  assert.deepEqual(await r.json(), { fields: ig.FIELD_SETS[0], current: true });
+  // pageCheck: no linked Page in this fake (instagramPage.test.js covers the Page).
+  assert.deepEqual(await r.json(), { fields: ig.FIELD_SETS[0], current: true, pageCheck: 'no_page' });
   st = await (await api('/api/instagram/status', tokenA)).json();
   assert.equal(st.accounts[0].webhookCurrent, true);
   assert.equal((await api(`/api/instagram/accounts/${IG}/resubscribe`, tokenB, { method: 'POST' })).status, 404);

@@ -3478,6 +3478,7 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .leadads-page-list { list-style: none; margin: 0.5rem 0; padding: 0; }
 .leadads-page { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
 .leadads-page-name { font-weight: 600; min-width: 10rem; }
+.ig-page-warn { flex-basis: 100%; order: 1; margin: 0; display: flex; gap: 6px; align-items: flex-start; }
 .leadads-page-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .leadads-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 0.75rem; }
 .leadads-answers summary { cursor: pointer; text-decoration: underline; }

@@ -1,3 +1,10 @@
+## feat(instagram-page-subscribe): add Wasi to the Instagram account's linked Facebook Page
+- Meta sends comments and DMs only when the app is on the account's linked Page; Wasi only
+  subscribed the Instagram account. On connect and "Check again" Wasi now finds the linked Page
+  (Lead Ads Page tokens, then the Instagram token) and adds the app with `leadgen` if missing.
+- Account card warns when no Page is linked or Meta refuses. Lead Ads disconnect keeps the app
+  on a Page an Instagram account uses. Migration 132.
+
 ## fix(instagram-webhooks): accept Instagram-login webhooks
 - No comment or DM on @mentorstnpsc ever reached Wasi: the app's "API setup with Instagram
   login" product sends them to Sirah CRM's own address, signed with the Instagram app secret.

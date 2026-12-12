@@ -16,6 +16,7 @@ const IG = '17841400000000002';
 const realFetch = global.fetch;
 const graphPosts = [];
 const senderActions = [];
+let linkedPages = []; // what Meta's me/accounts returns (instagram-page-subscribe)
 let pgServer; let server; let pool; let browser; let tokenOwner; let agentToken; let emptyToken;
 
 before(async () => {
@@ -28,6 +29,7 @@ before(async () => {
   global.fetch = async (url, opts = {}) => {
     const u = String(url);
     if (!u.includes('graph.facebook.com')) return realFetch(url, opts);
+    if (new URL(u).pathname.endsWith('/me/accounts')) return { ok: true, status: 200, json: async () => ({ data: linkedPages }) };
     if (/\/media$/.test(new URL(u).pathname)) return { ok: true, status: 200, json: async () => ({ data: [{ id: '1801', caption: 'Red interlock bricks launch', media_type: 'IMAGE', media_url: 'https://cdn.test/1.jpg' }] }) };
     const body = opts.body ? JSON.parse(opts.body) : null;
     // Seen / typing (phase E) are kept apart so the other tests read real sends.
@@ -348,6 +350,25 @@ test('UI: phase E: opening a DM marks it seen, typing sends typing once; starter
   await page.click('#ig-tab-settings');
   await page.waitForFunction(() => document.getElementById('ig-ice-0').value === 'What is the price?');
   assert.equal(await page.inputValue('#ig-menu'), 'Website | https://rd.example\nPrice list');
+  await page.close();
+});
+
+test('UI: no linked Facebook Page: the account warns, passes axe, and Check again fixes it', async () => {
+  await pool.query("update ig_accounts set page_check = 'no_page', page_id = null where ig_user_id = $1", [IG]);
+  const page = await openIg(tokenOwner);
+  await page.waitForSelector('.ig-page-warn');
+  assert.match(await page.locator('.ig-page-warn').innerText(), /no Facebook Page linked/);
+  await page.addScriptTag({ content: fs.readFileSync(path.join(__dirname, '..', '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') });
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    const v = await page.evaluate(async () => (await window.axe.run(document.getElementById('ig-connect'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map((x) => x.id));
+    assert.deepEqual(v, [], `axe ${theme}`);
+  }
+  linkedPages = [{ id: 'PAGE_UI', access_token: 'page-token', instagram_business_account: { id: IG } }]; // owner linked it on Facebook
+  await page.click('[data-ig-page-check]');
+  await page.waitForFunction(() => !document.querySelector('.ig-page-warn') && !document.querySelector('[data-ig-page-check]'));
+  assert.ok(graphPosts.some((c) => c.path.endsWith('/PAGE_UI/subscribed_apps') && /subscribed_fields=leadgen/.test(c.search)));
+  assert.equal((await pool.query('select page_check from ig_accounts where ig_user_id = $1', [IG])).rows[0].page_check, 'subscribed');
   await page.close();
 });
 

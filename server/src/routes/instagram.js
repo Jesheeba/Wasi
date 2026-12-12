@@ -27,6 +27,8 @@ const accountView = (a) => ({
   webhookSubscribed: a.webhook_subscribed, lastError: a.last_error, connectedAt: a.connected_at,
   // False when the account was subscribed before button taps and reactions were asked for.
   webhookCurrent: a.webhook_fields === instagram.FIELD_SETS[0],
+  // Whether the app is installed on the linked Facebook Page (Meta's condition for events).
+  pageCheck: a.page_check,
 });
 
 const router = Router();
@@ -48,14 +50,17 @@ router.post('/connect', managers, asyncHandler(async (req, res) => {
   res.json({ url: url.toString() });
 }));
 
-// Ask Meta again for every webhook field (button taps, reactions) on an account.
+// Ask Meta again for every webhook field (button taps, reactions) on an account, and
+// check the linked Facebook Page again.
 router.post('/accounts/:igUserId/resubscribe', managers, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query("select * from ig_accounts where client_id = $1 and ig_user_id = $2 and status = 'active'", [req.clientId, req.params.igUserId]);
   if (!rows[0]) return res.status(404).json({ error: 'Account not found' });
   await req.commitAndRelease();
-  const r = await instagram.subscribeAccount(rows[0].id, rows[0].ig_user_id, decrypt(rows[0].access_token_encrypted));
+  const token = decrypt(rows[0].access_token_encrypted);
+  const r = await instagram.subscribeAccount(rows[0].id, rows[0].ig_user_id, token);
+  const page = await instagram.ensurePage(rows[0], token);
   if (r.error) return res.status(502).json({ error: `Instagram refused: ${r.error}` });
-  res.json({ fields: r.fields, current: r.fields === instagram.FIELD_SETS[0] });
+  res.json({ fields: r.fields, current: r.fields === instagram.FIELD_SETS[0], pageCheck: page.check });
 }));
 
 router.delete('/accounts/:igUserId', managers, asyncHandler(async (req, res) => {
@@ -539,6 +544,7 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
       );
       if (!rows[0]) { taken += 1; continue; }
       await instagram.subscribeAccount(rows[0].id, String(a.id), token);
+      await instagram.ensurePage(rows[0], token);
       connected += 1;
     }
     if (connected) return back('connected', connected);

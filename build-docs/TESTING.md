@@ -1489,3 +1489,18 @@ Four files failed on master. No app code changed; three tests were stale.
   Instagram secret when unset, gets 401 and is never passed on.
 - Regression: instagram, instagramFiles, instagramPostPicker, instagramRich, instagramUI,
   leadAds, leadAdsUI, socialWebhook 78/78.
+
+## Instagram linked Page subscribe (2026-12-12)
+- `instagramPage.test.js` 7/7 (new, AC1-AC7): linked Page found via `me/accounts` subscribed with
+  `leadgen` using that Page's token; Page that already has the app gets no POST; no linked Page =
+  `no_page` and connect still succeeds; refused = `failed`; Lead Ads Page token used when the
+  Instagram token cannot list Pages; Check again re-runs (other client 404); Lead Ads disconnect
+  keeps the app on a Page an Instagram account uses.
+- `instagramUI.test.js` 14/14 (1 new): warning shown, axe clean light and dark on the account
+  card, Check again subscribes the Page and clears the warning.
+- `instagramRich.test.js`: resubscribe answer now also carries `pageCheck`; the exact-shape
+  assertion was updated (test out of date, not weakened).
+- Regression: instagram, instagramFiles, instagramPostPicker, leadAds, leadAdsUI, socialWebhook,
+  socialAccess, igAutomation all pass.
+- Flake (environment, not code): on this PC, embedded Postgres 18 `io_worker` processes outlive
+  their server; a test file can then hang or hit EPERM in `stop()` after all tests pass. Rerun passes.

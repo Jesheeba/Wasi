@@ -513,3 +513,12 @@ further since the account was confirmed working.
   gets the message. Excluding happens on the server.
 - List capped at 5,000 rows (red first); contacts past that are always
   included and the screen says so.
+
+## 2026-12-12 - Instagram: linked Facebook Page
+- Meta delivers Instagram (Facebook Login) events only when the app is on the linked Page.
+  Wasi checks and adds it on connect / "Check again" (features/instagram-page-subscribe.md).
+- Never POST `subscribed_apps` on a Page that already has the app: the call replaces the field
+  list and would drop `leadgen` (Wasi Lead Ads and Sirah CRM share this app). New installs use `leadgen`.
+- Never remove the app from a Page on Instagram disconnect; Lead Ads disconnect skips it while an
+  Instagram account uses the Page. Open risk (not changed): Lead Ads disconnect on a Page Sirah
+  CRM also uses removes the app for Sirah too.
