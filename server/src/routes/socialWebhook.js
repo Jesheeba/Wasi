@@ -53,6 +53,15 @@ router.post('/', asyncHandler(async (req, res) => {
   const signedBy = socialMeta.verifySignature(req.rawBody, req.get('x-hub-signature-256'));
   if (!signedBy) return res.status(401).json({ error: 'Invalid webhook signature' });
   const { object, entry } = req.body || {};
+  // One line per delivery, ids and field names only (no message text), so "did Meta
+  // send it, and for which account" is answerable from the logs.
+  if (Array.isArray(entry)) {
+    console.log('[social-webhook] received', JSON.stringify({ object, signedBy, entries: entry.map((e) => ({
+      id: e?.id,
+      fields: [...(Array.isArray(e?.changes) ? e.changes.map((c) => c?.field) : []), ...(Array.isArray(e?.messaging) ? ['messaging'] : [])],
+      echoes: Array.isArray(e?.messaging) ? e.messaging.filter((m) => m?.message?.is_echo).length : 0,
+    })) }));
+  }
   relay(signedBy === 'instagram' ? 'instagram_login' : object, req.rawBody, req.get('x-hub-signature-256'));
   const handler = HANDLERS[object];
   if (!handler || !Array.isArray(entry)) {
