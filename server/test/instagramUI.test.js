@@ -183,6 +183,7 @@ test('UI: Rules tab: add a comment rule with a post, see it listed, try a messag
   await page.click('#ig-tab-rules');
   await page.waitForSelector('#ig-rules-tbody >> text=No rules yet');
   await page.click('#ig-rule-new');
+  await page.selectOption('#ig-rule-applies', 'comment'); // new rules start as DM rules (owner: no comment automation by default)
   await page.waitForSelector('#ig-rule-media option[value="1801"]', { state: 'attached' });
   await page.fill('#ig-rule-name', 'Price');
   await page.selectOption('#ig-rule-media', '1801');
@@ -217,6 +218,20 @@ test('UI: Rules tab: add a comment rule with a post, see it listed, try a messag
   await page.click('[data-ig-rule-delete]');
   await page.click('#modal-confirm-action-btn');
   await page.waitForSelector('#ig-rules-tbody >> text=No rules yet');
+  await page.close();
+});
+
+test('UI: rule form: new rules start as DM rules with a File field; comment rules hide it; upload without storage explains why', async () => {
+  const page = await openIg(tokenOwner);
+  await page.click('#ig-tab-rules');
+  await page.click('#ig-rule-new');
+  assert.equal(await page.inputValue('#ig-rule-applies'), 'dm');
+  assert.equal(await page.locator('#ig-rule-file-group').isVisible(), true);
+  await page.selectOption('#ig-rule-applies', 'comment');
+  assert.equal(await page.locator('#ig-rule-file-group').isHidden(), true);
+  await page.selectOption('#ig-rule-applies', 'dm');
+  await page.setInputFiles('#ig-rule-file-input', { name: 'Syllabus.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+  await page.waitForFunction(() => /not set up/.test(document.body.innerText));
   await page.close();
 });
 

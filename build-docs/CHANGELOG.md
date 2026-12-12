@@ -1,3 +1,11 @@
+## feat(instagram-dm-files): DM rules can send a file (IG4 phase C)
+- DM and story-reply rules get "Attach file": the file is uploaded once
+  (`POST /api/instagram/files`, Owner/Admin/Manager) and sent right after the
+  rule's reply through a fresh 1-hour signed link. A rule may be file-only.
+- Comment rules cannot carry a file (Meta does not document attachments in a
+  private reply; owner does not want comment automation). New rules start as DM rules.
+- Rule DM text checked in bytes (1000) like inbox DMs. Migration 128 (`ig_rules.file_id`).
+
 ## feat(instagram-dm-files): send PDFs, images, video and audio in Instagram DMs (IG4 phase A)
 - Instagram inbox: "Attach file" for PDF (25 MB), PNG/JPEG (8 MB), MP4/MOV/WEBM/OGG/AVI
   and AAC/M4A/WAV (25 MB); an optional message goes right after the file.

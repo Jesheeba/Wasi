@@ -4,6 +4,8 @@
 const { pool } = require('../db/pool');
 const socialMeta = require('../utils/socialMeta');
 const { decrypt } = require('../utils/encryption');
+const crypto = require('crypto');
+const objectStorage = require('../utils/objectStorage');
 
 const DM_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -39,6 +41,29 @@ function checkFile(file) {
   return { kind, ext, mime: EXT_MIME[ext] };
 }
 const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention']);
+const SIGNED_LINK_FOR_META_S = 60 * 60; // Meta downloads it right away
+
+// Stores a checked file privately (Supabase Storage) and records it. Returns the ig_files row.
+async function storeFile(clientId, file, checked, createdBy = null) {
+  const path = `ig/${clientId}/${crypto.randomUUID()}.${checked.ext}`;
+  await objectStorage.put(path, file.buffer, checked.mime);
+  // multer reads multipart file names as latin1; browsers send UTF-8 (Tamil names).
+  const name = Buffer.from(String(file.originalname || `file.${checked.ext}`), 'latin1').toString('utf8')
+    .replace(/[\u0000-\u001f/\\]/g, '_').slice(0, 200);
+  const { rows } = await pool.query(
+    'insert into ig_files (client_id, storage_path, file_name, mime, kind, bytes, created_by) values ($1, $2, $3, $4, $5, $6, $7) returning *',
+    [clientId, path, name, checked.mime, checked.kind, file.size, createdBy]
+  );
+  return rows[0];
+}
+
+// What send() needs for one stored file: { id, kind, url } with a fresh 1-hour link, or null.
+async function fileForSend(clientId, fileId) {
+  if (!fileId) return null;
+  const { rows } = await pool.query('select id, kind, storage_path from ig_files where client_id = $1 and id = $2', [clientId, fileId]);
+  if (!rows[0]) return null;
+  return { id: rows[0].id, kind: rows[0].kind, url: await objectStorage.signedUrl(rows[0].storage_path, SIGNED_LINK_FOR_META_S) };
+}
 
 const str = (v) => (typeof v === 'string' && v ? v : typeof v === 'number' ? String(v) : null);
 // Webhook times are seconds (entry.time) or milliseconds (messaging.timestamp).
@@ -255,6 +280,6 @@ async function send(account, req) {
 }
 
 module.exports = {
-  parseEntry, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile,
+  parseEntry, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

@@ -733,3 +733,9 @@ Status: PENDING (owner)
 4. Type a long Tamil message: the byte count turns red past 1000 and Send is refused
    with a clear message.
 5. Pick a .docx: refused before sending ("Instagram DMs accept PDF, ...").
+
+## 46. Instagram DM rule with a file (after migration 128 + deploy)
+1. Instagram > Rules > New rule: DM, keyword `syllabus`, reply "Here is the syllabus",
+   Attach file = a PDF, Save.
+2. From another Instagram account DM the connected account: `syllabus`.
+3. Expected: the reply, then the PDF arrive; both show in the Wasi thread as "Rule".

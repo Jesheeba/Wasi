@@ -2,7 +2,6 @@
 // `router`: tenant-scoped. Viewing and replying: Admin/Manager/Agent (it is
 // an inbox). Connect/disconnect: Admin/Manager. `callbackRouter` is public:
 // Meta redirects the browser there (signed state, as routes/ads.js).
-const crypto = require('crypto');
 const { Router } = require('express');
 const multer = require('multer');
 const { z } = require('zod');
@@ -152,21 +151,8 @@ const parseUpload = (req, res, next) => uploadFile(req, res, (err) => {
   if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Files can be at most 25 MB.' : 'Could not read the file.' });
   next();
 });
-const SIGNED_LINK_FOR_META_S = 60 * 60; // Meta downloads it right away
 const SIGNED_LINK_FOR_VIEW_S = 10 * 60;
-
-// Stores the file (Supabase Storage) and records it; returns what send() needs.
-async function storeFile(req, file, checked) {
-  const path = `ig/${req.clientId}/${crypto.randomUUID()}.${checked.ext}`;
-  await objectStorage.put(path, file.buffer, checked.mime);
-  // multer reads multipart file names as latin1; browsers send UTF-8 (Tamil names).
-  const name = Buffer.from(String(file.originalname || `file.${checked.ext}`), 'latin1').toString('utf8').replace(/[\u0000-\u001f/\\]/g, '_').slice(0, 200);
-  const { rows } = await pool.query(
-    'insert into ig_files (client_id, storage_path, file_name, mime, kind, bytes, created_by) values ($1, $2, $3, $4, $5, $6, $7) returning id',
-    [req.clientId, path, name, checked.mime, checked.kind, file.size, req.actorId || null]
-  );
-  return { id: rows[0].id, kind: checked.kind, url: await objectStorage.signedUrl(path, SIGNED_LINK_FOR_META_S) };
-}
+const fileView = (f) => (f ? { id: f.id, name: f.file_name, kind: f.kind, bytes: f.bytes } : null);
 
 router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async (req, res) => {
   const { channel, text, eventId } = replyBody.parse({ ...req.body, eventId: req.body?.eventId || undefined });
@@ -181,7 +167,10 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
     const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
     await req.commitAndRelease();
     let file;
-    try { file = await storeFile(req, req.file, checked); } catch (err) {
+    try {
+      const row = await instagram.storeFile(req.clientId, req.file, checked, req.actorId || null);
+      file = await instagram.fileForSend(req.clientId, row.id);
+    } catch (err) {
       console.error('instagram: storing a file failed', { clientId: req.clientId, error: err.message });
       return res.status(502).json({ error: 'Could not store the file. Please try again.' });
     }
@@ -204,6 +193,21 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
   const result = await instagram.send(acc[0], { channel, body: text, event, conversation, source: 'human', sentBy: req.actorId });
   if (result.status !== 'sent') return res.status(result.status === 'skipped' ? 409 : 502).json({ error: result.reason });
   res.json({ id: result.id, status: result.status });
+}));
+
+// Upload a file to use in a rule (Owner/Admin/Manager). Stored once, reused by every send.
+router.post('/files', managers, parseUpload, asyncHandler(async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a file.' });
+  const checked = instagram.checkFile(req.file);
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  if (!objectStorage.isConfigured()) return res.status(409).json({ error: 'Sending files is not set up on this Wasi server yet.' });
+  await req.commitAndRelease();
+  try {
+    res.status(201).json(fileView(await instagram.storeFile(req.clientId, req.file, checked, req.actorId || null)));
+  } catch (err) {
+    console.error('instagram: storing a rule file failed', { clientId: req.clientId, error: err.message });
+    res.status(502).json({ error: 'Could not store the file. Please try again.' });
+  }
 }));
 
 // A short-lived link to view a file this client sent.
@@ -231,6 +235,7 @@ const ruleBody = z.object({
   action: z.enum(['public_reply', 'private_reply', 'both', 'dm_reply']),
   replyText: optText(2200),
   dmText: optText(1000),
+  fileId: z.string().uuid().nullish().transform((v) => v || null),
   enabled: z.boolean().default(true),
   priority: z.number().int().min(-100).max(100).default(0),
 }).superRefine((r, ctx) => {
@@ -241,44 +246,62 @@ const ruleBody = z.object({
   }
   if (!forComment && r.mediaId) issue('mediaId', 'Only comment rules can be limited to one post.');
   if (!forComment && r.keywords.includes('*')) issue('keywords', '"*" (any comment) works only for comments. DM rules need keywords; the AI answers the rest.');
-  if (['public_reply', 'both', 'dm_reply'].includes(r.action) && !r.replyText) issue('replyText', 'Write the reply.');
+  if (forComment && r.fileId) issue('fileId', 'Files can be sent only by DM and story-reply rules.');
+  if (['public_reply', 'both'].includes(r.action) && !r.replyText) issue('replyText', 'Write the reply.');
+  if (r.action === 'dm_reply' && !r.replyText && !r.fileId) issue('replyText', 'Write the reply or attach a file.');
   if (['private_reply', 'both'].includes(r.action) && !r.dmText) issue('dmText', 'Write the private reply (sent by DM).');
-  if (r.action === 'dm_reply' && r.replyText && r.replyText.length > instagram.LIMITS.dm) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} characters.`);
+  const tooLong = (t) => t && Buffer.byteLength(t, 'utf8') > instagram.LIMITS.dm;
+  if (r.action === 'dm_reply' && tooLong(r.replyText)) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
+  if (tooLong(r.dmText)) issue('dmText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
 });
+// The file must be this client's own.
+async function checkRuleFile(req, b) {
+  if (!b.fileId) return null;
+  const { rows } = await req.db.query('select id from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
+  return rows[0] ? null : 'That file was not found. Upload it again.';
+}
+const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file_bytes
+  from ig_rules r left join ig_files f on f.id = r.file_id where r.client_id = $1`;
 const ruleView = (r) => ({
   id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
   replyText: r.reply_text, dmText: r.dm_text, enabled: r.enabled, priority: r.priority,
+  file: r.file_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
 });
-const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority];
+const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId];
+const oneRule = async (req, id) => (await req.db.query(`${RULES_SQL} and r.id = $2`, [req.clientId, id])).rows[0];
 
 router.get('/rules', managers, asyncHandler(async (req, res) => {
-  const { rows } = await req.db.query('select * from ig_rules where client_id = $1 order by priority desc, created_at', [req.clientId]);
+  const { rows } = await req.db.query(`${RULES_SQL} order by r.priority desc, r.created_at`, [req.clientId]);
   res.json({ rules: rows.map(ruleView) });
 }));
 
 router.post('/rules', managers, asyncHandler(async (req, res) => {
   const b = ruleBody.parse(req.body);
+  const fileError = await checkRuleFile(req, b);
+  if (fileError) return res.status(400).json({ error: fileError });
   const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
   if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
   const { rows } = await req.db.query(
-    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning *`,
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
     [req.clientId, ...ruleParams(b)]
   );
-  res.status(201).json(ruleView(rows[0]));
+  res.status(201).json(ruleView(await oneRule(req, rows[0].id)));
 }));
 
 router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   const b = ruleBody.parse(req.body);
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
+  const fileError = await checkRuleFile(req, b);
+  if (fileError) return res.status(400).json({ error: fileError });
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
-       dm_text = $9, enabled = $10, priority = $11, updated_at = now()
-     where client_id = $1 and id = $2 returning *`,
+       dm_text = $9, enabled = $10, priority = $11, file_id = $12, updated_at = now()
+     where client_id = $1 and id = $2 returning id`,
     [req.clientId, req.params.id, ...ruleParams(b)]
   );
   if (!rows[0]) return res.status(404).json({ error: 'Rule not found' });
-  res.json(ruleView(rows[0]));
+  res.json(ruleView(await oneRule(req, rows[0].id)));
 }));
 
 router.delete('/rules/:id', managers, asyncHandler(async (req, res) => {

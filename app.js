@@ -11603,7 +11603,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
   const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply' };
   const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM' };
-  const igRules = { list: [], editing: null, media: null };
+  const igRules = { list: [], editing: null, media: null, file: null };
   const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
   const igVal = (id) => document.getElementById(id).value;
 
@@ -11646,7 +11646,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${esc(r.keywords.join(', '))}</td>
-        <td>${esc(IG_ACTION_LABEL[r.action])}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}</td>
         <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
         <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
@@ -11654,7 +11654,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tbody.querySelectorAll('[data-ig-rule-toggle]').forEach((el) => el.addEventListener('change', async () => {
       const r = ruleOf(el);
       try {
-        await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'PUT', body: JSON.stringify({ ...r, enabled: el.checked }) });
+        await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'PUT', body: JSON.stringify({ ...r, fileId: r.file?.id || null, enabled: el.checked }) });
         r.enabled = el.checked;
       } catch (err) { el.checked = !el.checked; reportError(err); }
     }));
@@ -11679,11 +11679,38 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ig-rule-reply-group').hidden = comment && action === 'private_reply';
     document.getElementById('ig-rule-dm-group').hidden = !comment || action === 'public_reply';
     document.getElementById('ig-rule-reply-label').textContent = comment ? 'Public reply' : 'DM reply';
+    document.getElementById('ig-rule-file-group').hidden = comment;
   }
+
+  function showIgRuleFile() {
+    const f = igRules.file;
+    const box = document.getElementById('ig-rule-file-chosen');
+    box.hidden = !f;
+    box.innerHTML = f ? `<span><i data-lucide="${IG_FILE_ICON[f.kind] || 'paperclip'}" class="icon-14"></i> ${esc(f.name)} (${esc(igFileSize(f.bytes))})</span>
+      <button type="button" class="btn-secondary btn-sm" id="ig-rule-file-remove" aria-label="Remove file from this rule">Remove</button>` : '';
+    document.getElementById('ig-rule-file-pick').hidden = Boolean(f);
+    document.getElementById('ig-rule-file-remove')?.addEventListener('click', () => { igRules.file = null; showIgRuleFile(); });
+    if (window.lucide) window.lucide.createIcons();
+  }
+  document.getElementById('ig-rule-file-input')?.addEventListener('change', async (e) => {
+    const picked = e.target.files[0];
+    e.target.value = '';
+    if (!picked) return;
+    const pick = document.getElementById('ig-rule-file-pick');
+    pick.setAttribute('aria-busy', 'true');
+    try {
+      const body = new FormData();
+      body.append('file', picked);
+      igRules.file = await authFetch('/api/instagram/files', { method: 'POST', body });
+      showIgRuleFile();
+    } catch (err) { reportError(err); } finally { pick.removeAttribute('aria-busy'); }
+  });
 
   async function openIgRuleForm(rule) {
     igRules.editing = rule || null;
-    const r = rule || { name: '', appliesTo: 'comment', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0 };
+    const r = rule || { name: '', appliesTo: 'dm', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0, file: null };
+    igRules.file = r.file || null;
+    showIgRuleFile();
     document.getElementById('ig-rule-form-title').textContent = rule ? `Edit rule: ${rule.name}` : 'New rule';
     document.getElementById('ig-rule-name').value = r.name;
     document.getElementById('ig-rule-applies').value = r.appliesTo;
@@ -11722,6 +11749,7 @@ document.addEventListener('DOMContentLoaded', () => {
       keywords: splitWords(igVal('ig-rule-keywords')), action: comment ? igVal('ig-rule-action') : 'dm_reply',
       replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
       dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
+      fileId: comment ? null : igRules.file?.id || null,
       enabled: document.getElementById('ig-rule-enabled').checked, priority: Number(igVal('ig-rule-priority')) || 0,
     };
     const id = igRules.editing?.id;

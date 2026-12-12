@@ -1425,3 +1425,14 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression: all 9 embedded-Postgres suites 88/88 (AI jobs, IG automation, Instagram,
   Instagram files, Instagram UI, Lead Ads, Lead Ads UI, social access, social webhook);
   `oneSystem` + `themeAndVisualRefresh` 21/21 against a throwaway seeded database.
+
+## Instagram DM files, phase C (2026-12-12)
+- `instagramFiles.test.js` 7/7 (2 new): Agent cannot upload (403), bad file 400,
+  manager upload 201 (id/name/kind/bytes only), file-only DM rule allowed, comment rule
+  with a file 400, another client's file 400, 1200-byte Tamil rule text 400, rule with
+  neither text nor file 400; webhook DM "FEES" -> Meta gets the text then the PDF
+  (signed link), both `ig_sends` rows recorded with the rule id and file id.
+- `instagramUI` 10/10 (1 new: DM default, File field hidden for comment rules,
+  upload without storage explains why). One existing test changed by intent: it
+  relied on new rules defaulting to Comment; it now picks Comment explicitly.
+- Regression: `igAutomation`, `instagram` pass (37/37 with the UI file).

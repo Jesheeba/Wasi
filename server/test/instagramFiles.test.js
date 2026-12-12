@@ -195,3 +195,51 @@ test('Meta refuses the file: 502 with its reason, the failed send keeps its file
   const last = graphCalls.filter((c) => c.method === 'POST' && c.path === `/${IG}/messages`).pop();
   assert.equal(last.body.message.attachment.type, 'image');
 });
+
+// --- Phase C: a DM rule sends a file ---
+const uploadRuleFile = (token, buffer, name) => {
+  const form = new FormData();
+  form.append('file', new Blob([buffer]), name);
+  return realFetch(`${base}/api/instagram/files`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+};
+const rule = (token, body, id) => api(id ? `/api/instagram/rules/${id}` : '/api/instagram/rules', token, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+
+test('C: rule files: Agent cannot upload; manager upload is stored once; comment rules and foreign files are refused; DM byte limit applies to rules', async () => {
+  assert.equal((await uploadRuleFile(agentToken, PDF, 'a.pdf')).status, 403);
+  assert.equal((await uploadRuleFile(tokenA, Buffer.from('nope'), 'a.pdf')).status, 400);
+  const up = await uploadRuleFile(tokenA, PDF, 'TNPSC Group 4 syllabus.pdf');
+  assert.equal(up.status, 201);
+  const file = await up.json();
+  assert.deepEqual(Object.keys(file).sort(), ['bytes', 'id', 'kind', 'name']);
+  const base1 = { name: 'Syllabus', appliesTo: 'dm', keywords: ['syllabus'], action: 'dm_reply', replyText: null, fileId: file.id };
+  const ok = await rule(tokenA, base1);
+  assert.equal(ok.status, 201, 'a DM rule may be file-only');
+  assert.deepEqual((await ok.json()).file, { id: file.id, name: 'TNPSC Group 4 syllabus.pdf', kind: 'file', bytes: PDF.length });
+  const commentRule = await rule(tokenA, { name: 'c', appliesTo: 'comment', keywords: ['x'], action: 'public_reply', replyText: 'hi', fileId: file.id });
+  assert.equal(commentRule.status, 400);
+  const otherFile = await (await uploadRuleFile(tokenB, PDF, 'b.pdf')).json();
+  assert.equal(otherFile.id === undefined, false);
+  // Client B has no ig account but may upload; using B's file in A's rule is refused.
+  const foreign = await rule(tokenA, { ...base1, name: 'foreign', keywords: ['foreign'], fileId: otherFile.id });
+  assert.equal(foreign.status, 400);
+  assert.match((await foreign.json()).error, /not found/);
+  const tooLong = await rule(tokenA, { ...base1, name: 'long', keywords: ['long'], replyText: 'த'.repeat(400) });
+  assert.equal(tooLong.status, 400);
+  assert.equal((await rule(tokenA, { name: 'empty', appliesTo: 'dm', keywords: ['empty'], action: 'dm_reply' })).status, 400, 'no text and no file');
+  const listed = (await (await api('/api/instagram/rules', tokenA)).json()).rules.find((r) => r.name === 'Syllabus');
+  assert.equal(listed.file.id, file.id);
+});
+
+test('C: a DM "SYLLABUS" gets the rule reply, then its PDF through a fresh signed link', async () => {
+  const file = await (await uploadRuleFile(tokenA, PDF, 'Fees.pdf')).json();
+  const made = await (await rule(tokenA, { name: 'Fees', appliesTo: 'dm', keywords: ['fees'], action: 'dm_reply', replyText: 'Here are our fees', fileId: file.id, priority: 50 })).json();
+  const start = graphCalls.length;
+  await webhook({ messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: IG }, timestamp: Date.now(), message: { mid: `mid.fees.${STAMP}`, text: 'FEES' } }] });
+  const sends = graphCalls.slice(start).filter((c) => c.method === 'POST' && c.path === `/${IG}/messages`);
+  assert.equal(sends.length, 2, JSON.stringify(sends));
+  assert.deepEqual(sends[0].body.message, { text: 'Here are our fees' });
+  assert.equal(sends[1].body.message.attachment.type, 'file');
+  assert.match(sends[1].body.message.attachment.payload.url, /^https:\/\/storage\.test\/storage\/v1\/object\/sign\/wasi-media\/ig\/.+\.pdf\?token=signed$/);
+  const rows = (await pool.query("select body, file_id, status, source from ig_sends where rule_id = $1 order by created_at", [made.id])).rows;
+  assert.deepEqual(rows.map((r) => [r.body, r.file_id, r.status, r.source]), [['Here are our fees', null, 'sent', 'rule'], ['', file.id, 'sent', 'rule']]);
+});

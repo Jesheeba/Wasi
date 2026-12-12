@@ -76,9 +76,21 @@ async function flagForHuman(conversationId, reason, { cooldown = false } = {}) {
 async function runRule(account, conversation, event, rule, settings) {
   const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: true });
   const out = [];
-  for (const a of actionsFor(rule)) {
+  const actions = actionsFor(rule).filter((a) => a.body); // a DM rule may be file-only
+  if (rule.file_id && rule.applies_to !== 'comment') actions.push({ channel: 'dm', body: '', fileId: rule.file_id });
+  for (const { fileId, ...a } of actions) {
     const req = { ...a, event, conversation, source: 'rule', ruleId: rule.id };
-    out.push(why ? await instagram.record(account, req, 'skipped', { reason: why }) : await instagram.send(account, req));
+    if (why) { out.push(await instagram.record(account, req, 'skipped', { reason: why })); continue; }
+    if (fileId) {
+      let file = null;
+      try { file = await instagram.fileForSend(account.client_id, fileId); } catch (err) {
+        out.push(await instagram.record(account, req, 'failed', { reason: `Could not prepare the file: ${err.message}`.slice(0, 500) }));
+        continue;
+      }
+      if (!file) { out.push(await instagram.record(account, req, 'skipped', { reason: 'The rule\'s file was deleted.' })); continue; }
+      req.file = file;
+    }
+    out.push(await instagram.send(account, req));
   }
   return out;
 }
