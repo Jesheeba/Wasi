@@ -6,6 +6,7 @@ const socialMeta = require('../utils/socialMeta');
 const { decrypt } = require('../utils/encryption');
 const crypto = require('crypto');
 const objectStorage = require('../utils/objectStorage');
+const inboundMedia = require('./igInboundMedia');
 
 const DM_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -86,6 +87,7 @@ function parseMessage(igUserId, m, fallbackTime) {
     authorId: sender,
     authorHandle: null,
     text: str(message.text),
+    attachments: inboundMedia.parseAttachments(message.attachments),
     mediaId: str(message.reply_to?.story?.id),
     parentId: null,
     occurredAt: toDate(m.timestamp ?? fallbackTime),
@@ -195,14 +197,16 @@ async function handleInstagramEntry(entry) {
     const conversation = isOwn ? null : await upsertConversation(account, ev);
     const inserted = await pool.query(
       `insert into ig_events (client_id, account_id, conversation_id, kind, provider_id, author_id, author_handle, text,
-         media_id, parent_id, is_own, occurred_at, raw)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         media_id, parent_id, is_own, occurred_at, raw, attachments)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        on conflict (account_id, provider_id) do nothing returning *`,
       [account.client_id, account.id, conversation?.id || null, ev.kind, ev.providerId, ev.authorId, ev.authorHandle,
-        ev.text, ev.mediaId, ev.parentId, Boolean(isOwn), ev.occurredAt, JSON.stringify(ev.raw ?? null)]
+        ev.text, ev.mediaId, ev.parentId, Boolean(isOwn), ev.occurredAt, JSON.stringify(ev.raw ?? null),
+        ev.attachments ? JSON.stringify(ev.attachments) : null]
     );
     const row = inserted.rows[0];
     if (!row || row.is_own) continue;
+    inboundMedia.startCopy(row); // background: Meta's media links expire
     for (const hook of NEW_EVENT_HOOKS) {
       // A failing automation must never lose the event or make Meta retry it.
       try { await hook({ account, conversation, event: row }); } catch (err) {

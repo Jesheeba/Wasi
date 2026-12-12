@@ -1436,3 +1436,14 @@ Four files failed on master. No app code changed; three tests were stale.
   upload without storage explains why). One existing test changed by intent: it
   relied on new rules defaulting to Comment; it now picks Comment explicitly.
 - Regression: `igAutomation`, `instagram` pass (37/37 with the UI file).
+
+## Instagram DM files, phase B (2026-12-12)
+- `instagramFiles.test.js` 9/9 (2 new): DM with photo (via an in-CDN redirect), PDF,
+  shared post, view-once and a `169.254.169.254` link: photo/PDF stored under
+  `ig/<client>/in/` with mime/kind/size, share kept as a link, view-once kept without
+  URL, the non-Meta link never fetched and marked not saved; thread exposes file ids
+  (no Meta link for stored media); `/files/:id` opens received media; list shows
+  "Photo, File, Shared post". Expired link (403) recorded; storage off leaves links.
+- `instagramUI` 10/10: received photo button + shared-post link (`noopener noreferrer`);
+  axe passes with attachments in the thread.
+- Regression: `igAutomation`, `instagram`, `socialWebhook` (49/49 with the UI file).

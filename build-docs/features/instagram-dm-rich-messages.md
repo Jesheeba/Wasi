@@ -1,4 +1,4 @@
-# Instagram DMs: files, media and rich messages (IG4) - approved 2026-12-12; phases A + C built
+# Instagram DMs: files, media and rich messages (IG4) - approved 2026-12-12; phases A + C + B built
 
 ## Purpose
 Instagram DMs in Wasi send plain text only, and an incoming photo/PDF/voice note shows as an empty message.

@@ -739,3 +739,10 @@ Status: PENDING (owner)
    Attach file = a PDF, Save.
 2. From another Instagram account DM the connected account: `syllabus`.
 3. Expected: the reply, then the PDF arrive; both show in the Wasi thread as "Rule".
+
+## 47. Instagram: media people send (after migration 129 + deploy)
+1. From another Instagram account DM the connected account a photo, a voice note and
+   share one of its posts.
+2. Expected in Wasi: "Photo" and "Voice note" open the files (also after a day: Meta's
+   own links expire); "Shared post" opens the post on Instagram; the list shows
+   "Photo" etc. for the last message.

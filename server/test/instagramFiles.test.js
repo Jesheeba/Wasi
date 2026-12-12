@@ -41,6 +41,18 @@ function fakeStorage(u, opts) {
   return json(404, { message: 'unknown' });
 }
 
+// Meta's CDN (phase B). /gone = an expired link; /hop redirects within the CDN.
+const externalCalls = [];
+const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(800)]);
+function fakeCdn(u) {
+  const p = new URL(u).pathname;
+  if (p === '/gone') return new Response('expired', { status: 403 });
+  if (p === '/hop') return new Response(null, { status: 302, headers: { location: 'https://scontent.cdninstagram.com/photo.jpg' } });
+  if (p === '/photo.jpg') return new Response(JPG, { status: 200, headers: { 'content-type': 'image/jpeg', 'content-length': String(JPG.length) } });
+  if (p === '/doc') return new Response(PDF, { status: 200, headers: { 'content-type': 'application/pdf' } });
+  return new Response('nope', { status: 404 });
+}
+
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(2000, 0x20)]);
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(500)]);
 const sign = (raw) => `sha256=${crypto.createHmac('sha256', SECRET).update(raw).digest('hex')}`;
@@ -70,6 +82,8 @@ before(async () => {
     const u = String(url);
     if (u.includes('graph.facebook.com')) return fakeGraph(u, opts);
     if (u.startsWith(STORAGE)) return fakeStorage(u, opts);
+    if (/^https:\/\/[^/]*(cdninstagram\.com|fbsbx\.com)\//.test(u)) return fakeCdn(u);
+    if (!u.startsWith('http://127.0.0.1')) { externalCalls.push(u); throw new Error(`test: unexpected external fetch ${u}`); }
     return realFetch(url, opts);
   };
   const { createApp } = require('../src/app');
@@ -242,4 +256,57 @@ test('C: a DM "SYLLABUS" gets the rule reply, then its PDF through a fresh signe
   assert.match(sends[1].body.message.attachment.payload.url, /^https:\/\/storage\.test\/storage\/v1\/object\/sign\/wasi-media\/ig\/.+\.pdf\?token=signed$/);
   const rows = (await pool.query("select body, file_id, status, source from ig_sends where rule_id = $1 order by created_at", [made.id])).rows;
   assert.deepEqual(rows.map((r) => [r.body, r.file_id, r.status, r.source]), [['Here are our fees', null, 'sent', 'rule'], ['', file.id, 'sent', 'rule']]);
+});
+
+// --- Phase B: media a person sends ---
+test('B: a DM with a photo, a PDF, a shared post, a view-once photo and a non-Meta link: media copied, links kept, bad link refused', async () => {
+  const media = require('../src/services/igInboundMedia');
+  storageCalls.length = 0;
+  externalCalls.length = 0;
+  const mid = `mid.media.${STAMP}`;
+  await webhook({ messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: IG }, timestamp: Date.now(), message: { mid, attachments: [
+    { type: 'image', payload: { url: 'https://lookaside.fbsbx.com/hop' } },
+    { type: 'file', payload: { url: 'https://lookaside.fbsbx.com/doc' } },
+    { type: 'share', payload: { url: 'https://www.instagram.com/p/ABC123/' } },
+    { type: 'ephemeral' },
+    { type: 'image', payload: { url: 'https://169.254.169.254/latest/meta-data' } },
+  ] } }] });
+  await media.settle();
+  assert.deepEqual(externalCalls, [], 'the non-Meta link was never fetched');
+  const ev = await one('select * from ig_events where provider_id = $1', [mid]);
+  const [photo, doc, share, once, evil] = ev.attachments;
+  assert.equal(photo.kind, 'image');
+  assert.ok(photo.fileId && doc.fileId, JSON.stringify(ev.attachments));
+  assert.equal(doc.kind, 'file');
+  assert.deepEqual(share, { type: 'share', url: 'https://www.instagram.com/p/ABC123/' }, 'a shared post stays a link');
+  assert.deepEqual(once, { type: 'ephemeral', url: null });
+  assert.match(evil.error, /Not a Meta media link/);
+  const files = (await pool.query("select storage_path, mime, kind, bytes, created_by from ig_files where id = any($1) order by kind desc", [[photo.fileId, doc.fileId]])).rows;
+  assert.deepEqual(files.map((f) => [f.mime, f.kind, f.bytes, f.created_by]), [['image/jpeg', 'image', JPG.length, 'instagram'], ['application/pdf', 'file', PDF.length, 'instagram']]);
+  assert.ok(files.every((f) => f.storage_path.startsWith(`ig/${clientA}/in/`)));
+
+  const thread = await (await api(`/api/instagram/conversations/${conv}`, tokenA)).json();
+  const item = thread.timeline.find((t) => t.id === ev.id);
+  assert.equal(item.attachments[0].fileId, photo.fileId);
+  assert.equal(item.attachments[0].url, null, 'stored media is not exposed by Meta link');
+  assert.equal(item.attachments[2].url, 'https://www.instagram.com/p/ABC123/');
+  assert.equal((await api(`/api/instagram/files/${photo.fileId}`, tokenA)).status, 200, 'received media opens through /files');
+  const list = await (await api('/api/instagram/conversations', tokenA)).json();
+  assert.match(list.conversations.find((c) => c.id === conv).lastText, /^Photo, File, Shared post/);
+});
+
+test('B: an expired Meta link is recorded as not saved; storage off leaves Meta links untouched', async () => {
+  const media = require('../src/services/igInboundMedia');
+  const mid1 = `mid.gone.${STAMP}`;
+  await webhook({ messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: IG }, timestamp: Date.now(), message: { mid: mid1, attachments: [{ type: 'audio', payload: { url: 'https://scontent.cdninstagram.com/gone' } }] } }] });
+  await media.settle();
+  assert.match((await one('select attachments from ig_events where provider_id = $1', [mid1])).attachments[0].error, /403/);
+  const saved = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const mid2 = `mid.nostore.${STAMP}`;
+    await webhook({ messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: IG }, timestamp: Date.now(), message: { mid: mid2, attachments: [{ type: 'image', payload: { url: 'https://scontent.cdninstagram.com/photo.jpg' } }] } }] });
+    await media.settle();
+    assert.deepEqual((await one('select attachments from ig_events where provider_id = $1', [mid2])).attachments, [{ type: 'image', url: 'https://scontent.cdninstagram.com/photo.jpg' }]);
+  } finally { process.env.SUPABASE_SERVICE_ROLE_KEY = saved; }
 });

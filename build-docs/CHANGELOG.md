@@ -1,3 +1,12 @@
+## feat(instagram-dm-files): show and keep media people send (IG4 phase B)
+- Photos, videos, voice notes, files and story mentions in a DM are copied from
+  Meta's expiring CDN link into private storage in the background and open from
+  the thread; shared posts and reels stay links to Instagram; view-once media says
+  Instagram does not share it. The conversation list shows "Photo", "Voice note", etc.
+- Only Meta media hosts are fetched (https, fbcdn/cdninstagram/fbsbx/facebook/
+  instagram), redirects re-checked, 25 MB cap, 30 s timeout; a failed copy is shown
+  as "not saved" with the reason. Migration 129 (`ig_events.attachments`).
+
 ## feat(instagram-dm-files): DM rules can send a file (IG4 phase C)
 - DM and story-reply rules get "Attach file": the file is uploaded once
   (`POST /api/instagram/files`, Owner/Admin/Manager) and sent right after the

@@ -12,6 +12,7 @@ const { encrypt, decrypt } = require('../utils/encryption');
 const socialMeta = require('../utils/socialMeta');
 const instagram = require('../services/instagramService');
 const objectStorage = require('../utils/objectStorage');
+const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 
 const IG_FIELDS = 'comments,mentions,messages';
@@ -80,6 +81,7 @@ router.get('/conversations', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
     `select c.*, ${CURSOR}, a.username as account_username,
        (select coalesce(e.text, '') from ig_events e where e.conversation_id = c.id order by e.created_at desc limit 1) as last_text,
+       (select e.attachments from ig_events e where e.conversation_id = c.id order by e.created_at desc limit 1) as last_attachments,
        (select e.kind from ig_events e where e.conversation_id = c.id order by e.created_at desc limit 1) as last_kind
      from ig_conversations c join ig_accounts a on a.id = c.account_id
      where ${where} order by c.last_activity_at desc limit ${LIST_LIMIT + 1}`,
@@ -88,13 +90,21 @@ router.get('/conversations', anyRole, asyncHandler(async (req, res) => {
   const page = rows.slice(0, LIST_LIMIT);
   res.json({
     conversations: page.map((c) => ({
-      id: c.id, handle: c.handle, igUserId: c.ig_user_id, account: c.account_username, lastText: c.last_text, lastKind: c.last_kind,
+      id: c.id, handle: c.handle, igUserId: c.ig_user_id, account: c.account_username,
+      lastText: c.last_text || inboundMedia.attachmentLabel(c.last_attachments) || '', lastKind: c.last_kind,
       lastActivityAt: c.last_activity_at, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
       dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
     })),
     nextBefore: rows.length > LIST_LIMIT ? page[page.length - 1].cursor : null,
   });
 }));
+
+// Stored media opens through /files/:id; links (shared posts, reels) and not-yet-copied
+// media keep Meta's URL (media URLs expire, so a copy failure says so).
+const attachmentsView = (list) => (Array.isArray(list) && list.length ? list.map((a) => ({
+  type: a.type, fileId: a.fileId || null, kind: a.kind || null,
+  url: a.fileId ? null : a.url || null, error: a.fileId ? null : a.error || null,
+})) : null);
 
 async function ownConversation(req) {
   if (!z.string().uuid().safeParse(req.params.id).success) return null;
@@ -106,14 +116,14 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [events, sends] = await Promise.all([
-    req.db.query('select id, kind, text, media_id, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query('select id, kind, text, media_id, attachments, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
      where s.conversation_id = $1 order by s.created_at limit 500`, [c.id]),
   ]);
   const timeline = [
-    ...events.rows.map((e) => ({ type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at })),
+    ...events.rows.map((e) => ({ type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments) })),
     ...sends.rows.map((s) => ({
       type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at,
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,

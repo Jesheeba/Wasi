@@ -75,6 +75,12 @@ before(async () => {
     "insert into ig_sends (client_id, account_id, conversation_id, channel, body, source, status, file_id) values ($1, $2, $3, 'dm', '', 'human', 'sent', $4)",
     [cid, acc.id, priya.id, file.id]
   );
+  // What Priya attached (phase B): a stored photo and a shared post link.
+  await pool.query(
+    `insert into ig_events (client_id, account_id, conversation_id, kind, provider_id, author_id, occurred_at, attachments)
+     values ($1, $2, $3, 'dm', 'mid.att', 'U1', now() - interval '1 minute', $4)`,
+    [cid, acc.id, priya.id, JSON.stringify([{ type: 'image', url: 'https://cdn.test/x.jpg', fileId: file.id, kind: 'image' }, { type: 'share', url: 'https://www.instagram.com/p/ABC/' }])]
+  );
   browser = await chromium.launch();
 });
 
@@ -131,7 +137,10 @@ test('UI: a sent PDF shows in the thread; Attach file picks a file, Remove clear
   const page = await openIg(tokenOwner);
   await page.click('[data-ig-conv] >> text=priya.k');
   await page.waitForSelector('[data-ig-file]');
-  assert.match(await page.locator('[data-ig-file]').innerText(), /Price list\.pdf\s+240 KB/);
+  assert.match(await page.locator('.ig-out [data-ig-file]').innerText(), /Price list\.pdf\s+240 KB/);
+  assert.equal(await page.locator('.ig-in [data-ig-file]').innerText(), 'Photo', 'received photo opens from Wasi');
+  assert.equal(await page.locator('.ig-in a.ig-file').getAttribute('href'), 'https://www.instagram.com/p/ABC/');
+  assert.equal(await page.locator('.ig-in a.ig-file').getAttribute('rel'), 'noopener noreferrer');
   await page.setInputFiles('#ig-file-input', { name: 'Syllabus.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
   assert.match(await page.locator('#ig-file-chosen').innerText(), /Syllabus\.pdf/);
   await page.click('#ig-file-remove');

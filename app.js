@@ -11462,7 +11462,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const replyable = t.kind === 'comment' || t.kind === 'mention';
       return `<li class="ig-msg ig-in">
         <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))}</span>
-        <p>${esc(t.text || '(no text)')}</p>
+        ${(t.attachments || []).map(igAttachmentHtml).join('')}
+        ${t.text || !t.attachments?.length ? `<p>${esc(t.text || '(no text)')}</p>` : ''}
         ${replyable ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>
           ${t.kind === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
@@ -11478,6 +11479,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const IG_FILE_ICON = { file: 'file-text', image: 'image', video: 'video', audio: 'music' };
+  const IG_ATTACH_LABEL = { image: 'Photo', video: 'Video', audio: 'Voice note', file: 'File', share: 'Shared post', story_mention: 'Mentioned you in a story', ig_reel: 'Reel', reel: 'Reel', ephemeral: 'View-once photo or video (Instagram does not share it)' };
+  // What the person attached: stored copies open via a signed link; posts/reels open on Instagram.
+  function igAttachmentHtml(a) {
+    const label = IG_ATTACH_LABEL[a.type] || 'Attachment';
+    const icon = IG_FILE_ICON[a.kind] || (a.type === 'share' || a.type === 'ig_reel' || a.type === 'reel' ? 'external-link' : 'paperclip');
+    if (a.fileId) return `<button type="button" class="ig-file" data-ig-file="${esc(a.fileId)}"><i data-lucide="${icon}" class="icon-14"></i> ${esc(label)}</button>`;
+    if (a.url && !a.error) return `<a class="ig-file" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"><i data-lucide="${icon}" class="icon-14"></i> ${esc(label)}</a>`;
+    return `<span class="ig-file ig-file-missing"><i data-lucide="${icon}" class="icon-14"></i> ${esc(label)}${a.error ? ` <span class="settings-muted">(not saved: ${esc(a.error)})</span>` : ''}</span>`;
+  }
   const IG_FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.mp4,.mov,.webm,.ogg,.avi,.aac,.m4a,.wav';
   const igFileSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((b || 0) / 1024))} KB`);
   const igDmBytes = (t) => new TextEncoder().encode(t).length;
