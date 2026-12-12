@@ -18,6 +18,12 @@
   (buttons vanish once another message arrives). Cards require reply text.
 - Phase E: starters/menu are stored in Wasi only after Meta accepts them. The 7-day
   human agent tag is not built (needs Meta App Review + unconfirmed request shape).
+- 2026-12-12, owner said yes: Meta's `instagram` webhook (Sirah CRM Leads app) moved from
+  Sirah CRM to `https://wasi.sirahagents.com/webhooks/meta-social`. Sirah CRM keeps getting
+  every Instagram event through Wasi's pass-on (`SOCIAL_RELAY_INSTAGRAM_URL` =
+  `https://sirah-crm-tfvi.vercel.app/api/meta/instagram-webhook`). `page` (Lead Ads) and
+  `user` webhooks NOT moved. Meta accepted `message_reactions` (field name confirmed).
+  To undo: point the `instagram` object back at Sirah CRM's URL.
 
 ## 2026-12-11 - Lead Ads + Instagram move from Sirah CRM to Wasi (approved, building)
 - Owner: Meta approved the Instagram review on the "Sirah CRM Leads" app

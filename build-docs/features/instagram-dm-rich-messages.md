@@ -58,3 +58,6 @@ Wrong type/oversize -> refused before upload, clear message. Window closed -> re
 - Inbox: opening a DM inside the window sends `mark_seen`; typing in the reply box sends `typing_on` at most every 20 s. Best effort, never blocks or reports.
 - Not live-checked: whether `/{ig_user_id}/messenger_profile` and sender actions accept a Unified Login (Business Integration System User) token; Meta documents them with Page tokens.
 - Not built: the 7-day human agent tag. It needs Meta's Human Agent permission (App Review) and its Instagram request shape was not confirmed; replies after 24 hours stay refused.
+
+## Live setup, 2026-12-12
+- App-level `instagram` webhook now points to Wasi with fields comments, messaging_handover, messages, mentions, messaging_postbacks, message_reactions; Sirah CRM gets everything via the pass-on. @mentorstnpsc re-subscribed with the full field set (`message_reactions` accepted by Meta).
