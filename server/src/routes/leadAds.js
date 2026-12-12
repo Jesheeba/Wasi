@@ -30,10 +30,11 @@ const pageView = (p) => ({
 
 const router = Router();
 router.use(requireRole('Admin', 'Manager'));
+router.use(socialMeta.requireSocialClient);
 
 router.get('/status', asyncHandler(async (req, res) => {
   const { rows } = await req.db.query('select * from meta_lead_pages where client_id = $1 order by connected_at', [req.clientId]);
-  res.json({ configured: isConfigured(), pages: rows.map(pageView) });
+  res.json({ enabled: true, configured: isConfigured(), pages: rows.map(pageView) });
 }));
 
 router.post('/connect', asyncHandler(async (req, res) => {
@@ -143,6 +144,7 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
   const back = (result, n) => res.redirect(`${baseUrl()}/app?leadads=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#ctwa`);
   const clientId = readState(req.query.state);
   if (!clientId) return back('expired');
+  if (!socialMeta.clientAllowed(clientId)) return back('not_enabled');
   if (req.query.error || !req.query.code) return back('cancelled');
   if (!socialMeta.isConfigured()) return back('failed');
   try {

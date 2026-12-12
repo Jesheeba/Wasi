@@ -8,6 +8,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const PORT = 4000;
 process.env.ALLOWED_ORIGINS = `http://localhost:${PORT}`;
+process.env.SOCIAL_CLIENTS = '*'; // Ads page with Lead forms on (lead-ads.md)
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -141,7 +142,7 @@ test('AC1-AC4 UI: nav opens the page, tiles + table, range filter, drill into ch
   // The Ads nav item is live since lead-ads.md (Lead forms tab); this tab is
   // still Coming soon, and openApp sets wasi_preview_ctwa=1 so the working
   // page is still tested.
-  assert.equal(await nav.locator('.nav-soon').count(), 0, 'Ads is live (Lead forms)');
+  assert.equal(await nav.locator('.nav-soon:visible').count(), 0, 'Ads is live (Lead forms)');
   assert.equal(await page.locator('#ctwa-coming-soon').isHidden(), true, 'preview shows the live page');
 
   await page.waitForSelector('#ctwa-ads-tbody tr.ctwa-ad-row');

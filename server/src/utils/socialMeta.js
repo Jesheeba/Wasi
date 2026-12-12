@@ -60,4 +60,19 @@ async function graphAll(path, accessToken, max = 5000, version = undefined) {
   return items.slice(0, max);
 }
 
-module.exports = { config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };
+// SOCIAL_CLIENTS: which Wasi clients get Lead Ads + Instagram (comma-separated
+// client ids, or `*`). Unset or empty = nobody: the pages show "Coming soon".
+function clientAllowed(clientId) {
+  const list = String(process.env.SOCIAL_CLIENTS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return list.includes('*') || (Boolean(clientId) && list.includes(String(clientId)));
+}
+
+// Express middleware for the tenant routers: GET /status answers
+// { enabled: false } so the app can show "Coming soon"; everything else 403.
+function requireSocialClient(req, res, next) {
+  if (clientAllowed(req.clientId)) return next();
+  if (req.method === 'GET' && req.path === '/status') return res.json({ enabled: false });
+  return res.status(403).json({ error: 'Lead Ads and Instagram are not switched on for this account yet.', code: 'social_not_enabled' });
+}
+
+module.exports = { config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken, clientAllowed, requireSocialClient };

@@ -26,10 +26,11 @@ const accountView = (a) => ({
 });
 
 const router = Router();
+router.use(socialMeta.requireSocialClient);
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query('select * from ig_accounts where client_id = $1 order by connected_at', [req.clientId]);
-  res.json({ configured: isConfigured(), accounts: rows.map(accountView) });
+  res.json({ enabled: true, configured: isConfigured(), accounts: rows.map(accountView) });
 }));
 
 router.post('/connect', managers, asyncHandler(async (req, res) => {
@@ -303,6 +304,7 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
   const back = (result, n) => res.redirect(`${baseUrl()}/app?instagram=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#instagram`);
   const clientId = readState(req.query.state);
   if (!clientId) return back('expired');
+  if (!socialMeta.clientAllowed(clientId)) return back('not_enabled');
   if (req.query.error || !req.query.code) return back('cancelled');
   if (!socialMeta.isConfigured()) return back('failed');
   try {

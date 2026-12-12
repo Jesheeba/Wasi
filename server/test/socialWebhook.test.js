@@ -39,7 +39,7 @@ before(async () => {
   process.env.DATABASE_URL = pgServer.url;
   process.env.TEST_DATABASE_URL = pgServer.url;
   Object.assign(process.env, {
-    SOCIAL_META_APP_ID: '1671800907458020',
+    SOCIAL_CLIENTS: '*', SOCIAL_META_APP_ID: '1671800907458020',
     SOCIAL_META_APP_SECRET: SOCIAL_SECRET,
     SOCIAL_META_VERIFY_TOKEN: 'social-verify',
     META_APP_SECRET: WA_SECRET,

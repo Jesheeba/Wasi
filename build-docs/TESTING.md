@@ -1379,3 +1379,24 @@ Four files failed on master. No app code changed; three tests were stale.
   leadAdsUI, instagramUI, aiAgentUI pass; `accessibility` 9/11, the 2 are the
   known admin `health` panel failures.
 
+## meta-social per-client switch + pass-on, 2026-12-12
+- `socialAccess.test.js` 7/7: listed client gets Lead Ads + Instagram; others
+  get `{enabled:false}` / 403 `social_not_enabled` (tenant routes, connect,
+  `/api/v1/leads`), connect callbacks redirect `not_enabled`, their webhook
+  events are not stored; empty = nobody, `*` = all. Pass-on: body
+  byte-identical with Meta's signature to the Page / Instagram address; bad
+  signature never passed on; a failing other system leaves Wasi's 200; unset
+  or http:// = off. Mutation checks: removing the webhook switch or the route
+  switch fails tests.
+- Changed by intent: feature tests set `SOCIAL_CLIENTS='*'`; `comingSoonPages`
+  (client not listed: Instagram + Ads show Soon again), `ctwaAdsPage`,
+  `leadAdsUI`, `instagramUI` count visible Soon badges (the badge stays in the
+  page, hidden, for listed clients).
+- Environment: the local demo held port 4000, which many UI tests use; first
+  runs were invalid and were rerun with the port free. Two page-load timeouts
+  on a busy machine passed on rerun.
+- Regression: server suites (AI agent, automation, Instagram, Lead Ads,
+  webhooks, public API docs, data deletion) pass; comingSoonPages,
+  ctwaAdsPage, automationRuleViewEdit, leadAdsUI, instagramUI, aiAgentUI,
+  integrationsPage pass; `accessibility` 9/11 (known admin `health` panel).
+

@@ -128,7 +128,7 @@ async function handlePageEntry(entry) {
     if (change.field !== 'leadgen') continue;
     const value = change.value || {};
     const page = await findPage(String(value.page_id || entry.id));
-    if (!page || !page.is_enabled || !value.leadgen_id) continue;
+    if (!page || !page.is_enabled || !value.leadgen_id || !socialMeta.clientAllowed(page.client_id)) continue;
     const exists = await pool.query('select 1 from leads where leadgen_id = $1', [String(value.leadgen_id)]);
     if (exists.rowCount) continue;
     const token = decrypt(page.access_token_encrypted);

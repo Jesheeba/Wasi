@@ -3680,6 +3680,7 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .ig-composer { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border-light); padding-top: 10px; }
 .ig-composer-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ig-page-tabs { margin-bottom: 1rem; }
+.nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], .ig-connect[hidden] { display: none; }
 .ig-page-tabs[hidden], .ig-rules[hidden], .ig-settings[hidden], .ig-rule-form[hidden], .ig-rule-form .form-group[hidden] { display: none; }
 .ig-rules, .ig-settings { display: grid; gap: 1rem; }
 .ig-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }

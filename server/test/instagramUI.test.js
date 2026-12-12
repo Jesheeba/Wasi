@@ -22,7 +22,7 @@ before(async () => {
   Object.assign(process.env, {
     DATABASE_URL: pgServer.url, TEST_DATABASE_URL: pgServer.url,
     JWT_SECRET: process.env.JWT_SECRET || 'test-jwt-secret', SERVER_SECRET: process.env.SERVER_SECRET || 'test-server-secret',
-    SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: 's', SOCIAL_IG_CONFIG_ID: '1', APP_URL: 'https://wasi.test',
+    SOCIAL_CLIENTS: '*', SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: 's', SOCIAL_IG_CONFIG_ID: '1', APP_URL: 'https://wasi.test',
   });
   global.fetch = async (url, opts = {}) => {
     const u = String(url);
@@ -95,7 +95,7 @@ async function openIg(token, actor = 'owner') {
 
 test('UI: no Soon badge; account shown; conversations listed; Needs a person filter', async () => {
   const page = await openIg(tokenOwner);
-  assert.equal(await page.locator('.nav-item[data-view="instagram"] .nav-soon').count(), 0);
+  assert.equal(await page.locator('.nav-item[data-view="instagram"] .nav-soon:visible').count(), 0);
   await page.waitForSelector('[data-ig-account]');
   assert.match(await page.locator('#ig-connect').innerText(), /@rd_bricks[\s\S]*Connected/);
   await page.waitForFunction(() => document.querySelectorAll('[data-ig-conv]').length === 2);

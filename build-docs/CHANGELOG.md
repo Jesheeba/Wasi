@@ -1,3 +1,10 @@
+## feat(meta-social-foundation): Lead Ads + Instagram per client, events passed on to Sirah CRM
+- `SOCIAL_CLIENTS` lists who gets Lead Ads + Instagram (first: TNPSC Mentors).
+  Everyone else still sees "Soon".
+- `SOCIAL_RELAY_PAGE_URL` / `SOCIAL_RELAY_INSTAGRAM_URL`: Wasi forwards Meta's
+  events unchanged to Sirah CRM, so its clients keep working when the
+  webhook points at Wasi.
+
 ## feat(instagram-automation): keyword rules, auto DM and AI DM replies (IG2 + IG3)
 - Rules tab: comments, DMs or story replies with a keyword get a public reply
   and/or a DM; one post or any; "Try a message" box.

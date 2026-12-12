@@ -20,9 +20,11 @@ const { pool } = require('../src/db/pool');
 const BASE = `http://localhost:${PORT}`;
 const EMAIL = `test-suite-comingsoon-${Date.now()}@wasi.local`;
 const PASSWORD = 'test-suite-password-12345';
-// Both planned pages are live since 2026-12-11: Ads (Lead forms tab,
-// lead-ads.md) and Instagram (instagram-automation.md).
-const SOON = [];
+// Ads (Lead forms) and Instagram are live only for clients listed in
+// SOCIAL_CLIENTS (2026-12-11); this test's client is not listed, so both
+// keep their Soon badge. socialAccess.test.js covers a listed client.
+const SOON = ['instagram', 'ctwa'];
+delete process.env.SOCIAL_CLIENTS;
 const MANAGEMENT = ['whatsapp-flows', 'ctwa', 'ecommerce', 'integrations'];
 let server, browser, token;
 
@@ -61,7 +63,7 @@ async function openApp(hash = 'chat') {
 
 test('every planned page is in the nav with a Soon badge and opens a Coming soon view', async () => {
   const page = await openApp();
-  assert.equal(await page.locator('.sidebar-nav .nav-soon').count(), SOON.length, 'only planned pages carry Soon');
+  assert.equal(await page.locator('.sidebar-nav .nav-soon:visible').count(), SOON.length, 'only planned pages carry Soon');
   for (const view of SOON) {
     const nav = page.locator(`.nav-item[data-view="${view}"]`);
     assert.equal(await nav.count(), 1, `${view} has a nav entry`);

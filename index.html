@@ -242,6 +242,7 @@
         <a class="nav-item" data-view="instagram" role="button" tabindex="0" title="Instagram">
           <i data-lucide="camera"></i>
           <span class="nav-text">Instagram</span>
+          <span class="nav-soon" data-social-soon>Soon</span>
         </a>
         <div class="nav-group-label">Audience</div>
         <a class="nav-item" data-view="contacts" role="button" tabindex="0">
@@ -272,6 +273,7 @@
         <a class="nav-item" data-view="ctwa" role="button" tabindex="0" title="Ads">
           <i data-lucide="target"></i>
           <span class="nav-text">Ads</span>
+          <span class="nav-soon" data-social-soon>Soon</span>
         </a>
         <div class="nav-group-label">Business</div>
         <a class="nav-item" data-view="payments" role="button" tabindex="0">
@@ -1131,6 +1133,14 @@
             <div>
               <h1 class="page-title">Instagram</h1>
               <p class="page-subtitle">Comments, mentions and DMs from your Instagram account, and what Wasi replied</p>
+            </div>
+          </div>
+          <!-- Shown until SOCIAL_CLIENTS lists this client (instagram-automation.md). -->
+          <div class="table-card" id="ig-soon" hidden>
+            <div class="empty-state">
+              <i data-lucide="camera" class="empty-icon" aria-hidden="true"></i>
+              <div class="empty-title">Instagram is coming soon</div>
+              <p>Answer Instagram comments and DMs automatically, with keyword rules and your AI assistant.</p>
             </div>
           </div>
           <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>

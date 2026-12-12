@@ -29,6 +29,20 @@ webhook endpoint and Meta's required callbacks, without touching the WhatsApp pa
   never sent to the browser. This is better than Sirah, which stored tokens as plaintext.
 - OAuth state: HMAC-signed with TTL, same as `routes/ads.js`.
 
+### Per-client switch and pass-on (2026-12-11)
+- `SOCIAL_CLIENTS` (client ids or `*`; empty = nobody) decides who has Lead
+  Ads + Instagram. Others: `GET /status` answers `{ enabled: false }`, every
+  other tenant route and `/api/v1/leads` 403 `social_not_enabled`, connect
+  callbacks redirect `not_enabled`, webhook events for their Pages/accounts are
+  dropped. The app keeps the "Soon" badges and shows Click-to-WhatsApp only.
+- Pass-on: one Meta app has one webhook address, and Sirah CRM still serves
+  RD Interlock Bricks and Fortune Innovates. With `SOCIAL_RELAY_PAGE_URL` /
+  `SOCIAL_RELAY_INSTAGRAM_URL` (https only) Wasi forwards every signed payload,
+  byte-identical with Meta's own `X-Hub-Signature-256`, to that address (Sirah:
+  `/api/meta/leadgen`, `/api/meta/instagram-webhook`), not awaited, 10 s timeout.
+  If Sirah is down, Sirah misses that event (Wasi already answered Meta 200).
+  A Wasi handler error makes Meta retry, so Sirah may see a payload twice.
+
 ## Impact map
 - `app.js` (server): new mounts only. `/webhooks/meta` and its
   `verifySignature` are **unchanged**, so the existing ~20 WhatsApp webhook test files keep passing unmodified.

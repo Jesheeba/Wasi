@@ -54,6 +54,7 @@ router.post('/', asyncHandler(async (req, res) => {
     return res.status(401).json({ error: 'Invalid webhook signature' });
   }
   const { object, entry } = req.body || {};
+  relay(object, req.rawBody, req.get('x-hub-signature-256'));
   const handler = HANDLERS[object];
   if (!handler || !Array.isArray(entry)) {
     console.warn(`[social-webhook] unhandled payload object=${object}`);
@@ -63,6 +64,27 @@ router.post('/', asyncHandler(async (req, res) => {
   for (const e of entry) await handler(e);
   res.sendStatus(200);
 }));
+
+// Pass-on while other systems still use this Meta app (one webhook address per
+// app): every signed payload goes, unchanged with Meta's own signature, to the
+// address set for its object. SOCIAL_RELAY_PAGE_URL / SOCIAL_RELAY_INSTAGRAM_URL;
+// unset = no pass-on. Not awaited: Wasi's own handling and Meta's 200 never
+// wait on, or fail because of, the other system. A failed pass-on is logged.
+const RELAY_ENV = { page: 'SOCIAL_RELAY_PAGE_URL', instagram: 'SOCIAL_RELAY_INSTAGRAM_URL' };
+function relay(object, rawBody, signature) {
+  const url = process.env[RELAY_ENV[object]];
+  if (!url || !url.startsWith('https://')) return null;
+  const sent = fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': signature },
+    body: rawBody,
+    signal: AbortSignal.timeout(10000),
+  }).then((r) => {
+    if (!r.ok) console.warn('[social-webhook] pass-on answered', { object, status: r.status });
+  }).catch((err) => console.warn('[social-webhook] pass-on failed', { object, error: err.message }));
+  router.lastRelay = sent;
+  return sent;
+}
 
 // Exposed for features to register handlers and for tests.
 router.HANDLERS = HANDLERS;

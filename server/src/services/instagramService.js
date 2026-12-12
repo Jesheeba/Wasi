@@ -129,7 +129,7 @@ async function handleInstagramEntry(entry) {
   if (!events.length) return;
   const { rows } = await pool.query("select * from ig_accounts where ig_user_id = $1 and status = 'active'", [str(entry.id)]);
   const account = rows[0];
-  if (!account) return;
+  if (!account || !socialMeta.clientAllowed(account.client_id)) return;
   const token = decrypt(account.access_token_encrypted);
   for (const ev of events) {
     const exists = await pool.query('select 1 from ig_events where account_id = $1 and provider_id = $2', [account.id, ev.providerId]);

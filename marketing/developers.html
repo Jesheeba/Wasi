@@ -488,7 +488,7 @@ X-RateLimit-Reset: 41</code></pre>
         <section id="leads" class="docs-section">
           <h2>Ad leads</h2>
           <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/leads</p>
-          <p>Leads from your Facebook and Instagram lead forms, oldest first. Connect your Facebook Page in Wasi first (Ads &gt; Leads). <code>limit</code> 1 to 500, default 100. To get only new leads, pass the <code>next_since</code> value from the previous response as <code>since</code>; <code>next_since</code> is <code>null</code> when you have everything.</p>
+          <p>Leads from your Facebook and Instagram lead forms, oldest first. Connect your Facebook Page in Wasi first (Ads &gt; Lead forms). If Lead forms is not switched on for your account yet, this answers <code>403</code> with <code>"code": "social_not_enabled"</code>. <code>limit</code> 1 to 500, default 100. To get only new leads, pass the <code>next_since</code> value from the previous response as <code>since</code>; <code>next_since</code> is <code>null</code> when you have everything.</p>
 <pre class="docs-code"><code>{
   "leads": [{
     "id": "8f0c2a4e-5b1d-4f7a-9a51-2f5c3d7e9b10",

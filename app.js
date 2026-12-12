@@ -755,6 +755,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // like being logged out, this made it worse by also losing their place.
     // Falls back to 'home' (pro-redesign-program phase 3) for a missing/unrecognized hash (a fresh login,
     // a stale/renamed view, or a hash left over from something else).
+    await applySocialAccess();
     const requestedView = location.hash.slice(1);
     switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
     startPolling();
@@ -11131,6 +11132,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const adsView = { tab: 'leads', before: null, formId: '' };
   const LEADADS_RESULT_MESSAGES = {
     connected: ['Facebook Page connected. New leads will appear here.', 'success'],
+    not_enabled: ['Lead forms are not switched on for this account yet.', 'warning'],
     no_pages: ['Connected, but Facebook shared no Pages. Sign in again and tick your Page.', 'warning'],
     taken: ['That Page is already connected to another Wasi account.', 'warning'],
     cancelled: ['Page connection was cancelled', 'warning'],
@@ -11149,7 +11151,7 @@ document.addEventListener('DOMContentLoaded', () => {
   })();
 
   function setAdsTab(tab) {
-    adsView.tab = tab === 'ctwa' ? 'ctwa' : 'leads';
+    adsView.tab = tab === 'ctwa' || !state.socialEnabled ? 'ctwa' : 'leads';
     document.querySelectorAll('.ads-tab').forEach((btn) => {
       const active = btn.dataset.adsTab === adsView.tab;
       btn.classList.toggle('active', active);
@@ -11164,7 +11166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.ads-tab').forEach((btn) => btn.addEventListener('click', () => setAdsTab(btn.dataset.adsTab)));
   document.querySelector('.ads-tabs')?.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const tabs = [...document.querySelectorAll('.ads-tab')];
+    const tabs = [...document.querySelectorAll('.ads-tab:not([hidden])')];
     const next = tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length];
     next.focus();
     setAdsTab(next.dataset.adsTab);
@@ -11326,6 +11328,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const igView = { tab: 'inbox', filter: 'all', before: null, openId: null, target: null };
   const IG_RESULT_MESSAGES = {
     connected: ['Instagram connected. New comments and DMs will appear here.', 'success'],
+    not_enabled: ['Instagram is not switched on for this account yet.', 'warning'],
     no_accounts: ['Connected, but Meta shared no Instagram account. Sign in again and pick your account.', 'warning'],
     taken: ['That Instagram account is already connected to another Wasi account.', 'warning'],
     cancelled: ['Instagram connection was cancelled', 'warning'],
@@ -11362,6 +11365,9 @@ document.addEventListener('DOMContentLoaded', () => {
       hideIgPanels();
       return;
     }
+    document.getElementById('ig-soon').hidden = st.enabled;
+    box.hidden = !st.enabled;
+    if (!st.enabled) { hideIgPanels(); refreshIcons(); return; }
     const canManage = state.actorRole !== 'Agent';
     const active = st.accounts.filter((a) => a.status !== 'revoked');
     if (!st.configured && !active.length) {
@@ -11529,6 +11535,17 @@ document.addEventListener('DOMContentLoaded', () => {
       tl.scrollTop = tl.scrollHeight;
     };
     draw();
+  }
+
+  // Lead Ads + Instagram are on only for clients in SOCIAL_CLIENTS (server).
+  // Others keep the "Soon" badges and the Click-to-WhatsApp tab only.
+  async function applySocialAccess() {
+    let enabled = false;
+    try { enabled = Boolean((await authFetch('/api/instagram/status')).enabled); } catch { enabled = false; }
+    state.socialEnabled = enabled;
+    document.querySelectorAll('[data-social-soon]').forEach((el) => { el.hidden = enabled; });
+    document.getElementById('ads-tab-leads').hidden = !enabled;
+    if (!enabled) adsView.tab = 'ctwa';
   }
 
   // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---

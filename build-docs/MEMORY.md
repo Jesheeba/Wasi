@@ -19,6 +19,12 @@
   real customer text to a model. Inside it, `ai_agents.mode` picks live/shadow.
 - IG AI has no job table: runs after the webhook answers; a restart loses
   that one reply (DM stays in the inbox). Revisit if volume grows.
+- Owner (2026-12-11): ship to master but live only for TNPSC Mentors for
+  testing (`SOCIAL_CLIENTS`); RD Interlock Bricks and Fortune Innovates stay on
+  Sirah CRM for now (moving them later is fine). Meta's webhook can then point
+  at Wasi, which passes every event on to Sirah (`SOCIAL_RELAY_*_URL`).
+- The 2026-10-12 "commits stay local" rule is superseded: owner asked to push
+  to master (2026-12-11); deploys are push, `git pull` on the VPS, deploy.sh.
 - Owner chose (2026-12-11) to build in the main clone `clone_crm_sirah`, not a
   worktree. Master WIP there (customer location etc.) is in `git stash@{0}`.
 

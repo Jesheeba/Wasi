@@ -19,7 +19,7 @@ before(async () => {
   Object.assign(process.env, {
     DATABASE_URL: pgServer.url, TEST_DATABASE_URL: pgServer.url,
     JWT_SECRET: process.env.JWT_SECRET || 'test-jwt-secret', SERVER_SECRET: process.env.SERVER_SECRET || 'test-server-secret',
-    SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: 's', APP_URL: 'https://wasi.test',
+    SOCIAL_CLIENTS: '*', SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: 's', APP_URL: 'https://wasi.test',
   });
   const { createApp } = require('../src/app');
   const { encrypt } = require('../src/utils/encryption');
@@ -74,7 +74,7 @@ async function openAds(token) {
 
 test('UI: Ads opens on Lead forms; connected Page shown; 50 leads then Load more; answers expand', async () => {
   const page = await openAds(tokenFull);
-  assert.equal(await page.locator('.nav-item[data-view="ctwa"] .nav-soon').count(), 0);
+  assert.equal(await page.locator('.nav-item[data-view="ctwa"] .nav-soon:visible').count(), 0);
   assert.equal(await page.getAttribute('#ads-tab-leads', 'aria-selected'), 'true');
   await page.waitForSelector('.leadads-page');
   assert.match(await page.locator('.leadads-page').innerText(), /RD Interlock Bricks[\s\S]*Receiving leads/);
