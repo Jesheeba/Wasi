@@ -38,6 +38,9 @@ async function startEmbeddedPostgres({ migrate = true } = {}) {
   const port = await freePort();
   const pg = new EmbeddedPostgres({
     databaseDir: dir, user: 'crm', password: 'crm_pw', port, persistent: false,
+    // UTF-8 like production (Supabase). Windows initdb otherwise picks WIN1252,
+    // which cannot store Tamil text.
+    initdbFlags: ['--encoding=UTF8', '--locale=C'],
     // Quiet: postgres is chatty and a test run should not be.
     onLog: () => {}, onError: () => {},
   });

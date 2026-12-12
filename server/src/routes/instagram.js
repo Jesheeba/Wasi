@@ -2,7 +2,9 @@
 // `router`: tenant-scoped. Viewing and replying: Admin/Manager/Agent (it is
 // an inbox). Connect/disconnect: Admin/Manager. `callbackRouter` is public:
 // Meta redirects the browser there (signed state, as routes/ads.js).
+const crypto = require('crypto');
 const { Router } = require('express');
+const multer = require('multer');
 const { z } = require('zod');
 const { pool } = require('../db/pool');
 const { asyncHandler } = require('../utils/asyncHandler');
@@ -10,6 +12,7 @@ const { requireRole } = require('../middleware/requireRole');
 const { encrypt, decrypt } = require('../utils/encryption');
 const socialMeta = require('../utils/socialMeta');
 const instagram = require('../services/instagramService');
+const objectStorage = require('../utils/objectStorage');
 const { signState, readState } = require('./ads');
 
 const IG_FIELDS = 'comments,mentions,messages';
@@ -105,11 +108,17 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [events, sends] = await Promise.all([
     req.db.query('select id, kind, text, media_id, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
-    req.db.query('select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, r.name as rule_name from ig_sends s left join ig_rules r on r.id = s.rule_id where s.conversation_id = $1 order by s.created_at limit 500', [c.id]),
+    req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, r.name as rule_name,
+       f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
+     from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
+     where s.conversation_id = $1 order by s.created_at limit 500`, [c.id]),
   ]);
   const timeline = [
     ...events.rows.map((e) => ({ type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at })),
-    ...sends.rows.map((s) => ({ type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at })),
+    ...sends.rows.map((s) => ({
+      type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at,
+      file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
+    })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   res.json({
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
@@ -134,14 +143,55 @@ router.patch('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
 
 const replyBody = z.object({
   channel: z.enum(['dm', 'public', 'private']),
-  text: z.string().trim().min(1).max(2200),
+  text: z.string().trim().max(2200).default(''),
   eventId: z.string().uuid().optional(),
 });
+// One file per DM (phase A); multer leaves JSON requests alone.
+const uploadFile = multer({ storage: multer.memoryStorage(), limits: { fileSize: objectStorage.MAX_FILE_BYTES, files: 1 } }).single('file');
+const parseUpload = (req, res, next) => uploadFile(req, res, (err) => {
+  if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Files can be at most 25 MB.' : 'Could not read the file.' });
+  next();
+});
+const SIGNED_LINK_FOR_META_S = 60 * 60; // Meta downloads it right away
+const SIGNED_LINK_FOR_VIEW_S = 10 * 60;
 
-router.post('/conversations/:id/reply', anyRole, asyncHandler(async (req, res) => {
-  const { channel, text, eventId } = replyBody.parse(req.body);
+// Stores the file (Supabase Storage) and records it; returns what send() needs.
+async function storeFile(req, file, checked) {
+  const path = `ig/${req.clientId}/${crypto.randomUUID()}.${checked.ext}`;
+  await objectStorage.put(path, file.buffer, checked.mime);
+  // multer reads multipart file names as latin1; browsers send UTF-8 (Tamil names).
+  const name = Buffer.from(String(file.originalname || `file.${checked.ext}`), 'latin1').toString('utf8').replace(/[\u0000-\u001f/\\]/g, '_').slice(0, 200);
+  const { rows } = await pool.query(
+    'insert into ig_files (client_id, storage_path, file_name, mime, kind, bytes, created_by) values ($1, $2, $3, $4, $5, $6, $7) returning id',
+    [req.clientId, path, name, checked.mime, checked.kind, file.size, req.actorId || null]
+  );
+  return { id: rows[0].id, kind: checked.kind, url: await objectStorage.signedUrl(path, SIGNED_LINK_FOR_META_S) };
+}
+
+router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async (req, res) => {
+  const { channel, text, eventId } = replyBody.parse({ ...req.body, eventId: req.body?.eventId || undefined });
   const conversation = await ownConversation(req);
   if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+  if (req.file) {
+    const checked = instagram.checkFile(req.file);
+    if (checked.error) return res.status(400).json({ error: checked.error });
+    const why = await instagram.refusal({ channel, body: text, conversation, file: true });
+    if (why) return res.status(409).json({ error: why });
+    if (!objectStorage.isConfigured()) return res.status(409).json({ error: 'Sending files is not set up on this Wasi server yet.' });
+    const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
+    await req.commitAndRelease();
+    let file;
+    try { file = await storeFile(req, req.file, checked); } catch (err) {
+      console.error('instagram: storing a file failed', { clientId: req.clientId, error: err.message });
+      return res.status(502).json({ error: 'Could not store the file. Please try again.' });
+    }
+    const sent = await instagram.send(acc[0], { channel: 'dm', body: '', file, conversation, source: 'human', sentBy: req.actorId });
+    if (sent.status !== 'sent') return res.status(sent.status === 'skipped' ? 409 : 502).json({ error: sent.reason });
+    // A caption goes as its own message right after the file.
+    let caption = null;
+    if (text) caption = await instagram.send(acc[0], { channel: 'dm', body: text, conversation, source: 'human', sentBy: req.actorId });
+    return res.json({ id: sent.id, status: sent.status, caption: caption ? { id: caption.id, status: caption.status, reason: caption.reason } : null });
+  }
   let event = null;
   if (channel !== 'dm') {
     const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId || null, conversation.id]);
@@ -154,6 +204,16 @@ router.post('/conversations/:id/reply', anyRole, asyncHandler(async (req, res) =
   const result = await instagram.send(acc[0], { channel, body: text, event, conversation, source: 'human', sentBy: req.actorId });
   if (result.status !== 'sent') return res.status(result.status === 'skipped' ? 409 : 502).json({ error: result.reason });
   res.json({ id: result.id, status: result.status });
+}));
+
+// A short-lived link to view a file this client sent.
+router.get('/files/:id', anyRole, asyncHandler(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'File not found' });
+  const { rows } = await req.db.query('select * from ig_files where client_id = $1 and id = $2', [req.clientId, req.params.id]);
+  const f = rows[0];
+  if (!f) return res.status(404).json({ error: 'File not found' });
+  if (!objectStorage.isConfigured()) return res.status(409).json({ error: 'File storage is not set up on this Wasi server.' });
+  res.json({ url: await objectStorage.signedUrl(f.storage_path, SIGNED_LINK_FOR_VIEW_S), name: f.file_name, kind: f.kind, mime: f.mime });
 }));
 
 // --- IG2/IG3: rules, settings (Owner/Admin/Manager) ---

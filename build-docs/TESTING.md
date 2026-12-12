@@ -1409,3 +1409,19 @@ Four files failed on master. No app code changed; three tests were stale.
   ctwaAdsPage, automationRuleViewEdit, leadAdsUI, instagramUI, aiAgentUI,
   integrationsPage pass; `accessibility` 9/11 (known admin `health` panel).
 
+## Instagram DM files, phase A (2026-12-12)
+- New `server/test/instagramFiles.test.js` 5/5: file checks (type, size, renamed file,
+  empty), DM byte limit (1000 English chars sent, 400 Tamil chars refused before Meta),
+  PDF send (private bucket, signed link to Meta, caption after, UTF-8 Tamil file name,
+  thread shows file without path/link, 10-minute view link, other client 404),
+  refusals (bad file 400, storage unset 409, window closed 409, nothing uploaded),
+  Meta refusal (502 with Meta's reason, failed row keeps its file, image type).
+- `instagramUI` 9/9 with a new test: sent PDF shows in the thread, Attach/Remove, the
+  send is multipart and "not set up" is explained; axe passes light and dark.
+- Failure found and fixed: the chosen-file box stayed visible after Remove (CSS
+  `display:flex` beat `[hidden]`).
+- Failure found and fixed (environment): embedded Postgres on Windows was WIN1252 and
+  could not store Tamil; `test/support/embeddedPostgres.js` now uses UTF-8 / C locale.
+- Regression: all 9 embedded-Postgres suites 88/88 (AI jobs, IG automation, Instagram,
+  Instagram files, Instagram UI, Lead Ads, Lead Ads UI, social access, social webhook);
+  `oneSystem` + `themeAndVisualRefresh` 21/21 against a throwaway seeded database.

@@ -11472,8 +11472,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const state2 = t.status === 'sent' ? '' : t.status === 'shadow' ? ' · AI draft, not sent' : ` · Not sent: ${t.reason || t.status}`;
     return `<li class="ig-msg ig-out${t.status === 'sent' ? '' : ' ig-out-unsent'}">
       <span class="ig-msg-meta">${esc(IG_SOURCE_LABEL[t.source] || t.source)}${t.ruleName ? `: ${esc(t.ruleName)}` : ''} · ${esc(IG_CHANNEL_LABEL[t.channel] || t.channel)} · ${esc(formatShortDate(t.at))}${esc(state2)}</span>
-      <p>${esc(t.text)}</p>
+      ${t.file ? `<button type="button" class="ig-file" data-ig-file="${esc(t.file.id)}"><i data-lucide="${IG_FILE_ICON[t.file.kind] || 'paperclip'}" class="icon-14"></i> ${esc(t.file.name)} <span class="settings-muted">${esc(igFileSize(t.file.bytes))}</span></button>` : ''}
+      ${t.text ? `<p>${esc(t.text)}</p>` : ''}
     </li>`;
+  }
+
+  const IG_FILE_ICON = { file: 'file-text', image: 'image', video: 'video', audio: 'music' };
+  const IG_FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.mp4,.mov,.webm,.ogg,.avi,.aac,.m4a,.wav';
+  const igFileSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((b || 0) / 1024))} KB`);
+  const igDmBytes = (t) => new TextEncoder().encode(t).length;
+
+  async function openIgFile(id) {
+    // Open the tab now (a pop-up opened after an await gets blocked), then point it at the signed link.
+    const win = window.open('', '_blank');
+    try {
+      const { url } = await authFetch(`/api/instagram/files/${encodeURIComponent(id)}`);
+      if (win) { win.opener = null; win.location.href = url; } else window.location.href = url;
+    } catch (err) { if (win) win.close(); reportError(err); }
   }
 
   function igComposerLabel(c) {
@@ -11503,7 +11518,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
           <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200" ${!igView.target && !c.dmOpen ? 'disabled' : ''}></textarea>
+          ${igView.target?.channel === 'public' ? '' : '<span class="settings-help" id="ig-reply-bytes" aria-live="polite"></span>'}
+          <div class="ig-file-chosen" id="ig-file-chosen" hidden></div>
           <div class="ig-composer-actions">
+            ${!igView.target && c.dmOpen ? `<label class="btn-secondary btn-sm ig-attach" for="ig-file-input"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
+            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">` : ''}
             ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
             <button type="submit" class="btn-primary btn-auto" ${!igView.target && !c.dmOpen ? 'disabled' : ''}>Send</button>
           </div>
@@ -11520,19 +11539,52 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('ig-ai-mute').addEventListener('change', async (e) => {
         try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ aiMuted: e.target.checked }) }); } catch (err) { reportError(err); }
       });
+      box.querySelectorAll('[data-ig-file]').forEach((b) => b.addEventListener('click', () => openIgFile(b.dataset.igFile)));
+      let chosenFile = null;
+      const chosenBox = document.getElementById('ig-file-chosen');
+      const showChosen = () => {
+        chosenBox.hidden = !chosenFile;
+        chosenBox.innerHTML = chosenFile ? `<span><i data-lucide="paperclip" class="icon-14"></i> ${esc(chosenFile.name)} (${esc(igFileSize(chosenFile.size))})</span>
+          <button type="button" class="btn-secondary btn-sm" id="ig-file-remove" aria-label="Remove file">Remove</button>` : '';
+        document.getElementById('ig-file-remove')?.addEventListener('click', () => { chosenFile = null; document.getElementById('ig-file-input').value = ''; showChosen(); });
+        if (window.lucide) window.lucide.createIcons();
+      };
+      document.getElementById('ig-file-input')?.addEventListener('change', (e) => { chosenFile = e.target.files[0] || null; showChosen(); });
+      const bytesNote = document.getElementById('ig-reply-bytes');
+      const textEl = document.getElementById('ig-reply-text');
+      const updateBytes = () => {
+        if (!bytesNote) return;
+        const n = igDmBytes(textEl.value.trim());
+        bytesNote.textContent = n ? `${n} / 1000 bytes${n > 1000 ? ' - too long for an Instagram DM' : ''}` : '';
+        bytesNote.classList.toggle('text-danger', n > 1000);
+      };
+      textEl.addEventListener('input', updateBytes);
       document.getElementById('ig-composer').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const text = document.getElementById('ig-reply-text').value.trim();
-        if (!text) return;
-        const payload = igView.target ? { channel: igView.target.channel, eventId: igView.target.eventId, text } : { channel: 'dm', text };
+        const text = textEl.value.trim();
+        if (!text && !chosenFile) return;
+        if (bytesNote && igDmBytes(text) > 1000) { showToast('Too long for an Instagram DM (1000 bytes).', 'warning'); return; }
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true');
         try {
-          await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body: JSON.stringify(payload) });
-          showToast('Sent', 'success');
+          let body;
+          if (chosenFile) {
+            body = new FormData();
+            body.append('channel', 'dm');
+            body.append('text', text);
+            body.append('file', chosenFile);
+          } else {
+            body = JSON.stringify(igView.target ? { channel: igView.target.channel, eventId: igView.target.eventId, text } : { channel: 'dm', text });
+          }
+          const r = await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body });
+          if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
+          else showToast('Sent', 'success');
           openIgConversation(id);
-        } catch (err) { reportError(err); }
+        } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
       });
       const tl = box.querySelector('.ig-timeline');
       tl.scrollTop = tl.scrollHeight;
+      if (window.lucide) window.lucide.createIcons();
     };
     draw();
   }

@@ -1,0 +1,197 @@
+// Instagram DM files, phase A (build-docs/features/instagram-dm-rich-messages.md):
+// file checks, DM byte limit, PDF/image send through private storage + a signed
+// link, captions, viewing a sent file, tenant isolation. Real embedded Postgres;
+// Meta (graph.facebook.com) and Supabase Storage (storage.test) faked via fetch.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('crypto');
+const { startEmbeddedPostgres } = require('./support/embeddedPostgres');
+
+const SECRET = 'test-social-app-secret';
+const STAMP = Date.now();
+const IG = '17841400000000077';
+const STORAGE = 'https://storage.test';
+const realFetch = global.fetch;
+let pgServer; let server; let base; let pool; let ig;
+let clientA; let tokenA; let tokenB; let agentToken; let conv;
+
+const graphCalls = [];
+const storageCalls = [];
+let sendError = null;
+const json = (status, b) => ({ ok: status < 300, status, json: async () => b, text: async () => JSON.stringify(b) });
+
+function fakeGraph(u, opts) {
+  const url = new URL(u);
+  const p = url.pathname.replace(/^\/v[\d.]+/, '');
+  const method = opts.method || 'GET';
+  const body = opts.body ? JSON.parse(opts.body) : null;
+  graphCalls.push({ method, path: p, body });
+  if (method === 'GET' && /^\/IGSID/.test(p)) return json(200, { username: 'customer_one' });
+  if (method === 'POST' && sendError) return json(400, { error: sendError });
+  if (method === 'POST' && p === `/${IG}/messages`) return json(200, { recipient_id: 'x', message_id: `mid.out.${graphCalls.length}` });
+  return json(404, { error: { message: `unknown ${method} ${p}` } });
+}
+
+function fakeStorage(u, opts) {
+  const p = new URL(u).pathname;
+  storageCalls.push({ path: p, headers: opts.headers || {}, bytes: opts.body?.length, body: typeof opts.body === 'string' ? opts.body : null });
+  if (p === '/storage/v1/bucket') return json(200, { name: 'wasi-media' });
+  if (p.startsWith('/storage/v1/object/sign/')) return json(200, { signedURL: `${p.replace('/storage/v1', '')}?token=signed` });
+  if (p.startsWith('/storage/v1/object/')) return json(200, { Key: p });
+  return json(404, { message: 'unknown' });
+}
+
+const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(2000, 0x20)]);
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(500)]);
+const sign = (raw) => `sha256=${crypto.createHmac('sha256', SECRET).update(raw).digest('hex')}`;
+async function webhook(entry) {
+  const raw = JSON.stringify({ object: 'instagram', entry: [{ id: IG, time: Math.floor(Date.now() / 1000), ...entry }] });
+  return realFetch(`${base}/webhooks/meta-social`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': sign(raw) }, body: raw });
+}
+const api = (path, token, opts = {}) => realFetch(`${base}${path}`, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(opts.headers || {}) } });
+function sendFile(token, conversationId, { buffer, name, text = '' }) {
+  const form = new FormData();
+  form.append('channel', 'dm');
+  form.append('text', text);
+  form.append('file', new Blob([buffer]), name);
+  return realFetch(`${base}/api/instagram/conversations/${conversationId}/reply`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+}
+const one = async (sql, params) => (await pool.query(sql, params)).rows[0];
+
+before(async () => {
+  pgServer = await startEmbeddedPostgres();
+  Object.assign(process.env, {
+    DATABASE_URL: pgServer.url, TEST_DATABASE_URL: pgServer.url,
+    JWT_SECRET: process.env.JWT_SECRET || 'test-jwt-secret', SERVER_SECRET: process.env.SERVER_SECRET || 'test-server-secret',
+    SOCIAL_CLIENTS: '*', SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: SECRET, SOCIAL_IG_CONFIG_ID: '3830667340420169',
+    APP_URL: 'https://wasi.test', SUPABASE_URL: STORAGE, SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+  });
+  global.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('graph.facebook.com')) return fakeGraph(u, opts);
+    if (u.startsWith(STORAGE)) return fakeStorage(u, opts);
+    return realFetch(url, opts);
+  };
+  const { createApp } = require('../src/app');
+  pool = require('../src/db/pool').pool;
+  ig = require('../src/services/instagramService');
+  const { encrypt } = require('../src/utils/encryption');
+  const { signTeamMemberToken } = require('../src/utils/auth');
+  server = createApp().listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  const register = async (n) => (await realFetch(`${base}/api/auth/register`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessName: `IG files ${n}`, email: `igf-${n}-${STAMP}@wasi.local`, password: 'test-suite-password-12345' }),
+  })).json();
+  const a = await register('a'); clientA = a.client.id; tokenA = a.token;
+  const b = await register('b'); tokenB = b.token;
+  await pool.query("update clients set status = 'active' where id = any($1)", [[clientA, b.client.id]]);
+  const agent = await one("insert into team_members (client_id, name, email, role, status) values ($1, 'Agent', $2, 'Agent', 'active') returning *", [clientA, `igf-agent-${STAMP}@wasi.local`]);
+  agentToken = signTeamMemberToken(agent);
+  await pool.query('insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted) values ($1, $2, $3, $4)', [clientA, IG, 'tnpsc_test', encrypt('system-user-token')]);
+  await webhook({ messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: IG }, timestamp: Date.now(), message: { mid: 'mid.in.1', text: 'Syllabus please' } }] });
+  conv = (await one('select id from ig_conversations where client_id = $1', [clientA])).id;
+});
+
+after(async () => {
+  global.fetch = realFetch;
+  if (server) await new Promise((r) => server.close(r));
+  if (pool) await pool.end().catch(() => {});
+  if (pgServer) await pgServer.stop();
+});
+
+test('checkFile: PDF/PNG accepted; renamed file, oversize image, unsupported type refused', () => {
+  const f = (buffer, originalname) => ig.checkFile({ buffer, originalname, size: buffer.length });
+  assert.deepEqual(f(PDF, 'Syllabus.PDF'), { kind: 'file', ext: 'pdf', mime: 'application/pdf' });
+  assert.equal(f(PNG, 'a.png').kind, 'image');
+  assert.equal(f(Buffer.from('MZ fake exe'), 'virus.pdf').error, 'This file is not a real .pdf file.');
+  assert.match(f(Buffer.concat([PNG, Buffer.alloc(9 * 1024 * 1024)]), 'big.png').error, /at most 8 MB/);
+  assert.match(f(Buffer.from('x'), 'notes.docx').error, /accept PDF/);
+  assert.equal(f(Buffer.alloc(0), 'a.pdf').error, 'The file is empty.');
+});
+
+test('DM byte limit: 1000 English characters send; 400 Tamil characters (1200 bytes) are refused by Wasi, not Meta', async () => {
+  const before = graphCalls.length;
+  const ok = await api(`/api/instagram/conversations/${conv}/reply`, tokenA, { method: 'POST', body: JSON.stringify({ channel: 'dm', text: 'a'.repeat(1000) }) });
+  assert.equal(ok.status, 200);
+  const tamil = await api(`/api/instagram/conversations/${conv}/reply`, tokenA, { method: 'POST', body: JSON.stringify({ channel: 'dm', text: 'த'.repeat(400) }) });
+  assert.equal(tamil.status, 409);
+  assert.match((await tamil.json()).error, /1000 bytes/);
+  assert.equal(graphCalls.filter((c) => c.method === 'POST').length - graphCalls.slice(0, before).filter((c) => c.method === 'POST').length, 1, 'only the valid DM reached Meta');
+});
+
+test('PDF send: stored privately, Meta gets a signed link, caption follows, thread shows the file, link opens for the owner only', async () => {
+  storageCalls.length = 0;
+  const startCalls = graphCalls.length;
+  const res = await sendFile(agentToken, conv, { buffer: PDF, name: 'பாடத்திட்டம் syllabus.pdf', text: 'Here is the syllabus' });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+  assert.equal(out.caption.status, 'sent');
+
+  const upload = storageCalls.find((c) => c.path.startsWith('/storage/v1/object/wasi-media/'));
+  assert.match(upload.path, new RegExp(`^/storage/v1/object/wasi-media/ig/${clientA}/[0-9a-f-]{36}\\.pdf$`));
+  assert.equal(upload.headers['Content-Type'], 'application/pdf');
+  assert.equal(upload.headers.Authorization, 'Bearer service-key');
+  assert.equal(upload.bytes, PDF.length);
+  assert.equal(JSON.parse(storageCalls.find((c) => c.path === '/storage/v1/bucket').body).public, false, 'bucket is private');
+
+  const metaSends = graphCalls.slice(startCalls).filter((c) => c.method === 'POST' && c.path === `/${IG}/messages`);
+  assert.equal(metaSends.length, 2);
+  assert.equal(metaSends[0].body.message.attachment.type, 'file');
+  assert.match(metaSends[0].body.message.attachment.payload.url, /^https:\/\/storage\.test\/storage\/v1\/object\/sign\/wasi-media\/ig\/.+\.pdf\?token=signed$/);
+  assert.equal(metaSends[0].body.recipient.id, 'IGSID9');
+  assert.deepEqual(metaSends[1].body.message, { text: 'Here is the syllabus' });
+
+  const fileRow = await one('select * from ig_files where client_id = $1 order by created_at desc limit 1', [clientA]);
+  assert.equal(fileRow.file_name, 'பாடத்திட்டம் syllabus.pdf', 'UTF-8 file name kept');
+  assert.equal(fileRow.kind, 'file');
+  assert.equal((await one('select file_id, status from ig_sends where id = $1', [out.id])).file_id, fileRow.id);
+
+  const thread = await (await api(`/api/instagram/conversations/${conv}`, tokenA)).json();
+  const item = thread.timeline.find((t) => t.id === out.id);
+  assert.deepEqual(item.file, { id: fileRow.id, name: fileRow.file_name, kind: 'file', bytes: PDF.length });
+  assert.ok(!JSON.stringify(thread).includes('storage_path') && !JSON.stringify(thread).includes('token=signed'), 'no stored path or link in the thread');
+
+  const link = await api(`/api/instagram/files/${fileRow.id}`, agentToken);
+  assert.equal(link.status, 200);
+  assert.match((await link.json()).url, /^https:\/\/storage\.test\/storage\/v1\/object\/sign\/.+\?token=signed$/);
+  assert.equal(JSON.parse(storageCalls[storageCalls.length - 1].body).expiresIn, 600);
+  assert.equal((await api(`/api/instagram/files/${fileRow.id}`, tokenB)).status, 404, 'another client cannot open it');
+  assert.equal((await api('/api/instagram/files/not-a-uuid', tokenA)).status, 404);
+});
+
+test('refusals: wrong file 400, closed DM window 409, storage not set up 409; nothing is stored', async () => {
+  storageCalls.length = 0;
+  const bad = await sendFile(tokenA, conv, { buffer: Buffer.from('not a pdf'), name: 'fake.pdf' });
+  assert.equal(bad.status, 400);
+
+  const saved = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const off = await sendFile(tokenA, conv, { buffer: PDF, name: 'a.pdf' });
+    assert.equal(off.status, 409);
+    assert.match((await off.json()).error, /not set up/);
+  } finally { process.env.SUPABASE_SERVICE_ROLE_KEY = saved; }
+
+  await pool.query("update ig_conversations set last_inbound_at = now() - interval '25 hours' where id = $1", [conv]);
+  try {
+    const late = await sendFile(tokenA, conv, { buffer: PDF, name: 'a.pdf' });
+    assert.equal(late.status, 409);
+    assert.match((await late.json()).error, /24 hours/);
+  } finally { await pool.query('update ig_conversations set last_inbound_at = now() where id = $1', [conv]); }
+  assert.equal(storageCalls.length, 0, 'no upload for a refused send');
+});
+
+test('Meta refuses the file: 502 with its reason, the failed send keeps its file; an image goes as type image', async () => {
+  sendError = { message: 'Media download failed', code: 100 };
+  try {
+    const res = await sendFile(tokenA, conv, { buffer: PNG, name: 'poster.png' });
+    assert.equal(res.status, 502);
+    assert.match((await res.json()).error, /Media download failed/);
+  } finally { sendError = null; }
+  const failed = await one("select s.status, f.kind from ig_sends s join ig_files f on f.id = s.file_id where s.client_id = $1 and s.status = 'failed' order by s.created_at desc limit 1", [clientA]);
+  assert.deepEqual(failed, { status: 'failed', kind: 'image' });
+  const last = graphCalls.filter((c) => c.method === 'POST' && c.path === `/${IG}/messages`).pop();
+  assert.equal(last.body.message.attachment.type, 'image');
+});

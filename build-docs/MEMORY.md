@@ -1,4 +1,18 @@
 # Project memory
+## 2026-12-12 - Instagram DMs: files and rich messages (IG4)
+- Owner asked for "all the possible things" in Instagram DMs. Plan approved: order
+  A (send files) -> C (files in automation) -> B (incoming media) -> D (buttons,
+  carousels, reactions) -> E (ice breakers, menu, typing, 7-day human agent).
+- File storage: owner asked for "a reliable one". Chosen: Supabase Storage (same
+  project as the database), private bucket. Why: survives a rebuilt/lost VPS (no VPS
+  backups exist) and does not grow the database (also unbacked). Rejected: VPS disk,
+  Postgres bytea.
+- Files are kept (no automatic deletion) so old threads still open; revisit if storage
+  cost grows.
+- Phase C caveat: a private reply to a comment may be text-only (not stated by Meta);
+  live-test before relying on a file inside it.
+- Buttons/carousels are not shown on Instagram desktop: always include plain text.
+
 ## 2026-12-11 - Lead Ads + Instagram move from Sirah CRM to Wasi (approved, building)
 - Owner: Meta approved the Instagram review on the "Sirah CRM Leads" app
   (1671800907458020). That app powers Lead Ads + Instagram in Wasi only; the

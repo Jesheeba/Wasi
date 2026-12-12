@@ -1,3 +1,15 @@
+## feat(instagram-dm-files): send PDFs, images, video and audio in Instagram DMs (IG4 phase A)
+- Instagram inbox: "Attach file" for PDF (25 MB), PNG/JPEG (8 MB), MP4/MOV/WEBM/OGG/AVI
+  and AAC/M4A/WAV (25 MB); an optional message goes right after the file.
+- Files are stored privately in Supabase Storage (`utils/objectStorage.js`), never a
+  public link; Meta downloads through a 1-hour signed link, the CRM opens a 10-minute one.
+- Sent files show in the thread and open from there (`GET /api/instagram/files/:id`).
+- Fix: DM text is limited to Meta's 1000 BYTES (about 330 Tamil characters), checked
+  in Wasi with a live byte count, instead of 2200 characters that Meta then refused.
+- Migration 127 (`ig_files`, `ig_sends.file_id`). New env: `SUPABASE_URL`,
+  `SUPABASE_SERVICE_ROLE_KEY`, `STORAGE_BUCKET` (default `wasi-media`).
+- Test database helper now creates UTF-8 databases (Windows defaulted to WIN1252).
+
 ## feat(meta-social-foundation): Lead Ads + Instagram per client, events passed on to Sirah CRM
 - `SOCIAL_CLIENTS` lists who gets Lead Ads + Instagram (first: TNPSC Mentors).
   Everyone else still sees "Soon".

@@ -724,3 +724,12 @@ Status: PENDING (owner)
 3. Paste the link in a WhatsApp chat to yourself: the green Wasi preview card appears.
 4. Google Search Console: property verified, sitemap shows "Success".
 5. In 1-4 weeks search "Wasi WhatsApp CRM" on Google and Bing.
+
+## 45. Instagram DM files (after migration 127, storage env + deploy)
+1. In Instagram > open a conversation where the person messaged in the last 24 hours.
+2. Attach file > pick a PDF under 25 MB, type "Here is the syllabus", Send.
+3. Expected: on the customer's phone the PDF arrives, then the message; in Wasi the
+   thread shows the PDF with its size and clicking it opens the file.
+4. Type a long Tamil message: the byte count turns red past 1000 and Send is refused
+   with a clear message.
+5. Pick a .docx: refused before sending ("Instagram DMs accept PDF, ...").

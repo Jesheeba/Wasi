@@ -7,7 +7,37 @@ const { decrypt } = require('../utils/encryption');
 
 const DM_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+// public = characters (comment replies); private/dm = UTF-8 BYTES (Meta: "1000 bytes
+// or less"), so a Tamil DM fits about 330 characters.
 const LIMITS = { public: 2200, private: 1000, dm: 1000 };
+const BYTE_LIMITED = new Set(['private', 'dm']);
+const MB = 1024 * 1024;
+// What an Instagram DM can carry (Meta Send Messages docs, read 2026-12-12).
+const FILE_KINDS = {
+  image: { label: 'An image', max: 8 * MB, exts: ['png', 'jpg', 'jpeg'] },
+  video: { label: 'A video', max: 25 * MB, exts: ['mp4', 'ogg', 'avi', 'mov', 'webm'] },
+  audio: { label: 'An audio file', max: 25 * MB, exts: ['aac', 'm4a', 'wav'] },
+  file: { label: 'A PDF', max: 25 * MB, exts: ['pdf'] },
+};
+const EXT_MIME = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', ogg: 'video/ogg', avi: 'video/x-msvideo',
+  mov: 'video/quicktime', webm: 'video/webm', aac: 'audio/aac', m4a: 'audio/mp4', wav: 'audio/wav', pdf: 'application/pdf',
+};
+// File signatures for the types where one is reliable; a renamed file fails here, not at Meta.
+const MAGIC = { pdf: [0x25, 0x50, 0x44, 0x46], png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff], jpeg: [0xff, 0xd8, 0xff] };
+
+// { kind, ext, mime } for a file Instagram accepts, or { error } saying why not.
+function checkFile(file) {
+  if (!file || !file.buffer || !file.size) return { error: 'The file is empty.' };
+  const ext = String(file.originalname || '').toLowerCase().split('.').pop();
+  const kind = Object.keys(FILE_KINDS).find((k) => FILE_KINDS[k].exts.includes(ext));
+  if (!kind) return { error: 'Instagram DMs accept PDF, PNG or JPEG images, MP4/MOV/WEBM/OGG/AVI video, and AAC/M4A/WAV audio.' };
+  const rule = FILE_KINDS[kind];
+  if (file.size > rule.max) return { error: `${rule.label} can be at most ${rule.max / MB} MB on Instagram.` };
+  const magic = MAGIC[ext];
+  if (magic && !magic.every((b, i) => file.buffer[i] === b)) return { error: `This file is not a real .${ext} file.` };
+  return { kind, ext, mime: EXT_MIME[ext] };
+}
 const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention']);
 
 const str = (v) => (typeof v === 'string' && v ? v : typeof v === 'number' ? String(v) : null);
@@ -158,10 +188,14 @@ async function handleInstagramEntry(entry) {
 }
 
 // Why a send is not allowed right now, or null. Checked again at send time.
-async function refusal({ channel, body, event, conversation }, now = new Date()) {
+async function refusal({ channel, body, event, conversation, file }, now = new Date()) {
   const text = String(body || '').trim();
-  if (!text) return 'Write a message first.';
-  if (text.length > LIMITS[channel]) return `Too long: Instagram allows ${LIMITS[channel]} characters here.`;
+  if (file && channel !== 'dm') return 'Files can be sent only in a direct message.';
+  if (!text && !file) return 'Write a message first.';
+  if (BYTE_LIMITED.has(channel) && Buffer.byteLength(text, 'utf8') > LIMITS[channel]) {
+    return `Too long: Instagram allows ${LIMITS[channel]} bytes in a DM (about ${LIMITS[channel]} English or 330 Tamil characters).`;
+  }
+  if (!BYTE_LIMITED.has(channel) && text.length > LIMITS[channel]) return `Too long: Instagram allows ${LIMITS[channel]} characters here.`;
   if (channel === 'dm') {
     const at = conversation?.last_inbound_at ? new Date(conversation.last_inbound_at).getTime() : null;
     if (at === null || now.getTime() - at >= DM_WINDOW_MS) return 'More than 24 hours since this person last messaged you. Instagram only allows a DM inside that window.';
@@ -179,12 +213,12 @@ async function refusal({ channel, body, event, conversation }, now = new Date())
   return null;
 }
 
-async function record(account, { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null }, status, extra = {}) {
+async function record(account, { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null, file = null }, status, extra = {}) {
   const { rows } = await pool.query(
-    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning *`,
+    `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning *`,
     [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body ?? ''),
-      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise]
+      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null]
   );
   return rows[0];
 }
@@ -199,7 +233,9 @@ async function send(account, req) {
   try {
     let r;
     if (channel === 'dm') {
-      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { id: req.conversation.ig_user_id }, message: { text: body } } });
+      // A file goes by a short-lived signed link that Meta downloads (req.file.url).
+      const message = req.file ? { attachment: { type: req.file.kind, payload: { url: req.file.url } } } : { text: body };
+      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { id: req.conversation.ig_user_id }, message } });
     } else if (channel === 'private') {
       r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message: { text: body } } });
     } else if (event.kind === 'mention') {
@@ -219,6 +255,6 @@ async function send(account, req) {
 }
 
 module.exports = {
-  parseEntry, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS,
-  DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS,
+  parseEntry, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile,
+  DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

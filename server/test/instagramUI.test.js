@@ -67,6 +67,14 @@ before(async () => {
     [cid, acc.id, priya.id, dmEv.id]
   );
   await ev(ravi, 'comment', 'c.1', 'What is the price per brick?');
+  // A PDF already sent in Priya's thread (Instagram DM files, phase A).
+  const file = (await pool.query(
+    "insert into ig_files (client_id, storage_path, file_name, mime, kind, bytes) values ($1, 'ig/x/f.pdf', 'Price list.pdf', 'application/pdf', 'file', 245760) returning id", [cid]
+  )).rows[0];
+  await pool.query(
+    "insert into ig_sends (client_id, account_id, conversation_id, channel, body, source, status, file_id) values ($1, $2, $3, 'dm', '', 'human', 'sent', $4)",
+    [cid, acc.id, priya.id, file.id]
+  );
   browser = await chromium.launch();
 });
 
@@ -116,6 +124,23 @@ test('UI: a thread shows what the person sent and what Wasi replied; DM reply go
   await page.click('#ig-composer button[type="submit"]');
   await page.waitForFunction(() => /Ordering link sent!/.test(document.querySelector('.ig-timeline')?.innerText || ''));
   assert.deepEqual(graphPosts.pop().body, { recipient: { id: 'U1' }, message: { text: 'Ordering link sent!' } });
+  await page.close();
+});
+
+test('UI: a sent PDF shows in the thread; Attach file picks a file, Remove clears it; file send without storage explains why', async () => {
+  const page = await openIg(tokenOwner);
+  await page.click('[data-ig-conv] >> text=priya.k');
+  await page.waitForSelector('[data-ig-file]');
+  assert.match(await page.locator('[data-ig-file]').innerText(), /Price list\.pdf\s+240 KB/);
+  await page.setInputFiles('#ig-file-input', { name: 'Syllabus.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+  assert.match(await page.locator('#ig-file-chosen').innerText(), /Syllabus\.pdf/);
+  await page.click('#ig-file-remove');
+  assert.equal(await page.locator('#ig-file-chosen').isHidden(), true);
+  await page.setInputFiles('#ig-file-input', { name: 'Syllabus.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+  const req = page.waitForRequest((r) => r.url().endsWith('/reply') && r.method() === 'POST');
+  await page.click('#ig-composer button[type="submit"]');
+  assert.match((await req).headers()['content-type'], /^multipart\/form-data/);
+  await page.waitForFunction(() => /not set up/.test(document.body.innerText));
   await page.close();
 });
 
