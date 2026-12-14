@@ -1,8 +1,17 @@
 # MC-3 More flow steps: media, list, randomizer, go to flow, notify team, webhook
 
 Status: MC-3a built 2026-12-14 (send_media, send_list, randomizer, go_to_flow,
-notify_team, human_handoff flag), migration 134 (tests in TESTING.md). http_request is
-MC-3b (its node/edge/event types are already in migration 134). Changes from the draft:
+notify_team, human_handoff flag), migration 134 (tests in TESTING.md). MC-3b built
+2026-12-14: http_request ("Webhook"), no new migration (its types are in 134). MC-3b
+rules: https only, no credentials in the URL, private/loopback/link-local addresses
+refused before the call AND during the call's own DNS lookup (blocks DNS rebinding),
+redirects never followed, 10 s timeout, 64 KB cap (`server/src/utils/flowHttp.js`, not
+`publicUrl.js`, which only checks before the call). Header values are encrypted at rest
+and never returned to the browser (`{name, saved}`); a header sent back without a value
+keeps its saved secret. A non-2xx, error, timeout, or non-JSON answer when values are
+mapped takes the Failed branch; the event log holds method, host, status and saved/
+skipped counts, never bodies or secrets. Change with AI refuses flows with it.
+Changes from the draft:
 - List rows reuse `button_id` branches (a row tap is normalised to a button tap), not a
   new `list_row_id` type; one section per list.
 - Media is sent from a public https link through the Hub API media path (fetched once

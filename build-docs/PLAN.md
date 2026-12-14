@@ -4,7 +4,7 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
-## Approved 2026-12-14 - ManyChat parity, "from tag to AI flow" (building; MC-1, MC-2, MC-3a built)
+## Approved 2026-12-14 - ManyChat parity, "from tag to AI flow" (building; MC-1, MC-2, MC-3 built)
 - Goal: Wasi clients build the same automations ManyChat offers (tags, fields,
   conditions, full step palette, source triggers, drip sequences, Instagram flows, AI
   matching) on WhatsApp first, then Instagram. For existing Wasi clients; no new channels.

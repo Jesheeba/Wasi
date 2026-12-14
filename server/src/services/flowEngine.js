@@ -38,6 +38,7 @@ const tagsRepo = require('../repositories/tagsRepo');
 const contactsRepo = require('../repositories/contactsRepo');
 const { evaluateCondition } = require('../utils/flowCondition');
 const { listSections, pickPath } = require('../utils/flowSteps');
+const flowHttp = require('../utils/flowHttp');
 const chatsRepo = require('../repositories/chatsRepo');
 const chatNotesRepo = require('../repositories/chatNotesRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
@@ -99,6 +100,7 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
   send_list: new Set(['button_id', 'keyword', 'default', 'timeout']),
   randomizer: new Set(['path']),
   go_to_flow: new Set([]), // continues in the target flow
+  http_request: new Set(['success', 'failure']), // mc-3b webhook
 };
 
 // A run of steps that never waits (sends, actions, conditions) is capped, so
@@ -258,6 +260,38 @@ async function executeAction(db, clientId, contact, node, chat) {
   } else {
     throw new Error(`flowEngine: unsupported action kind "${kind}"`);
   }
+}
+
+// Webhook step (mc-3b): calls the client's URL (utils/flowHttp.js guards it)
+// and saves chosen answer values into contact fields. Never throws: any
+// failure becomes the 'failure' branch. Values that don't fit their field's
+// type are skipped, like capture_reply. The returned detail is what the run
+// log keeps - no bodies, no header values.
+async function runHttpStep(db, clientId, contact, node) {
+  const c = node.config || {};
+  const res = await flowHttp.callHttp(c, contact);
+  const detail = { method: c.method, host: res.host || null, status: res.status ?? null, saved: [], skipped: [] };
+  let ok = res.ok;
+  let error = res.error || null;
+  const saves = Array.isArray(c.save) ? c.save : [];
+  if (ok && saves.length && res.json === null) { ok = false; error = 'The answer is not JSON, so nothing could be saved.'; }
+  if (ok && saves.length) {
+    if (!contact?.id) {
+      detail.skipped.push({ path: '*', reason: 'no contact' });
+    } else {
+      for (const s of saves) {
+        const raw = flowHttp.getPath(res.json, s.path);
+        if (raw === undefined || raw === null || typeof raw === 'object') { detail.skipped.push({ path: s.path, reason: 'not in the answer' }); continue; }
+        const attribute = await contactAttributesRepo.findById(db, clientId, s.attribute_id);
+        const value = String(raw);
+        if (!attribute) { detail.skipped.push({ path: s.path, reason: 'field deleted' }); continue; }
+        if (!validateContactAttributeValue(attribute.type, value)) { detail.skipped.push({ path: s.path, reason: `not a valid ${attribute.type}` }); continue; }
+        await contactAttributeValuesRepo.upsert(db, clientId, contact.id, attribute.id, value);
+        detail.saved.push(attribute.name);
+      }
+    }
+  }
+  return { ok, detail: { ...detail, ok, error } };
 }
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -474,6 +508,18 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
       const branch = path && edges.find((e) => e.condition_type === 'path' && e.condition_value === path.id);
       if (!branch) return { nodeId: node.id, status: 'completed' }; // no branch for this path = end
+      node = await flowNodesRepo.findById(db, clientId, branch.to_node_id);
+      continue;
+    }
+    if (node?.type === 'http_request') {
+      const { ok, detail } = await runHttpStep(db, clientId, contact, node);
+      await flowEventsRepo.record(db, {
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id, eventType: 'http_requested', detail,
+      });
+      lastRealNodeId = node.id;
+      const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
+      const branch = edges.find((e) => e.condition_type === (ok ? 'success' : 'failure'));
+      if (!branch) return { nodeId: node.id, status: 'completed' }; // no branch for this outcome = end
       node = await flowNodesRepo.findById(db, clientId, branch.to_node_id);
       continue;
     }

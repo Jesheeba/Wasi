@@ -347,7 +347,7 @@ const automationFlowUpdateSchema = z.object({
 });
 
 const flowNodeCreateSchema = z.object({
-  type: z.enum(['send_text', 'send_interactive_buttons', 'send_template', 'delay', 'action', 'end', 'capture_reply', 'send_form', 'condition', 'send_media', 'send_list', 'randomizer', 'go_to_flow', 'notify_team']),
+  type: z.enum(['send_text', 'send_interactive_buttons', 'send_template', 'delay', 'action', 'end', 'capture_reply', 'send_form', 'condition', 'send_media', 'send_list', 'randomizer', 'go_to_flow', 'notify_team', 'http_request']),
   // Shape depends on `type` - validated loosely here (any object) and left
   // to flowEngine.js's executeNode to interpret at send time (same
   // "loosely typed, interpreted by the engine" approach automation_rules'
@@ -366,7 +366,7 @@ const flowNodeUpdateSchema = z.object({
 const flowEdgeCreateSchema = z.object({
   from_node_id: uuid,
   to_node_id: uuid,
-  condition_type: z.enum(['always', 'button_id', 'keyword', 'default', 'timeout', 'true', 'false', 'path']),
+  condition_type: z.enum(['always', 'button_id', 'keyword', 'default', 'timeout', 'true', 'false', 'path', 'success', 'failure']),
   condition_value: z.string().optional(),
   priority: z.number().int().optional(),
 });

@@ -210,7 +210,7 @@ function FlowEditor() {
     const fromNode = graph.nodes.find((n) => n.id === connection.source);
     const { condition_type: conditionType, condition_value: conditionValue } = edgeFromHandle(connection.sourceHandle);
 
-    if (['always', 'true', 'false'].includes(conditionType)) {
+    if (['always', 'true', 'false', 'success', 'failure'].includes(conditionType)) {
       const existing = graph.edges.find((e) => e.from_node_id === fromNode.id && e.condition_type === conditionType);
       if (existing) { setError('This node already has an outgoing branch - delete it before adding a new one.'); return; }
     }

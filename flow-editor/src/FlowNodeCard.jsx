@@ -434,6 +434,24 @@ export default function FlowNodeCard({ id, data, selected }) {
         </div>
       )}
 
+      {node.type === 'http_request' && <WebhookFields cfg={cfg} attributes={attributes} onConfigChange={onConfigChange} />}
+      {node.type === 'http_request' && (
+        <div className="wf-branches">
+          {['success', 'failure'].map((outcome) => {
+            const edge = outgoingEdges.find((e) => e.condition_type === outcome);
+            return (
+              <div key={outcome} className="wf-branch-row wf-cond-branch">
+                <span className="wf-branch-dot" style={{ background: CONDITION_COLORS[outcome] }} />
+                <span className="wf-branch-label">{FLOW_EDGE_TYPE_LABELS[outcome]} &rarr; {edge ? nodeLabel(findNode(edge.to_node_id)) : <span className="wf-branch-unrouted">drag from the dot</span>}</span>
+                {edge && <button type="button" className="wf-branch-delete" onClick={() => onDeleteEdge(edge.id)} title="Remove branch">&times;</button>}
+                <Handle type="source" position={Position.Right} id={`http-${outcome}`}
+                  style={{ position: 'absolute', right: -9, top: '50%', transform: 'translateY(-50%)', background: CONDITION_COLORS[outcome] }} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {node.type === 'condition' && <ConditionRules cfg={cfg} tags={tags} attributes={attributes} onConfigChange={onConfigChange} />}
       {node.type === 'condition' && (
         <div className="wf-branches">
@@ -562,6 +580,64 @@ function ButtonsField({ buttons, onChange, outgoingEdges, otherNodes, onDeleteEd
       )}
     </div>
   );
+}
+
+// Webhook (mc-3b). Header values are write-only: the server stores them
+// encrypted and sends back only { name, saved }; leaving a value box empty
+// keeps the saved value.
+function WebhookFields({ cfg, attributes, onConfigChange }) {
+  const headers = cfg.headers || [];
+  const saves = cfg.save || [];
+  const set = (patch) => onConfigChange({ ...cfg, ...patch });
+  const setHeader = (i, patch) => set({ headers: headers.map((h, j) => (j === i ? { ...h, ...patch } : h)) });
+  const setSave = (i, patch) => set({ save: saves.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  return (
+    <div className="wf-field nodrag">
+      <div className="wf-field-label">Request</div>
+      <div className="wf-button-row">
+        <select className="wf-select-sm" aria-label="Method" value={cfg.method || 'POST'} onChange={(e) => set({ method: e.target.value })}>
+          <option value="POST">POST</option>
+          <option value="GET">GET</option>
+        </select>
+        <DebouncedInput className="wf-input-sm" aria-label="Address" type="url" placeholder="https://api.example.com/leads" value={cfg.url} onCommit={(v) => set({ url: v.trim() })} />
+      </div>
+      <div className="wf-field-label">Headers ({headers.length}/10)</div>
+      {headers.map((h, i) => (
+        <div key={i} className="wf-button-row">
+          <DebouncedInput className="wf-input-sm" aria-label="Header name" maxLength={64} value={h.name} onCommit={(v) => setHeader(i, { name: v.trim(), value: undefined })} />
+          <DebouncedInput className="wf-input-sm" aria-label="Header value" type="password" autoComplete="off" maxLength={1000} value=""
+            placeholder={h.saved ? 'saved - type to replace' : 'value'} onCommit={(v) => v && setHeader(i, { value: v })} />
+          <button type="button" className="wf-branch-delete" aria-label="Remove header" onClick={() => set({ headers: headers.filter((_, j) => j !== i) })}>&times;</button>
+        </div>
+      ))}
+      {headers.length < 10 && <button type="button" className="wf-btn-sm" onClick={() => set({ headers: [...headers, { name: '' }] })}>+ Add header</button>}
+      {(cfg.method || 'POST') === 'POST' && (
+        <>
+          <div className="wf-field-label">JSON body</div>
+          <DebouncedTextarea value={cfg.body} onCommit={(v) => set({ body: v })} />
+        </>
+      )}
+      <div className="wf-field-label">Save from the answer</div>
+      {saves.map((s, i) => (
+        <div key={i} className="wf-button-row">
+          <DebouncedInput className="wf-input-sm" aria-label="Answer path" maxLength={200} placeholder="order.status" value={s.path} onCommit={(v) => setSave(i, { path: v.trim() })} />
+          <select className="wf-select-sm" aria-label="Save into contact field" value={s.attribute_id || ''} onChange={(e) => setSave(i, { attribute_id: e.target.value })}>
+            <option value="">Choose a field…</option>
+            {attributes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <button type="button" className="wf-branch-delete" aria-label="Remove value" onClick={() => set({ save: saves.filter((_, j) => j !== i) })}>&times;</button>
+        </div>
+      ))}
+      {saves.length < 10 && <button type="button" className="wf-btn-sm" onClick={() => set({ save: [...saves, { path: '', attribute_id: '' }] })}>+ Add value to save</button>}
+      <div className="wf-field-static">Public https only, no redirects, 10 s limit. {'{{customer_name}}'} and {'{{customer_phone}}'} work in the address and body.</div>
+    </div>
+  );
+}
+
+function DebouncedTextarea({ value, onCommit }) {
+  const [local, setLocal] = useDebouncedCommit(value || '', onCommit);
+  return <textarea className="wf-textarea" rows={3} aria-label="JSON body" maxLength={10000} value={local} onChange={(e) => setLocal(e.target.value)}
+    placeholder={'{"name": "{{customer_name}}"}'} />;
 }
 
 // Randomizer paths (mc-3): name + share each, a draggable handle per path.

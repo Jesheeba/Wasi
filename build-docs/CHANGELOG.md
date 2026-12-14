@@ -1,3 +1,11 @@
+## feat(mc-3b-flow-webhook): webhook step in flows
+- New Webhook step in both editors: GET or POST to an https URL with headers and a
+  JSON body ({{customer_name}}, {{customer_phone}}), saves values from the JSON answer
+  into contact fields, then follows a Succeeded or Failed branch.
+- Safety: private and internal addresses refused (also at connect time), redirects not
+  followed, 10 s timeout, 64 KB answer cap. Header values (API keys) are encrypted and
+  never shown again after saving. No migration (types are in 134).
+
 ## feat(mc-3a-flow-steps): media, list, randomizer, go to flow and notify team steps
 - New flow steps in both editors: Send Media (image/video/document from an https link),
   Send List (up to 10 options, each its own branch), Randomizer (2-5 paths by share),

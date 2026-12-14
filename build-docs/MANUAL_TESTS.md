@@ -793,3 +793,13 @@ Status: PENDING (owner)
 3. Give the contact the VIP tag, send "mc2test" again: "VIP hi" arrives.
 4. Delete the No branch and try to activate: refused with "no \"No\" branch".
 
+## 55. Flow webhook step (after migrations 133 + 134 + deploy)
+1. Demo account > Automation > Flows > new flow "mc3btest": Webhook GET
+   https://httpbin.org/json, save `slideshow.author` into a Text contact field,
+   Succeeded -> Send Text "ok", Failed -> Send Text "failed". Activate; rule "mc3btest".
+2. From 9092766740 send "mc3btest": "ok" arrives and the contact's field holds the author.
+3. Add a header "X-Key" with a value, save, reopen: the value box is empty and says
+   saved; the flow still runs.
+4. Change the URL to https://httpbin.org/status/500: "failed" arrives.
+5. Try http://169.254.169.254/ : the step shows an error and the flow will not activate.
+

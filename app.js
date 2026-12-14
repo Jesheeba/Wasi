@@ -4131,6 +4131,7 @@ document.addEventListener('DOMContentLoaded', () => {
     send_list: ['button_id', 'keyword', 'default', 'timeout'],
     randomizer: ['path'],
     go_to_flow: [],
+    http_request: ['success', 'failure'],
   };
   const FLOW_EDGE_TYPE_LABELS = {
     always: 'Always (continues automatically)',
@@ -4141,15 +4142,30 @@ document.addEventListener('DOMContentLoaded', () => {
     true: 'Yes - the checks pass',
     false: 'No - the checks fail',
     path: 'A randomizer path is picked',
+    success: 'The call succeeded',
+    failure: 'The call failed',
   };
   const FLOW_NODE_TYPE_LABELS = {
     send_text: 'Send Text', send_interactive_buttons: 'Send Buttons', send_template: 'Send Template',
     delay: 'Delay', action: 'Action', end: 'End', capture_reply: 'Capture Reply', send_form: 'Send Form',
     condition: 'Condition', send_media: 'Send Media', send_list: 'Send List', randomizer: 'Randomizer',
-    go_to_flow: 'Go to Flow', notify_team: 'Notify Team',
+    go_to_flow: 'Go to Flow', notify_team: 'Notify Team', http_request: 'Webhook',
   };
   // mc-3: repeatable rows for list options and randomizer paths.
   function stepRowHtml(kind, row = {}) {
+    if (kind === 'header') {
+      return `<div class="step-row header-row row-gap mb-2">
+        <input class="form-input header-row-name" maxlength="64" placeholder="Header name, e.g. Authorization" aria-label="Header name" value="${escapeHtml(row.name || '')}" />
+        <input class="form-input header-row-value" type="password" autocomplete="off" maxlength="1000" placeholder="Value (stored encrypted)" aria-label="Header value" />
+        <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove header"><i class="icon-14" data-lucide="x"></i></button></div>`;
+    }
+    if (kind === 'save') {
+      const options = state.contactAttributes.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(a.type)})</option>`).join('');
+      return `<div class="step-row save-row row-gap mb-2">
+        <input class="form-input save-row-path" maxlength="200" placeholder="Answer path, e.g. order.status" aria-label="Answer path" />
+        <select class="form-input save-row-attr" aria-label="Save into contact field">${options}</select>
+        <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove"><i class="icon-14" data-lucide="x"></i></button></div>`;
+    }
     if (kind === 'list') {
       return `<div class="step-row list-row row-gap mb-2">
         <input class="form-input list-row-title" maxlength="24" placeholder="Option (max 24)" aria-label="Option title" value="${escapeHtml(row.title || '')}" />
@@ -4163,8 +4179,8 @@ document.addEventListener('DOMContentLoaded', () => {
       <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove path"><i class="icon-14" data-lucide="x"></i></button></div>`;
   }
   function wireStepRows(container, kind, max) {
-    const rows = container.querySelector('.step-rows');
-    container.querySelector('.step-row-add')?.addEventListener('click', () => {
+    const rows = container.querySelector(`.step-rows[data-kind="${kind}"]`);
+    container.querySelector(`.step-row-add[data-kind="${kind}"]`)?.addEventListener('click', () => {
       if (rows.children.length >= max) { showToast(`At most ${max}.`); return; }
       rows.insertAdjacentHTML('beforeend', stepRowHtml(kind));
       refreshIcons();
@@ -4242,6 +4258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (nodeType === 'send_form') return { always: 'The form is submitted', timeout: 'Not submitted in time' }[t] || t;
     if (nodeType === 'condition') return { true: 'Yes - the checks pass', false: 'No - the checks fail' }[t] || t;
     if (nodeType === 'send_list' && t === 'button_id') return 'A specific option is picked';
+    if (nodeType === 'http_request') return { success: 'Succeeded (2xx answer)', failure: 'Failed (error, timeout or non-2xx)' }[t] || t;
     return FLOW_EDGE_TYPE_LABELS[t] || t;
   }
   // Forms (WhatsApp Flows) a Send Form step can use; loaded on demand.
@@ -4366,6 +4383,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (node.type === 'send_list') return `${escapeHtml(c.body || '')} - options: ${(c.rows || []).map(r => escapeHtml(r.title)).join(', ')}`;
     if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${p.weight}%`).join(' / ');
     if (node.type === 'go_to_flow') return `Go to: ${escapeHtml((state.flows || []).find(f => f.id === c.flow_id)?.name || 'a deleted flow')}`;
+    if (node.type === 'http_request') {
+      let host = '';
+      try { host = new URL(c.url).host; } catch { host = c.url || ''; }
+      const saved = (c.save || []).length;
+      return `${escapeHtml(c.method || 'GET')} ${escapeHtml(host)}${saved ? ` - saves ${saved} value${saved === 1 ? '' : 's'}` : ''}`;
+    }
     if (node.type === 'notify_team') {
       const who = c.team_member_id ? (state.teamMembers || []).find(m => m.id === c.team_member_id)?.name || 'a removed team member' : 'the account owner';
       return `Notify ${escapeHtml(who)}: ${escapeHtml(c.message || '')}`;
@@ -4681,16 +4704,16 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Message</label><textarea id="new-bot-flow-node-body" class="form-input" rows="2" maxlength="1024" required placeholder="Which batch suits you?"></textarea></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-list-button">List button text</label><input id="new-bot-flow-node-list-button" class="form-input" maxlength="20" required placeholder="See options" /></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-section-title">Section title (optional)</label><input id="new-bot-flow-node-section-title" class="form-input" maxlength="24" /></div>
-        <div class="step-rows">${stepRowHtml('list')}${stepRowHtml('list')}</div>
-        <button type="button" class="btn-secondary btn-auto btn-xs step-row-add"><i class="icon-12" data-lucide="plus"></i> Add option</button>
+        <div class="step-rows" data-kind="list">${stepRowHtml('list')}${stepRowHtml('list')}</div>
+        <button type="button" class="btn-secondary btn-auto btn-xs step-row-add" data-kind="list"><i class="icon-12" data-lucide="plus"></i> Add option</button>
         <div class="form-group mt-2"><label class="form-label" for="new-bot-flow-node-timeout">Timeout, minutes (optional - only used if a "no reply" branch is added)</label><input type="number" id="new-bot-flow-node-timeout" class="form-input" min="1" step="any" /></div>
         <p class="fs-caption text-muted">Up to 10 options. Add a branch for each option after saving.</p>`;
       wireStepRows(container, 'list', 10);
       refreshIcons();
     } else if (type === 'randomizer') {
       container.innerHTML = `
-        <div class="step-rows">${stepRowHtml('path', { label: 'A', weight: 50 })}${stepRowHtml('path', { label: 'B', weight: 50 })}</div>
-        <button type="button" class="btn-secondary btn-auto btn-xs step-row-add"><i class="icon-12" data-lucide="plus"></i> Add path</button>
+        <div class="step-rows" data-kind="path">${stepRowHtml('path', { label: 'A', weight: 50 })}${stepRowHtml('path', { label: 'B', weight: 50 })}</div>
+        <button type="button" class="btn-secondary btn-auto btn-xs step-row-add" data-kind="path"><i class="icon-12" data-lucide="plus"></i> Add path</button>
         <p class="fs-caption text-muted mt-2">2 to 5 paths; the shares must add up to 100%. Each contact is sent down one path at random. Add a branch for each path after saving.</p>`;
       wireStepRows(container, 'path', 5);
       refreshIcons();
@@ -4702,6 +4725,23 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `<div class="form-group"><label class="form-label" for="new-bot-flow-node-go-flow">Continue in flow</label><select id="new-bot-flow-node-go-flow" class="form-input">${options}</select></div>
            <p class="fs-caption text-muted">The contact leaves this flow and starts the chosen one. A draft flow must be activated first, or contacts stop here.</p>`
         : '<div class="form-hint">No other flow to go to yet. Create one first.</div>';
+    } else if (type === 'http_request') {
+      container.innerHTML = `
+        <div class="row-gap"><div class="form-group"><label class="form-label" for="new-bot-flow-node-http-method">Method</label>
+          <select id="new-bot-flow-node-http-method" class="form-input"><option value="POST">POST</option><option value="GET">GET</option></select></div>
+        <div class="form-group flex-1"><label class="form-label" for="new-bot-flow-node-http-url">Address</label><input id="new-bot-flow-node-http-url" class="form-input" type="url" placeholder="https://api.example.com/leads" required /></div></div>
+        <div class="form-group"><label class="form-label">Headers (optional, values are stored encrypted)</label>
+          <div class="step-rows" data-kind="header"></div>
+          <button type="button" class="btn-secondary btn-auto btn-xs step-row-add" data-kind="header"><i class="icon-12" data-lucide="plus"></i> Add header</button></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-http-body">JSON body (POST only)</label>
+          <textarea id="new-bot-flow-node-http-body" class="form-input" rows="3" maxlength="10000" placeholder='{"name": "{{customer_name}}", "phone": "{{customer_phone}}"}'></textarea></div>
+        <div class="form-group"><label class="form-label">Save values from the answer (optional)</label>
+          <div class="step-rows" data-kind="save"></div>
+          <button type="button" class="btn-secondary btn-auto btn-xs step-row-add" data-kind="save"><i class="icon-12" data-lucide="plus"></i> Add value to save</button></div>
+        <p class="fs-caption text-muted">Public https addresses only; redirects are not followed; 10 second limit. Add a "Succeeded" and a "Failed" branch after saving.</p>`;
+      wireStepRows(container, 'header', 10);
+      wireStepRows(container, 'save', 10);
+      refreshIcons();
     } else if (type === 'notify_team') {
       const members = (state.teamMembers || []).map(m => `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.role)})</option>`).join('');
       container.innerHTML = `
@@ -4892,6 +4932,19 @@ document.addEventListener('DOMContentLoaded', () => {
           label: r.querySelector('.path-row-label').value.trim(),
           weight: Number(r.querySelector('.path-row-weight').value),
         })),
+      };
+    }
+    if (type === 'http_request') {
+      const method = document.getElementById('new-bot-flow-node-http-method').value;
+      const body = document.getElementById('new-bot-flow-node-http-body').value.trim();
+      return {
+        method,
+        url: document.getElementById('new-bot-flow-node-http-url').value.trim(),
+        headers: [...fields.querySelectorAll('.header-row')].map(r => ({ name: r.querySelector('.header-row-name').value.trim(), value: r.querySelector('.header-row-value').value }))
+          .filter(h => h.name),
+        ...(method === 'POST' && body ? { body } : {}),
+        save: [...fields.querySelectorAll('.save-row')].map(r => ({ path: r.querySelector('.save-row-path').value.trim(), attribute_id: r.querySelector('.save-row-attr').value }))
+          .filter(x => x.path),
       };
     }
     if (type === 'go_to_flow') return { flow_id: document.getElementById('new-bot-flow-node-go-flow')?.value || null };

@@ -18,6 +18,10 @@
   MC-3b's types. List rows reuse button_id branches; media is an https link; notify =
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
+- MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+  connect time via a guarded DNS lookup, so a hostname that resolves public then
+  private is still refused); header values encrypted with `encryption.encrypt` and
+  masked in every API answer. No redirects followed. No new migration.
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)

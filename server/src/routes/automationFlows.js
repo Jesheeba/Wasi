@@ -17,6 +17,7 @@ const aiFlowBuilder = require('../services/aiFlowBuilder');
 const model = require('../services/aiAgent/model');
 const { isEdgeTypeLegalForNode } = require('../services/flowEngine');
 const { validateFlow } = require('../services/flowValidation');
+const { sealHeaders, maskNode } = require('../utils/flowHttp');
 const { requireRole } = require('../middleware/requireRole');
 
 const router = Router();
@@ -168,7 +169,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const edges = await flowEdgesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const issues = await validateFlow(req.db, req.clientId, nodes, edges);
-  res.json({ ...flow, nodes, edges, issues });
+  res.json({ ...flow, nodes: nodes.map(maskNode), edges, issues });
 }));
 
 router.patch('/:id', asyncHandler(async (req, res) => {
@@ -210,6 +211,7 @@ router.post('/:id/nodes', asyncHandler(async (req, res) => {
   const flow = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
   if (!flow) return res.status(404).json({ error: 'Not found' });
   const data = flowNodeCreateSchema.parse(req.body);
+  if (data.type === 'http_request') data.config = { ...(data.config || {}), headers: sealHeaders(data.config?.headers) };
   const node = await flowNodesRepo.create(req.db, req.clientId, flow.id, data);
   // The first node created on a flow becomes its entry point automatically
   // - a flow with nodes but no entry_node_id can never run (flowEngine.js's
@@ -220,16 +222,22 @@ router.post('/:id/nodes', asyncHandler(async (req, res) => {
   if (!flow.entry_node_id) {
     await automationFlowsRepo.update(req.db, req.clientId, flow.id, { entry_node_id: node.id });
   }
-  res.status(201).json(node);
+  res.status(201).json(maskNode(node));
 }));
 
 router.patch('/:id/nodes/:nodeId', asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   uuid.parse(req.params.nodeId);
   const data = flowNodeUpdateSchema.parse(req.body);
+  // Webhook header values: a header sent back without a value keeps its
+  // stored (encrypted) one; the browser never receives them (maskNode).
+  if (data.config) {
+    const existing = await flowNodesRepo.findById(req.db, req.clientId, req.params.nodeId);
+    if (existing?.type === 'http_request') data.config = { ...data.config, headers: sealHeaders(data.config.headers, existing.config?.headers) };
+  }
   const node = await flowNodesRepo.update(req.db, req.clientId, req.params.nodeId, data);
   if (!node) return res.status(404).json({ error: 'Not found' });
-  res.json(node);
+  res.json(maskNode(node));
 }));
 
 router.delete('/:id/nodes/:nodeId', asyncHandler(async (req, res) => {
@@ -265,11 +273,12 @@ router.post('/:id/edges', asyncHandler(async (req, res) => {
       error: `A "${data.condition_type}" edge cannot start from a "${fromNode.type}" node.`,
     });
   }
-  // A condition has exactly one branch per outcome (mc-2).
-  if (fromNode.type === 'condition') {
+  // A condition (mc-2) and a webhook (mc-3b) have exactly one branch per outcome.
+  if (fromNode.type === 'condition' || fromNode.type === 'http_request') {
     const existing = await flowEdgesRepo.listForNode(req.db, req.clientId, fromNode.id);
     if (existing.some((e) => e.condition_type === data.condition_type)) {
-      return res.status(400).json({ error: `This condition already has a "${data.condition_type === 'true' ? 'Yes' : 'No'}" branch. Remove it first.` });
+      const name = { true: 'Yes', false: 'No', success: 'Succeeded', failure: 'Failed' }[data.condition_type];
+      return res.status(400).json({ error: `This step already has a "${name}" branch. Remove it first.` });
     }
   }
   // A randomizer path is one of its own paths, with one branch each (mc-3).

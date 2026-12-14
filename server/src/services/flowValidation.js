@@ -13,6 +13,7 @@ const { checkConditionConfig } = require('../utils/flowCondition');
 const { checkMediaConfig, checkListConfig, checkRandomizerConfig, checkNotifyConfig } = require('../utils/flowSteps');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
+const { checkHttpConfig } = require('../utils/flowHttp');
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -79,6 +80,10 @@ async function moreStepIssues(db, clientId, node, outgoing, flowId) {
     if (problems.length) return all('randomizer_invalid', problems);
     return c.paths.filter((p) => p.weight > 0 && !outgoing.some((e) => e.condition_type === 'path' && e.condition_value === p.id))
       .map((p) => issue('randomizer_path_missing', `Path "${p.label}" has no branch - contacts picked for it stop.`));
+  }
+  if (node.type === 'http_request') {
+    const attributeIds = new Set((await contactAttributesRepo.list(db, clientId)).map((a) => a.id));
+    return all('http_request_invalid', checkHttpConfig(c, attributeIds));
   }
   if (node.type === 'go_to_flow') {
     if (!c.flow_id) return [issue('go_to_flow_missing', 'Choose the flow this step goes to.')];

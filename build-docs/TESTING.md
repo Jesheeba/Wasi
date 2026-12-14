@@ -1,5 +1,21 @@
 # Testing
 
+## mc-3b-flow-webhook, 2026-12-14
+- mc3bFlowWebhook.test.js 12/12 (no DB): http/credentials/localhost/private IP
+  refused; guarded DNS lookup refuses private answers (incl. `all`), real
+  https.request through it (rebinding case); redirect not followed; timeout,
+  oversize and 5xx are failures; POST body JSON-escaping and decrypted header sent;
+  secrets masked, kept on resave, dropped on rename; config checks; engine saves
+  mapped values (skips wrong type / missing), follows success/failure, completes
+  without a branch; edge legality; activation check.
+- mc3bFlowWebhookUI.test.js 4/4 (local Postgres): header encrypted in the DB and
+  masked by the API, survives an edit; one branch per outcome; activation refused for
+  a 169.254 URL; List view creates the step and offers Succeeded/Failed branches;
+  Visual Editor card and handles.
+- Regression (local Postgres, 28 files: flow*, automationFlow*, aiFlow*, mc1-3,
+  aiAgent*, automationRule*, botFlow*, chatNotes*, tag audience, bulk tags, Hub API
+  automation): 257/257. No failures found.
+
 ## mc-3a-flow-steps, 2026-12-14
 - mc3FlowSteps.test.js 17/17 (no DB): randomizer distribution over 1,000 seeded runs
   (70/30 within 5 points, 0% never picked) and config checks; path routing and
