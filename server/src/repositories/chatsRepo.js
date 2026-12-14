@@ -1,3 +1,4 @@
+const { PERSON_ACTED_SQL } = require('../services/aiAgent/handoverOffer');
 // assignedTo (PLAN.md item 2's queue filters, resolved by the route layer
 // before this is called - 'me' is already translated to the caller's real
 // actorId, this function never needs to know what "me" means):
@@ -86,6 +87,12 @@ async function update(db, clientId, id, fields) {
     [clientId, id, ...values]
   );
   return rows[0] || null;
+}
+
+// Assigning or resolving: a person took the chat, so an "until my team
+// replies" pause ends and the next handover may ask the customer again.
+async function personActed(db, clientId, id) {
+  await db.query(`update chats set ${PERSON_ACTED_SQL} where client_id = $1 and id = $2`, [clientId, id]);
 }
 
 async function remove(db, clientId, id) {
@@ -482,10 +489,11 @@ async function markAgentReplyNonFatal(db, clientId, chatId) {
     await db.query('savepoint mark_agent_reply');
     await db.query(
       // A person replying also answers any AI handover (SPEC section 15), so
-      // the "needs a person" flag is cleared in the same statement.
+      // the "needs a person" flag is cleared in the same statement, with an
+      // "until my team replies" pause (ai-handover-pause-and-offer.md).
       `update chats
           set last_agent_reply_at = greatest(coalesce(last_agent_reply_at, now()), now()),
-              ai_handover_reason = null, ai_handover_at = null
+              ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL}
         where client_id = $1 and id = $2`,
       [clientId, chatId]
     );
@@ -628,6 +636,7 @@ async function releaseAutoReply(db, clientId, chatId) {
 }
 
 module.exports = {
+  personActed,
   noteInboundCall,
   claimAutoReply,
   isFirstInbound,

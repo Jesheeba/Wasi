@@ -1848,3 +1848,14 @@ Four files failed on master. No app code changed; three tests were stale.
   invite page shows "Open Wasi" instead of redirecting since 99a5698 (stale test).
   settingsRedesign webhook card expects 4 events, the working copy has 5 (another
   session's uncommitted lead-form event), not this change.
+
+## ai-handover-pause-and-offer, 2026-12-14
+- aiHandoverPauseOffer.test.js 9/9 (own embedded Postgres, model/send stubbed, Meta faked): pause units
+  (Infinity, gate detail "person"), chosen minutes and until-person pause, offer once after 2 messages
+  (buttons), Off and shadow never offer, person reply/resolve ends until-person pause but keeps a timed
+  one, webhook "I'll wait" quiet / "Yes, please" AI answers with a "yes" keyword rule present (rule never
+  fires), settings values + Manager 403, Instagram offer as quick replies + tap handling + human send.
+- Mutation: forcing `offerAnswer = null` in metaWebhook fails the webhook test (rule fires).
+- Regression (local crm_dev + own DBs) 129/129: aiAgent, aiAgentEnqueue, aiAgentUI, igAutomation,
+  mc6InstagramFlows, mc6bInstagramContactLink, needsPersonAlert, webhookForwarding, metaWebhookDispatch,
+  chatAssignment, instagramUI, flowEngine. aiAgent AC3 (2 h cooldown) still passes on the default 120.

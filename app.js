@@ -293,6 +293,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // pending handover are three different things (SPEC section 6).
       aiMuted: Boolean(c.ai_muted),
       aiCooldownUntil: c.ai_cooldown_until || null,
+      // 'infinity' (until a person acts) arrives as null in JSON, so it has its own flag.
+      aiPausedUntilPerson: Boolean(c.ai_paused_until_person),
       aiHandoverReason: c.ai_handover_reason || null
     };
   }
@@ -1772,6 +1774,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cooling = chat.aiCooldownUntil && new Date(chat.aiCooldownUntil) > new Date();
     if (chat.aiHandoverReason) return setNote(`Needs a person: ${chat.aiHandoverReason}`, 'handover');
     if (chat.aiMuted) return setNote('AI paused in this chat', 'muted');
+    if (chat.aiPausedUntilPerson) return setNote('AI paused until your team replies', 'muted');
     if (cooling) return setNote(`AI paused until ${new Date(chat.aiCooldownUntil).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} after handing over`, 'muted');
     const gate = info.lastGate;
     const lastReply = info.lastReply;
@@ -12821,6 +12824,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="ig-thread-head">
           <h2 class="settings-card-title">@${esc(c.handle || '')}</h2>
           ${c.needsPerson ? '<span class="badge badge-warning">Needs a person</span> <button type="button" class="btn-secondary btn-sm" id="ig-resolve">Mark done</button>' : ''}
+          ${c.aiPausedUntilPerson && !c.aiMuted ? '<span class="badge badge-neutral">AI paused until your team replies</span>' : ''}
           ${c.flow ? `<span class="badge badge-info">In bot flow: ${esc(c.flow.name)}</span>` : ''}
           <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
           ${igContactLinkHtml(c)}
@@ -15027,6 +15031,11 @@ document.addEventListener('DOMContentLoaded', () => {
     set('ai-areas', a.areas_served); set('ai-hours', a.hours); set('ai-languages', (a.languages || []).join(', '));
     set('ai-tone', a.tone); set('ai-schedule-mode', a.schedule_mode); set('ai-handover', a.handover_message);
     set('ai-fallback', a.fallback_message); set('ai-cap', a.monthly_cap);
+    set('ai-pause', a.handover_pause_minutes == null ? '' : String(a.handover_pause_minutes));
+    set('ai-offer-after', String(a.handover_offer_after ?? 2));
+    const canSetHandover = ['Owner', 'Admin'].includes(state.actorRole);
+    for (const id of ['ai-pause', 'ai-offer-after']) document.getElementById(id).disabled = !canSetHandover;
+    document.getElementById('ai-handover-role-note').hidden = canSetHandover;
     document.getElementById('ai-model').innerHTML = a.models.map((m) => `<option value="${esc(m)}" ${m === a.model ? 'selected' : ''}>${esc(m)}</option>`).join('');
     const blocked = document.getElementById('ai-schedule-blocked');
     blocked.hidden = !a.always_blocked_reason;
@@ -15096,6 +15105,10 @@ document.addEventListener('DOMContentLoaded', () => {
       handover_message: val('ai-handover'), fallback_message: val('ai-fallback'),
       monthly_cap: Number(val('ai-cap')), model: val('ai-model'),
     };
+    if (['Owner', 'Admin'].includes(state.actorRole)) {
+      body.handover_pause_minutes = val('ai-pause') ? Number(val('ai-pause')) : null;
+      body.handover_offer_after = Number(val('ai-offer-after'));
+    }
     if (!body.languages.length) body.languages = ['english'];
     const restore = withSubmitLoading(e.target, 'Saving…');
     await aiSave('/api/ai-agent', 'PUT', body, 'Settings saved');

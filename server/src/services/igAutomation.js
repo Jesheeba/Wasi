@@ -12,6 +12,7 @@ const { matchesTrigger } = require('./automationEngine');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
 const gates = require('./aiAgent/gates');
+const handoverOffer = require('./aiAgent/handoverOffer');
 const prompt = require('./aiAgent/prompt');
 const model = require('./aiAgent/model');
 const knowledge = require('./aiAgent/knowledge');
@@ -92,7 +93,7 @@ async function limitReason(clientId, settings, conversationId, { perAuthor }) {
 async function flagForHuman(conversationId, reason, { cooldown = false } = {}) {
   await pool.query(
     `update ig_conversations set ai_handover_reason = $2, ai_handover_at = now(),
-       ai_cooldown_until = case when $3 then now() + interval '2 hours' else ai_cooldown_until end
+       ai_cooldown_until = case when $3 then ${handoverOffer.pauseUntilSql('ig_conversations.client_id')} else ai_cooldown_until end
      where id = $1`,
     [conversationId, reason, cooldown]
   );
@@ -178,6 +179,36 @@ async function history(conversationId) {
   return rows.reverse();
 }
 
+// During the pause after a handover: after N DMs in a row (since the handover
+// and since our last DM), ask once whether the AI should help meanwhile. Only
+// when every other gate would let the AI answer, so "Yes" can be honoured.
+async function maybeOffer({ account, agent, conv, event, hasKey, recent, now }) {
+  if (!handoverOffer.shouldOffer(agent, conv, Infinity)) return false;
+  const others = gates.decide({
+    agent, client: { status: conv.client_status }, chat: { ...conv, ai_cooldown_until: null, last_agent_reply_at: conv.last_human_reply_at },
+    hasKey, recentRepliesInChat: recent, now, pilotAllowed: true,
+  });
+  if (!others.pass) return false;
+  const { rows: [r] } = await pool.query(
+    `select count(*)::int as n from ig_events
+      where conversation_id = $1 and kind in ('dm', 'story_reply') and coalesce(occurred_at, created_at) > $2
+        and coalesce(occurred_at, created_at) > coalesce((select max(created_at) from ig_sends where conversation_id = $1 and channel = 'dm' and status = 'sent'), '-infinity')`,
+    [conv.id, conv.ai_handover_at]
+  );
+  if (!handoverOffer.shouldOffer(agent, conv, r.n)) return false;
+  const claimed = await pool.query('update ig_conversations set ai_offer_sent_at = now() where id = $1 and ai_offer_sent_at is null', [conv.id]);
+  if (!claimed.rowCount) return false;
+  const row = await instagram.send(account, {
+    channel: 'dm', body: handoverOffer.OFFER_TEXT, event, conversation: conv, source: 'ai',
+    quickReplies: handoverOffer.OFFER_BUTTONS.map((b) => ({ title: b.title, payload: b.id })),
+  });
+  if (row?.status !== 'sent') {
+    await pool.query('update ig_conversations set ai_offer_sent_at = null where id = $1', [conv.id]);
+    return false;
+  }
+  return true;
+}
+
 async function replyWithAi({ account, conversation, event }, now = new Date()) {
   const clientId = account.client_id;
   // Legal gate, fails closed: an unlisted client's messages never reach a model.
@@ -199,6 +230,9 @@ async function replyWithAi({ account, conversation, event }, now = new Date()) {
     recentRepliesInChat: recent.n, now, pilotAllowed: true,
   });
   if (!decision.pass) {
+    if (decision.gate === 'cooldown' && await maybeOffer({ account, agent, conv, event, hasKey: Boolean(apiKey), recent: recent.n, now })) {
+      return { gate: 'cooldown', offered: true };
+    }
     if (decision.handover) await flagForHuman(conv.id, decision.handover);
     return { gate: decision.gate };
   }
@@ -256,6 +290,14 @@ async function automate({ account, conversation, event }) {
   const settings = await getSettings(account.client_id);
   const blocked = blockedWord(settings.blocklist, event.text);
   if (blocked) return flagForHuman(conversation.id, `Contains a blocked word: "${blocked}"`);
+  // A tap on the handover offer's buttons: never reaches flows or rules.
+  const offerAnswer = handoverOffer.answerOf(event.raw?.message?.quick_reply?.payload);
+  if (offerAnswer) {
+    if (offerAnswer === 'no') return undefined;
+    const r = await pool.query('update ig_conversations set ai_cooldown_until = null where id = $1 and ai_offer_sent_at is not null', [conversation.id]);
+    if (r.rowCount && settings.ai_enabled && event.text) startAi({ account, conversation, event });
+    return undefined;
+  }
   // An active flow takes the DM first; if it waits for something else, rules
   // may still run (no '*'), the AI stays silent (same rule as WhatsApp).
   let flowActive = false;

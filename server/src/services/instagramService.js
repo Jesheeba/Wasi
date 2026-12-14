@@ -2,6 +2,7 @@
 // Webhook entries arrive via routes/socialWebhook.js (object 'instagram').
 // Privileged pool: webhooks have no client session; every query names client_id.
 const { pool } = require('../db/pool');
+const { PERSON_ACTED_SQL } = require('./aiAgent/handoverOffer');
 const socialMeta = require('../utils/socialMeta');
 const { decrypt } = require('../utils/encryption');
 const crypto = require('crypto');
@@ -360,7 +361,7 @@ async function send(account, req) {
     }
     const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
     const convId = row.conversation_id;
-    if (convId && req.source === 'human') await pool.query('update ig_conversations set last_human_reply_at = now(), ai_handover_reason = null, ai_handover_at = null where id = $1', [convId]);
+    if (convId && req.source === 'human') await pool.query(`update ig_conversations set last_human_reply_at = now(), ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
     return row;
   } catch (err) {
     await markIfTokenDead(account, err);

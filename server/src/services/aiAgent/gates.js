@@ -11,6 +11,7 @@
 const { isHumanActive } = require('../humanActivity');
 const config = require('./config');
 const { serviceBlockReason } = require('../serviceAccess');
+const { isPaused, untilPerson } = require('./handoverOffer');
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const RATE_LIMIT_PER_HOUR = 4; // SPEC 10.4
@@ -88,8 +89,8 @@ function decide({ agent, client, chat, contactPhone, hasKey, recentRepliesInChat
 
   // Gate 2 - two independent pauses, never merged (SPEC section 6).
   if (chat.ai_muted) return stop('muted');
-  if (chat.ai_cooldown_until && new Date(chat.ai_cooldown_until) > now) {
-    return stop('cooldown', { until: new Date(chat.ai_cooldown_until).toISOString() });
+  if (isPaused(chat.ai_cooldown_until, now)) {
+    return stop('cooldown', { until: untilPerson(chat.ai_cooldown_until) ? 'person' : new Date(chat.ai_cooldown_until).toISOString() });
   }
 
   // Gate 3 - Meta's 24h window. Null last_inbound_at means unknown = closed.

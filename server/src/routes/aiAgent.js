@@ -57,7 +57,12 @@ const settingsSchema = z.object({
     .refine((m) => !/\b(shortly|soon|in a few minutes)\b/i.test(m), 'Do not promise a time ("shortly", "soon"): the handover may fire when nobody is in (SPEC 15).')
     .optional(),
   monthly_cap: z.number().int().min(0).max(100000).optional(),
+  // Pause after a handover, in minutes; null = until a person replies, assigns or resolves.
+  handover_pause_minutes: z.union([15, 30, 60, 120, 240, 480, 1440].map((m) => z.literal(m))).nullable().optional(),
+  // Ask the customer "want help meanwhile?" after this many messages in a row; 0 = never.
+  handover_offer_after: z.number().int().min(0).max(5).optional(),
 }).strict();
+const OWNER_ADMIN_FIELDS = ['handover_pause_minutes', 'handover_offer_after'];
 
 async function loadAgent(req) {
   const { rows } = await req.db.query('select name from clients where id = $1', [req.clientId]);
@@ -109,6 +114,9 @@ router.get('/', manage, asyncHandler(async (req, res) => {
 
 router.put('/', manage, asyncHandler(async (req, res) => {
   const data = settingsSchema.parse(req.body);
+  if (req.actorRole === 'Manager' && OWNER_ADMIN_FIELDS.some((f) => f in data)) {
+    return res.status(403).json({ error: 'Only the owner or an admin can change how the assistant pauses after a handover.' });
+  }
   await loadAgent(req);
   if (data.model && !model.modelsFor((await keyProvider(req)) || 'anthropic').includes(data.model)) {
     return res.status(400).json({ error: 'That model is not available with the API key saved for this account.' });

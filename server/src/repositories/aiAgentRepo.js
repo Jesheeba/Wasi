@@ -5,12 +5,13 @@ const PUBLIC_COLUMNS = `id, client_id, is_enabled, enabled_at, mode, model, api_
   (api_key_encrypted is not null) as has_own_key, business_name, business_type, description,
   areas_served, hours, languages, tone, schedule_mode, timezone, staff_hours, fallback_message,
   handover_message, knowledge_md, knowledge_tokens, monthly_cap, replies_used, period_start,
-  cap_notified_at, ai_consent_at, created_at, updated_at`;
+  cap_notified_at, ai_consent_at, handover_pause_minutes, handover_offer_after, created_at, updated_at`;
 
 // The settings a client may change through PUT /api/ai-agent (validated by
 // the route's schema). Enablement, consent and the key have their own paths.
 const EDITABLE = ['mode', 'model', 'business_name', 'business_type', 'description', 'areas_served', 'hours',
-  'languages', 'tone', 'schedule_mode', 'timezone', 'staff_hours', 'fallback_message', 'handover_message', 'monthly_cap'];
+  'languages', 'tone', 'schedule_mode', 'timezone', 'staff_hours', 'fallback_message', 'handover_message', 'monthly_cap',
+  'handover_pause_minutes', 'handover_offer_after'];
 
 async function findByClientId(db, clientId) {
   const { rows } = await db.query(`select ${PUBLIC_COLUMNS} from ai_agents where client_id = $1`, [clientId]);

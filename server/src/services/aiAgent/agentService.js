@@ -14,6 +14,7 @@ const gates = require('./gates');
 const prompt = require('./prompt');
 const model = require('./model');
 const knowledge = require('./knowledge');
+const handoverOffer = require('./handoverOffer');
 
 const getPool = () => require('../../db/pool').pool;
 
@@ -57,13 +58,43 @@ async function recentHistory(db, clientId, chatId, upTo) {
   return rows.reverse();
 }
 
+// cooldown: pause the AI in this chat for the client's chosen time
+// (ai_agents.handover_pause_minutes, null = until a person acts).
 async function flagForHuman(db, clientId, chatId, reason, { cooldown = false } = {}) {
   await db.query(
     `update chats set ai_handover_reason = $3, ai_handover_at = now(),
-       ai_cooldown_until = case when $4 then now() + interval '2 hours' else ai_cooldown_until end
+       ai_cooldown_until = case when $4 then ${handoverOffer.pauseUntilSql('$1')} else ai_cooldown_until end
      where client_id = $1 and id = $2`,
     [clientId, chatId, reason, cooldown]
   );
+}
+
+// During a handover pause: once the customer has written N times in a row with
+// no reply, ask once whether the assistant should help meanwhile. Only when
+// every other gate would let the AI speak. Claimed before sending so two jobs
+// cannot both ask; released if the send fails.
+async function maybeOffer(db, { agent, chat, contactPhone, hasKey, recentRepliesInChat, now, log }) {
+  if (!handoverOffer.shouldOffer(agent, chat, Infinity)) return false;
+  const others = gates.decide({ agent, client: { status: chat.client_status }, chat: { ...chat, ai_cooldown_until: null }, contactPhone, hasKey, recentRepliesInChat, now });
+  if (!others.pass) return false;
+  const { rows: [r] } = await db.query(
+    `select count(*)::int as n from messages
+      where client_id = $1 and chat_id = $2 and direction = 'in' and sent_at > $3
+        and sent_at > coalesce((select max(sent_at) from messages where client_id = $1 and chat_id = $2 and direction = 'out'), '-infinity')`,
+    [chat.client_id, chat.id, chat.ai_handover_at]
+  );
+  if (!handoverOffer.shouldOffer(agent, chat, r.n)) return false;
+  const claimed = await db.query('update chats set ai_offer_sent_at = now() where client_id = $1 and id = $2 and ai_offer_sent_at is null', [chat.client_id, chat.id]);
+  if (!claimed.rowCount) return false;
+  try {
+    await messagingService.sendChatMessage(db, chat.client_id, chat, { type: 'interactive', body: handoverOffer.OFFER_TEXT, buttons: handoverOffer.OFFER_BUTTONS });
+  } catch (err) {
+    console.error('aiAgent: handover offer not sent:', { clientId: chat.client_id, chatId: chat.id, error: err.message, code: err.code });
+    await db.query('update chats set ai_offer_sent_at = null where client_id = $1 and id = $2', [chat.client_id, chat.id]);
+    return false;
+  }
+  await log('offer_sent', { after: r.n });
+  return true;
 }
 
 // Sends through the normal path (24h check, plan limit, logging inherited).
@@ -91,12 +122,14 @@ async function handleJob(job, { db = getPool(), now = () => new Date() } = {}) {
     clientId, conversationId: chat.id, inboundMessageId: inbound.id, gate, detail,
   });
 
-  const decision = gates.decide({
-    agent, client: { status: chat.client_status }, chat, contactPhone: chat.contact_phone, hasKey: Boolean(apiKey),
+  const gateInput = {
+    agent, chat, contactPhone: chat.contact_phone, hasKey: Boolean(apiKey),
     recentRepliesInChat: agent ? await aiAgentRepo.countRecentSentInChat(db, clientId, chat.id) : 0, now: now(),
-  });
+  };
+  const decision = gates.decide({ ...gateInput, client: { status: chat.client_status } });
   if (!decision.pass) {
     if (decision.log) await log(decision.gate, decision.detail);
+    if (decision.gate === 'cooldown' && await maybeOffer(db, { ...gateInput, log })) return { gate: 'cooldown', offered: true };
     if (decision.handover) await flagForHuman(db, clientId, chat.id, decision.handover);
     if (decision.gate === 'cap_reached' && await aiAgentRepo.markCapNotified(db, clientId)) {
       console.warn('aiAgent: monthly cap reached', { clientId });

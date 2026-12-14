@@ -22,6 +22,7 @@ const contactAttributeValuesRepo = require('../repositories/contactAttributeValu
 const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
 const aiAgentRunner = require('../services/aiAgentRunner');
+const handoverOffer = require('../services/aiAgent/handoverOffer');
 const forwardRunner = require('../services/forwardRunner');
 const displayNameService = require('../services/displayNameService');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
@@ -141,6 +142,21 @@ async function enqueueForwards(waba, event, payload) {
       targetSecret: subscription.secret,
     });
     forwardRunner.attemptImmediately(delivery);
+  }
+}
+
+// Yes lifts the pause (the "Needs a person" flag stays, so the team still
+// sees the chat) and lets the AI answer this message: an outcome the agent may
+// answer (flowEngine.agentMayAnswer). "I'll wait" keeps the pause. Never
+// throws, like flowEngine.evaluateSafely, so forwarding is never skipped.
+async function applyHandoverOfferAnswer(clientId, chatId, answer) {
+  if (answer === 'no') return { handled: true, how: 'ai_offer_declined' };
+  try {
+    await pool.query('update chats set ai_cooldown_until = null where client_id = $1 and id = $2 and ai_offer_sent_at is not null', [clientId, chatId]);
+    return { handled: false, how: null };
+  } catch (err) {
+    console.error('metaWebhook: AI offer answer not applied:', { clientId, chatId, error: err.message });
+    return { handled: true, how: 'ai_offer_failed' };
   }
 }
 
@@ -409,7 +425,13 @@ async function handleInboundMessages(waba, value) {
       // The outcome is what the AI agent's gate 5 will read (docs/ai-agent,
       // unit 0.4 wires the enqueue); nothing consumes it yet, so today this
       // is behaviourally identical to the try/catch it replaced.
-      const flowOutcome = await flowEngine.evaluateSafely(pool, clientId, contact, chat, msg, body);
+      // The customer's answer to the AI's "want help meanwhile?" buttons
+      // (ai-handover-pause-and-offer.md) is Wasi's own, so it never reaches a
+      // flow or keyword rule (a "yes" rule must not fire on it).
+      const offerAnswer = handoverOffer.answerOf(buttonReply?.id);
+      const flowOutcome = offerAnswer
+        ? await applyHandoverOfferAnswer(clientId, chat.id, offerAnswer)
+        : await flowEngine.evaluateSafely(pool, clientId, contact, chat, msg, body);
       if (flowOutcome.how === 'flow_error') {
         console.error('metaWebhook: flowEngine.evaluate FAILED - forwarding continues regardless:', {
           clientId, metaMessageId: msg.id, error: flowOutcome.error,

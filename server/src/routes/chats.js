@@ -27,11 +27,14 @@ router.get('/', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (re
   // an error: an owner has nothing of their own to filter to, so this
   // returns an empty set rather than throwing.
   const assignedTo = req.query.assignedTo === 'me' ? req.actorId : req.query.assignedTo;
-  res.json(await chatsRepo.list(req.db, req.clientId, {
+  const chats = await chatsRepo.list(req.db, req.clientId, {
     since: req.query.since,
     status: req.query.status,
     assignedTo,
-  }));
+  });
+  // pg reads 'infinity' ("until my team replies") as Infinity, which JSON
+  // turns into null; the inbox needs to tell it apart from "not paused".
+  res.json(chats.map((c) => ({ ...c, ai_paused_until_person: c.ai_cooldown_until === Infinity })));
 }));
 
 // "Needs a person" alert (build-docs/features/needs-person-alert.md): every
@@ -56,7 +59,7 @@ router.get('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async 
   uuid.parse(req.params.id);
   const chat = await chatsRepo.findById(req.db, req.clientId, req.params.id);
   if (!chat) return res.status(404).json({ error: 'Not found' });
-  res.json(chat);
+  res.json({ ...chat, ai_paused_until_person: chat.ai_cooldown_until === Infinity });
 }));
 
 // contact_id routes through findOrCreateByContact - a blind create() here
@@ -114,6 +117,7 @@ router.post('/:id/assign', requireRole('Admin', 'Manager', 'Agent'), asyncHandle
     assigned_team_member_id: teamMemberId, ai_handover_reason: null, ai_handover_at: null,
   });
   if (!chat) return res.status(404).json({ error: 'Not found' });
+  await chatsRepo.personActed(req.db, req.clientId, chat.id);
   res.json(chat);
 }));
 
@@ -136,6 +140,7 @@ router.post('/:id/resolve', requireRole('Admin', 'Manager'), asyncHandler(async 
   uuid.parse(req.params.id);
   const chat = await chatsRepo.update(req.db, req.clientId, req.params.id, { status: 'resolved', ai_handover_reason: null, ai_handover_at: null });
   if (!chat) return res.status(404).json({ error: 'Not found' });
+  await chatsRepo.personActed(req.db, req.clientId, chat.id);
 
   // PLAN.md item 5 - resolution-latency tracking, same non-fatal pattern as
   // the send handler above: resolving the chat is the real action, a lost

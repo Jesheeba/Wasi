@@ -160,6 +160,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   res.json({
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
+    aiPausedUntilPerson: c.ai_cooldown_until === Infinity, // 'infinity' would arrive as null in JSON
     dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
     ...(await linkView(req, c)),
     timeline,
@@ -212,7 +213,9 @@ router.patch('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   await req.db.query(
     `update ig_conversations set ai_muted = coalesce($2, ai_muted),
        ai_handover_reason = case when $3 then null else ai_handover_reason end,
-       ai_handover_at = case when $3 then null else ai_handover_at end
+       ai_handover_at = case when $3 then null else ai_handover_at end,
+       ai_cooldown_until = case when $3 and ai_cooldown_until = 'infinity' then null else ai_cooldown_until end,
+       ai_offer_sent_at = case when $3 then null else ai_offer_sent_at end
      where id = $1`,
     [c.id, body.aiMuted ?? null, Boolean(body.resolved)]
   );
