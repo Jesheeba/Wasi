@@ -1,5 +1,16 @@
 # Testing
 
+## csv-import-mapping follow-up (unreadable names), 2026-12-14
+- csvContacts.test.js +1 (all-"?" name -> number, "Ravi ????" -> "Ravi", "What?" kept),
+  csvImportMapping.test.js 10/10 (+AC9 existing name kept / new contact gets its number /
+  not a rejected row, +UI AC10 popup "1 name could not be read").
+- Regression 75/75: csvContacts, csvImportMapping, contactsSearchImportNotes,
+  phoneDuplicates, contactsCsvImport, contactLists, broadcastPacing, contactsDelete.
+- Run on a fresh private embedded Postgres (port 5544, UTF-8, all migrations to 140): the
+  shared local DB on 5432 had been rolled back to migration 117 by another session (no
+  `leads` table, so the merge tests failed there). A first private DB created with the
+  Windows WIN1252 encoding failed the emoji tests; recreated as UTF-8.
+
 ## csv-import-mapping, 2026-12-14
 - csvImportMapping.test.js 8/8 (local Postgres): AC1 column guesses; AC2 preview points at an
   existing field; AC3 renamed columns, new field created, values saved, empty cell skipped,

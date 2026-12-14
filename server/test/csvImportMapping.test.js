@@ -173,6 +173,19 @@ test('AC7 an Agent can fill existing fields but not create a new one', async () 
   assert.equal(await fieldValue(p, 'city'), 'Madurai');
 });
 
+test('AC9 an unreadable "????" name keeps the existing name, is listed, and is not a rejected row', async () => {
+  const [p1, p2] = [phone(), phone()];
+  await api(owner.token, 'POST', '/api/contacts', { name: 'Indu', phone: p1 });
+  const r = await upload(owner.token, '/api/contacts/import', `Name,Phone\n???? ?????,${p1}\n?????,${p2}\n`, {
+    mapping: { phone: 1, name: 0 }, updateExisting: 'true',
+  });
+  assert.equal(r.data.importedCount, 2);
+  assert.equal(r.data.failedCount, 0);
+  assert.deepEqual(r.data.errors.map((e) => e.type), ['unreadable_name', 'unreadable_name']);
+  const names = (await pool.query('select phone, name from contacts where client_id = $1 and phone = any($2)', [owner.id, [p1, p2]])).rows;
+  assert.deepEqual(Object.fromEntries(names.map((c) => [c.phone, c.name])), { [p1]: 'Indu', [p2]: p2 });
+});
+
 test('UI AC8: the window shows guesses, imports with a new field and a tag, and remembers the choices', async () => {
   const p = phone();
   const file = path.join(os.tmpdir(), `cmap-${stamp}.csv`);
@@ -215,6 +228,29 @@ test('UI AC8: the window shows guesses, imports with a new field and a tag, and 
   assert.equal(await page.locator('#import-csv-map-body tr').nth(4).locator('input').inputValue(), 'referral');
   assert.equal(await page.isChecked('#import-csv-update-existing'), true);
   assert.equal(await page.inputValue('#import-csv-tag-all'), '');
+  await page.close();
+  fs.unlinkSync(file);
+});
+
+test('UI AC10: unreadable "????" names are listed in the popup, not counted as rejected', async () => {
+  const p = phone();
+  const file = path.join(os.tmpdir(), `cmap-q-${stamp}.csv`);
+  fs.writeFileSync(file, `Name,Phone\n???? ?????,${p}\n`);
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(`${BASE}/app`);
+  await page.evaluate((t) => { localStorage.setItem('client_token', t); localStorage.setItem('actor_type', 'owner'); }, owner.token);
+  await page.goto(`${BASE}/app#contacts`);
+  await page.reload();
+  await page.waitForSelector('#contacts-select-all');
+  await page.setInputFiles('#import-contacts-csv-file', file);
+  await page.waitForSelector('#modal-import-contacts-csv.open');
+  await page.click('#import-csv-confirm-btn');
+  await page.locator('#import-contacts-csv-status').filter({ hasText: 'Imported 1 contact (1 new).' }).waitFor();
+  await page.waitForSelector('#modal-error-dialog.open');
+  assert.equal(await page.locator('#modal-error-dialog-title').innerText(), '1 name could not be read');
+  assert.match((await page.locator('#modal-error-dialog-body li').allInnerTexts())[0], /^Row 2: The name "\?\?\?\? \?\?\?\?\?" .* not saved as UTF-8/);
+  assert.equal((await pool.query('select name from contacts where client_id = $1 and phone = $2', [owner.id, p])).rows[0].name, p);
   await page.close();
   fs.unlinkSync(file);
 });

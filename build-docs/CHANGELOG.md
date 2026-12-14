@@ -1,3 +1,10 @@
+## fix(csv-import-mapping): names turned into "????" by a non-UTF-8 file are not saved
+- A name made only of "?" (a CSV saved without UTF-8, which turns Tamil letters into "?")
+  is no longer saved: an existing contact keeps its name, a new one gets its number. The
+  import popup lists them as "names could not be read" and says to save the file as
+  "CSV UTF-8". "Ravi ????" is saved as "Ravi".
+- Fortune Innovatives: the 9 contacts imported as "????" were reset to their numbers.
+
 ## feat(mc-7b-intent-triggers): rules that start on what a message means
 - New automation rule trigger "A message means something (AI)": a plain-words meaning
   plus 3-5 example messages (up to 10 such rules). Checked after keyword rules and before

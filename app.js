@@ -475,6 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!errors || !errors.length) return;
     const rows = errors.filter((e) => !e.type);
     const values = errors.filter((e) => e.type === 'field_value');
+    const names = errors.filter((e) => e.type === 'unreadable_name');
     const columns = errors.filter((e) => e.type === 'unrecognized_column');
     const named = columns.filter((e) => e.column).map((e) => `"${e.column}"`);
     const columnNotes = [
@@ -483,13 +484,14 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
     const line = (text) => { const el = document.createElement('div'); el.textContent = text; return el; };
     columnNotes.forEach((t) => status.append(line(t)));
-    if (!rows.length && !values.length) return;
+    if (!rows.length && !values.length && !names.length) return;
     const notImported = rows.length ? `${rows.length} row${rows.length === 1 ? ' was' : 's were'} not imported` : '';
     const notSaved = values.length ? `${values.length} value${values.length === 1 ? ' was' : 's were'} not saved` : '';
-    const what = [notImported, notSaved].filter(Boolean).join(', ');
+    const notRead = names.length ? `${names.length} name${names.length === 1 ? '' : 's'} could not be read` : '';
+    const what = [notImported, notSaved, notRead].filter(Boolean).join(', ');
     const openWhy = () => showErrorDialog({
       title: what.charAt(0).toUpperCase() + what.slice(1),
-      details: [...rows, ...values].map((e) => `Row ${e.row}: ${e.reason}`),
+      details: [...rows, ...values, ...names].map((e) => `Row ${e.row}: ${e.reason}`),
     });
     const btn = document.createElement('button');
     btn.type = 'button';

@@ -162,6 +162,16 @@ function parseOptInValue(raw) {
 // index or null, fields: [{ col, ... }] }. Column names no longer matter,
 // skipped columns get no notes (they were skipped on purpose), and each row
 // carries its file row number and the mapped field values.
+// A file saved without UTF-8 (e.g. Excel's plain "CSV") turns every Tamil or
+// emoji character into "?", so a name arrives as "???? ?????". Runs of 2+ "?"
+// are dropped; if no letter is left the name is unreadable ('') and the
+// contact keeps its existing name, or its number when it is new.
+function readableName(name) {
+  if (!/\?{2,}/.test(name)) return name;
+  const rest = name.replace(/\?{2,}/g, ' ').replace(/\s+/g, ' ').trim();
+  return /\p{L}/u.test(rest) ? rest.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.)]+$/gu, '') : '';
+}
+
 function parseContactsCsv(text, { includeTags = false, includeOptIn = false, mapping = null } = {}) {
   const lines = splitCsvRecords(text || '').filter((line, i, arr) => !(i === arr.length - 1 && line === ''));
   if (lines.length === 0) {
@@ -249,7 +259,16 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false, map
     }
     seenInFile.add(phone);
     if (phone !== normalizePhone(phoneRaw)) codeAdded += 1;
-    const row = { name: name.trim() || phone, phone };
+    const readable = readableName(name.trim());
+    if (readable !== name.trim()) {
+      errors.push({
+        row: rowNum, type: 'unreadable_name',
+        reason: readable
+          ? `Part of the name "${name.trim()}" (${phoneRaw}) could not be read, so it was saved as "${readable}". The file was not saved as UTF-8, which turns Tamil letters into "?".`
+          : `The name "${name.trim()}" (${phoneRaw}) could not be read, so the contact keeps its existing name, or its number if new. The file was not saved as UTF-8, which turns Tamil letters into "?".`,
+      });
+    }
+    const row = { name: readable || phone, phone };
     if (includeTags) row.tags = tagsIdx !== -1 ? parseTagNames(fields[tagsIdx]) : [];
     if (includeOptIn) row.optIn = optInIdx !== -1 ? parseOptInValue(fields[optInIdx]) : false;
     if (mapping) {

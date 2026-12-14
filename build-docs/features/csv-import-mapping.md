@@ -63,6 +63,17 @@ the import must ask which column is the name, the phone and the tags, and what t
 - Preview fails (empty file, network): error dialog, window not opened.
 - Headers and examples come from the file: rendered as text (DOM nodes), never HTML.
 
+## Unreadable names (follow-up, 2026-12-14)
+- Fortune's lead files were saved without UTF-8, so 15 Tamil names arrived as "???? ?????"
+  (9 imported from the Video file). The file itself holds the "?"; nothing can recover them.
+- `csvContacts.readableName`: runs of 2+ "?" are dropped; no letter left -> the name is not
+  used (existing contact keeps its name, a new one gets its number); letters left
+  ("Ravi ????") -> "Ravi". A lone "?" ("What?") is kept. Each case is listed in the popup
+  (`type: 'unreadable_name'`, "N names could not be read", tells them to save as UTF-8);
+  not a rejected row. Campaign list import counts it the same way.
+- The 9 production contacts were reset to their phone numbers (audit
+  `contacts_names_reset`).
+
 ## Acceptance criteria (tests: `server/test/csvImportMapping.test.js`)
 1. Guesses as above (unit).
 2. Preview points a column at an existing field.
@@ -73,3 +84,5 @@ the import must ask which column is the name, the phone and the tags, and what t
 7. Agent: new field 403 and nothing written; existing field works.
 8. UI: guesses shown, two phones refused, import with new fields and a tag, choices
    remembered.
+9. An unreadable "????" name keeps the existing name, is listed, is not a rejected row.
+10. UI: the popup lists unreadable names.

@@ -196,3 +196,12 @@ test('parseContactsCsv: row numbers count a multi-line cell as one row, like a s
   const { errors } = parseContactsCsv(csv);
   assert.deepEqual(errors.filter((e) => !e.type).map((e) => e.row), [3]);
 });
+
+test('parseContactsCsv: a name turned into "?" by a non-UTF-8 save is not used; a real "?" is kept', () => {
+  const csv = 'name,phone\n???? ?????,9384459503\nRavi ????,9384459504\n?????? & ???? ????,9384459505\nWhat?,9384459506\n';
+  const { validRows, errors } = parseContactsCsv(csv);
+  assert.deepEqual(validRows.map((r) => r.name), ['919384459503', 'Ravi', '919384459505', 'What?']);
+  assert.deepEqual(errors.map((e) => [e.row, e.type]), [[2, 'unreadable_name'], [3, 'unreadable_name'], [4, 'unreadable_name']]);
+  assert.match(errors[0].reason, /could not be read, so the contact keeps its existing name, or its number if new\. The file was not saved as UTF-8/);
+  assert.match(errors[1].reason, /saved as "Ravi"/);
+});

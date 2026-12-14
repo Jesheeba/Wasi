@@ -55,7 +55,7 @@ router.post('/:id/import', requireRole('Admin', 'Manager'), uploadCsv.single('fi
   // 'unrecognized_column' notice isn't a rejected data row, so it's kept
   // out of rows_in_file/rejected (both row-count fields) while still
   // appearing in errors.
-  const rowErrors = errors.filter((e) => e.type !== 'unrecognized_column');
+  const rowErrors = errors.filter((e) => !e.type);
   res.json({
     list_id: id,
     rows_in_file: validRows.length + rowErrors.length,
