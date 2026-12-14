@@ -882,3 +882,10 @@ Instagram account as the customer, a test keyword only).
    inbox says it belongs to that contact with "Link to <name>". Click it: linked again.
 4. While the flow waits, the thread header shows "In bot flow: mc6btest".
 5. A Delay of 24 hours in an Instagram flow: Activate is refused.
+
+## 62. Import fills names (after deploy)
+1. Fortune Innovatives > Contacts > Import CSV > `03_Video_Editing_Leads_Nov1_to_Dec12.csv`,
+   leave "Replace existing names" unticked: summary says about 188 names updated; search
+   919840989227 shows "Indu", not the number.
+2. Optional: import again with the box ticked: WhatsApp names (e.g. "Harini💖") become the
+   file's names.

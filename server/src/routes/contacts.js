@@ -128,7 +128,8 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
   const includeOptIn = optInConfirmed;
 
   const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'), { includeTags: true, includeOptIn });
-  const imported = await contactsRepo.importFromRows(req.db, req.clientId, validRows);
+  const replaceNames = req.body.replaceNames === 'true';
+  const imported = await contactsRepo.importFromRows(req.db, req.clientId, validRows, { replaceNames });
 
   const contactIdByPhone = Object.fromEntries(imported.map((c) => [c.phone, c.id]));
   for (const row of validRows) {
@@ -214,6 +215,7 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
     importedCount: validRows.length,
     failedCount: failedRows.length,
     codeAdded,
+    namesUpdated: imported.namesUpdated,
     errors,
     optIn: optInResult,
   });

@@ -11155,13 +11155,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let pendingImportFile = null;
 
-  async function runContactsImport(file, { optInConfirmed, optInMethod, allRowsOptedIn, optInNote } = {}) {
+  async function runContactsImport(file, { replaceNames, optInConfirmed, optInMethod, allRowsOptedIn, optInNote } = {}) {
     const status = document.getElementById('import-contacts-csv-status');
     setTone(status, 'muted');
     status.textContent = 'Importing…';
     try {
       const form = new FormData();
       form.append('file', file);
+      if (replaceNames) form.append('replaceNames', 'true');
       if (optInConfirmed) {
         form.append('optInConfirmed', 'true');
         form.append('optInMethod', optInMethod);
@@ -11175,7 +11176,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // when failedCount is 0 - every row succeeded, but there's still
       // something the user should see, not silently dropped either place.
       let summary = `Imported ${report.importedCount} contact${report.importedCount === 1 ? '' : 's'}` +
-        (report.failedCount > 0 ? `, ${report.failedCount} rejected` : '') + '.' + codeAddedNote(report.codeAdded);
+        (report.failedCount > 0 ? `, ${report.failedCount} rejected` : '') + '.' + codeAddedNote(report.codeAdded) +
+        (report.namesUpdated ? ` ${report.namesUpdated} name${report.namesUpdated === 1 ? '' : 's'} updated from the file.` : '');
       if (report.optIn) {
         summary += ` ${report.optIn.updated} marked opted in` +
           (report.optIn.alreadyOptedIn ? `, ${report.optIn.alreadyOptedIn} already opted in` : '') +
@@ -11204,6 +11206,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-import-contacts-csv-filename').textContent = file.name;
     document.getElementById('import-csv-opt-in-statement').textContent =
       window.consentStatement?.CONSENT_STATEMENT || 'Confirm you have permission to message these contacts.';
+    document.getElementById('import-csv-replace-names').checked = false;
     document.getElementById('import-csv-opt-in-enable').checked = false;
     document.getElementById('import-csv-opt-in-fields').style.display = 'none';
     document.getElementById('import-csv-opt-in-confirm-checkbox').checked = false;
@@ -11229,12 +11232,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const file = pendingImportFile;
     pendingImportFile = null;
+    const replaceNames = document.getElementById('import-csv-replace-names').checked;
     document.getElementById('modal-import-contacts-csv')?.classList.remove('open');
     await runContactsImport(file, optInEnabled ? {
+      replaceNames,
       optInConfirmed: true,
       optInMethod: document.getElementById('import-csv-opt-in-method').value,
       allRowsOptedIn: document.getElementById('import-csv-opt-in-all-rows').checked,
-    } : {});
+    } : { replaceNames });
   });
 
   // --- Contacts Export CSV ---

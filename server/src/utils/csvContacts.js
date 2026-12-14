@@ -239,7 +239,7 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
     }
     seenInFile.add(phone);
     if (phone !== normalizePhone(phoneRaw)) codeAdded += 1;
-    const row = { name: name || phone, phone };
+    const row = { name: name.trim() || phone, phone };
     if (includeTags) row.tags = tagsIdx !== -1 ? parseTagNames(fields[tagsIdx]) : [];
     if (includeOptIn) row.optIn = optInIdx !== -1 ? parseOptInValue(fields[optInIdx]) : false;
     validRows.push(row);

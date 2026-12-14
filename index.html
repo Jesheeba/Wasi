@@ -4011,6 +4011,11 @@
         <button class="close-modal-btn" data-close-modal="modal-import-contacts-csv"><i data-lucide="x"></i></button>
       </div>
       <p class="note note-tight" id="modal-import-contacts-csv-filename"></p>
+      <p class="note note-tight">Contacts already in Wasi keep their name, except ones saved with only their number: those get the name from your file.</p>
+      <label class="check-row">
+        <input class="mt-px" type="checkbox" id="import-csv-replace-names">
+        <span>Replace existing names with the names in this file (also replaces names people use on WhatsApp)</span>
+      </label>
       <label class="check-row">
         <input class="mt-px" type="checkbox" id="import-csv-opt-in-enable">
         <span>Mark contacts as opted in from this import</span>

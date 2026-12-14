@@ -1727,3 +1727,7 @@ Four files failed on master. No app code changed; three tests were stale.
   reasons, link reopens it, 25 rejections all in the popup, a clean import opens no popup.
   Import suites 49/50; the 1 failure (`errorDialogUI` template-placeholder test) fails the same
   on 906875f, before these fixes (pre-existing, unrelated).
+- Names from import: `phoneDuplicates.test.js` +3 (number-only name filled, WhatsApp name kept,
+  no-name row changes nothing, trimmed; replace-names replaces; list import fills) and
+  `contactsSearchImportNotes.test.js` +1 (UI checkbox, "1 name updated from the file").
+  With csvContacts, contactsCsvImport, contactLists, broadcastPacing, contactsDelete: 65/65.

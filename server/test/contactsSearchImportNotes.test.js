@@ -125,3 +125,28 @@ test('a clean import opens no popup; a large rejection list shows every row in t
   await page.close();
   fs.unlinkSync(file);
 });
+
+test('"Replace existing names" checkbox replaces a WhatsApp name and the summary says so', async () => {
+  const phone = `9198${String(stamp).slice(-8)}`;
+  await pool.query("insert into contacts (client_id, name, phone, wa_id) values ($1, 'Harini💖', $2, $2)", [owner.id, phone]);
+  const file = path.join(os.tmpdir(), `csearch-names-${stamp}.csv`);
+  fs.writeFileSync(file, `name,phone\nHarini Ravi,${phone}\n`);
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(`${BASE}/app`);
+  await page.evaluate((t) => { localStorage.setItem('client_token', t); localStorage.setItem('actor_type', 'owner'); }, owner.token);
+  await page.goto(`${BASE}/app#contacts`);
+  await page.reload();
+  await page.waitForSelector('#contacts-select-all');
+  await page.setInputFiles('#import-contacts-csv-file', file);
+  await page.waitForSelector('#modal-import-contacts-csv.open');
+  assert.equal(await page.isChecked('#import-csv-replace-names'), false);
+  await page.check('#import-csv-replace-names');
+  await page.click('#import-csv-confirm-btn');
+  await page.locator('#import-contacts-csv-status').filter({ hasText: '1 name updated from the file.' }).waitFor();
+  await page.locator('#contacts-table-body tr', { hasText: 'Harini Ravi' }).waitFor();
+  const { rows: [c] } = await pool.query('select name from contacts where client_id = $1 and phone = $2', [owner.id, phone]);
+  assert.equal(c.name, 'Harini Ravi');
+  await page.close();
+  fs.unlinkSync(file);
+});

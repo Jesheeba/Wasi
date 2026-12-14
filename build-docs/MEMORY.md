@@ -593,3 +593,7 @@ further since the account was confirmed working.
 - Add/Edit contact still does not check length (only digits): many tests create 16-19
   digit numbers. Tightening to 10-15 is a follow-up.
 - Hub API `to`/`phone` are not normalised (external contract).
+
+- 2026-12-14: Import fills a contact's name only when it is just its number (or blank);
+  replacing real names (incl. WhatsApp names) needs the explicit "Replace existing names"
+  checkbox. A webhook rename of number-only contacts was offered, not built.

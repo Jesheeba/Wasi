@@ -76,3 +76,14 @@
   ("N rows were not imported", one line per row with the reason); the page keeps the skipped
   columns and a "See why N rows were not imported" link that reopens it. No popup when
   nothing was rejected (skipped columns alone are not a rejection).
+
+## Names from the import file (2026-12-14)
+- Found on Fortune Innovatives: 1,381 contacts named only by their number (1,157 first created
+  by their CRM's API template sends, which carry no name; 88 by WhatsApp messages with no
+  profile name). Import never changed an existing name, so the file's names were ignored.
+- Now: a contact whose name is only its number (or blank) takes the file's name on Contacts
+  import and on Campaign list import. New checkbox "Replace existing names with the names in
+  this file" (off by default, Contacts import only) replaces any existing name, including
+  WhatsApp names. A row with no name never changes a name. Summary: "N names updated".
+- Not changed: an incoming WhatsApp message still does not rename a number-only contact
+  (offered to the owner as a follow-up); Hub API sends still carry no name.

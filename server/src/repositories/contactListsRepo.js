@@ -49,7 +49,9 @@ async function addMembersFromRows(db, clientId, contactListId, rows) {
     const { rows: upserted } = await db.query(
       `insert into contacts (client_id, name, phone, status)
        values ($1, $2, $3, 'Active')
-       on conflict (client_id, phone) do update set phone = contacts.phone
+       on conflict (client_id, phone) do update set name = case
+         when (contacts.name = contacts.phone or btrim(contacts.name) = '') and excluded.name <> excluded.phone
+           then excluded.name else contacts.name end
        returning id`,
       [clientId, row.name, row.phone]
     );

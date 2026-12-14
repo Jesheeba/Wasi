@@ -1,3 +1,8 @@
+## feat(phone-duplicates): import fills names saved as numbers, optional replace
+- Contacts already in Wasi under only their number take the name from the imported file
+  (Contacts and Campaign list import). "Replace existing names with the names in this file"
+  replaces WhatsApp names too. The summary says how many names were updated.
+
 ## feat(mc-6b-instagram-contact-link): link Instagram chats to WhatsApp contacts
 - New Instagram flow step "Ask for WhatsApp number": a new number creates the WhatsApp
   contact and links the chat, so later tag, field and sequence steps act on it; a number

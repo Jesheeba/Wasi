@@ -166,3 +166,46 @@ test('AC4 merge when only the short copy has a chat: the chat is handed over wit
   assert.equal(chat.contact_id, keep.id);
   assert.equal(chat.phone, `91${num(8)}`);
 });
+
+// Import fills names (2026-12-14, Fortune Innovatives: 230 leads already in
+// Wasi under only their number, because their CRM's API sends carry no name).
+const importCsv = async (csv, replaceNames) => {
+  const form = new FormData();
+  form.append('file', new Blob([csv], { type: 'text/csv' }), 'n.csv');
+  if (replaceNames) form.append('replaceNames', 'true');
+  return fetch(`${baseUrl}/api/contacts/import`, { method: 'POST', headers: auth(), body: form }).then((r) => r.json());
+};
+
+test('import: a contact named only by its number takes the name from the file; real names are kept', async () => {
+  await insertContact(`91${num(20)}`, `91${num(20)}`);            // created by an API send, no name
+  await insertContact('Harini💖', `91${num(21)}`, { waId: `91${num(21)}` }); // WhatsApp profile name
+  await insertContact(`91${num(22)}`, `91${num(22)}`);            // file row has no name
+  const res = await importCsv(`name,phone\nPriya,${num(20)}\nHarini,${num(21)}\n,${num(22)}\n  Ravi Kumar  ,${num(23)}\n`);
+  assert.equal(res.importedCount, 4);
+  assert.equal(res.namesUpdated, 1);
+  assert.equal((await contactByPhone(`91${num(20)}`)).name, 'Priya');
+  assert.equal((await contactByPhone(`91${num(21)}`)).name, 'Harini💖');
+  assert.equal((await contactByPhone(`91${num(22)}`)).name, `91${num(22)}`);
+  assert.equal((await contactByPhone(`91${num(23)}`)).name, 'Ravi Kumar'); // new contact, spaces trimmed
+});
+
+test('import with "replace names": every existing name takes the file name, a row with no name changes nothing', async () => {
+  await insertContact('Never Give Up 🤩', `91${num(24)}`, { waId: `91${num(24)}` });
+  await insertContact('Kept Name', `91${num(25)}`);
+  const res = await importCsv(`name,phone\nNazini,${num(24)}\n,${num(25)}\n`, true);
+  assert.equal(res.namesUpdated, 1);
+  assert.equal((await contactByPhone(`91${num(24)}`)).name, 'Nazini');
+  assert.equal((await contactByPhone(`91${num(25)}`)).name, 'Kept Name');
+});
+
+test('list import also fills a name that is only the number, and keeps a real one', async () => {
+  await insertContact(`91${num(26)}`, `91${num(26)}`);
+  await insertContact('Real Name', `91${num(27)}`);
+  const list = await json('POST', '/api/contact-lists', { name: `__names_${stamp}` });
+  const form = new FormData();
+  form.append('file', new Blob([`name,phone\nFilled,${num(26)}\nOther,${num(27)}\n`], { type: 'text/csv' }), 'l.csv');
+  const res = await fetch(`${baseUrl}/api/contact-lists/${(list.data || list).id}/import`, { method: 'POST', headers: auth(), body: form });
+  assert.ok(res.ok, await res.clone().text());
+  assert.equal((await contactByPhone(`91${num(26)}`)).name, 'Filled');
+  assert.equal((await contactByPhone(`91${num(27)}`)).name, 'Real Name');
+});

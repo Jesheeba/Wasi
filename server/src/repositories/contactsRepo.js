@@ -176,18 +176,30 @@ async function upsertByPhone(db, clientId, { phone, name, wa_id }) {
 // row to attach that row's parsed `tags`, which lives in the CALLING route
 // (not here) since tag find-or-create/attach is a separate repo
 // (tagsRepo/contactTagsRepo) and this function stays single-purpose.
-async function importFromRows(db, clientId, rows) {
+// Names from the file: a contact whose name is only its number (created by an
+// API send or a nameless WhatsApp message) takes the file's name; with
+// replaceNames every existing name is replaced. A row with no name in the
+// file (name = phone) never changes a name. `old` reads the name before the
+// update (same snapshot), so namesUpdated counts real changes only.
+async function importFromRows(db, clientId, rows, { replaceNames = false } = {}) {
   const results = [];
+  let namesUpdated = 0;
   for (const row of rows) {
     const { rows: [contact] } = await db.query(
-      `insert into contacts (client_id, name, phone, status)
+      `with old as (select name from contacts where client_id = $1 and phone = $3)
+       insert into contacts (client_id, name, phone, status)
        values ($1, $2, $3, 'Active')
-       on conflict (client_id, phone) do update set phone = contacts.phone
-       returning id, phone`,
-      [clientId, row.name, row.phone]
+       on conflict (client_id, phone) do update set name = case
+         when excluded.name = excluded.phone then contacts.name
+         when $4 or contacts.name = contacts.phone or btrim(contacts.name) = '' then excluded.name
+         else contacts.name end
+       returning id, phone, name, (select name from old) as old_name`,
+      [clientId, row.name, row.phone, replaceNames]
     );
-    results.push(contact);
+    if (contact.old_name != null && contact.old_name !== contact.name) namesUpdated += 1;
+    results.push({ id: contact.id, phone: contact.phone });
   }
+  results.namesUpdated = namesUpdated;
   return results;
 }
 
