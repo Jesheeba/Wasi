@@ -149,17 +149,17 @@ test('375px: redesigned sections and drawers have no horizontal overflow', async
   await page.close();
 });
 
-test('subscription: every plan is shown side by side; Choose opens checkout with it pre-selected', async () => {
-  const plans = await fetch(`${BASE}/api/billing/plans`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+test('subscription: only the Growth plan is offered; Choose opens checkout with it pre-selected', async () => {
   const page = await openSettings();
   await goSection(page, 'subscription');
   await page.waitForFunction(() => document.querySelectorAll('#subscription-content .plan-card').length > 0);
-  assert.equal(await page.locator('#subscription-content .plan-card').count(), plans.length);
-  const target = plans[plans.length - 1].id;
+  assert.equal(await page.locator('#subscription-content .plan-card').count(), 1);
+  const target = 'Growth';
   await page.click(`[data-choose-plan="${target}"]`);
   assert.equal(await isOpen(page, 'modal-choose-plan'), true);
   assert.equal(await page.evaluate((id) => document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${id}"]`).classList.contains('selected'), target), true);
   assert.equal(await page.isDisabled('#choose-plan-confirm-btn'), false);
+  assert.equal(await page.locator('#choose-plan-options .plan-option').count(), 1);
   await page.close();
 });
 

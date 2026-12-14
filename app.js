@@ -9776,7 +9776,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Every plan side by side (the list was previously only reachable
       // behind "Change Plan"). Choosing one opens the existing checkout
       // modal with that plan pre-selected, so coupons + payment are unchanged.
-      const cards = plans.map((p) => {
+      const cards = offeredPlans(plans).map((p) => {
         const isCurrent = subscription && p.id === subscription.plan && subscription.status === 'active';
         return `
         <div class="plan-card${isCurrent ? ' current' : ''}">
@@ -9830,8 +9830,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let currentPlansForModal = [];
 
+  // Only Growth is offered for new purchases (owner, 2026-12-14). The server
+  // still lists every plan, so a client on Starter/Scale keeps its own summary.
+  const OFFERED_PLAN_IDS = ['Growth'];
+  const offeredPlans = (plans) => plans.filter((p) => OFFERED_PLAN_IDS.includes(p.id));
+
   function openChoosePlanModal(plans, currentPlanId) {
     if (IS_ANDROID_APP) return;
+    plans = offeredPlans(plans);
     selectedPlanId = null;
     appliedCouponCode = null;
     currentPlansForModal = plans;
