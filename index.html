@@ -390,6 +390,12 @@
               <div class="error-state" id="home-error" role="alert" hidden><div id="home-error-text">Couldn&rsquo;t load these numbers.</div><button type="button" class="btn-secondary btn-auto" data-overview-retry="home">Try again</button></div>
             </div>
           </section>
+          <section class="home-section" data-manage-only aria-labelledby="home-costs-title">
+            <h2 class="section-title" id="home-costs-title">What your messages cost</h2>
+            <div class="stat-tiles" id="home-costs" aria-live="polite"></div>
+            <p class="form-hint" id="home-costs-note"></p>
+            <div class="row-gap mt-2" id="home-costs-links"></div>
+          </section>
           <div class="overview-grid home-section" data-manage-only>
             <section class="messaging-limit-card" id="home-limit-card" aria-label="WhatsApp daily sending limit" hidden></section>
             <section class="chart-card" aria-labelledby="home-campaigns-title">

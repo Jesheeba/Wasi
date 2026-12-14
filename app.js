@@ -11751,6 +11751,60 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     host.append(list);
   }
+  // Home "What your messages cost" (build-docs/features/home-message-costs.md):
+  // Meta's charges in the WhatsApp account's own currency, plus Wasi's
+  // estimate of AI use, for the same period as the overview above.
+  function formatCurrency(amount, currency) {
+    try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(amount); }
+    catch { return Number(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  }
+  let homeCostsRequest = 0;
+  async function renderHomeCosts() {
+    const tiles = document.getElementById('home-costs');
+    if (!tiles) return;
+    const days = overviewDays.home;
+    const note = document.getElementById('home-costs-note');
+    const links = document.getElementById('home-costs-links');
+    const request = ++homeCostsRequest; // a later period click wins over a slow earlier one
+    tiles.innerHTML = statTile('wallet', 'WhatsApp charges', '…', 'Loading from Meta');
+    let d;
+    try {
+      d = await authFetch(`/api/analytics/costs?days=${days}`);
+    } catch (err) {
+      if (request !== homeCostsRequest) return;
+      tiles.innerHTML = statTile('wallet', 'WhatsApp charges', '-', err.message || 'Could not load costs.');
+      note.textContent = ''; links.innerHTML = '';
+      refreshIcons();
+      return;
+    }
+    if (request !== homeCostsRequest) return;
+    const w = d.whatsapp;
+    const period = `last ${d.days} days`;
+    const whatsappTile = !w.connected
+      ? statTile('wallet', 'WhatsApp charges', '-', 'Connect your WhatsApp number to see what Meta charges')
+      : w.error
+        ? statTile('wallet', 'WhatsApp charges', '-', `Meta did not send the figures: ${w.error}`)
+        : statTile('wallet', 'WhatsApp charges', formatCurrency(w.cost, w.currency),
+          `${formatCount(w.volume)} messages counted by Meta, ${period}`);
+    const usesAi = d.ai.paise > 0 || d.ai.calls > 0;
+    tiles.innerHTML = whatsappTile + (usesAi
+      ? statTile('bot', 'AI cost (estimate)', formatCurrency(d.ai.paise / 100, 'INR'), `${[d.ai.calls ? `${formatCount(d.ai.calls)} AI replies and checks` : '', d.ai.builderPaise ? 'AI flow builder and setup assistant' : '', d.ai.instagramPaise ? 'Instagram AI replies' : ''].filter(Boolean).join(', ')}, ${period}`)
+      : '');
+    note.textContent = 'WhatsApp charges are Meta\'s own figures, billed by Meta to your WhatsApp account; the last day can still change.'
+      + (w.connected && !w.error && !w.currency ? ' Shown in your WhatsApp account\'s billing currency.' : '')
+      + (usesAi ? ' The AI cost is worked out from usage and billed by your AI provider to your own API key.' : '')
+      + ' Your Wasi plan is not included.';
+    links.innerHTML = (w.connected ? '<button type="button" class="btn-secondary btn-auto btn-sm" data-home-costs="whatsapp">WhatsApp cost details</button>' : '')
+      + (usesAi ? '<button type="button" class="btn-secondary btn-auto btn-sm" data-home-costs="ai">AI assistant activity</button>' : '');
+    refreshIcons();
+  }
+  document.getElementById('home-costs-links')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-home-costs]');
+    if (!b) return;
+    if (b.dataset.homeCosts === 'whatsapp') { switchView('analytics'); document.getElementById('rep-tab-cost')?.click(); }
+    else goToSetupStep(['settings', 'ai-assistant']);
+  });
+
   async function renderHome() {
     const name = state.actorType === 'team_member' ? (state.user && state.user.name) || '' : '';
     const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
@@ -11763,6 +11817,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderHomeAttention(null);
     renderHomeCampaigns();
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
+    renderHomeCosts();
     const daily = await renderOverview('home');
     if (daily) renderHomeAttention(daily);
   }
@@ -11772,7 +11827,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dayBtn) {
       const p = dayBtn.closest('[data-overview-days]').dataset.overviewDays;
       overviewDays[p] = Number(dayBtn.dataset.days);
-      if (p === 'rep') renderMessageAnalytics(); else renderOverview(p);
+      if (p === 'rep') renderMessageAnalytics(); else { renderOverview(p); if (p === 'home') renderHomeCosts(); }
       return;
     }
     const retry = e.target.closest('[data-overview-retry]');

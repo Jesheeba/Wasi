@@ -417,6 +417,20 @@ router.get('/meta-cost', asyncHandler(async (req, res) => {
   } catch (err) {
     return analyticsMetaFailure(res, err, 'Could not load costs from WhatsApp');
   }
+  const { totalVolume, totalCost, byDay, byCategory } = summarizePricing(points);
+  const round = microRound;
+  res.json({
+    days,
+    totals: { volume: totalVolume, cost: round(totalCost) },
+    byCategory: [...byCategory.values()].map((c) => ({ ...c, cost: round(c.cost) })).sort((a, b) => b.cost - a.cost || b.volume - a.volume),
+    byDay: [...byDay.values()].map((d) => ({ ...d, cost: round(d.cost) })).sort((a, b) => b.day.localeCompare(a.day)),
+  });
+}));
+
+// Money is summed in integer micro-units so totals round correctly
+// (7.85 + 3.925 is 11.7749999... in floating point).
+const microRound = (micro) => Math.round(micro / 1e4) / 100;
+function summarizePricing(points) {
   const byDay = new Map();
   const byCategory = new Map();
   let totalVolume = 0;
@@ -425,8 +439,6 @@ router.get('/meta-cost', asyncHandler(async (req, res) => {
     const day = new Date(p.start * 1000).toISOString().slice(0, 10);
     const cat = String(p.pricing_category || 'OTHER');
     const volume = Number(p.volume) || 0;
-    // Money is summed in integer micro-units so totals round correctly
-    // (7.85 + 3.925 is 11.7749999... in floating point).
     const cost = Math.round((Number(p.cost) || 0) * 1e6);
     const free = p.pricing_type && p.pricing_type !== 'REGULAR';
     totalVolume += volume;
@@ -436,12 +448,44 @@ router.get('/meta-cost', asyncHandler(async (req, res) => {
     const c = byCategory.get(cat) || { category: cat, volume: 0, freeVolume: 0, cost: 0 };
     c.volume += volume; c.cost += cost; if (free) c.freeVolume += volume; byCategory.set(cat, c);
   }
-  const round = (micro) => Math.round(micro / 1e4) / 100;
+  return { totalVolume, totalCost, byDay, byCategory };
+}
+
+// Home "What your messages cost" (build-docs/features/home-message-costs.md).
+// WhatsApp: Meta's own charges for the period, in the WABA's billing currency.
+// AI: Wasi's per-call estimate (ai_replies, ig_sends, ai_builder_calls),
+// billed by the AI provider to the client's own key. Each part fails alone.
+router.get('/costs', asyncHandler(async (req, res) => {
+  const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const aiQuery = req.db.query(
+    `select
+       (select coalesce(sum(cost_paise), 0) from ai_replies where client_id = $1 and created_at > now() - make_interval(days => $2))::int as replies_paise,
+       (select count(*) from ai_replies where client_id = $1 and cost_paise > 0 and created_at > now() - make_interval(days => $2))::int as calls,
+       (select coalesce(sum(cost_paise), 0) from ig_sends where client_id = $1 and created_at > now() - make_interval(days => $2))::int as instagram_paise,
+       (select coalesce(sum(cost_paise), 0) from ai_builder_calls where client_id = $1 and created_at > now() - make_interval(days => $2))::int as builder_paise`,
+    [req.clientId, days]
+  );
+  const whatsappPart = (async () => {
+    const conn = await analyticsWaba(req.clientId);
+    if (!conn) return { connected: false };
+    const end = Math.floor(Date.now() / 1000);
+    try {
+      const [points, currency] = await Promise.all([
+        metaClient.getPricingAnalytics(conn.waba.waba_id, conn.token, { start: end - days * 86400, end }),
+        metaClient.getWabaCurrency(conn.waba.waba_id, conn.token).catch(() => null),
+      ]);
+      const { totalVolume, totalCost } = summarizePricing(points);
+      return { connected: true, cost: microRound(totalCost), volume: totalVolume, currency };
+    } catch (err) {
+      const m = err.metaError;
+      return { connected: true, error: (m && (m.error_user_msg || m.message)) || err.message || 'Could not load costs from WhatsApp' };
+    }
+  })();
+  const [ai, whatsapp] = await Promise.all([aiQuery.then((r) => r.rows[0]), whatsappPart]);
   res.json({
     days,
-    totals: { volume: totalVolume, cost: round(totalCost) },
-    byCategory: [...byCategory.values()].map((c) => ({ ...c, cost: round(c.cost) })).sort((a, b) => b.cost - a.cost || b.volume - a.volume),
-    byDay: [...byDay.values()].map((d) => ({ ...d, cost: round(d.cost) })).sort((a, b) => b.day.localeCompare(a.day)),
+    whatsapp,
+    ai: { paise: ai.replies_paise + ai.instagram_paise + ai.builder_paise, calls: ai.calls, repliesPaise: ai.replies_paise, instagramPaise: ai.instagram_paise, builderPaise: ai.builder_paise },
   });
 }));
 

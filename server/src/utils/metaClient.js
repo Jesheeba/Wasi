@@ -1330,6 +1330,13 @@ async function getPricingAnalytics(wabaId, accessToken, { start, end }) {
   return (data.pricing_analytics?.data || []).flatMap((d) => d.data_points || []);
 }
 
+// The WABA's billing currency (ISO code, e.g. INR or USD). pricing_analytics
+// costs are in this currency.
+async function getWabaCurrency(wabaId, accessToken) {
+  const data = await graphFetch(`/${wabaId}?fields=currency`, { accessToken });
+  return typeof data.currency === 'string' ? data.currency : null;
+}
+
 // One-way switch: Meta says template insights cannot be disabled again.
 const enableTemplateInsights = (wabaId, accessToken) => graphFetch(`/${wabaId}`, {
   method: 'POST', accessToken, body: { is_enabled_for_insights: true },
@@ -1512,6 +1519,7 @@ module.exports = {
   getOrCreateCtwaDataset,
   sendCtwaConversion,
   getPricingAnalytics,
+  getWabaCurrency,
   enableTemplateInsights,
   getTemplateAnalytics,
   markReadAndTyping,

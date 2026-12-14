@@ -83,6 +83,47 @@ test('cost: a bad period falls back to 30 days; Meta errors become a readable 50
   global.fetch = stub;
 });
 
+// Home "What your messages cost" (build-docs/features/home-message-costs.md).
+test('home costs: Meta charges in the account currency plus the AI estimate, same period', async () => {
+  await pool.query(`insert into ai_builder_calls (client_id, feature, outcome, actor_type, model, cost_paise) values ($1, 'flow', 'ok', 'owner', 'claude-sonnet-5-5', 1234)`, [clientId]);
+  await pool.query(`insert into ai_builder_calls (client_id, feature, outcome, actor_type, model, cost_paise, created_at) values ($1, 'flow', 'ok', 'owner', 'claude-sonnet-5-5', 9999, now() - interval '40 days')`, [clientId]);
+  metaReply = (call) => (/fields=currency(&|$)/.test(call.url) ? { currency: 'INR', id: WABA_ID } : { pricing_analytics: { data: [{ data_points: [
+    { start: DAY1, end: DAY1 + 86400, pricing_category: 'MARKETING', pricing_type: 'REGULAR', volume: 10, cost: 7.85 },
+    { start: DAY2, end: DAY2 + 86400, pricing_category: 'MARKETING', pricing_type: 'REGULAR', volume: 5, cost: 3.925 },
+  ] }] } });
+  const d = await api('/api/analytics/costs?days=7').then((r) => r.json());
+  assert.equal(d.days, 7);
+  assert.deepEqual(d.whatsapp, { connected: true, cost: 11.78, volume: 15, currency: 'INR' });
+  assert.equal(d.ai.paise, 1234, 'only AI use inside the period counts');
+  const pricing = metaCalls.find((c) => c.url.includes('pricing_analytics'));
+  const [, start, end] = pricing.url.match(/start\((\d+)\)\.end\((\d+)\)/);
+  assert.equal(Number(end) - Number(start), 7 * 86400);
+  assert.equal((await api('/api/analytics/costs?days=9999').then((r) => r.json())).days, 30, 'other periods fall back to 30');
+  assert.equal((await api('/api/analytics/costs?days=90').then((r) => r.json())).ai.paise, 1234 + 9999);
+});
+
+test('home costs: a Meta failure or an unknown currency does not hide the rest', async () => {
+  metaReply = (call) => (/fields=currency(&|$)/.test(call.url) ? {} : { pricing_analytics: { data: [] } });
+  const noCurrency = await api('/api/analytics/costs').then((r) => r.json());
+  assert.deepEqual(noCurrency.whatsapp, { connected: true, cost: 0, volume: 0, currency: null });
+  const stub = global.fetch;
+  global.fetch = async (url, opts) => (String(url).includes('graph.facebook.com')
+    ? new Response(JSON.stringify({ error: { message: 'Unsupported get request' } }), { status: 400 })
+    : realFetch(url, opts));
+  try {
+    const res = await api('/api/analytics/costs');
+    assert.equal(res.status, 200);
+    const d = await res.json();
+    assert.equal(d.whatsapp.connected, true);
+    assert.match(d.whatsapp.error, /Unsupported/);
+    assert.equal(typeof d.ai.paise, 'number');
+  } finally { global.fetch = stub; }
+  await pool.query(`update wabas set status = 'disconnected' where client_id = $1`, [clientId]);
+  try {
+    assert.deepEqual((await api('/api/analytics/costs').then((r) => r.json())).whatsapp, { connected: false });
+  } finally { await pool.query(`update wabas set status = 'connected' where client_id = $1`, [clientId]); }
+});
+
 test('templates: off until explicitly confirmed; the switch is recorded', async () => {
   assert.deepEqual(await api('/api/analytics/template-insights').then((r) => r.json()), { enabled: false, templates: [] });
   assert.equal(metaCalls.length, 0);

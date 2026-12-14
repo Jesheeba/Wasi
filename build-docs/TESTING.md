@@ -1823,3 +1823,14 @@ Four files failed on master. No app code changed; three tests were stale.
   process does not exit after the last test (open handle, file untouched here; killed after
   30 min). accessibility.test.js not run: needs TEST_DATABASE_URL (guard refuses shared DB);
   the Instagram card's axe check runs inside instagramUI.
+
+## home-message-costs, 2026-12-14
+- `metaAnalytics.test.js` +2: "home costs: Meta charges in the account currency plus
+  the AI estimate, same period" (AC1, AC2, period fallback) and "a Meta failure or an
+  unknown currency does not hide the rest" (AC3, no WABA). metaAnalytics 6/6.
+- Browser check (Playwright, local DB, Meta faked): card shows ₹323.42 / 412 messages
+  and ₹34.00 AI; 7-day button refetches; "WhatsApp cost details" opens the cost tab (AC4).
+- Regression: firstTimeGuidance, oneSystem, accessibility, metaAnalyticsUI 28/29. The
+  failure ("an Agent gets no checklist") waits for a redirect the invite page dropped in
+  99a5698 (2026-12-08); unrelated, not fixed here.
+- Local embedded DB was behind; migrated it to 140 first (local only).
