@@ -467,40 +467,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // CSV imports add 91 to numbers typed without a country code
   // (build-docs/features/phone-duplicates.md); say so, so a foreign number
   // typed without + can be spotted.
-  // Shows why rows were left out, right under the import summary: every
-  // rejected row (row number, name, phone, reason) and the skipped columns.
-  // Built with textContent: names and phones come from the uploaded file.
-  const IMPORT_ROWS_SHOWN = 20;
+  // Why rows were left out: a popup opens by itself listing every rejected
+  // row (row number, name, phone, reason); the status keeps a "See why" link
+  // to reopen it and names the skipped columns. Text only (textContent and
+  // showErrorDialog's escaping): names and phones come from the uploaded file.
   function appendImportNotes(status, errors) {
     if (!errors || !errors.length) return;
     const rows = errors.filter((e) => e.type !== 'unrecognized_column');
     const columns = errors.filter((e) => e.type === 'unrecognized_column');
-    const line = (text) => { const el = document.createElement('div'); el.textContent = text; return el; };
-    if (rows.length) {
-      status.append(line(`Not imported (${rows.length}):`));
-      const ul = document.createElement('ul');
-      ul.className = 'import-rejected-list';
-      rows.slice(0, IMPORT_ROWS_SHOWN).forEach((e) => {
-        const li = document.createElement('li');
-        li.textContent = `Row ${e.row}: ${e.reason}`;
-        ul.append(li);
-      });
-      status.append(ul);
-    }
     const named = columns.filter((e) => e.column).map((e) => `"${e.column}"`);
-    if (named.length) status.append(line(`Columns not imported (only name, phone, tags are read): ${named.join(', ')}.`));
-    columns.filter((e) => !e.column).forEach((e) => status.append(line(e.reason)));
-    if (rows.length > IMPORT_ROWS_SHOWN) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'link-btn';
-      btn.textContent = `See all ${rows.length} rows not imported`;
-      btn.addEventListener('click', () => showErrorDialog({
-        title: 'Rows not imported',
-        details: rows.map((e) => `Row ${e.row}: ${e.reason}`),
-      }));
-      status.append(btn);
-    }
+    const columnNotes = [
+      ...(named.length ? [`Columns not imported (only name, phone, tags are read): ${named.join(', ')}.`] : []),
+      ...columns.filter((e) => !e.column).map((e) => e.reason),
+    ];
+    const line = (text) => { const el = document.createElement('div'); el.textContent = text; return el; };
+    columnNotes.forEach((t) => status.append(line(t)));
+    if (!rows.length) return;
+    const openWhy = () => showErrorDialog({
+      title: `${rows.length} row${rows.length === 1 ? ' was' : 's were'} not imported`,
+      details: rows.map((e) => `Row ${e.row}: ${e.reason}`),
+    });
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link-btn';
+    btn.textContent = `See why ${rows.length} row${rows.length === 1 ? ' was' : 's were'} not imported`;
+    btn.addEventListener('click', openWhy);
+    status.append(btn);
+    openWhy();
   }
 
   function codeAddedNote(n) {

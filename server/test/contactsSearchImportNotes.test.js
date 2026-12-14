@@ -61,15 +61,24 @@ test('a multi-line message CSV imports cleanly, rejected rows are listed with na
   const status = page.locator('#import-contacts-csv-status');
   await status.filter({ hasText: 'Imported 1 contact, 3 rejected.' }).waitFor();
   assert.match(await status.innerText(), /1 number had 91 added/);
-  // Every rejected row is listed right under the summary, naming the person.
-  const rows = await status.locator('.import-rejected-list li').allInnerTexts();
-  assert.deepEqual(rows, [
+  // A popup opens by itself, listing every rejected row with the person's name.
+  await page.waitForSelector('#modal-error-dialog.open');
+  assert.equal(await page.locator('#modal-error-dialog-title').innerText(), '3 rows were not imported');
+  const reasons = [
     'Row 3: "12" (Bad Row) is not a valid phone number (expected 10-15 digits, optionally with +/spaces/hyphens).',
     'Row 4: Missing phone number (No Phone).',
     'Row 5: Duplicate: "73054 26819" (Aakash again) is already on an earlier row of this file, so this row was skipped.',
-  ]);
+  ];
+  assert.deepEqual(await page.locator('#modal-error-dialog-body li').allInnerTexts(), reasons);
+  await page.locator('#modal-error-dialog .close-modal-btn').first().click();
+  await page.waitForFunction(() => !document.getElementById('modal-error-dialog').classList.contains('open'));
+  // The page keeps the skipped columns and a link that reopens the popup.
   assert.match(await status.innerText(), /Columns not imported \(only name, phone, tags are read\): "s\.no", "message"\./);
-  assert.equal(await status.locator('.link-btn').count(), 0);
+  await status.locator('.link-btn', { hasText: 'See why 3 rows were not imported' }).click();
+  await page.waitForSelector('#modal-error-dialog.open');
+  assert.equal(await page.locator('#modal-error-dialog-body li').count(), 3);
+  await page.locator('#modal-error-dialog .close-modal-btn').first().click();
+  await page.waitForFunction(() => !document.getElementById('modal-error-dialog').classList.contains('open'));
 
   await page.fill('#contact-search', '73054 26819');
   await page.locator('#contacts-table-body tr', { hasText: 'Aakash kummar' }).waitFor();
@@ -81,7 +90,7 @@ test('a multi-line message CSV imports cleanly, rejected rows are listed with na
   fs.unlinkSync(file);
 });
 
-test('more than 20 rejected rows: 20 shown, "See all" opens every one', async () => {
+test('a clean import opens no popup; a large rejection list shows every row in the popup', async () => {
   const file = path.join(os.tmpdir(), `csearch-many-${stamp}.csv`);
   fs.writeFileSync(file, ['name,phone', ...Array.from({ length: 25 }, (_, i) => `Bad ${i + 1},12`)].join('\n'));
   const page = await browser.newPage();
@@ -96,12 +105,23 @@ test('more than 20 rejected rows: 20 shown, "See all" opens every one', async ()
   await page.click('#import-csv-confirm-btn');
   const status = page.locator('#import-contacts-csv-status');
   await status.filter({ hasText: '25 rejected' }).waitFor();
-  assert.equal(await status.locator('.import-rejected-list li').count(), 20);
-  await status.locator('.link-btn', { hasText: 'See all 25 rows not imported' }).click();
   await page.waitForSelector('#modal-error-dialog.open');
   const items = await page.locator('#modal-error-dialog-body li').allInnerTexts();
   assert.equal(items.length, 25);
   assert.ok(items[24].includes('(Bad 25)'), items[24]);
+  await page.locator('#modal-error-dialog .close-modal-btn').first().click();
+  await page.waitForFunction(() => !document.getElementById('modal-error-dialog').classList.contains('open'));
+
+  const clean = path.join(os.tmpdir(), `csearch-clean-${stamp}.csv`);
+  fs.writeFileSync(clean, 'name,phone\nClean One,9876500011\n');
+  await page.setInputFiles('#import-contacts-csv-file', clean);
+  await page.waitForSelector('#modal-import-contacts-csv.open');
+  await page.click('#import-csv-confirm-btn');
+  await status.filter({ hasText: 'Imported 1 contact.' }).waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#modal-error-dialog.open').count(), 0);
+  assert.equal(await status.locator('.link-btn').count(), 0);
+  fs.unlinkSync(clean);
   await page.close();
   fs.unlinkSync(file);
 });

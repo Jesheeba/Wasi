@@ -1,3 +1,7 @@
+## fix(phone-duplicates): popup with the reason for every row a CSV import rejected
+- After an import that rejected rows, a popup lists each one (row, name, phone, reason);
+  "See why N rows were not imported" on the page reopens it.
+
 ## fix(phone-duplicates): show which rows a CSV import rejected and why
 - The rows not imported are listed under the import summary with row number, name, phone
   and reason (first 20; "See all" for the rest). Skipped columns are named on one line.

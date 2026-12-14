@@ -1697,3 +1697,7 @@ Four files failed on master. No app code changed; three tests were stale.
   missing and duplicate rows listed under the summary with the person's name; 25 rejected
   rows show 20 plus "See all 25" opening all 25. With csvContacts, contactsCsvImport,
   contactLists, phoneDuplicates: 48/48.
+- Popup version: `contactsSearchImportNotes.test.js` 2/2 - popup opens by itself with the 3
+  reasons, link reopens it, 25 rejections all in the popup, a clean import opens no popup.
+  Import suites 49/50; the 1 failure (`errorDialogUI` template-placeholder test) fails the same
+  on 906875f, before these fixes (pre-existing, unrelated).

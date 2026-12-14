@@ -72,3 +72,7 @@
   reason; first 20, "See all N" opens the rest), skipped columns on one line. Reasons name
   the person: `Missing phone number (Priya).`, `"12" (Priya) is not a valid phone number`,
   `Duplicate: "98..." (Priya) is already on an earlier row of this file`.
+- Owner asked for a popup: after an import with rejected rows, a popup opens by itself
+  ("N rows were not imported", one line per row with the reason); the page keeps the skipped
+  columns and a "See why N rows were not imported" link that reopens it. No popup when
+  nothing was rejected (skipped columns alone are not a rejection).
