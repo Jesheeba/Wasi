@@ -756,6 +756,10 @@ const bulkContactTagsSchema = z.object({
   action: z.enum(['add', 'remove']),
 });
 
+const bulkContactDeleteSchema = z.object({
+  contactIds: z.array(uuid).min(1).max(20000),
+});
+
 // PLAN.md item 9 - AND/OR audience segment builder. Shape validation only;
 // an 'attribute' condition's op/value are further checked against that
 // attribute's real declared type by utils/segmentFilter.js (the client
@@ -1099,6 +1103,7 @@ module.exports = {
   validateContactAttributeValue,
   contactTagAddSchema,
   bulkContactTagsSchema,
+  bulkContactDeleteSchema,
   segmentFilterSchema,
   contactSegmentCreateSchema,
   contactSegmentPreviewSchema,

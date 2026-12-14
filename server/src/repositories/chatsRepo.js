@@ -58,6 +58,20 @@ async function findOrCreateByContact(db, clientId, contact) {
     [clientId, contact.id]
   );
   if (rows[0]) return rows[0];
+  // A deleted contact leaves its chat behind with contact_id null
+  // (build-docs/features/contacts-delete.md). When that number comes back,
+  // re-link the old chat instead of opening a second one for it.
+  if (contact.phone) {
+    const { rows: [relinked] } = await db.query(
+      `update chats set contact_id = $2
+       where id = (select id from chats where client_id = $1 and contact_id is null and phone = $3
+                   order by last_message_at desc limit 1)
+         and contact_id is null
+       returning *`,
+      [clientId, contact.id, contact.phone]
+    );
+    if (relinked) return relinked;
+  }
   return create(db, clientId, { name: contact.name, phone: contact.phone, contact_id: contact.id, tag_id: contact.tag_id, unread_count: 0 });
 }
 

@@ -2152,6 +2152,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const avatarEl = document.getElementById('contact-detail-avatar');
     if (avatarEl) avatarEl.textContent = contactInitials(contact.name);
     renderContactSummary(contact);
+    const danger = document.getElementById('contact-detail-danger');
+    if (danger) danger.hidden = state.actorRole === 'Agent';
     document.getElementById('modal-contact-detail')?.classList.add('open');
     renderContactOptInInto(document.getElementById('contact-detail-optin'), contact);
     renderContactAttributesInto(document.getElementById('contact-detail-attributes'), contactId, () => state.activeContactDetailId !== contactId);
@@ -3382,6 +3384,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (tagsBtn) tagsBtn.hidden = count === 0;
     const sequenceBtn = document.getElementById('contacts-bulk-sequence-btn');
     if (sequenceBtn) sequenceBtn.hidden = count === 0 || state.actorRole === 'Agent';
+    const deleteBtn = document.getElementById('contacts-bulk-delete-btn');
+    if (deleteBtn) deleteBtn.hidden = count === 0 || state.actorRole === 'Agent';
 
     const filtered = getFilteredContacts();
     const pageIds = Array.from(document.querySelectorAll('#contacts-table-body .contacts-row-checkbox')).map((cb) => cb.dataset.contactId);
@@ -3441,6 +3445,61 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('contacts-bulk-tags-btn')?.addEventListener('click', () => {
     if (state.selectedContactIds.size === 0) return;
     openBulkTagsModal();
+  });
+
+  // Delete contacts (build-docs/features/contacts-delete.md). Owner/Admin/
+  // Manager only, like the server. Opted-out contacts are kept by the server.
+  const DELETE_CONTACT_NOTE = 'Their tags, fields and list memberships are removed, and any running flow or sequence stops. Chat history stays in the inbox. Opted-out contacts are kept. This cannot be undone.';
+
+  async function afterContactsDeleted(ids) {
+    ids.forEach((id) => state.selectedContactIds.delete(id));
+    if (ids.includes(state.activeContactDetailId)) {
+      state.activeContactDetailId = null;
+      document.getElementById('modal-contact-detail')?.classList.remove('open');
+    }
+    await refreshContacts();
+    renderContacts();
+    updateContactsBulkToolbar();
+  }
+
+  document.getElementById('contacts-bulk-delete-btn')?.addEventListener('click', () => {
+    const ids = Array.from(state.selectedContactIds);
+    if (ids.length === 0) return;
+    const label = `${ids.length} contact${ids.length === 1 ? '' : 's'}`;
+    showConfirm({
+      title: `Delete ${label}?`,
+      body: escapeHtml(DELETE_CONTACT_NOTE),
+      confirmLabel: `Delete ${label}`,
+      onConfirm: async () => {
+        try {
+          const r = await authFetch('/api/contacts/bulk-delete', { method: 'POST', body: JSON.stringify({ contactIds: ids }) });
+          await afterContactsDeleted(ids);
+          showToast(`Deleted ${r.deleted} contact${r.deleted === 1 ? '' : 's'}.`
+            + (r.skippedOptedOut ? ` ${r.skippedOptedOut} opted-out kept.` : ''), r.skippedOptedOut ? 'warning' : 'success');
+        } catch (err) {
+          reportError(err);
+        }
+      },
+    });
+  });
+
+  document.getElementById('contact-detail-delete-btn')?.addEventListener('click', () => {
+    const contact = state.contacts.find((c) => c.id === state.activeContactDetailId);
+    if (!contact) return;
+    showConfirm({
+      title: 'Delete this contact?',
+      body: `<strong>${escapeHtml(contact.name)}</strong> (${escapeHtml(contact.phone)}) will be deleted. ${escapeHtml(DELETE_CONTACT_NOTE)}`,
+      confirmLabel: 'Delete contact',
+      onConfirm: async () => {
+        try {
+          await authFetch(`/api/contacts/${contact.id}`, { method: 'DELETE' });
+          await afterContactsDeleted([contact.id]);
+          showToast('Contact deleted.', 'success');
+        } catch (err) {
+          reportError(err);
+        }
+      },
+    });
   });
 
   // Bulk sequence (mc-5): add the selected contacts to a sequence, or remove them.

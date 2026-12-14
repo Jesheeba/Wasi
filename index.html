@@ -690,6 +690,7 @@
               <button type="button" class="btn-secondary btn-sm" id="contacts-bulk-tags-btn" hidden><i data-lucide="tag" class="icon-14"></i> Tags</button>
               <button type="button" class="btn-secondary btn-sm" id="contacts-bulk-sequence-btn" hidden><i data-lucide="calendar-clock" class="icon-14"></i> Sequence</button>
               <button class="btn-secondary btn-sm" id="contacts-bulk-opt-in-btn" hidden><i data-lucide="check-check" class="icon-14"></i> Mark as opted in</button>
+              <button type="button" class="btn-danger btn-sm btn-auto" id="contacts-bulk-delete-btn" hidden><i data-lucide="trash-2" class="icon-14"></i> Delete</button>
             </div>
             <table class="data-table stack-mobile contacts-table">
               <thead>
@@ -763,6 +764,10 @@
                 <summary class="details-section-title">Activity</summary>
                 <div id="contact-detail-timeline" class="modal-inner-scroll fs-label text-faint"></div>
               </details>
+
+              <div class="contact-drawer-section" id="contact-detail-danger" hidden>
+                <button type="button" class="btn-danger btn-sm btn-auto" id="contact-detail-delete-btn"><i data-lucide="trash-2" class="icon-14"></i> Delete contact</button>
+              </div>
               </div>
             </div>
           </div>

@@ -1,3 +1,11 @@
+## feat(contacts-delete): delete contacts from the CRM
+- "Delete contact" in the contact panel and "Delete" in the Contacts selection bar, each
+  after a confirm. Owner/Admin/Manager only; hidden for Agents.
+- New `POST /api/contacts/bulk-delete`. `DELETE /api/contacts/:id` now refuses an
+  opted-out contact (409): deleting it would erase their STOP record.
+- Chat history stays in the inbox. A deleted contact who writes again gets their old chat
+  back instead of a second chat for the same number.
+
 ## feat(mc-5-sequences): drip sequences of approved templates
 - Automation > Sequences: a sequence is up to 20 steps, each an approved template sent
   a set time after the previous one (days + hours), optionally only inside a send window

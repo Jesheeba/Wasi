@@ -557,3 +557,15 @@ further since the account was confirmed working.
 - Never remove the app from a Page on Instagram disconnect; Lead Ads disconnect skips it while an
   Instagram account uses the Page. Open risk (not changed): Lead Ads disconnect on a Page Sirah
   CRM also uses removes the app for Sirah too.
+
+## 2026-12-14 - Deleting contacts
+- Opted-out contacts are never deleted: `consent_events` cascades with the contact, so a
+  re-import would bring the number back as `unknown` and Marketing could reach someone who
+  said STOP. Default chosen by Claude, pending owner confirmation (alternative: a
+  phone-number suppression list, then allow the delete).
+- `chatsRepo.findOrCreateByContact` re-links a chat with the same phone and no contact
+  before creating one, so deleting a contact never splits a number into two chats.
+- Found, not fixed: 14 contact pairs across 6 clients are the same number stored with and
+  without the 91 country code (10-digit CSV/manual entry vs WhatsApp's 91...). 43
+  production contacts have 10 digits, 57 have 11. Proposal (auto +91 on import, merge
+  tool) sent to the owner 2026-12-14, not approved yet.

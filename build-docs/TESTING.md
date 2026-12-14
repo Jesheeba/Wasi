@@ -1,5 +1,24 @@
 # Testing
 
+## contacts-delete, 2026-12-14
+- contactsDelete.test.js 8/8 (local Postgres, :4000): AC1 single delete removes the
+  contact, its tags and field values, keeps the chat (contact_id null), one audit row,
+  second delete 404; AC2/AC3 bulk deletes 2 of 3 (opted-out skipped, duplicate id deduped),
+  one audit row; AC3 single delete of an opted-out contact 409, consent history kept; AC4
+  Agent 403 on both routes; AC5 other client 404 / deletes 0, empty or bad ids 400; AC6
+  the same number written again re-links the old chat (one chat per number); UI panel
+  delete + bulk delete with confirm, toast says opted-out kept, selection cleared; UI Agent
+  sees neither button.
+- First UI run failed on the test itself: `waitForSelector(sel, { hasText })` ignores
+  `hasText` and matched the earlier toast. Changed to `.toast:has-text(...)`; the
+  assertion is unchanged.
+- Regression (impact map: findOrCreateByContact callers, contacts routes): contactsBulkTags,
+  broadcastPacing, apiV1, webhookForwarding, contactsCsvImport, contactTimeline,
+  consentHardeningPhase2, broadcastDetail, chatAssignment, mc5Sequences,
+  metaWebhookDispatch all pass (87/88). The 1 failure, flowEngineRunToRest "target of a
+  matched edge deleted", loads neither changed file; it exercises flowEngine.js and
+  contactFlowStateRepo.js, which another session is editing (uncommitted MC-6 work).
+
 ## mc-5-sequences, 2026-12-14
 - mc5Sequences.test.js 10/10 (no DB, clock passed in): AC1 3 steps each sent when due,
   params from the contact, next due = delay after the previous, then completed; AC3 a

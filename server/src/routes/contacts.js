@@ -12,7 +12,7 @@ const auditLogRepo = require('../repositories/auditLogRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const {
   uuid, contactCreateSchema, contactUpdateSchema, consentEventCreateSchema,
-  bulkConsentOptInSchema, contactAttributeValueSetSchema, validateContactAttributeValue, contactTagAddSchema, bulkContactTagsSchema,
+  bulkConsentOptInSchema, contactAttributeValueSetSchema, validateContactAttributeValue, contactTagAddSchema, bulkContactTagsSchema, bulkContactDeleteSchema,
   CONSENT_METHODS,
 } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
@@ -214,11 +214,31 @@ router.patch('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(asyn
   res.json(contact);
 }));
 
+// Delete contacts (build-docs/features/contacts-delete.md). Opted-out
+// contacts are refused: deleting one would erase their STOP record.
+const recordContactsDeleted = (req, count) => auditLogRepo.record({
+  actor_type: 'client', actor_id: req.clientId, action: 'contacts_deleted',
+  target: `${req.clientId}: ${count} contact(s) deleted`,
+});
+
 router.delete('/:id', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
-  const deleted = await contactsRepo.remove(req.db, req.clientId, req.params.id);
-  if (!deleted) return res.status(404).json({ error: 'Not found' });
+  const contact = await contactsRepo.findById(req.db, req.clientId, req.params.id);
+  if (!contact) return res.status(404).json({ error: 'Not found' });
+  if (contact.opt_in_status === 'opted_out') {
+    return res.status(409).json({ error: 'This contact opted out, so it is kept to make sure they never get marketing messages again. Remove its tags instead to leave it out of campaigns.' });
+  }
+  await contactsRepo.removeMany(req.db, req.clientId, [contact.id]);
+  await recordContactsDeleted(req, 1);
   res.status(204).send();
+}));
+
+router.post('/bulk-delete', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
+  const { contactIds } = bulkContactDeleteSchema.parse(req.body);
+  const ids = [...new Set(contactIds)];
+  const { deleted, skippedOptedOut } = await contactsRepo.removeMany(req.db, req.clientId, ids);
+  if (deleted > 0) await recordContactsDeleted(req, deleted);
+  res.json({ selected: ids.length, deleted, skippedOptedOut });
 }));
 
 // Consent hardening Phase 2 - bulk "Mark as opted in," gated to

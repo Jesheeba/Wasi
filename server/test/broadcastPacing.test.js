@@ -399,7 +399,7 @@ test('a contact deleted mid-broadcast is resolved to failed, not left stuck fore
     )).rows[0];
 
     // Delete the contact BEFORE processing - contact_id -> SET NULL fires now.
-    await contactsRepo.remove(pool, testClientId, deletedContact.id);
+    await contactsRepo.removeMany(pool, testClientId, [deletedContact.id]);
     const afterDelete = await pool.query('select contact_id from broadcast_recipients where id = $1', [orphanedRecipient.id]);
     assert.equal(afterDelete.rows[0].contact_id, null, 'ON DELETE SET NULL must have fired');
 

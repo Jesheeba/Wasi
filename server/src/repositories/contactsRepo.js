@@ -81,12 +81,22 @@ async function update(db, clientId, id, fields) {
   return rows[0] || null;
 }
 
-async function remove(db, clientId, id) {
-  const { rowCount } = await db.query(
-    'delete from contacts where client_id = $1 and id = $2',
-    [clientId, id]
+// Never deletes an opted-out contact: consent_events cascade with the
+// contact, so deleting one would erase their STOP and a re-import would
+// bring them back as 'unknown' (build-docs/features/contacts-delete.md).
+async function removeMany(db, clientId, ids) {
+  const { rows } = await db.query(
+    `delete from contacts
+     where client_id = $1 and id = any($2::uuid[]) and opt_in_status is distinct from 'opted_out'
+     returning id`,
+    [clientId, ids]
   );
-  return rowCount > 0;
+  const { rows: [skipped] } = await db.query(
+    `select count(*)::int as n from contacts
+     where client_id = $1 and id = any($2::uuid[]) and opt_in_status = 'opted_out'`,
+    [clientId, ids]
+  );
+  return { deleted: rows.length, skippedOptedOut: skipped.n };
 }
 
 async function findByPhone(db, clientId, phone) {
@@ -159,4 +169,4 @@ async function importFromRows(db, clientId, rows) {
   return results;
 }
 
-module.exports = { list, findById, findManyByIds, create, update, remove, findByPhone, upsertByPhone, importFromRows };
+module.exports = { list, findById, findManyByIds, create, update, removeMany, findByPhone, upsertByPhone, importFromRows };

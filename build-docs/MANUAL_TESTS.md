@@ -828,3 +828,11 @@ Status: PENDING (owner)
 4. Change the URL to https://httpbin.org/status/500: "failed" arrives.
 5. Try http://169.254.169.254/ : the step shows an error and the flow will not activate.
 
+## 59. Delete contacts (after deploy, no migration)
+1. Demo account > Contacts > Add Contact "Delete test 1" and "Delete test 2" with made-up
+   numbers (nothing is sent).
+2. Open "Delete test 1" > Delete contact > confirm: it disappears from the list.
+3. Tick "Delete test 2" > Delete in the selection bar > confirm: "Deleted 1 contact."
+4. Open an opted-out contact (if one exists) > Delete contact > confirm: an error explains
+   opted-out contacts are kept, and it stays.
+5. Log in as an Agent team member: neither Delete button is shown.
