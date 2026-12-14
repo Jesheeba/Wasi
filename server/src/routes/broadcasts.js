@@ -7,7 +7,7 @@ const marketingConsentRepo = require('../repositories/marketingConsentRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { uuid, broadcastCreateSchema, broadcastAudiencePreviewSchema } = require('../utils/validate');
 const { recipientRisk } = require('../utils/recipientRisk');
-const { extractPlaceholders } = require('../utils/templateParams');
+const { requiredParamNames } = require('../utils/templateParamMapping');
 const { requireRole } = require('../middleware/requireRole');
 const { compileFilter, UnknownAttributeError, InvalidConditionError, SEGMENT_QUERY_TIMEOUT_MS } = require('../utils/segmentFilter');
 const { describeMessageFailure } = require('../utils/metaMessageErrorMessages');
@@ -27,19 +27,6 @@ router.get('/tier-status', requireRole('Admin', 'Manager'), asyncHandler(async (
 router.get('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
   res.json(await broadcastsRepo.list(req.db, req.clientId));
 }));
-
-// Every {{param}} in the template's body, plus its header if it's a TEXT
-// header with a variable - the two places broadcastRunner.js's
-// sendOneRecipient actually needs a resolved value for (buildNamedBodyComponents
-// / buildNamedHeaderComponents, metaClient.js). Deduped, since a repeated
-// {{name}} only needs one mapping entry.
-function requiredParamNames(template) {
-  const names = extractPlaceholders(template.body).map((m) => m.name);
-  if (template.header_type === 'TEXT' && template.header_content) {
-    names.push(...extractPlaceholders(template.header_content).map((m) => m.name));
-  }
-  return [...new Set(names)];
-}
 
 // Loads a segment and compiles its filter with placeholders from
 // paramOffset + 1. Returns { filter } or { status, error } to send as-is.

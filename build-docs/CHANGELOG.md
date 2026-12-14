@@ -1,3 +1,13 @@
+## feat(mc-5-sequences): drip sequences of approved templates
+- Automation > Sequences: a sequence is up to 20 steps, each an approved template sent
+  a set time after the previous one (days + hours), optionally only inside a send window
+  (India time). Turning one on checks every template is approved and every {{param}} has
+  a value.
+- Contacts join from a flow step ("Add to Sequence" / "Remove from Sequence", both
+  editors), the Contacts selection bar, or the API; never twice at once. An opt-out
+  stops them at once; a step more than 24h late is skipped, not sent; a pending
+  template pauses the contact with the reason (Resume in the sequence drawer). Migration 136.
+
 ## fix(mc-4-triggers): hide the ad and QR pickers for keyword rules
 - `.form-group` set `display:flex`, which beat the `hidden` attribute, so the ad and QR
   pickers always showed in the rule drawer. Added `.form-group[hidden]{display:none}`.

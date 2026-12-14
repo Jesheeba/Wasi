@@ -11,6 +11,7 @@ const messagingTierRefreshRunner = require('./services/messagingTierRefreshRunne
 const sendabilityMonitorRunner = require('./services/sendabilityMonitorRunner');
 const messageRetryRunner = require('./services/messageRetryRunner');
 const aiAgentRunner = require('./services/aiAgentRunner');
+const sequenceRunner = require('./services/sequenceRunner');
 
 // Defense-in-depth, not a replacement for fixing specific gaps (see
 // db/pool.js and broadcastRunner.js's own listeners for the two confirmed
@@ -78,6 +79,7 @@ app.listen(port, () => {
   messagingTierRefreshRunner.start();
   sendabilityMonitorRunner.start();
   messageRetryRunner.start(); // queued sends (build-docs/features/send-retry-queue.md)
+  sequenceRunner.start(); // drip sequences (build-docs/features/mc-5-sequences.md)
   // AI agent queue poller (docs/ai-agent unit 0.4). Off unless explicitly
   // enabled: the feature must be invisible when off, and migration 088 must
   // exist before this polls (otherwise every tick would log a missing-table

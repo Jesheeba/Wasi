@@ -362,6 +362,28 @@ const automationRuleUpdateSchema = z.object({
   message: 'Provide "action" or "flow_id", not both.',
 });
 
+// MC-5 sequences (build-docs/features/mc-5-sequences.md).
+const sequenceCreateSchema = z.object({ name: z.string().trim().min(1).max(100) });
+const sequenceUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(100).optional(),
+  status: z.enum(['draft', 'active', 'paused', 'archived']).optional(),
+});
+const sequenceStepSchema = z.object({
+  delay_minutes: z.number().int().min(0).max(525600),
+  template_name: z.string().trim().min(1).max(512),
+  param_mappings: z.record(z.string(), broadcastParamMappingSchema).optional(),
+  window_start_hour: z.number().int().min(0).max(23).nullable().optional(),
+  window_end_hour: z.number().int().min(1).max(24).nullable().optional(),
+}).superRefine((s, ctx) => {
+  const a = s.window_start_hour ?? null;
+  const b = s.window_end_hour ?? null;
+  if ((a === null) !== (b === null) || (a !== null && a >= b)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Send window: choose a start hour before the end hour, or no window.' });
+  }
+});
+const sequenceStepsSchema = z.object({ steps: z.array(sequenceStepSchema).max(20) });
+const sequenceEnrolSchema = z.object({ contactIds: z.array(uuid).min(1).max(5000) });
+
 const automationFlowCreateSchema = z.object({
   name: z.string().min(1),
 });
@@ -1052,6 +1074,10 @@ module.exports = {
   automationRuleCreateSchema,
   automationRuleUpdateSchema,
   ruleTriggerSchema,
+  sequenceCreateSchema,
+  sequenceUpdateSchema,
+  sequenceStepsSchema,
+  sequenceEnrolSchema,
   automationFlowCreateSchema,
   automationFlowUpdateSchema,
   flowNodeCreateSchema,

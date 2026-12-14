@@ -118,7 +118,9 @@ router.post('/:id/ai-change', asyncHandler(async (req, res) => {
   const flow = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
   if (!flow) return res.status(404).json({ error: 'Not found' });
   const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
-  const unsupported = [...new Set(nodes.map((n) => n.type).filter((t) => !aiFlowBuilder.NODE_TYPES.includes(t)))];
+  // Sequence actions (mc-5) are action steps the builder doesn't know either.
+  const stepName = (n) => (n.type === 'action' && /_sequence$/.test(n.config?.kind || '') ? n.config.kind : n.type);
+  const unsupported = [...new Set(nodes.map(stepName).filter((t) => !aiFlowBuilder.NODE_TYPES.includes(t)))];
   if (unsupported.length) {
     return res.status(400).json({ error: `Change with AI can't edit flows with these steps yet: ${unsupported.join(', ')}. Edit this flow by hand.` });
   }

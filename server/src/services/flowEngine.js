@@ -47,6 +47,7 @@ const emailService = require('../utils/emailService');
 const messagingService = require('../services/messagingService');
 const formSender = require('./formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
+const sequencesRepo = require('../repositories/sequencesRepo');
 const { flowIdFromToken } = require('../utils/whatsappFlowTemplates');
 const { resolveParamValues, buildTemplateComponents } = require('../utils/templateParamMapping');
 const { validateContactAttributeValue } = require('../utils/validate');
@@ -256,6 +257,18 @@ async function executeAction(db, clientId, contact, node, chat) {
         ai_handover_reason: String(node.config.reason || '').trim() || 'The bot flow handed this chat to your team',
         ai_handover_at: new Date(),
       });
+    }
+  } else if (kind === 'subscribe_sequence' || kind === 'unsubscribe_sequence') {
+    // MC-5. Only an active sequence takes new contacts; someone already in it
+    // stays where they are.
+    if (!contact?.id) throw new Error('This chat has no contact to enrol.');
+    const sequence = node.config.sequence_id ? await sequencesRepo.findById(db, clientId, node.config.sequence_id) : null;
+    if (!sequence) throw new Error('The sequence this step uses no longer exists.');
+    if (kind === 'unsubscribe_sequence') {
+      await sequencesRepo.unenrol(db, clientId, sequence.id, [contact.id], 'Removed by a bot flow');
+    } else {
+      if (sequence.status !== 'active') throw new Error(`The sequence "${sequence.name}" is not active, so no one can join it.`);
+      await sequencesRepo.enrol(db, clientId, sequence.id, [contact.id], 'flow');
     }
   } else {
     throw new Error(`flowEngine: unsupported action kind "${kind}"`);

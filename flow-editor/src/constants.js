@@ -114,6 +114,8 @@ export const PALETTE_ITEMS = [
   { paletteId: 'clear_field', type: 'action', label: 'Clear Contact Field', defaultConfig: { kind: 'clear_field', attribute_id: '' } },
   { paletteId: 'set_opt_in', type: 'action', label: 'Set Opt-In', defaultConfig: { kind: 'set_opt_in', opt_in_event: 'opted_in' } },
   { paletteId: 'human_handoff', type: 'action', label: 'Hand Off to Human', defaultConfig: { kind: 'human_handoff' } },
+  { paletteId: 'subscribe_sequence', type: 'action', label: 'Add to Sequence', defaultConfig: { kind: 'subscribe_sequence', sequence_id: '' } },
+  { paletteId: 'unsubscribe_sequence', type: 'action', label: 'Remove from Sequence', defaultConfig: { kind: 'unsubscribe_sequence', sequence_id: '' } },
   { paletteId: 'capture_reply', type: 'capture_reply', label: 'Capture Reply', defaultConfig: { body: '', attribute_id: '' } },
   { paletteId: 'send_form', type: 'send_form', label: 'Send Form', defaultConfig: { form_id: '', body: 'Please fill in this short form.', cta: 'Open form' } },
   { paletteId: 'condition', type: 'condition', label: 'Condition', defaultConfig: { match: 'all', rules: [{ subject: 'tag', op: 'has', ref: '' }] } },

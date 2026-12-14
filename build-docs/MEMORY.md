@@ -26,6 +26,12 @@
   (exact prefilled text is the only signal on wa.me links). Order: ad, QR, new chat,
   then keywords, then `*`; source triggers never interrupt an active flow. Migration
   135 must be applied on production before deploying MC-4 (after 133, 134).
+- MC-5 sequences: approved templates only; joining is from a flow step ("Add to
+  Sequence"), the Contacts bulk bar or the API (a rule joins via a flow, no new rule
+  action). Each step is sent at most once (`sequence_sends` claimed first); more than
+  24h overdue = skipped, never burst; send window in India time; an opt-out stops
+  enrolments in the same transaction. Migration 136 (apply 133-136 before deploying).
+  Contact-panel view of a contact's sequences deferred (API ready).
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)

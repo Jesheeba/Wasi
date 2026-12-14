@@ -94,6 +94,15 @@ async function recordEvent(clientId, contactId, { event, source, evidence, actor
       [clientId, contactId, event === 'opted_in' ? 'opted_in' : 'opted_out', source]
     );
 
+    // MC-5: an opted-out contact leaves every sequence in the same transaction.
+    if (event === 'opted_out') {
+      await client.query(
+        `update sequence_enrolments set status = 'stopped', reason = 'Contact opted out', next_due_at = null, updated_at = now()
+         where client_id = $1 and contact_id = $2 and status in ('active', 'paused')`,
+        [clientId, contactId]
+      );
+    }
+
     await client.query(
       `insert into consent_events (client_id, contact_id, event, source, evidence, actor_type, actor_id, batch_id)
        values ($1, $2, $3, $4, $5, $6, $7, $8)`,

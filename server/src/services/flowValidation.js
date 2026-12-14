@@ -13,6 +13,7 @@ const { checkConditionConfig } = require('../utils/flowCondition');
 const { checkMediaConfig, checkListConfig, checkRandomizerConfig, checkNotifyConfig } = require('../utils/flowSteps');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
+const sequencesRepo = require('../repositories/sequencesRepo');
 const { checkHttpConfig } = require('../utils/flowHttp');
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
@@ -31,7 +32,7 @@ const { checkHttpConfig } = require('../utils/flowHttp');
 
 // Action steps (mc-1). These all fail at runtime (stall) when their tag or
 // field is gone, so they are caught before activation instead.
-const ACTION_KINDS = new Set(['add_tag', 'assign_tag', 'remove_tag', 'set_field', 'clear_field', 'set_opt_in', 'human_handoff']);
+const ACTION_KINDS = new Set(['add_tag', 'assign_tag', 'remove_tag', 'set_field', 'clear_field', 'set_opt_in', 'human_handoff', 'subscribe_sequence', 'unsubscribe_sequence']);
 async function actionIssues(db, clientId, node) {
   const c = node.config || {};
   const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
@@ -51,6 +52,15 @@ async function actionIssues(db, clientId, node) {
       if (!value.includes('{{') && !validateContactAttributeValue(attribute.type, value)) {
         return [issue('action_value_invalid', `"${value}" is not a valid ${attribute.type} for "${attribute.name}".`)];
       }
+    }
+  }
+  if (c.kind === 'subscribe_sequence' || c.kind === 'unsubscribe_sequence') {
+    if (!c.sequence_id) return [issue('action_sequence_missing', 'No sequence selected for this step.')];
+    const sequence = await sequencesRepo.findById(db, clientId, c.sequence_id);
+    if (!sequence) return [issue('action_sequence_not_found', 'The sequence this step uses no longer exists.')];
+    // A draft or paused sequence may be activated later; an archived one never takes contacts.
+    if (c.kind === 'subscribe_sequence' && sequence.status === 'archived') {
+      return [issue('action_sequence_archived', `The sequence "${sequence.name}" is archived.`)];
     }
   }
   if (c.kind === 'set_opt_in' && !['opted_in', 'opted_out'].includes(c.opt_in_event)) {

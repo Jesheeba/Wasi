@@ -28,6 +28,7 @@ const razorpayWebhookRouter = require('./routes/razorpayWebhook');
 const adminRouter = require('./routes/admin');
 const broadcastsRouter = require('./routes/broadcasts');
 const automationRulesRouter = require('./routes/automationRules');
+const sequencesRouter = require('./routes/sequences');
 const aiAgentRouter = require('./routes/aiAgent');
 const setupAgentRouter = require('./routes/setupAgent');
 const marketingConsentRouter = require('./routes/marketingConsent');
@@ -192,6 +193,7 @@ function createApp() {
   app.use('/api/contact-lists', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactListsRouter);
   app.use('/api/contact-segments', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactSegmentsRouter);
   app.use('/api/automation-rules', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, automationRulesRouter);
+  app.use('/api/sequences', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, sequencesRouter);
   app.use('/api/ai-agent', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, aiAgentRouter);
   app.use('/api/setup-agent', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, setupAgentRouter);
   app.use('/api/marketing-consent', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, marketingConsentRouter);

@@ -62,4 +62,17 @@ function buildTemplateComponents(template, paramValues) {
   ];
 }
 
-module.exports = { resolveParamValues, buildTemplateComponents };
+// Every {{param}} in the template's body, plus its header if it's a TEXT
+// header with a variable - the two places a send actually needs a resolved
+// value for (buildNamedBodyComponents / buildNamedHeaderComponents,
+// metaClient.js). Deduped, since a repeated {{name}} only needs one mapping
+// entry. Used by broadcasts and sequences (mc-5) before saving a mapping.
+function requiredParamNames(template) {
+  const names = extractPlaceholders(template.body).map((m) => m.name);
+  if (template.header_type === 'TEXT' && template.header_content) {
+    names.push(...extractPlaceholders(template.header_content).map((m) => m.name));
+  }
+  return [...new Set(names)];
+}
+
+module.exports = { resolveParamValues, buildTemplateComponents, requiredParamNames };

@@ -793,6 +793,17 @@ Status: PENDING (owner)
 3. Give the contact the VIP tag, send "mc2test" again: "VIP hi" arrives.
 4. Delete the No branch and try to activate: refused with "no \"No\" branch".
 
+## 57. Sequences (after migrations 133-136 + deploy)
+1. Demo account > Automation > Sequences > New Sequence "mc5test": step 1 wait 0, an
+   approved Utility template; step 2 wait 0 days 1 hour, another approved template.
+   Status On, Save. (A pending template or an unfilled {{param}} must be refused.)
+2. Contacts: tick only the 9092766740 contact > Sequence > mc5test > Add. Within a
+   minute step 1 arrives on 9092766740; reopen the sequence: the contact shows step 1 sent.
+3. About an hour later step 2 arrives; the contact shows Completed.
+4. Add the contact again, then send STOP from 9092766740 before step 2: the drawer shows
+   Stopped (opted out) and step 2 never arrives. Send START afterwards to opt back in.
+5. Flow List view: Add Node > Action > Add to Sequence lists mc5test.
+
 ## 56. Rule triggers: new chat, ad, QR code, match modes (after migrations 133-135 + deploy)
 1. Demo account > Settings > WhatsApp: create a QR code with message "mc4 poster".
 2. Automation > Rules > Create rule > When: "A customer scans a QR code" > that QR code,

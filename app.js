@@ -3380,6 +3380,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btn) btn.hidden = count === 0 || !canBulkOptIn;
     const tagsBtn = document.getElementById('contacts-bulk-tags-btn');
     if (tagsBtn) tagsBtn.hidden = count === 0;
+    const sequenceBtn = document.getElementById('contacts-bulk-sequence-btn');
+    if (sequenceBtn) sequenceBtn.hidden = count === 0 || state.actorRole === 'Agent';
 
     const filtered = getFilteredContacts();
     const pageIds = Array.from(document.querySelectorAll('#contacts-table-body .contacts-row-checkbox')).map((cb) => cb.dataset.contactId);
@@ -3439,6 +3441,41 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('contacts-bulk-tags-btn')?.addEventListener('click', () => {
     if (state.selectedContactIds.size === 0) return;
     openBulkTagsModal();
+  });
+
+  // Bulk sequence (mc-5): add the selected contacts to a sequence, or remove them.
+  document.getElementById('contacts-bulk-sequence-btn')?.addEventListener('click', async () => {
+    if (state.selectedContactIds.size === 0) return;
+    await refreshSequences();
+    const count = state.selectedContactIds.size;
+    document.getElementById('bulk-sequence-subtitle').textContent =
+      `${count} contact${count === 1 ? '' : 's'} selected. Only sequences that are On take new contacts.`;
+    const list = (state.sequences || []).filter((q) => q.status !== 'archived');
+    document.getElementById('bulk-sequence-select').innerHTML = list.length
+      ? list.map((q) => `<option value="${esc(q.id)}">${esc(q.name)}${q.status === 'active' ? '' : ` (${esc(SEQUENCE_STATUS[q.status]?.[0] || q.status)})`}</option>`).join('')
+      : '<option value="">No sequences yet - create one in Automation &gt; Sequences</option>';
+    document.getElementById('modal-bulk-sequence').classList.add('open');
+  });
+  document.querySelectorAll('#modal-bulk-sequence [data-bulk-sequence-action]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = document.getElementById('bulk-sequence-select').value;
+      if (!id) return;
+      const action = btn.dataset.bulkSequenceAction;
+      btn.disabled = true;
+      try {
+        const result = await authFetch(`/api/sequences/${encodeURIComponent(id)}/${action}`, {
+          method: 'POST', body: JSON.stringify({ contactIds: Array.from(state.selectedContactIds) }),
+        });
+        document.getElementById('modal-bulk-sequence').classList.remove('open');
+        showToast(action === 'enrol'
+          ? `${result.enrolled} added${result.alreadyIn ? ` (${result.alreadyIn} already in it)` : ''}.`
+          : `${result.removed} removed.`, 'success');
+      } catch (err) {
+        reportError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
   });
 
   // Bulk tag modal: pick an existing tag (or, for Owner/Admin/Manager, type
@@ -3971,7 +4008,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setAutomationTab(tab) {
-    automationView.tab = tab === 'flows' ? 'flows' : 'rules';
+    automationView.tab = ['flows', 'sequences'].includes(tab) ? tab : 'rules';
     document.querySelectorAll('.automation-tab').forEach((btn) => {
       const active = btn.dataset.automationTab === automationView.tab;
       btn.classList.toggle('active', active);
@@ -3982,6 +4019,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const flowsPanel = document.getElementById('automation-panel-flows');
     if (rulesPanel) rulesPanel.hidden = automationView.tab !== 'rules';
     if (flowsPanel) flowsPanel.hidden = automationView.tab !== 'flows';
+    const sequencesPanel = document.getElementById('automation-panel-sequences');
+    if (sequencesPanel) sequencesPanel.hidden = automationView.tab !== 'sequences';
+    const sequenceBtn = document.getElementById('open-create-sequence-btn');
+    if (sequenceBtn) sequenceBtn.hidden = automationView.tab !== 'sequences';
+    if (automationView.tab === 'sequences') refreshSequences().then(renderSequencesList);
     // One primary action in the header at a time, matching the active tab.
     const ruleBtn = document.getElementById('open-create-rule-modal');
     const flowBtn = document.getElementById('open-create-bot-flow-btn');
@@ -4010,7 +4052,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderAutomation();
       renderFlowsList();
     }
-    return Promise.all([refreshAutomationRules(), refreshFlows()]).then(() => {
+    return Promise.all([refreshAutomationRules(), refreshFlows(), refreshSequences()]).then(() => {
       automationView.loadState = 'ready';
     }).catch(() => {
       if (!state.automationRules.length && !state.flows.length) automationView.loadState = 'error';
@@ -4023,6 +4065,281 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.closest('#automation-retry-btn')) { reloadAutomationWithState(); return; }
     if (e.target.closest('#automation-empty-create-rule')) { document.getElementById('open-create-rule-modal')?.click(); return; }
     if (e.target.closest('#automation-empty-create-flow')) { document.getElementById('open-create-bot-flow-btn')?.click(); }
+  });
+
+  // ---- Sequences (mc-5, build-docs/features/mc-5-sequences.md) ----
+  // A failed load keeps what we had; the tab shows it and saving still works.
+  async function refreshSequences() {
+    try { state.sequences = await authFetch('/api/sequences'); } catch { state.sequences = state.sequences || []; }
+  }
+
+  const SEQUENCE_STATUS = {
+    draft: ['Draft', 'badge-neutral'], active: ['On', 'badge-success'],
+    paused: ['Paused', 'badge-warning'], archived: ['Archived', 'badge-neutral'],
+  };
+  const sequenceBadge = (status) => {
+    const [label, cls] = SEQUENCE_STATUS[status] || [status, 'badge-neutral'];
+    return `<span class="badge ${cls}">${esc(label)}</span>`;
+  };
+
+  function renderSequencesList() {
+    const body = document.getElementById('sequences-grid');
+    if (!body) return;
+    const list = state.sequences || [];
+    if (!list.length) {
+      body.innerHTML = automationStateRow(5, `
+        <div class="empty-state">
+          <i data-lucide="calendar-clock" class="empty-icon"></i>
+          <div class="empty-title">No sequences yet</div>
+          <div>Send a series of approved templates over days, for example day 1, day 3 and day 7 after someone joins.</div>
+          <div class="empty-why">Follow-ups go out on time for every contact, without a campaign each day.</div>
+          <button type="button" class="btn-primary btn-auto" id="sequence-empty-create">Create your first sequence</button>
+        </div>`);
+      document.getElementById('sequence-empty-create')?.addEventListener('click', () => openSequenceEditor(null));
+      refreshIcons();
+      return;
+    }
+    body.innerHTML = list.map((q) => `
+      <tr class="automation-rule-row" data-sequence-id="${esc(q.id)}" tabindex="0" aria-label="Open sequence ${esc(q.name)}">
+        <td data-label="Sequence"><span class="automation-name">${esc(q.name)}</span></td>
+        <td data-label="Steps">${Number(q.step_count) || 0}</td>
+        <td data-label="In progress">${Number(q.active_count) || 0}</td>
+        <td data-label="Completed">${Number(q.completed_count) || 0}</td>
+        <td data-label="Status">${sequenceBadge(q.status)}</td>
+      </tr>`).join('');
+    body.querySelectorAll('[data-sequence-id]').forEach((row) => {
+      row.addEventListener('click', () => openSequenceEditor(row.dataset.sequenceId));
+      row.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === row) { e.preventDefault(); row.click(); }
+      });
+    });
+    refreshIcons();
+  }
+
+  let editingSequence = null;
+
+  function sequenceTemplateParams(template) {
+    if (!template) return [];
+    const params = extractTemplateParams(template.body || '');
+    if (template.header_type === 'TEXT' && template.header_content) {
+      extractTemplateParams(template.header_content).forEach((p) => { if (!params.includes(p)) params.push(p); });
+    }
+    return params;
+  }
+
+  // One {{param}} row: contact name / phone, a contact field, or a fixed value.
+  function sequenceParamRowHtml(param, mapping) {
+    const value = !mapping ? 'contact_field:name'
+      : mapping.source === 'static' ? 'static'
+      : mapping.source === 'contact_attribute' ? `attribute:${mapping.attributeId}`
+      : `contact_field:${mapping.field}`;
+    const attrOptions = (state.contactAttributes || []).map((a) =>
+      `<option value="attribute:${esc(a.id)}" ${value === `attribute:${a.id}` ? 'selected' : ''}>Field: ${esc(a.name)}</option>`).join('');
+    return `
+      <div class="form-group param-map-row" data-param="${esc(param)}">
+        <label class="form-label">{{${esc(param)}}}</label>
+        <select class="form-input param-map-source" aria-label="Value for {{${esc(param)}}}">
+          <option value="contact_field:name" ${value === 'contact_field:name' ? 'selected' : ''}>Contact Name</option>
+          <option value="contact_field:phone" ${value === 'contact_field:phone' ? 'selected' : ''}>Contact Phone</option>
+          ${attrOptions}
+          <option value="static" ${value === 'static' ? 'selected' : ''}>Static Value</option>
+        </select>
+        <input type="text" class="form-input param-map-static-value mt-2" aria-label="Fixed value for {{${esc(param)}}}" placeholder="Value" value="${esc(mapping?.source === 'static' ? mapping.value || '' : '')}" ${value === 'static' ? '' : 'hidden'} />
+      </div>`;
+  }
+
+  function sequenceStepHtml(step, index) {
+    const minutes = Number(step.delay_minutes) || 0;
+    const templates = state.templates.filter((t) => t.status === 'approved' || t.name === step.template_name);
+    const hours = (sel) => Array.from({ length: 25 }, (_, h) => h).filter((h) => (sel === 'start' ? h < 24 : h > 0))
+      .map((h) => `<option value="${h}" ${Number(step[sel === 'start' ? 'window_start_hour' : 'window_end_hour']) === h && step.window_start_hour != null ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
+    return `
+      <div class="sequence-step" data-step-index="${index}">
+        <div class="sequence-step-head"><strong>Step ${index + 1}</strong>
+          <button type="button" class="link-btn link-danger sequence-step-remove" aria-label="Remove step ${index + 1}">Remove</button></div>
+        <div class="sequence-step-delay">
+          <span>Wait</span>
+          <input type="number" class="form-input sequence-delay-days" min="0" max="365" value="${Math.floor(minutes / 1440)}" aria-label="Step ${index + 1} wait days" />
+          <span>days</span>
+          <input type="number" class="form-input sequence-delay-hours" min="0" max="23" value="${Math.floor((minutes % 1440) / 60)}" aria-label="Step ${index + 1} wait hours" />
+          <span>hours ${index === 0 ? 'after joining' : 'after the previous step'}</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sequence-template-${index}">Template</label>
+          <select id="sequence-template-${index}" class="form-input sequence-template">
+            <option value="">Choose an approved template…</option>
+            ${templates.map((t) => `<option value="${esc(t.name)}" ${t.name === step.template_name ? 'selected' : ''}>${esc(t.name)}${t.status === 'approved' ? '' : ` (${esc(t.status)})`}</option>`).join('')}
+          </select>
+        </div>
+        <div class="sequence-params"></div>
+        <div class="sequence-step-delay">
+          <label class="form-label" for="sequence-window-start-${index}">Send</label>
+          <select id="sequence-window-start-${index}" class="form-input sequence-window-start">
+            <option value="" ${step.window_start_hour == null ? 'selected' : ''}>Any time</option>${hours('start')}
+          </select>
+          <span>to</span>
+          <select class="form-input sequence-window-end" aria-label="Step ${index + 1} send window end" ${step.window_start_hour == null ? 'disabled' : ''}>${hours('end')}</select>
+          <span>India time</span>
+        </div>
+      </div>`;
+  }
+
+  function renderSequenceStepParams(stepEl, mappings) {
+    const template = state.templates.find((t) => t.name === stepEl.querySelector('.sequence-template').value);
+    const params = sequenceTemplateParams(template);
+    const box = stepEl.querySelector('.sequence-params');
+    box.innerHTML = params.map((p) => sequenceParamRowHtml(p, mappings?.[p])).join('');
+    box.querySelectorAll('.param-map-source').forEach((sel) => sel.addEventListener('change', () => {
+      sel.closest('.param-map-row').querySelector('.param-map-static-value').hidden = sel.value !== 'static';
+    }));
+  }
+
+  function collectSequenceSteps() {
+    return [...document.querySelectorAll('#sequence-steps .sequence-step')].map((el) => {
+      const days = Math.max(0, parseInt(el.querySelector('.sequence-delay-days').value, 10) || 0);
+      const hrs = Math.max(0, parseInt(el.querySelector('.sequence-delay-hours').value, 10) || 0);
+      const param_mappings = {};
+      el.querySelectorAll('.param-map-row').forEach((row) => {
+        const v = row.querySelector('.param-map-source').value;
+        if (v === 'static') param_mappings[row.dataset.param] = { source: 'static', value: row.querySelector('.param-map-static-value').value.trim() };
+        else if (v.startsWith('attribute:')) param_mappings[row.dataset.param] = { source: 'contact_attribute', attributeId: v.slice(10) };
+        else param_mappings[row.dataset.param] = { source: 'contact_field', field: v.split(':')[1] };
+      });
+      const start = el.querySelector('.sequence-window-start').value;
+      return {
+        delay_minutes: days * 1440 + hrs * 60,
+        template_name: el.querySelector('.sequence-template').value,
+        param_mappings,
+        window_start_hour: start === '' ? null : Number(start),
+        window_end_hour: start === '' ? null : Number(el.querySelector('.sequence-window-end').value),
+      };
+    });
+  }
+
+  function drawSequenceSteps(steps) {
+    const box = document.getElementById('sequence-steps');
+    box.innerHTML = steps.length ? steps.map(sequenceStepHtml).join('') : '<p class="form-hint">No steps yet. Add the first message.</p>';
+    box.querySelectorAll('.sequence-step').forEach((el, i) => {
+      renderSequenceStepParams(el, steps[i].param_mappings);
+      el.querySelector('.sequence-template').addEventListener('change', () => renderSequenceStepParams(el, null));
+      el.querySelector('.sequence-window-start').addEventListener('change', (e) => {
+        const end = el.querySelector('.sequence-window-end');
+        end.disabled = e.target.value === '';
+        if (!end.disabled && Number(end.value) <= Number(e.target.value)) end.value = String(Math.min(24, Number(e.target.value) + 1));
+      });
+      el.querySelector('.sequence-step-remove').addEventListener('click', () => {
+        const current = collectSequenceSteps();
+        current.splice(i, 1);
+        drawSequenceSteps(current);
+      });
+    });
+    refreshIcons();
+  }
+
+  const ENROLMENT_STATUS = { active: 'In progress', paused: 'Paused', completed: 'Completed', stopped: 'Stopped' };
+
+  async function loadSequenceEnrolments(sequenceId) {
+    const wrap = document.getElementById('sequence-enrolments-wrap');
+    const box = document.getElementById('sequence-enrolments');
+    wrap.hidden = false;
+    box.innerHTML = '<p class="form-hint">Loading…</p>';
+    let rows;
+    try { rows = await authFetch(`/api/sequences/${encodeURIComponent(sequenceId)}/enrolments`); } catch (err) {
+      box.innerHTML = `<p class="form-hint form-hint-warning">Couldn't load contacts: ${esc(err.message)}</p>`;
+      return;
+    }
+    if (!rows.length) { box.innerHTML = '<p class="form-hint">No one has joined yet. Add contacts from a flow step or the Contacts page.</p>'; return; }
+    box.innerHTML = `<table class="data-table stack-mobile"><thead><tr><th>Contact</th><th>Status</th><th>Progress</th><th>Next</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map((r) => `
+      <tr data-enrolment-id="${esc(r.id)}" data-contact-id="${esc(r.contact_id)}">
+        <td data-label="Contact">${esc(r.contact_name || r.contact_phone || '')}<div class="text-muted">${esc(r.contact_phone || '')}</div></td>
+        <td data-label="Status">${esc(ENROLMENT_STATUS[r.status] || r.status)}${r.reason ? `<div class="text-muted">${esc(r.reason)}</div>` : ''}</td>
+        <td data-label="Progress">${Number(r.sent_count) || 0} of ${Number(r.step_count) || 0} sent</td>
+        <td data-label="Next">${r.status === 'active' && r.next_due_at ? esc(new Date(r.next_due_at).toLocaleString()) : '-'}</td>
+        <td data-label="Actions">${r.status === 'paused' ? '<button type="button" class="link-btn" data-enrolment-resume>Resume</button> ' : ''}${['active', 'paused'].includes(r.status) ? '<button type="button" class="link-btn link-danger" data-enrolment-remove>Remove</button>' : ''}</td>
+      </tr>`).join('')}</tbody></table>`;
+    box.querySelectorAll('[data-enrolment-resume]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        await authFetch(`/api/sequences/enrolments/${encodeURIComponent(btn.closest('tr').dataset.enrolmentId)}/resume`, { method: 'POST' });
+        showToast('Resumed - the step will be tried again shortly.', 'success');
+        loadSequenceEnrolments(sequenceId);
+      } catch (err) { reportError(err); }
+    }));
+    box.querySelectorAll('[data-enrolment-remove]').forEach((btn) => btn.addEventListener('click', async () => {
+      try {
+        await authFetch(`/api/sequences/${encodeURIComponent(sequenceId)}/unenrol`, {
+          method: 'POST', body: JSON.stringify({ contactIds: [btn.closest('tr').dataset.contactId] }),
+        });
+        loadSequenceEnrolments(sequenceId);
+      } catch (err) { reportError(err); }
+    }));
+  }
+
+  async function openSequenceEditor(id) {
+    document.getElementById('sequence-form').reset();
+    if (!state.templates.length) await refreshTemplates().catch(() => {});
+    try {
+      editingSequence = id ? await authFetch(`/api/sequences/${encodeURIComponent(id)}`) : { id: null, name: '', status: 'draft', steps: [] };
+    } catch (err) { reportError(err); return; }
+    document.getElementById('sequence-modal-title').textContent = id ? editingSequence.name : 'New Sequence';
+    document.getElementById('sequence-name').value = editingSequence.name || '';
+    document.getElementById('sequence-status').value = editingSequence.status;
+    document.getElementById('sequence-delete-btn').hidden = !id;
+    drawSequenceSteps(editingSequence.steps);
+    if (id) loadSequenceEnrolments(id); else document.getElementById('sequence-enrolments-wrap').hidden = true;
+    document.getElementById('modal-sequence').classList.add('open');
+  }
+
+  document.getElementById('open-create-sequence-btn')?.addEventListener('click', () => openSequenceEditor(null));
+  document.getElementById('sequence-add-step')?.addEventListener('click', () => {
+    const steps = collectSequenceSteps();
+    steps.push({ delay_minutes: steps.length ? 2 * 1440 : 0, template_name: '', param_mappings: {}, window_start_hour: null, window_end_hour: null });
+    drawSequenceSteps(steps);
+  });
+  document.getElementById('sequence-delete-btn')?.addEventListener('click', () => {
+    if (!editingSequence?.id) return;
+    showConfirm({
+      title: `Delete "${editingSequence.name}"?`,
+      body: 'Everyone in it stops getting its messages, and its history is removed. To stop it but keep the history, set it to Archived.',
+      confirmLabel: 'Delete sequence',
+      onConfirm: async () => {
+        try {
+          await authFetch(`/api/sequences/${encodeURIComponent(editingSequence.id)}`, { method: 'DELETE' });
+          document.getElementById('modal-sequence').classList.remove('open');
+          await refreshSequences();
+          renderSequencesList();
+          showToast('Sequence deleted', 'success');
+        } catch (err) { reportError(err); }
+      },
+    });
+  });
+  document.getElementById('sequence-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('sequence-name').value.trim();
+    const status = document.getElementById('sequence-status').value;
+    const steps = collectSequenceSteps();
+    if (!name) return;
+    if (steps.some((st) => !st.template_name)) { showToast('Choose a template for every step.', 'error'); return; }
+    const restore = withSubmitLoading(e.target, 'Saving…');
+    try {
+      let id = editingSequence?.id;
+      if (!id) id = (await authFetch('/api/sequences', { method: 'POST', body: JSON.stringify({ name }) })).id;
+      editingSequence = { ...(editingSequence || {}), id };
+      if (status !== 'archived') {
+        await authFetch(`/api/sequences/${encodeURIComponent(id)}/steps`, { method: 'PUT', body: JSON.stringify({ steps }) });
+      }
+      // Status last, so turning it on is checked against the saved steps.
+      await authFetch(`/api/sequences/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ name, status }) });
+      document.getElementById('modal-sequence').classList.remove('open');
+      await refreshSequences();
+      renderSequencesList();
+      showToast('Sequence saved', 'success');
+    } catch (err) {
+      reportError(err, { title: "Couldn't save the sequence" });
+      await refreshSequences();
+      renderSequencesList();
+    } finally {
+      restore();
+    }
   });
 
   function renderAutomation() {
@@ -4389,6 +4706,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (c.kind === 'clear_field') return `Clear ${fieldName}`;
       if (c.kind === 'set_opt_in') return `Set opt-in: ${escapeHtml(c.opt_in_event || '')}`;
       if (c.kind === 'human_handoff') return `Hand off to a human${c.reason ? `: ${escapeHtml(c.reason)}` : ''}`;
+      if (c.kind === 'subscribe_sequence' || c.kind === 'unsubscribe_sequence') {
+        const seqName = escapeHtml((state.sequences || []).find(q => q.id === c.sequence_id)?.name || 'a sequence');
+        return `${c.kind === 'subscribe_sequence' ? 'Add to' : 'Remove from'} sequence: ${seqName}`;
+      }
       return escapeHtml(c.kind || '');
     }
     if (node.type === 'condition') {
@@ -4690,6 +5011,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <option value="clear_field">Clear Contact Field</option>
             <option value="set_opt_in">Set Opt-In Status</option>
             <option value="human_handoff">Hand Off to a Human</option>
+            <option value="subscribe_sequence">Add to Sequence</option>
+            <option value="unsubscribe_sequence">Remove from Sequence</option>
           </select>
         </div>
         <div id="new-bot-flow-node-action-fields"></div>
@@ -4845,6 +5168,10 @@ document.addEventListener('DOMContentLoaded', () => {
           </select>
         </div>
       `;
+    } else if (kind === 'subscribe_sequence' || kind === 'unsubscribe_sequence') {
+      const seqs = (state.sequences || []).filter(q => q.status !== 'archived');
+      const options = seqs.map(q => `<option value="${q.id}">${escapeHtml(q.name)}${q.status === 'active' ? '' : ` (${escapeHtml(q.status)})`}</option>`).join('');
+      container.innerHTML = `<div class="form-group"><label class="form-label" for="new-bot-flow-node-sequence-id">Sequence</label><select id="new-bot-flow-node-sequence-id" class="form-input">${options || '<option value="">No sequences yet - create one in Automation > Sequences</option>'}</select></div>`;
     } else if (kind === 'human_handoff') {
       container.innerHTML = `<div class="form-group"><label class="form-label" for="new-bot-flow-node-handoff-reason">Reason shown in the inbox (optional)</label><input id="new-bot-flow-node-handoff-reason" class="form-input" maxlength="200" placeholder="Wants to talk about a refund" /></div>`;
     } else {
@@ -4904,6 +5231,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (kind === 'clear_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value };
       if (kind === 'set_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value, value: document.getElementById('new-bot-flow-node-field-value').value.trim() };
       if (kind === 'set_opt_in') return { kind, opt_in_event: document.getElementById('new-bot-flow-node-opt-in-event').value };
+      if (kind === 'subscribe_sequence' || kind === 'unsubscribe_sequence') return { kind, sequence_id: document.getElementById('new-bot-flow-node-sequence-id').value };
       if (kind === 'human_handoff') {
         const reason = document.getElementById('new-bot-flow-node-handoff-reason')?.value.trim();
         return reason ? { kind, reason } : { kind };

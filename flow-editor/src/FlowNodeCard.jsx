@@ -180,7 +180,7 @@ function ConditionRules({ cfg, tags, attributes, onConfigChange }) {
 // edited directly on the card (Header/Body/Footer-shaped inputs with live
 // char counts), not in a separate modal - this is Stage 4's whole point.
 export default function FlowNodeCard({ id, data, selected }) {
-  const { node, isEntry, issues, outgoingEdges, otherNodes, templates, tags, attributes, forms = [], flows = [], teamMembers = [], onConfigChange, onDelete, onSetEntry, onAddBranch, onDeleteEdge } = data;
+  const { node, isEntry, issues, outgoingEdges, otherNodes, templates, tags, attributes, forms = [], flows = [], teamMembers = [], sequences = [], onConfigChange, onDelete, onSetEntry, onAddBranch, onDeleteEdge } = data;
   const cfg = node.config || {};
 
   const [body, setBody] = useDebouncedCommit(cfg.body || '', (v) => onConfigChange({ ...cfg, body: v }));
@@ -369,6 +369,18 @@ export default function FlowNodeCard({ id, data, selected }) {
             <option value="opted_in">Opted In</option>
             <option value="opted_out">Opted Out</option>
           </select>
+        </div>
+      )}
+      {node.type === 'action' && (cfg.kind === 'subscribe_sequence' || cfg.kind === 'unsubscribe_sequence') && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">{cfg.kind === 'subscribe_sequence' ? 'Add to sequence' : 'Remove from sequence'}</div>
+          <select className="wf-select" aria-label="Sequence" value={cfg.sequence_id || ''} onChange={(e) => onConfigChange({ ...cfg, sequence_id: e.target.value })}>
+            <option value="">Choose a sequence…</option>
+            {sequences.filter((q) => q.status !== 'archived' || q.id === cfg.sequence_id).map((q) => (
+              <option key={q.id} value={q.id}>{q.name}{q.status === 'active' ? '' : ` (${q.status})`}</option>
+            ))}
+          </select>
+          {cfg.kind === 'subscribe_sequence' && <div className="wf-field-static">Someone already in the sequence stays where they are.</div>}
         </div>
       )}
       {node.type === 'action' && cfg.kind === 'human_handoff' && (

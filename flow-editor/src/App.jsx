@@ -44,6 +44,7 @@ function FlowEditor() {
   const [forms, setForms] = useState([]);
   const [flows, setFlows] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
+  const [sequences, setSequences] = useState([]);
   const [rule, setRule] = useState(null);
   const [triggerInput, setTriggerInput] = useState('');
   const [status, setStatus] = useState('loading');
@@ -57,8 +58,9 @@ function FlowEditor() {
     if (!flowId) { setStatus('error'); setError('No ?flow=<id> in the URL.'); return; }
     setStatus('loading');
     Promise.all([api.getFlow(flowId), api.listTemplates(), api.listTags(), api.listRulesForFlow(flowId), api.listContactAttributes(), api.listForms().catch(() => []),
-      api.listFlows().catch(() => []), api.listTeamMembers().catch(() => [])])
-      .then(([g, t, tg, rules, attrs, fm, fl, tm]) => {
+      api.listFlows().catch(() => []), api.listTeamMembers().catch(() => []), api.listSequences().catch(() => [])])
+      .then(([g, t, tg, rules, attrs, fm, fl, tm, sq]) => {
+        setSequences(sq);
         setForms(fm);
         setFlows(fl);
         setTeamMembers(tm);
@@ -186,6 +188,7 @@ function FlowEditor() {
         forms,
         flows,
         teamMembers,
+        sequences,
         onConfigChange: (config) => handleConfigChange(n.id, config),
         onDelete: () => handleDeleteNode(n.id),
         onSetEntry: () => handleSetEntry(n.id),
@@ -203,7 +206,7 @@ function FlowEditor() {
       type: 'condition',
       data: { conditionType: e.condition_type, conditionValue: e.condition_value, onDelete: handleDeleteEdge },
     })));
-  }, [graph, templates, tags, attributes, forms, flows, teamMembers, setNodes, setEdges, handleConfigChange, handleDeleteNode, handleSetEntry, handleAddBranch, handleDeleteEdge]);
+  }, [graph, templates, tags, attributes, forms, flows, teamMembers, sequences, setNodes, setEdges, handleConfigChange, handleDeleteNode, handleSetEntry, handleAddBranch, handleDeleteEdge]);
 
   // --- Connect: drag from a handle to another node's target. ---
   const onConnect = useCallback(async (connection) => {

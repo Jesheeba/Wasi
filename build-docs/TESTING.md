@@ -1,5 +1,37 @@
 # Testing
 
+## mc-5-sequences, 2026-12-14
+- mc5Sequences.test.js 10/10 (no DB, clock passed in): AC1 3 steps each sent when due,
+  params from the contact, next due = delay after the previous, then completed; AC3 a
+  sent or in-flight step is never sent again; AC4 >24h overdue skipped and logged, 23h
+  still sent; send window waits for the next India-time start; AC2 opted-out contact
+  stopped (also when the send guard refuses); pending/missing template pauses with the
+  reason; other errors retry 1h x3 then skip; paused / archived sequence; AC5 flow step
+  enrols / removes / refuses a non-active sequence; validation flags missing, deleted,
+  archived sequences.
+- mc5SequencesUI.test.js 7/7 (local Postgres, migration 136): step checks against real
+  templates (unmapped param, pending, missing, bad window), on needs valid steps, no
+  enrol into a draft, never enrolled twice; AC3 six concurrent claims, one wins; AC1
+  real claimDue + runner sends step 1, logs the message id, schedules step 2, lease
+  stops a second claim; AC2 consentRepo opt-out stops the enrolment in the same
+  transaction; resume; drawer loads/saves steps (wait, param, window, status On),
+  refuses a step without a template; Contacts bulk bar enrols; flow List view offers
+  Add to Sequence.
+- mc4RuleTriggersUI.test.js 4/4 re-run with the new hidden-picker checks (found while
+  building MC-5: `.form-group{display:flex}` beat `hidden`; fixed in index.css).
+- Test-only fixes: wrong column name (`enrolled_at`), and the drawer's existing
+  discard-typed-input confirm had to be accepted. Runner and routes unchanged.
+- Regression (local Postgres, 46 files: flow*, automation*, aiFlow*, mc*, botFlow*,
+  broadcast*, consent*, bulk tags, Hub API automation, quick wins, public API docs,
+  metaWebhookDispatch, campaign variable/recipient review, segment builder, opt-in
+  keyword, accessibility): 366/368. The 2 failures are accessibility.test.js "every
+  admin page passes axe" (light, dark): scrollable-region-focusable on the Health and
+  Payment Reminders tables. Pre-existing, not MC-5: same result with HEAD's index.css
+  swapped in, and MC-5 changes nothing else admin loads. Likely data-driven (rows in
+  the local DB make those tables scroll). Open: give those .table-scroll regions
+  tabindex="0" + a label.
+- Migration 136 applied, rolled back and re-applied locally.
+
 ## mc-4-triggers, 2026-12-14
 - mc4RuleTriggers.test.js 11/11 (no DB): match-mode table (whole word / exact /
   contains, Tamil, NFC); old rules unchanged; ad id beats any ad, boosted post counts,
