@@ -312,8 +312,9 @@ const contactListCreateSchema = z.object({
 // source triggers the route fills it with a readable label.
 const ruleTriggerFields = {
   trigger: z.string().trim().min(1).max(200).optional(),
-  trigger_type: z.enum(['keyword', 'new_chat', 'ad', 'qr_code']).optional(),
+  trigger_type: z.enum(['keyword', 'new_chat', 'ad', 'qr_code', 'intent']).optional(),
   match_mode: z.enum(['whole_word', 'exact', 'contains']).optional(),
+  intent_examples: z.array(z.string().trim().min(1).max(200)).max(5).nullable().optional(),
   ad_id: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/, 'Ad ID: letters and digits only').nullable().optional(),
   qr_code_id: uuid.nullable().optional(),
 };
@@ -321,13 +322,20 @@ const ruleTriggerFields = {
 // Checks a complete trigger (after the route merges an edit into the stored rule).
 const ruleTriggerSchema = z.object({
   trigger: z.string().trim().max(200).nullable().optional(),
-  trigger_type: z.enum(['keyword', 'new_chat', 'ad', 'qr_code']),
+  trigger_type: z.enum(['keyword', 'new_chat', 'ad', 'qr_code', 'intent']),
   match_mode: z.enum(['whole_word', 'exact', 'contains']),
   ad_id: z.string().nullable().optional(),
   qr_code_id: z.string().nullable().optional(),
+  intent_examples: z.array(z.string()).nullable().optional(),
 }).superRefine((val, ctx) => {
   if (val.trigger_type === 'keyword' && !val.trigger) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['trigger'], message: 'Enter the keyword that starts this rule.' });
+  }
+  // MC-7b: the meaning lives in `trigger`, plus 3-5 example messages.
+  if (val.trigger_type === 'intent') {
+    if (!val.trigger) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['trigger'], message: 'Describe what the customer means, e.g. "asking about fees or price".' });
+    const n = (val.intent_examples || []).length;
+    if (n < 3 || n > 5) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['intent_examples'], message: 'Give 3 to 5 example messages a customer might send.' });
   }
   if (val.trigger_type === 'qr_code' && !val.qr_code_id) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['qr_code_id'], message: 'Choose the QR code that starts this rule.' });
@@ -339,6 +347,7 @@ const automationRuleCreateSchema = z.object({
   ...ruleTriggerFields,
   action: z.string().trim().min(1).optional(),
   flow_id: uuid.optional(),
+  status: z.enum(['Enabled', 'Disabled']).optional(),
 }).superRefine((val, ctx) => {
   if (Boolean(val.action) === Boolean(val.flow_id)) {
     ctx.addIssue({

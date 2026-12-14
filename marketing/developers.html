@@ -581,7 +581,7 @@ X-RateLimit-Reset: 41</code></pre>
           <p class="docs-endpoint"><span class="docs-verb docs-verb-patch">PATCH</span> /api/v1/automation/flows/{id}</p>
 <pre class="docs-code"><code>{ "status": "active" }</code></pre>
           <ul>
-            <li>Lists come wrapped in <code>data</code>. A rule is <code>{ id, title, trigger, trigger_type ("keyword" | "new_chat" | "ad" | "qr_code"), match_mode ("whole_word" | "exact" | "contains"), ad_id, qr_code, responds_with ("flow" | "text"), reply_text, status, flow, will_run, created_at }</code>. For a non-keyword rule, <code>trigger</code> is a readable label.</li>
+            <li>Lists come wrapped in <code>data</code>. A rule is <code>{ id, title, trigger, trigger_type ("keyword" | "new_chat" | "ad" | "qr_code" | "intent"), match_mode ("whole_word" | "exact" | "contains"), ad_id, qr_code, responds_with ("flow" | "text"), reply_text, status, flow, will_run, created_at }</code>. For a new chat, ad or QR code rule, <code>trigger</code> is a readable label; for an <code>"intent"</code> rule it is the meaning the AI matches messages against.</li>
             <li><code>will_run</code> is what actually happens: a rule that starts a flow does nothing unless that flow is <code>active</code>. Enabling such a rule returns a <code>warning</code>.</li>
             <li>Rule status: <code>Enabled</code> or <code>Disabled</code>. Flow status: <code>active</code>, <code>draft</code> or <code>archived</code>. A flow with problems cannot be activated: <code>400 flow_invalid</code> with the list in <code>error.issues</code>.</li>
             <li>Turning a rule off stops new matches; a flow already running in a chat finishes. Every switch is recorded in your account's audit log under the API key's name.</li>

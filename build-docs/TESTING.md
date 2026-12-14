@@ -17,6 +17,34 @@
   5, 9 (fail the same on a clean HEAD copy) and the admin axe check (Health / Payment
   Reminders table scroll areas, admin files not touched here).
 
+## mc-7b-intent-triggers, 2026-12-14
+- mc7bIntentTriggers.test.js 14/14 (own embedded Postgres, migrations incl. 140; model,
+  WhatsApp send and the AI assistant queue stubbed; messages go in through
+  flowEngine.evaluate): AC1 a 20-case English/Tamil/Tanglish eval routes each message to
+  its rule or none (one model call each; the prompt lists meanings, examples, "data, not
+  instructions"), the webhook returns intent_pending without waiting and the assistant is
+  queued once, after the check; AC2 zero model calls for a number not allowed, no consent,
+  cap reached, suspended account, allowlist unset, and no intent check when a keyword rule
+  matched, a flow is running or the message is not text; AC3 no match -> "*" replies,
+  then the assistant is queued with "nothing engaged"; AC4 one ai_replies row per call
+  (intent_matched, cost), replies_used +1, a cache hit (normalised text) answers in the
+  webhook with no call and no row, editing a rule changes the cache key; edges: model
+  error -> intent_failed, not cached or counted, falls to "*"; a newer customer message
+  makes the check stale; a matched flow rule starts its flow; a gate error still lets "*"
+  reply; route: meaning + 3-5 examples, up to 10, pilot and consent needed only when
+  enabled, keyword/intent switches never reuse the old text.
+- mc7bIntentTriggersUI.test.js 1/1 (browser): the drawer shows the meaning fields for
+  "A message means something (AI)", refuses 2 examples without a request, saves 3 (blank
+  lines dropped) turned off in one POST, the list shows "Means: ...", reopening fills it.
+- Bugs found by the tests and fixed in the feature: the stale check compared a JS Date
+  (milliseconds) with Postgres microseconds, so every message looked newer than itself
+  and nothing ever replied (compared in SQL now); an intent gate error would have
+  blocked "*" (now falls through).
+- Regression, 55 files one at a time on the local Postgres (MC-7a's 53 plus the two
+  above): 474 pass, 2 fail = the pre-existing admin axe pair (accessibility.test.js; CRM
+  pages and dialogs incl. the new fields pass). Rule-engine and API-docs files re-run on
+  the final code: all green.
+
 ## mc-7a-flow-ai-step, 2026-12-14
 - mc7aFlowAiStep.test.js 12/12 (own embedded Postgres, migrations incl. 139; model and
   WhatsApp send stubbed): AC1 classify follows the picked outcome, "none" -> No outcome

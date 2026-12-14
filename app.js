@@ -4509,6 +4509,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ruleTriggerCell(rule) {
     const type = rule.trigger_type || 'keyword';
     if (type === 'new_chat') return '<span class="automation-trigger"><i data-lucide="message-circle-plus" class="icon-14"></i> New chat</span>';
+    if (type === 'intent') return `<span class="automation-trigger" title="${esc((rule.intent_examples || []).join(' / '))}"><i data-lucide="sparkles" class="icon-14"></i> Means: ${esc(rule.trigger || '')}</span>`;
     if (type === 'ad') return `<span class="automation-trigger" title="${esc(rule.ad_id ? `Ad ID ${rule.ad_id}` : 'Any Click-to-WhatsApp ad')}"><i data-lucide="megaphone" class="icon-14"></i> ${esc(rule.ad_id ? `Ad ${rule.ad_id}` : 'Any ad')}</span>`;
     if (type === 'qr_code') {
       return rule.qr_code_id
@@ -10015,9 +10016,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncRuleTriggerType() {
     const type = document.getElementById('new-rule-trigger-type').value;
     document.getElementById('new-rule-keyword-group').hidden = type !== 'keyword';
+    document.getElementById('new-rule-intent-group').hidden = type !== 'intent';
     document.getElementById('new-rule-ad-group').hidden = type !== 'ad';
     document.getElementById('new-rule-qr-group').hidden = type !== 'qr_code';
-    document.getElementById('new-rule-source-hint').hidden = type === 'keyword';
+    document.getElementById('new-rule-source-hint').hidden = type === 'keyword' || type === 'intent';
     updateRuleTriggerWarning();
   }
 
@@ -10062,6 +10064,9 @@ document.addEventListener('DOMContentLoaded', () => {
         : null;
       if (other) text = `"${other.title}" already uses this ${trigger === '*' ? 'catch-all' : 'keyword'}. Only the newer of the two rules will ever reply.`;
       else if (mode === 'contains' && trigger && trigger !== '*' && [...trigger].length <= 2) text = `"${trigger}" is very short: with "anywhere" it will match almost every message.`;
+    } else if (type === 'intent') {
+      const n = state.automationRules.filter((r) => r.id !== editingRuleId && r.trigger_type === 'intent').length;
+      if (n >= 10) text = 'This account already has 10 meaning (AI) rules, the most allowed. Saving will be refused.';
     } else {
       const adId = type === 'ad' ? document.getElementById('new-rule-ad-id').value || null : null;
       const qrId = type === 'qr_code' ? document.getElementById('new-rule-qr-code-id').value || null : null;
@@ -10090,6 +10095,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const type = rule.trigger_type || 'keyword';
       document.getElementById('new-rule-trigger-type').value = type;
       document.getElementById('new-rule-trigger').value = type === 'keyword' ? rule.trigger || '' : '';
+      document.getElementById('new-rule-intent').value = type === 'intent' ? rule.trigger || '' : '';
+      document.getElementById('new-rule-intent-examples').value = type === 'intent' ? (rule.intent_examples || []).join('\n') : '';
       document.getElementById('new-rule-match-mode').value = rule.match_mode || 'whole_word';
       document.getElementById('new-rule-kind').value = rule.flow_id ? 'flow' : 'text';
       document.getElementById('new-rule-action').value = rule.action || '';
@@ -10149,7 +10156,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (triggerType === 'keyword' && !trigger) { showToast('Enter the keyword that starts this rule.'); return; }
     const qrCodeId = document.getElementById('new-rule-qr-code-id').value;
     if (triggerType === 'qr_code' && !qrCodeId) { showToast('Choose the QR code that starts this rule.'); return; }
+    const meaning = document.getElementById('new-rule-intent').value.trim();
+    const examples = document.getElementById('new-rule-intent-examples').value.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (triggerType === 'intent' && !meaning) { showToast('Describe what the customer means, e.g. "asking about fees or price".'); return; }
+    if (triggerType === 'intent' && (examples.length < 3 || examples.length > 5)) { showToast('Give 3 to 5 example messages, one per line.'); return; }
     const triggerFields = { trigger_type: triggerType };
+    if (triggerType === 'intent') Object.assign(triggerFields, { trigger: meaning, intent_examples: examples });
     if (triggerType === 'keyword') Object.assign(triggerFields, { trigger, match_mode: document.getElementById('new-rule-match-mode').value });
     if (triggerType === 'ad') triggerFields.ad_id = document.getElementById('new-rule-ad-id').value || null;
     if (triggerType === 'qr_code') triggerFields.qr_code_id = qrCodeId;
@@ -10169,16 +10181,10 @@ document.addEventListener('DOMContentLoaded', () => {
           body: JSON.stringify({ ...body, status }),
         });
       } else {
-        const created = await authFetch('/api/automation-rules', {
+        await authFetch('/api/automation-rules', {
           method: 'POST',
-          body: JSON.stringify(body)
+          body: JSON.stringify({ ...body, status }),
         });
-        // POST always creates an Enabled rule; honour the switch if it was turned off.
-        if (status === 'Disabled') {
-          await authFetch(`/api/automation-rules/${encodeURIComponent(created.id)}`, {
-            method: 'PATCH', body: JSON.stringify({ status }),
-          });
-        }
       }
       showToast(editingRuleId ? 'Rule saved' : 'Rule created', 'success');
       await refreshAutomationRules();
@@ -14767,7 +14773,15 @@ document.addEventListener('DOMContentLoaded', () => {
     sent: 'Answered', shadow: 'Practice reply (not sent)', refused_out_of_scope: 'Handed over: outside its knowledge',
     no_knowledge: 'Handed over: no knowledge yet', model_error: 'Handed over: AI error', send_failed: 'Could not send', rate_limited: 'Handed over: limit',
     step_done: 'Bot flow AI step', step_failed: 'Bot flow AI step failed',
+    intent_matched: 'Rule matched by meaning', intent_none: 'Meaning check: no rule fits', intent_failed: 'Meaning check failed',
   };
+  // Where the AI calls came from, beyond the assistant's own replies.
+  function aiCostHint(s) {
+    const parts = [];
+    if (s.flow_steps) parts.push(`${s.flow_steps.toLocaleString('en-IN')} from bot flow AI steps`);
+    if (s.intent_checks) parts.push(`${s.intent_checks.toLocaleString('en-IN')} meaning checks for rules`);
+    return parts.length ? `Billed to your API key, ${parts.join(', ')}` : 'Billed to your API key';
+  }
   const AI_GATE_LABEL = {
     human_active: 'a team member was active', outside_schedule: 'inside staff hours', window_closed: 'the 24-hour window had closed',
     muted: 'paused in that chat', cooldown: 'paused after a handover', cap_reached: 'the monthly limit was reached',
@@ -15042,7 +15056,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ai-stat-tiles').innerHTML = [
       statTile('message-circle-reply', 'Answered', s.answered.toLocaleString('en-IN'), `${aiAgent.replies_used} of ${aiAgent.monthly_cap} this month`),
       statTile('users', 'Handed to your team', s.handed_over.toLocaleString('en-IN')),
-      statTile('indian-rupee', 'AI cost (30 days)', rupees(s.cost_paise), s.flow_steps ? `Billed to your API key, ${s.flow_steps.toLocaleString('en-IN')} from bot flow AI steps` : 'Billed to your API key'),
+      statTile('indian-rupee', 'AI cost (30 days)', rupees(s.cost_paise), aiCostHint(s)),
       statTile('flask-conical', 'Practice replies', s.shadow.toLocaleString('en-IN'), 'Written, not sent'),
     ].join('');
     document.getElementById('ai-gate-summary').textContent = a.gates.length

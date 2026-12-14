@@ -7,7 +7,9 @@
 const automationRulesRepo = require('../repositories/automationRulesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const chatsRepo = require('../repositories/chatsRepo');
+const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const messagingService = require('../services/messagingService');
+const intentMatch = require('./intentMatch');
 
 // Only ever called from flowEngine.js, with the privileged `pool` as `db`
 // (see repositories/tagsRepo.js's module comment for the convention).
@@ -33,6 +35,10 @@ const messagingService = require('../services/messagingService');
 // ad and new_chat fire once per chat (automation_rule_runs); a QR rule fires
 // whenever its exact prefilled message arrives (wa.me links carry no other
 // signal).
+// MC-7b: intent rules (trigger_type intent) come after keyword rules and
+// before "*", for text messages outside a flow. The model call never runs in
+// the webhook: a cache miss returns 'intent_pending' and checkLater() decides
+// in the background (see build-docs/features/mc-7-ai-in-flows.md).
 const WILDCARD = '*';
 const typeOf = (rule) => rule.trigger_type || 'keyword';
 const isWildcard = (rule) => typeOf(rule) === 'keyword' && (rule.trigger || '').trim() === WILDCARD;
@@ -126,6 +132,75 @@ async function runRule(db, clientId, chat, contact, rule, release) {
   }
 }
 
+// The "*" catch-all, at most once per chat per 24h.
+async function wildcardStep(db, clientId, chat, contact, enabled) {
+  const rule = enabled.find(isWildcard);
+  if (!rule) return { handled: false, how: null };
+  if (!(await chatsRepo.claimAutoReply(db, clientId, chat.id))) {
+    return { handled: false, how: null }; // already auto-replied in this chat within 24h
+  }
+  return runRule(db, clientId, chat, contact, rule, () => chatsRepo.releaseAutoReply(db, clientId, chat.id).catch(() => {}));
+}
+
+// Background intent checks in flight (tests await settled()).
+const inFlight = new Set();
+const settled = () => Promise.allSettled([...inFlight]);
+
+async function inboundRow(db, clientId, chat, msg) {
+  const { rows } = msg?.id
+    ? await db.query('select id, body from messages where client_id = $1 and meta_message_id = $2', [clientId, msg.id])
+    : await db.query(`select id, body from messages where client_id = $1 and chat_id = $2 and direction = 'in'
+                      order by sent_at desc limit 1`, [clientId, chat.id]);
+  return rows[0] || null;
+}
+
+// A newer customer message or a flow that started meanwhile owns the reply now.
+async function isStale(db, clientId, chat, contact, inbound) {
+  const { rows } = await db.query(
+    // Compared in SQL: a JS Date drops microseconds, so the message would look newer than itself.
+    `select 1 from messages where client_id = $1 and chat_id = $2 and direction = 'in'
+       and sent_at > (select sent_at from messages where id = $3) limit 1`,
+    [clientId, chat.id, inbound.id]
+  );
+  return rows.length > 0 || Boolean(contact?.id && await contactFlowStateRepo.findActive(db, clientId, contact.id));
+}
+
+// Runs after the webhook has answered: model call, then the matched rule, or
+// "*" and the AI assistant exactly as if no intent rule existed.
+async function checkLater(db, clientId, chat, contact, msg, enabled, intents, g) {
+  const inbound = await inboundRow(db, clientId, chat, msg);
+  if (!inbound?.body?.trim()) return;
+  const ruleId = await intentMatch.classify(db, clientId, chat, inbound, intents, g);
+  if (await isStale(db, clientId, chat, contact, inbound)) return;
+  const rule = ruleId && intents.find((r) => r.id === ruleId);
+  let outcome = rule ? await runRule(db, clientId, chat, contact, rule, () => null) : { handled: false, how: null };
+  if (!outcome.handled) outcome = await wildcardStep(db, clientId, chat, contact, enabled);
+  if (!outcome.handled) {
+    // Lazy: aiAgentRunner -> flowEngine -> this module.
+    await require('./aiAgentRunner').enqueueIfEligible({
+      clientId, conversationId: chat.id, inboundMessageId: inbound.id, flowOutcome: outcome,
+    });
+  }
+}
+
+// Returns a rule outcome, 'intent_pending', or null to go on to "*".
+async function intentStep(db, clientId, chat, contact, inboundBody, msg, enabled) {
+  const intents = enabled.filter((r) => typeOf(r) === 'intent');
+  if (!intents.length || (msg && msg.type !== 'text') || !String(inboundBody || '').trim()) return null;
+  const g = await intentMatch.gate(db, clientId, contact);
+  if (!g.agent) return null; // AI not available here: keywords and "*" only, no delay
+  const hit = intentMatch.cached(clientId, intents, inboundBody);
+  if (hit !== undefined) {
+    const rule = hit && intents.find((r) => r.id === hit);
+    return rule ? runRule(db, clientId, chat, contact, rule, () => null) : null;
+  }
+  const job = checkLater(db, clientId, chat, contact, msg, enabled, intents, g)
+    .catch((err) => console.error(`automationEngine: intent check failed for chat ${chat.id}:`, err.message))
+    .finally(() => inFlight.delete(job));
+  inFlight.add(job);
+  return { handled: true, how: 'intent_pending' };
+}
+
 async function evaluate(db, clientId, chat, inboundBody, contact, { allowWildcard = true, allowSource = allowWildcard, msg = null } = {}) {
   const rules = await automationRulesRepo.list(db, clientId);
   const enabled = rules.filter((r) => r.status === 'Enabled');
@@ -140,16 +215,15 @@ async function evaluate(db, clientId, chat, inboundBody, contact, { allowWildcar
     }
   }
 
-  const rule = enabled.find((r) => typeOf(r) === 'keyword' && !isWildcard(r) && matchesRule(r, inboundBody))
-    || (allowWildcard && chat?.id ? enabled.find(isWildcard) : undefined);
-  if (!rule) return { handled: false, how: null };
+  const keyword = enabled.find((r) => typeOf(r) === 'keyword' && !isWildcard(r) && matchesRule(r, inboundBody));
+  if (keyword) return runRule(db, clientId, chat, contact, keyword, () => null);
+  if (!allowWildcard || !chat?.id) return { handled: false, how: null };
 
-  const wildcard = isWildcard(rule);
-  if (wildcard && !(await chatsRepo.claimAutoReply(db, clientId, chat.id))) {
-    return { handled: false, how: null }; // already auto-replied in this chat within 24h
-  }
-  const release = () => (wildcard ? chatsRepo.releaseAutoReply(db, clientId, chat.id).catch(() => {}) : null);
-  return runRule(db, clientId, chat, contact, rule, release);
+  // An intent failure (e.g. the gate's DB reads) never blocks "*".
+  const intent = await intentStep(db, clientId, chat, contact, inboundBody, msg, enabled)
+    .catch((err) => { console.error(`automationEngine: intent step failed for chat ${chat.id}:`, err.message); return null; });
+  if (intent && intent.handled) return intent;
+  return wildcardStep(db, clientId, chat, contact, enabled);
 }
 
-module.exports = { evaluate, matchesTrigger, matchesRule, adSourceId };
+module.exports = { evaluate, matchesTrigger, matchesRule, adSourceId, settled };

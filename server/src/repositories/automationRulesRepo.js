@@ -16,12 +16,13 @@ async function findById(db, clientId, id) {
   return rows[0] || null;
 }
 
-async function create(db, clientId, { title, trigger, action, flow_id, trigger_type, match_mode, ad_id, qr_code_id }) {
+async function create(db, clientId, { title, trigger, action, flow_id, trigger_type, match_mode, ad_id, qr_code_id, intent_examples, status }) {
   const { rows } = await db.query(
-    `insert into automation_rules (client_id, title, trigger, action, flow_id, trigger_type, match_mode, ad_id, qr_code_id)
-     values ($1, $2, $3, $4, $5, coalesce($6, 'keyword'), coalesce($7, 'whole_word'), $8, $9)
+    `insert into automation_rules (client_id, title, trigger, action, flow_id, trigger_type, match_mode, ad_id, qr_code_id, intent_examples, status)
+     values ($1, $2, $3, $4, $5, coalesce($6, 'keyword'), coalesce($7, 'whole_word'), $8, $9, $10, coalesce($11, 'Enabled'))
      returning id`,
-    [clientId, title, trigger, action || null, flow_id || null, trigger_type || null, match_mode || null, ad_id || null, qr_code_id || null]
+    [clientId, title, trigger, action || null, flow_id || null, trigger_type || null, match_mode || null, ad_id || null, qr_code_id || null,
+      intent_examples || null, status || null]
   );
   return findById(db, clientId, rows[0].id);
 }
@@ -30,7 +31,7 @@ async function create(db, clientId, { title, trigger, action, flow_id, trigger_t
 // clears the other; passing neither leaves the rule's kind unchanged.
 // Passing trigger_type replaces the whole trigger (ad_id / qr_code_id are
 // set from the call, null when absent); without it they are kept.
-async function update(db, clientId, id, { title, trigger, action, flow_id, status, trigger_type, match_mode, ad_id, qr_code_id }) {
+async function update(db, clientId, id, { title, trigger, action, flow_id, status, trigger_type, match_mode, ad_id, qr_code_id, intent_examples }) {
   const { rows } = await db.query(
     `update automation_rules set
        title = coalesce($3, title),
@@ -43,11 +44,12 @@ async function update(db, clientId, id, { title, trigger, action, flow_id, statu
        trigger_type = coalesce($8, trigger_type),
        match_mode = coalesce($9, match_mode),
        ad_id = case when $8::text is not null then $10 else ad_id end,
-       qr_code_id = case when $8::text is not null then $11::uuid else qr_code_id end
+       qr_code_id = case when $8::text is not null then $11::uuid else qr_code_id end,
+       intent_examples = case when $8::text is not null then $12::text[] else intent_examples end
      where id = $1 and client_id = $2
      returning id`,
     [id, clientId, title || null, trigger || null, action || null, flow_id || null, status || null,
-      trigger_type || null, match_mode || null, ad_id || null, qr_code_id || null]
+      trigger_type || null, match_mode || null, ad_id || null, qr_code_id || null, intent_examples || null]
   );
   return rows[0] ? findById(db, clientId, id) : undefined;
 }

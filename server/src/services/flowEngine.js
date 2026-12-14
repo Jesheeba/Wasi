@@ -780,6 +780,8 @@ async function runAiStep(db, clientId, contact, chat, flowState, node, edges) {
 //                       a rule matched and claimed the message but its action threw
 //                       (automationEngine swallows that so ingestion is never blocked);
 //                       the agent must still stay silent, and the gate log can say why
+//   { handled: true,  how: 'intent_pending' }       mc-7b: an intent check runs in the background;
+//                       it runs the matched rule, or "*" and then queues the agent itself
 //   { handled: false, how: 'unmatched_input' }      an active flow exists but no branch
 //                       recognised the message. Not "handled", yet the agent must stay
 //                       silent: the flow holds state it cannot see (SPEC decision 15)

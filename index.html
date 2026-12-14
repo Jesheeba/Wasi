@@ -3512,6 +3512,7 @@
               <option value="new_chat">A customer opens a new chat</option>
               <option value="ad">A customer arrives from an ad</option>
               <option value="qr_code">A customer scans a QR code or opens a chat link</option>
+              <option value="intent">A message means something (AI)</option>
             </select>
             <div class="form-hint" id="new-rule-source-hint" hidden>Checked before keyword rules, and never in the middle of a flow.</div>
           </div>
@@ -3528,6 +3529,18 @@
                 <option value="exact">The message is exactly this keyword</option>
                 <option value="contains">The keyword appears anywhere, even inside a word</option>
               </select>
+            </div>
+          </div>
+          <div id="new-rule-intent-group" hidden>
+            <div class="form-group">
+              <label class="form-label" for="new-rule-intent">What the customer means</label>
+              <input type="text" id="new-rule-intent" class="form-input" maxlength="200" placeholder="e.g. asking about fees or price" aria-describedby="new-rule-intent-hint" />
+              <div class="form-hint" id="new-rule-intent-hint">The AI checks messages no keyword rule matched, never in the middle of a flow. It uses the AI assistant's API key and counts toward its monthly limit.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-rule-intent-examples">Example messages (3 to 5, one per line)</label>
+              <textarea id="new-rule-intent-examples" class="form-input" rows="4" placeholder="How much is the fee?&#10;fees evlo?&#10;price pls" aria-describedby="new-rule-intent-examples-hint"></textarea>
+              <div class="form-hint" id="new-rule-intent-examples-hint">Write them the way your customers do, in English, Tamil or Tanglish.</div>
             </div>
           </div>
           <div class="form-group" id="new-rule-ad-group" hidden>

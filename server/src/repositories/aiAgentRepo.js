@@ -181,6 +181,7 @@ async function activitySummary(db, clientId, days) {
        count(*) filter (where outcome in ('refused_out_of_scope', 'no_knowledge', 'model_error', 'rate_limited'))::int as handed_over,
        count(*) filter (where outcome = 'send_failed')::int as send_failed,
        count(*) filter (where flow_node_id is not null)::int as flow_steps,
+       count(*) filter (where outcome in ('intent_matched', 'intent_none', 'intent_failed'))::int as intent_checks,
        coalesce(sum(cost_paise), 0)::int as cost_paise,
        coalesce(sum(tokens_in), 0)::int as tokens_in, coalesce(sum(tokens_out), 0)::int as tokens_out
      from ai_replies where client_id = $1 and created_at > now() - make_interval(days => $2)`,
@@ -195,7 +196,7 @@ async function recentReplies(db, clientId, { limit = 50, handoversOnly = false }
        coalesce((select array_agg(coalesce(s.title, s.question) order by s.sort_order)
                  from ai_knowledge_sources s where s.id = any(r.source_ids)), '{}') as source_titles
      from ai_replies r join chats c on c.id = r.conversation_id
-     where r.client_id = $1 and ($3::boolean is false or r.outcome <> all(array['sent', 'shadow', 'step_done']))
+     where r.client_id = $1 and ($3::boolean is false or r.outcome <> all(array['sent', 'shadow', 'step_done', 'intent_matched', 'intent_none']))
      order by r.created_at desc limit $2`,
     [clientId, limit, handoversOnly]
   );

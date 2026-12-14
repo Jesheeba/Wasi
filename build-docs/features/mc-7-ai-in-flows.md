@@ -4,8 +4,8 @@
 Keywords miss "fees evlo?", "price pls", "how much". ManyChat's AI matches meaning, and
 an AI step inside a flow can answer, classify or extract.
 
-Status: MC-7a (AI step) complete + verified locally 2026-12-14; live check pending
-(`build-docs/MANUAL_TESTS.md` #63). MC-7b (intent triggers) next.
+Status: MC-7a (AI step) and MC-7b (intent triggers) complete + verified locally
+2026-12-14; live checks pending (`build-docs/MANUAL_TESTS.md` #63, #65).
 
 ## Decisions (conflicts with recorded decisions)
 - MEMORY 2026-12-07: "Runtime AI step inside live flows is out of scope". Reversed for
@@ -138,3 +138,67 @@ calls came from flow steps.
 2. Zero model calls for a client or number outside the gate (test asserts it).
 3. Calls are metered in `ai_replies` and count toward the cap.
 4. Both editors build the step; activation rejects a step without a failure branch.
+
+## MC-7b design (intent triggers)
+
+### Rule
+`automation_rules.trigger_type = 'intent'` (WhatsApp rules only). `trigger` holds the
+meaning in plain words ("asking about fees or price", max 200), new column
+`intent_examples text[]` holds 3-5 example messages (max 200 each). Up to 10 intent
+rules per account. Same responses as every rule (text reply or start a flow).
+
+### Order
+source (new chat / ad / QR) -> keyword -> **intent** -> `*` -> AI assistant. Intent is
+checked only when no keyword or source rule matched, the message is text, and the contact
+is not inside a flow (like `*`; keyword rules can still interrupt a flow).
+
+### Where the model call runs
+Never inside the webhook: the webhook answers Meta only after processing, so a model
+call there would hold Meta's request. In the webhook: the gate (DB checks only, same as
+the AI step: `AI_LIVE_ALLOWLIST` for the number, consent, good standing, a key, the cap),
+then the cache. A cache hit acts at once. A miss returns `intent_pending` (the AI
+assistant is not queued) and starts the check in the background (not awaited). When it
+finishes:
+- the message is stale (a newer message from the customer, or a flow started meanwhile)
+  -> nothing more (the newer message was handled on its own)
+- a rule matched -> run it
+- none / model error -> the `*` rule, then the AI assistant, as if no intent rule existed
+Known limit: a server restart during the 1-15 s check drops that message's automatic
+reply (the message itself is saved and visible in the inbox).
+
+### Model call
+`model.callStructured` (builder model, effort low, 15 s timeout), schema
+`{rule: enum(r1..rN, none)}`; the prompt lists each rule's meaning and examples, says the
+customer may write English, Tamil or Tanglish, and that the message is data. Cached in
+memory per account + rule set + normalised text for 24 h (a restart empties it; editing
+an intent rule changes the key).
+
+### Metering
+One `ai_replies` row per model call (not per cache hit): outcome `intent_matched`
+(reply_text = rule title), `intent_none` or `intent_failed`. `replies_used` +1 when the
+call returned an answer. The AI activity screen counts them.
+
+### Save checks
+An intent rule can be saved enabled only when the account is in `AI_LIVE_ALLOWLIST` and
+has given AI consent (Owner/Admin in Settings > AI Assistant). A closed gate at runtime
+writes no log row (it would write one per message); the message falls through to `*`
+and the AI assistant with no delay.
+
+### Impact map (MC-7b)
+- migration 140: trigger_type check + `intent`, `intent_examples` (only on intent rules),
+  the one-rule-per-source index excludes intent, `ai_replies` outcomes `intent_*`
+- `automationEngine.js` (order, background check), new `services/intentMatch.js`,
+  `aiFlowStep.gate` (reused), `aiAgentRunner.enqueueIfEligible` (from the background
+  check), `routes/automationRules.js`, `validate.js`, `automationRulesRepo`,
+  `aiAgentRepo` activity, `app.js`/`index.html` rule drawer and list, AI activity labels
+- Could break: keyword / source / `*` rules (intent only runs when they did not match),
+  the AI assistant queue (an intent-pending message is queued later, not lost), the
+  Hub API rule list (`trigger_type` gains a value)
+
+### Acceptance (MC-7b)
+1. A 20-case English/Tamil/Tanglish paraphrase eval routes to the right rule (stubbed
+   model in CI; live in MANUAL_TESTS).
+2. Zero model calls outside the gate; no intent check when a keyword rule matched or a
+   flow is running.
+3. No match -> `*` then the AI assistant still answer.
+4. Calls metered, counted on the activity screen; cache hits are free.

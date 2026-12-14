@@ -1,3 +1,14 @@
+## feat(mc-7b-intent-triggers): rules that start on what a message means
+- New automation rule trigger "A message means something (AI)": a plain-words meaning
+  plus 3-5 example messages (up to 10 such rules). Checked after keyword rules and before
+  "*", for text messages outside a flow, in English, Tamil or Tanglish.
+- The model call never runs in the webhook: a background check runs the matched rule, or
+  falls through to "*" and the AI assistant. Same legal gate as the AI step
+  (AI_LIVE_ALLOWLIST for the number, consent, key, good standing, cap); an enabled
+  intent rule can't be saved without the pilot and consent. Results cached 24 h; each
+  model call is logged in ai_replies (intent_*) and counts toward the monthly cap.
+  Migration 140.
+
 ## feat(csv-import-mapping): import window asks what each column is
 - Contacts > Import CSV opens one window listing every column of the file with examples and
   a guessed "Use as": Name, Phone number, Tags, Opt-in, an existing contact field, a new

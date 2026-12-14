@@ -915,3 +915,19 @@ Assistant. Sends one WhatsApp reply per run: ask the owner before running.
 3. Summary shows "Imported N contacts (X new, ...)", the tag and the new fields; open a
    contact: name from the file, the tag, and the fields (city, course...) filled.
 4. Pick the same file again: the window opens with your choices from step 1.
+
+## 65. Intent (meaning) rules (after migration 140 + deploy)
+Demo account, to 9092766740 only (owner-approved test number). Same AI setup as #63
+(AI_LIVE_ALLOWLIST for 9092766740, AI consent, an API key). Each step sends one WhatsApp
+reply: ask the owner before running.
+1. Automation > Rules > Create: When "A message means something (AI)", meaning "asking
+   about fees or price", examples "How much is the fee?", "fees evlo?", "price pls",
+   reply text "FEES RULE". Save (enabled).
+2. From 9092766740 send "course cost solunga": "FEES RULE" arrives within ~10 seconds.
+   Settings > AI Assistant > Activity shows "Rule matched by meaning" with its cost.
+3. Send the same text again: "FEES RULE" arrives at once and no new activity row is added
+   (cached).
+4. Send "Do you sell laptops?": no FEES RULE; a "*" rule (if any) or the AI assistant
+   answers as before. Activity shows "Meaning check: no rule fits".
+5. Live eval: send the 20 messages in server/test/mc7bIntentTriggers.test.js (EVAL) with
+   the three rules from that test; note how many route correctly (target: 18 of 20).

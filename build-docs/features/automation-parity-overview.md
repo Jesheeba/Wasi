@@ -1,4 +1,4 @@
-# ManyChat parity - overview (proposed 2026-12-14, awaiting approval)
+# ManyChat parity - overview (approved 2026-12-14; MC-1 to MC-7 built and verified locally the same day, live checks in MANUAL_TESTS)
 
 Owner asked: plan the rules and everything else ManyChat has, then build "from tag to AI
 flow". This file is the gap map; each phase has its own doc (`mc-<n>-*.md`).

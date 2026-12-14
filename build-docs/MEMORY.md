@@ -56,6 +56,13 @@
   switch is for automatic replies; adding a step is its own choice). Calls count toward
   the assistant's monthly cap and are logged in ai_replies (flow_node_id set), so the
   AI Assistant activity cost includes them. WhatsApp flows only for now.
+- MC-7b intent triggers: the model call runs in the background after the webhook (the
+  webhook answers Meta only after processing, so a call there would hold Meta's
+  request). Accepted cost: a server restart during the 1-15 s check drops that message's
+  automatic reply (the message is saved). Intent sits between keyword rules and "*";
+  never inside a flow; text messages only. In-memory 24 h cache, no table. A closed gate
+  writes no log row (would be one per message). Uses the builder model like the AI step;
+  a cheaper model (Haiku 5.5) is a later evaluation, not done.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)
 - Owner asked for "all the possible things" in Instagram DMs. Plan approved: order
   A (send files) -> C (files in automation) -> B (incoming media) -> D (buttons,
