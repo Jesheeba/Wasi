@@ -577,3 +577,14 @@ further since the account was confirmed working.
   without the 91 country code (10-digit CSV/manual entry vs WhatsApp's 91...). 43
   production contacts have 10 digits, 57 have 11. Proposal (auto +91 on import, merge
   tool) sent to the owner 2026-12-14, not approved yet.
+
+## 2026-12-14 - One contact per WhatsApp number
+- Owner approved auto +91 and merging duplicates. Rule that separates real foreign numbers
+  from Indian numbers typed without 91: `contacts.wa_id`. Production: all 14 duplicate short
+  copies were typed (`wa_id` null); all 22 ten-digit `65...` contacts are real Singapore
+  numbers from WhatsApp (`wa_id` set). Never rewrite a contact with `wa_id` set.
+- Sends to the 10-digit copies were delivered (Meta added the code); the harm was split
+  contacts and chats, not failed sends.
+- Add/Edit contact still does not check length (only digits): many tests create 16-19
+  digit numbers. Tightening to 10-15 is a follow-up.
+- Hub API `to`/`phone` are not normalised (external contract).

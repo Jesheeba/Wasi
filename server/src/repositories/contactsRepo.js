@@ -123,6 +123,28 @@ async function upsertByPhone(db, clientId, { phone, name, wa_id }) {
     }
     return existing;
   }
+  // A full Indian number 91XXXXXXXXXX (WhatsApp, Lead Ads, a store, the API):
+  // reuse a contact someone typed as XXXXXXXXXX and correct its number, instead of a second contact
+  // (build-docs/features/phone-duplicates.md). Only typed contacts (wa_id
+  // null): one that came from WhatsApp, like +65 9123 0000 saved as
+  // 6591230000, is a different person. A concurrent insert of the
+  // full number wins the unique key; then fall back to the normal lookup.
+  if (/^91\d{10}$/.test(phone)) {
+    try {
+      const { rows: [adopted] } = await db.query(
+        `update contacts set phone = $3, wa_id = $4 where client_id = $1 and phone = $2 and wa_id is null returning *`,
+        [clientId, phone.slice(2), phone, wa_id || null]
+      );
+      if (adopted) {
+        await db.query('update chats set phone = $3 where client_id = $1 and contact_id = $2', [clientId, adopted.id, phone]);
+        return adopted;
+      }
+    } catch (err) {
+      if (err.code !== '23505') throw err;
+      const raced = await findByPhone(db, clientId, phone);
+      if (raced) return raced;
+    }
+  }
   const { rows } = await db.query(
     `insert into contacts (client_id, name, phone, wa_id, status)
      values ($1, $2, $3, $4, 'Active')

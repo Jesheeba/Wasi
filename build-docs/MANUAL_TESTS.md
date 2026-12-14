@@ -856,3 +856,10 @@ rules limited to one test post / a test keyword, and delete them afterwards.
 4. Open an opted-out contact (if one exists) > Delete contact > confirm: an error explains
    opted-out contacts are kept, and it stays.
 5. Log in as an Agent team member: neither Delete button is shown.
+
+## 60. One contact per WhatsApp number (after deploy, no migration)
+1. Demo account > Contacts > Import CSV with `name,phone` rows `Test Typed,9092766740`:
+   the report says "1 number had 91 added" and the contact shows 919092766740.
+2. Add Contact with `+65 9123 4567`: saved as 6591234567 (no 91 added).
+3. Merge script on production (owner OK first): see the dry-run output in the reply, then
+   `--apply`; open a merged contact and check its chat shows the old campaign messages.

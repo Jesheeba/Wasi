@@ -464,6 +464,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // type: 'info' (default) | 'success' | 'error'. Errors stay longer and carry
   // a close button; #toast-container is an aria-live region. Existing
   // showToast(message) call sites keep working unchanged.
+  // CSV imports add 91 to numbers typed without a country code
+  // (build-docs/features/phone-duplicates.md); say so, so a foreign number
+  // typed without + can be spotted.
+  function codeAddedNote(n) {
+    return n ? ` ${n} number${n === 1 ? '' : 's'} had 91 added (write + and the code for numbers outside India).` : '';
+  }
+
   function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -7565,6 +7572,7 @@ document.addEventListener('DOMContentLoaded', () => {
       status.textContent = report.errors.length
         ? `${summary}: ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
         : `${summary}.`;
+      status.textContent += codeAddedNote(report.code_added);
     } catch (err) {
       setTone(status, 'danger');
       status.textContent = `Import failed: ${err.message}`;
@@ -11116,7 +11124,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // when failedCount is 0 - every row succeeded, but there's still
       // something the user should see, not silently dropped either place.
       let summary = `Imported ${report.importedCount} contact${report.importedCount === 1 ? '' : 's'}` +
-        (report.failedCount > 0 ? `, ${report.failedCount} rejected` : '') + '.';
+        (report.failedCount > 0 ? `, ${report.failedCount} rejected` : '') + '.' + codeAddedNote(report.codeAdded);
       if (report.optIn) {
         summary += ` ${report.optIn.updated} marked opted in` +
           (report.optIn.alreadyOptedIn ? `, ${report.optIn.alreadyOptedIn} already opted in` : '') +

@@ -1,3 +1,14 @@
+## feat(phone-duplicates): one contact per WhatsApp number
+- Numbers typed without the country code (CSV import, contact-list import, Add/Edit
+  contact) get 91: `9876543210` and `09876543210` become `919876543210`. Numbers typed with
+  `+` keep their own code. The import says how many had 91 added.
+- When a full `91...` number arrives (WhatsApp, Lead Ads, WooCommerce, Hub API) and a
+  contact was typed without the code, that contact is reused and its number corrected,
+  instead of a second contact. Contacts that came from WhatsApp (e.g. +65 numbers stored as
+  `65...`) are never touched.
+- `server/scripts/merge-phone-duplicates.js` (dry run by default) merges existing pairs:
+  saved name, tags, fields, lists, consent and chat history go to the `91` contact.
+
 ## feat(contacts-delete): delete contacts from the CRM
 - "Delete contact" in the contact panel and "Delete" in the Contacts selection bar, each
   after a confirm. Owner/Admin/Manager only; hidden for Agents.

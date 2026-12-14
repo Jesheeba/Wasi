@@ -16,7 +16,18 @@ const {
   CONSENT_METHODS,
 } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
-const { parseContactsCsv } = require('../utils/csvContacts');
+const { parseContactsCsv, withIndiaCode } = require('../utils/csvContacts');
+
+// Typed numbers get the 91 WhatsApp sends (build-docs/features/phone-duplicates.md).
+// Only "digits only" is enforced here, as before this feature; a 10-15 digit
+// check would be stricter but much of the test suite creates longer numbers.
+function typedPhone(req, res, data) {
+  if (data.phone === undefined) return true;
+  data.phone = withIndiaCode(data.phone);
+  if (/^\d+$/.test(data.phone)) return true;
+  res.status(400).json({ error: 'Enter a phone number using digits. Add + and the country code for numbers outside India.' });
+  return false;
+}
 const { CONSENT_STATEMENT } = require('../utils/consentStatement');
 
 const router = Router();
@@ -60,6 +71,7 @@ router.get('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async 
 
 router.post('/', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
   const data = contactCreateSchema.parse(req.body);
+  if (!typedPhone(req, res, data)) return;
   const contact = await contactsRepo.create(req.db, req.clientId, data);
   res.status(201).json(contact);
 }));
@@ -115,7 +127,7 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
   }
   const includeOptIn = optInConfirmed;
 
-  const { validRows, errors } = parseContactsCsv(req.file.buffer.toString('utf8'), { includeTags: true, includeOptIn });
+  const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'), { includeTags: true, includeOptIn });
   const imported = await contactsRepo.importFromRows(req.db, req.clientId, validRows);
 
   const contactIdByPhone = Object.fromEntries(imported.map((c) => [c.phone, c.id]));
@@ -201,6 +213,7 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
   res.json({
     importedCount: validRows.length,
     failedCount: failedRows.length,
+    codeAdded,
     errors,
     optIn: optInResult,
   });
@@ -209,6 +222,7 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
 router.patch('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const data = contactUpdateSchema.parse(req.body);
+  if (!typedPhone(req, res, data)) return;
   const contact = await contactsRepo.update(req.db, req.clientId, req.params.id, data);
   if (!contact) return res.status(404).json({ error: 'Not found' });
   res.json(contact);

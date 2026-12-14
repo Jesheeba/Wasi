@@ -1667,3 +1667,17 @@ Four files failed on master. No app code changed; three tests were stale.
   socialAccess, igAutomation all pass.
 - Flake (environment, not code): on this PC, embedded Postgres 18 `io_worker` processes outlive
   their server; a test file can then hang or hit EPERM in `stop()` after all tests pass. Rerun passes.
+
+## One contact per WhatsApp number (2026-12-14)
+- `phoneDuplicates.test.js` 6/6 (new, AC1-AC5): `withIndiaCode` cases; CSV parse/import adds 91
+  and reports `codeAdded`; Add/Edit contact normalise, letters 400, duplicate 409; a full `91...`
+  number reuses a typed contact (with and without `wa_id`) and leaves a WhatsApp-created `65...`
+  contact alone; merge moves tags/fields/lists/consent/messages and keeps the saved name, dry run
+  rolls back, re-run finds no pairs; a short-only chat moves to the kept contact.
+- Failure found and fixed: the adopt step first matched any 10-digit contact, so `916591230000`
+  took over a real Singapore contact `6591230000`. Fixed by adopting/merging only `wa_id` null.
+- Regression (local Postgres): 23 files, 198/198 (Hub API, lists, CSV, bulk tags, lead ads,
+  consent, webhook, WooCommerce, segments, campaigns, messaging tier).
+- UI on port 4000: contactsDelete, settingsRedesign, firstTimeGuidance, leadAdsUI, woocommerceUI
+  34/36; the 2 failures (settingsRedesign webhook text, firstTimeGuidance Agent invite redirect)
+  fail identically on pre-session commit c8e5c8d, so they are already broken and unrelated.

@@ -62,6 +62,20 @@ function normalizePhone(raw) {
   return stripped;
 }
 
+// A number someone typed in India (CSV import, Add Contact): add the 91 that
+// WhatsApp always sends, so the same person isn't saved twice
+// (build-docs/features/phone-duplicates.md). "+..." or "00..." means the
+// country code is already there and is kept as typed. Not used for the Hub
+// API, whose callers send full numbers.
+function withIndiaCode(raw) {
+  const typed = String(raw ?? '').replace(/\p{Cf}/gu, '').trim();
+  const digits = normalizePhone(typed);
+  if (/^(\+|00)/.test(typed)) return digits.replace(/^00/, '');
+  if (/^[6-9]\d{9}$/.test(digits)) return `91${digits}`;
+  if (/^0[6-9]\d{9}$/.test(digits)) return `91${digits.slice(1)}`;
+  return digits;
+}
+
 function isValidPhone(normalized) {
   return /^[0-9]{10,15}$/.test(normalized);
 }
@@ -143,6 +157,7 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
   const validRows = [];
   const errors = [];
   const seenInFile = new Set();
+  let codeAdded = 0;
   const knownColumns = new Set([
     ...KNOWN_COLUMNS,
     ...(includeTags ? [TAGS_COLUMN] : []),
@@ -185,7 +200,7 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
     const fields = parseCsvLine(raw);
     const phoneRaw = fields[phoneIdx];
     const name = nameIdx !== -1 ? (fields[nameIdx] || '') : '';
-    const phone = normalizePhone(phoneRaw);
+    const phone = withIndiaCode(phoneRaw);
 
     if (!phoneRaw) {
       errors.push({ row: rowNum, reason: 'Missing phone number.' });
@@ -200,13 +215,14 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
       continue;
     }
     seenInFile.add(phone);
+    if (phone !== normalizePhone(phoneRaw)) codeAdded += 1;
     const row = { name: name || phone, phone };
     if (includeTags) row.tags = tagsIdx !== -1 ? parseTagNames(fields[tagsIdx]) : [];
     if (includeOptIn) row.optIn = optInIdx !== -1 ? parseOptInValue(fields[optInIdx]) : false;
     validRows.push(row);
   }
 
-  return { validRows, errors };
+  return { validRows, errors, codeAdded };
 }
 
-module.exports = { parseCsvLine, normalizePhone, isValidPhone, invalidPhoneMessage, parseContactsCsv };
+module.exports = { parseCsvLine, normalizePhone, withIndiaCode, isValidPhone, invalidPhoneMessage, parseContactsCsv };

@@ -48,7 +48,7 @@ router.post('/:id/import', requireRole('Admin', 'Manager'), uploadCsv.single('fi
     return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV.' });
   }
 
-  const { validRows, errors } = parseContactsCsv(req.file.buffer.toString('utf8'));
+  const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'));
   const added = await contactListsRepo.addMembersFromRows(req.db, req.clientId, id, validRows);
 
   // Same reasoning as contacts.js's import route: a header-level
@@ -62,6 +62,7 @@ router.post('/:id/import', requireRole('Admin', 'Manager'), uploadCsv.single('fi
     imported: added,
     already_in_list: validRows.length - added,
     rejected: rowErrors.length,
+    code_added: codeAdded,
     errors,
   });
 }));
