@@ -619,3 +619,9 @@ further since the account was confirmed working.
   contacts already in Wasi" is ticked by default (owner wants file names applied), empty
   cells never erase. New fields are created as Text. Agents can fill existing fields but
   not create new ones. The Campaign list import was not changed.
+
+## 2026-12-14 - Instagram: Page link not needed; reconnect is the fix
+- Live: @sirah_digital (demo client, no linked Page) got comments, replies and DMs right after
+  connecting; @mentorstnpsc got nothing until Disconnect + Connect (Page link alone did not help).
+- Decision (owner asked): card warns no more about the Page; it shows last received event or
+  reconnect advice. `ensurePage`/`page_check` kept server-side. See features/instagram-account-note.md.

@@ -28,15 +28,20 @@ const accountView = (a) => ({
   webhookSubscribed: a.webhook_subscribed, lastError: a.last_error, connectedAt: a.connected_at,
   // False when the account was subscribed before button taps and reactions were asked for.
   webhookCurrent: a.webhook_fields === instagram.FIELD_SETS[0],
-  // Whether the app is installed on the linked Facebook Page (Meta's condition for events).
+  // Whether the app is installed on the linked Facebook Page. Kept for reference only: comments
+  // and DMs arrived for an account with no Page (2026-12-14), so the card no longer warns on it.
   pageCheck: a.page_check,
+  // Last comment or DM someone else sent (not our own replies); null = nothing received yet.
+  lastEventAt: a.last_event_at || null,
 });
 
 const router = Router();
 router.use(socialMeta.requireSocialClient);
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
-  const { rows } = await req.db.query('select * from ig_accounts where client_id = $1 order by connected_at', [req.clientId]);
+  const { rows } = await req.db.query(
+    `select a.*, (select max(e.created_at) from ig_events e where e.account_id = a.id and not e.is_own) as last_event_at
+     from ig_accounts a where a.client_id = $1 order by a.connected_at`, [req.clientId]);
   res.json({ enabled: true, configured: isConfigured(), accounts: rows.map(accountView) });
 }));
 

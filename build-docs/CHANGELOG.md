@@ -1,3 +1,10 @@
+## fix(instagram-account-note): replace the Facebook Page warning with a received note
+- The card said Meta sends nothing without a linked Facebook Page; live, @sirah_digital had no
+  Page and worked, and @mentorstnpsc started after Disconnect + Connect. Warning and "Check
+  Facebook Page" button removed.
+- Card now shows "Last comment or DM received <date>", or, if nothing has arrived, how to test
+  and to Disconnect then connect again. `GET /api/instagram/status` returns `lastEventAt`.
+
 ## fix(csv-import-mapping): names turned into "????" by a non-UTF-8 file are not saved
 - A name made only of "?" (a CSV saved without UTF-8, which turns Tamil letters into "?")
   is no longer saved: an existing contact keeps its name, a new one gets its number. The

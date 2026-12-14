@@ -1812,3 +1812,14 @@ Four files failed on master. No app code changed; three tests were stale.
   no-name row changes nothing, trimmed; replace-names replaces; list import fills) and
   `contactsSearchImportNotes.test.js` +1 (UI checkbox, "1 name updated from the file").
   With csvContacts, contactsCsvImport, contactLists, broadcastPacing, contactsDelete: 65/65.
+
+## Instagram account note (2026-12-14)
+- `instagramUI.test.js`: the old "no linked Page warns, Check again fixes it" test replaced by
+  two: nothing received -> reconnect advice, no Page text, no Page-check button, axe light/dark;
+  received -> "Last comment or DM received", status API `lastEventAt`.
+- instagramUI, instagramPage, instagramRich, instagram: 47/47.
+- Regression: igAutomation, instagramFiles, instagramPostPicker, mc6InstagramFlows (39/39);
+  mc6InstagramFlowsUI, socialAccess, socialWebhook (24/24). mc6InstagramFlows passes but its
+  process does not exit after the last test (open handle, file untouched here; killed after
+  30 min). accessibility.test.js not run: needs TEST_DATABASE_URL (guard refuses shared DB);
+  the Instagram card's axe check runs inside instagramUI.

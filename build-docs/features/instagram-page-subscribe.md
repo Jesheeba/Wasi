@@ -1,5 +1,9 @@
 # Instagram: subscribe the linked Facebook Page
 
+> **Corrected 2026-12-14:** the premise below did not hold live. @sirah_digital, with no linked
+> Page, received comments and DMs; @mentorstnpsc started only after Disconnect + Connect. The
+> card's Page warning was replaced (`instagram-account-note.md`); `ensurePage` still runs.
+
 ## Purpose
 With Facebook Login, Meta sends an Instagram account's comments and DMs only when the
 Facebook Page linked to it has the app installed (subscribed to any Page field). Wasi only

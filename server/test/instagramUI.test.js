@@ -16,7 +16,7 @@ const IG = '17841400000000002';
 const realFetch = global.fetch;
 const graphPosts = [];
 const senderActions = [];
-let linkedPages = []; // what Meta's me/accounts returns (instagram-page-subscribe)
+const linkedPages = []; // what Meta's me/accounts returns (instagram-page-subscribe)
 let pgServer; let server; let pool; let browser; let tokenOwner; let agentToken; let emptyToken;
 
 before(async () => {
@@ -353,22 +353,42 @@ test('UI: phase E: opening a DM marks it seen, typing sends typing once; starter
   await page.close();
 });
 
-test('UI: no linked Facebook Page: the account warns, passes axe, and Check again fixes it', async () => {
+// Comments and DMs reached Wasi for an account with no linked Facebook Page (2026-12-14), so the
+// card no longer warns about the Page; it says whether anything has arrived and what to do if not.
+test('UI: account note: nothing received yet advises reconnect, never a Facebook Page warning; passes axe', async () => {
   await pool.query("update ig_accounts set page_check = 'no_page', page_id = null where ig_user_id = $1", [IG]);
-  const page = await openIg(tokenOwner);
-  await page.waitForSelector('.ig-page-warn');
-  assert.match(await page.locator('.ig-page-warn').innerText(), /no Facebook Page linked/);
-  await page.addScriptTag({ content: fs.readFileSync(path.join(__dirname, '..', '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') });
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
-    const v = await page.evaluate(async () => (await window.axe.run(document.getElementById('ig-connect'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map((x) => x.id));
-    assert.deepEqual(v, [], `axe ${theme}`);
+  const acc = (await pool.query('select id from ig_accounts where ig_user_id = $1', [IG])).rows[0];
+  const theirs = (await pool.query('select id from ig_events where account_id = $1 and not is_own', [acc.id])).rows.map((r) => r.id);
+  await pool.query('update ig_events set is_own = true where id = any($1)', [theirs]); // only our own replies so far
+  try {
+    const page = await openIg(tokenOwner);
+    await page.waitForSelector('.ig-account-note');
+    const note = await page.locator('.ig-account-note').innerText();
+    assert.match(note, /Nothing has reached Wasi from this account yet/);
+    assert.match(note, /Disconnect, then connect again/);
+    assert.doesNotMatch(await page.locator('#ig-connect').innerText(), /Facebook Page/);
+    assert.equal(await page.locator('[data-ig-page-check]').count(), 0);
+    await page.addScriptTag({ content: fs.readFileSync(path.join(__dirname, '..', '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      const v = await page.evaluate(async () => (await window.axe.run(document.getElementById('ig-connect'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] } })).violations.map((x) => x.id));
+      assert.deepEqual(v, [], `axe ${theme}`);
+    }
+    await page.close();
+  } finally {
+    await pool.query('update ig_events set is_own = false where id = any($1)', [theirs]);
   }
-  linkedPages = [{ id: 'PAGE_UI', access_token: 'page-token', instagram_business_account: { id: IG } }]; // owner linked it on Facebook
-  await page.click('[data-ig-page-check]');
-  await page.waitForFunction(() => !document.querySelector('.ig-page-warn') && !document.querySelector('[data-ig-page-check]'));
-  assert.ok(graphPosts.some((c) => c.path.endsWith('/PAGE_UI/subscribed_apps') && /subscribed_fields=leadgen/.test(c.search)));
-  assert.equal((await pool.query('select page_check from ig_accounts where ig_user_id = $1', [IG])).rows[0].page_check, 'subscribed');
+});
+
+test('UI: account note: once a comment or DM has arrived, shows when, with no Page warning even without a Page', async () => {
+  const page = await openIg(tokenOwner);
+  await page.waitForSelector('.ig-account-note');
+  const note = await page.locator('.ig-account-note').innerText();
+  assert.match(note, /Last comment or DM received/);
+  assert.doesNotMatch(note, /Nothing has reached/);
+  assert.doesNotMatch(await page.locator('#ig-connect').innerText(), /Facebook Page/);
+  const st = await (await realFetch(`${BASE}/api/instagram/status`, { headers: { Authorization: `Bearer ${tokenOwner}` } })).json();
+  assert.ok(st.accounts[0].lastEventAt, 'status reports the last received event');
   await page.close();
 });
 
