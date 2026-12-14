@@ -174,8 +174,12 @@ test('UI: the rule drawer picks the trigger, shows seen ads and QR codes, warns,
   await page.selectOption('#new-rule-match-mode', 'contains');
   assert.match(await page.textContent('#new-rule-trigger-warning'), /very short/);
 
+  assert.equal(await page.isVisible('#new-rule-ad-group'), false, 'ad picker hidden for a keyword rule');
+  assert.equal(await page.isVisible('#new-rule-qr-group'), false, 'QR picker hidden for a keyword rule');
   await page.selectOption('#new-rule-trigger-type', 'ad');
   assert.equal(await page.isVisible('#new-rule-keyword-group'), false);
+  assert.equal(await page.isVisible('#new-rule-ad-group'), true);
+  assert.equal(await page.isVisible('#new-rule-qr-group'), false);
   await page.waitForFunction(() => document.querySelectorAll('#new-rule-ad-id option').length > 1);
   assert.match(await page.textContent('#new-rule-ad-id'), /Diwali batch - 1 chat/);
   await page.selectOption('#new-rule-ad-id', '120200000111');

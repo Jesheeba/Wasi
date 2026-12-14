@@ -126,6 +126,10 @@ body {
   margin-bottom: 1.25rem;
 }
 
+/* The hidden attribute must win over .form-group's display:flex (rule drawer
+   trigger pickers, mc-4). */
+.form-group[hidden] { display: none; }
+
 .form-label {
   font-size: 0.875rem;
   font-weight: 600;

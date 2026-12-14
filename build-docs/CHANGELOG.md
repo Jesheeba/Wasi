@@ -1,3 +1,7 @@
+## fix(mc-4-triggers): hide the ad and QR pickers for keyword rules
+- `.form-group` set `display:flex`, which beat the `hidden` attribute, so the ad and QR
+  pickers always showed in the rule drawer. Added `.form-group[hidden]{display:none}`.
+
 ## feat(mc-4-triggers): rules start on new chat, ad click or QR code
 - Automation rules have a "When": a keyword (now with whole word / exact message /
   anywhere matching), a customer opening a new chat, arriving from an ad (a chosen ad
