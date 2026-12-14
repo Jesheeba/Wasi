@@ -1,5 +1,18 @@
 # Testing
 
+## mc-2-flow-condition, 2026-12-14
+- mc2FlowCondition.test.js 18/18 (no DB): every subject/operator (number vs text,
+  dates, unset/deleted fields, IST time windows, all/any), static checks, engine
+  Yes/No branching + run log, missing branch, loop guard, edge legality,
+  activation validation, AI flow builder round trip.
+- mc2FlowConditionUI.test.js 3/3 (local Postgres, migration 133): API branch rules and
+  activation gate; List view builder + Yes/No branch options; Visual Editor card.
+- Regression (local Postgres): all flow*/aiFlow*/automationRule*/mc1*/aiAgentEnqueue
+  suites incl. flowSendFormUI and aiFlowChangeUI: 178/178.
+- Failure found: the activation-refusal assertion matched text inside JSON-escaped
+  output; the test now checks the issue code (logic was right).
+- Migration 133 applied, rolled back and re-applied on the local DB.
+
 ## mc-1-flow-tags-fields, 2026-12-14
 - mc1FlowTagsFields.test.js 14/14 (no DB): AC1-AC5 + edge cases (deleted tag/field,
   no contact, wrong type, empty value) and the AI flow builder round trip.

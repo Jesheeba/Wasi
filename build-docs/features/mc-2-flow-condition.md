@@ -1,5 +1,11 @@
 # MC-2 Condition node (if / else)
 
+Status: built 2026-12-14, migration 133 (tests in TESTING.md). Changes from the draft
+below: each time check carries its own days/hours, read in India time (no per-client
+staff hours exist outside the AI agent); a run is capped at 50 non-waiting steps;
+the API refuses a second Yes/No branch; the Visual Editor drags Yes/No from two
+handles; value boxes save 500 ms after typing stops.
+
 ## Purpose
 Flows can only branch on what the customer just tapped or typed. They can't say "if
 tagged VIP go here", "if city is Chennai", "if opted in", or "outside office hours".

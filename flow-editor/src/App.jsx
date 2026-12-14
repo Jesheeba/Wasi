@@ -10,7 +10,7 @@ import {
   ReactFlowProvider,
 } from '@xyflow/react';
 import { api } from './api.js';
-import { PALETTE_ITEMS } from './constants.js';
+import { PALETTE_ITEMS, edgeFromHandle, handleFromEdge } from './constants.js';
 import FlowNodeCard from './FlowNodeCard.jsx';
 import ConditionEdge from './ConditionEdge.jsx';
 import AddNodeMenu from './AddNodeMenu.jsx';
@@ -191,7 +191,7 @@ function FlowEditor() {
       id: e.id,
       source: e.from_node_id,
       target: e.to_node_id,
-      sourceHandle: e.condition_type === 'button_id' ? `button-${e.condition_value}` : 'always',
+      sourceHandle: handleFromEdge(e),
       targetHandle: 'target',
       type: 'condition',
       data: { conditionType: e.condition_type, conditionValue: e.condition_value, onDelete: handleDeleteEdge },
@@ -201,12 +201,10 @@ function FlowEditor() {
   // --- Connect: drag from a handle to another node's target. ---
   const onConnect = useCallback(async (connection) => {
     const fromNode = graph.nodes.find((n) => n.id === connection.source);
-    const isButtonHandle = (connection.sourceHandle || '').startsWith('button-');
-    const conditionType = isButtonHandle ? 'button_id' : 'always';
-    const conditionValue = isButtonHandle ? connection.sourceHandle.replace('button-', '') : undefined;
+    const { condition_type: conditionType, condition_value: conditionValue } = edgeFromHandle(connection.sourceHandle);
 
-    if (conditionType === 'always') {
-      const existing = graph.edges.find((e) => e.from_node_id === fromNode.id && e.condition_type === 'always');
+    if (['always', 'true', 'false'].includes(conditionType)) {
+      const existing = graph.edges.find((e) => e.from_node_id === fromNode.id && e.condition_type === conditionType);
       if (existing) { setError('This node already has an outgoing branch - delete it before adding a new one.'); return; }
     }
     try {
@@ -236,12 +234,12 @@ function FlowEditor() {
     const flowPos = screenToFlowPosition({ x: pendingConnection.screenX, y: pendingConnection.screenY });
     try {
       const newNode = await api.createNode(flowId, { type: paletteItem.type, config: paletteItem.defaultConfig, position: flowPos });
-      const isButtonHandle = (pendingConnection.fromHandle || '').startsWith('button-');
+      const branch = edgeFromHandle(pendingConnection.fromHandle);
       await api.createEdge(flowId, {
         from_node_id: pendingConnection.fromNodeId,
         to_node_id: newNode.id,
-        condition_type: isButtonHandle ? 'button_id' : 'always',
-        ...(isButtonHandle ? { condition_value: pendingConnection.fromHandle.replace('button-', '') } : {}),
+        condition_type: branch.condition_type,
+        ...(branch.condition_value ? { condition_value: branch.condition_value } : {}),
       });
       setPendingConnection(null);
       load();

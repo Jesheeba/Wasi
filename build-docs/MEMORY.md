@@ -9,6 +9,10 @@
   not the `{{name}}`/`{{phone}}` the first draft of the doc named.
 - DB-backed tests run against the local embedded Postgres
   (`server/scripts/dev-postgres.js`, migrated with node-pg-migrate), never prod.
+- MC-2: time checks use per-check days/hours in Asia/Kolkata, not the AI agent's
+  staff_hours (only the AI agent has those). Runs are capped at 50 steps that never
+  wait (`MAX_STEPS_PER_RUN`), so a looping condition stalls with a reason instead of
+  spinning. Migration 133 must be applied on production before deploying MC-2.
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)

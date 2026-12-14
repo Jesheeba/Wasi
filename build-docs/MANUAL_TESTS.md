@@ -780,3 +780,10 @@ Status: PENDING (owner)
 2. From 9092766740 send "mc1test" to the demo number.
 3. Expected: the contact now shows the tag chip (its existing tag is kept) and the field = Chennai.
 4. Delete that tag, then try to re-activate the flow: activation is refused with "tag ... no longer exists".
+## 53. Flow condition step (after migration 133 + deploy)
+1. Demo account > Automation > Flows > new flow: Condition "Tag has VIP" -> Yes: Send Text
+   "VIP hi", No: Send Text "Hi". Activate; keyword rule "mc2test" starts it.
+2. From 9092766740 send "mc2test" (contact without VIP): "Hi" arrives.
+3. Give the contact the VIP tag, send "mc2test" again: "VIP hi" arrives.
+4. Delete the No branch and try to activate: refused with "no \"No\" branch".
+

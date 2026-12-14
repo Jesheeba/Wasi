@@ -4125,6 +4125,7 @@ document.addEventListener('DOMContentLoaded', () => {
     end: [],
     capture_reply: ['always', 'timeout'],
     send_form: ['always', 'timeout'],
+    condition: ['true', 'false'],
   };
   const FLOW_EDGE_TYPE_LABELS = {
     always: 'Always (continues automatically)',
@@ -4132,14 +4133,84 @@ document.addEventListener('DOMContentLoaded', () => {
     keyword: 'The reply matches a keyword',
     default: "Nothing else matched (fallback)",
     timeout: 'No reply arrives in time',
+    true: 'Yes - the checks pass',
+    false: 'No - the checks fail',
   };
   const FLOW_NODE_TYPE_LABELS = {
     send_text: 'Send Text', send_interactive_buttons: 'Send Buttons', send_template: 'Send Template',
     delay: 'Delay', action: 'Action', end: 'End', capture_reply: 'Capture Reply', send_form: 'Send Form',
+    condition: 'Condition',
   };
+  // Condition step (mc-2): the checks a contact is tested against.
+  const CONDITION_OPS = {
+    tag: [['has', 'has the tag'], ['has_not', "doesn't have the tag"]],
+    field: [['is', 'is'], ['is_not', 'is not'], ['contains', 'contains'], ['gt', 'is greater than'], ['lt', 'is less than'], ['is_set', 'has a value'], ['is_empty', 'is empty']],
+    opt_in: [['is', 'is'], ['is_not', 'is not']],
+    time: [['inside', 'is inside'], ['outside', 'is outside']],
+  };
+  const CONDITION_SUBJECTS = [['tag', 'Tag'], ['field', 'Contact field'], ['opt_in', 'Opt-in status'], ['time', 'Time (India)']];
+  const OPT_IN_LABELS = { opted_in: 'Opted in', opted_out: 'Opted out', unknown: 'Unknown' };
+  const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function describeConditionRule(r) {
+    const op = (CONDITION_OPS[r.subject] || []).find(([k]) => k === r.op)?.[1] || r.op;
+    if (r.subject === 'tag') return `${op} ${state.tagsById[r.ref]?.name || 'a deleted tag'}`;
+    if (r.subject === 'field') {
+      const name = state.contactAttributes.find(a => a.id === r.ref)?.name || 'a deleted field';
+      return ['is_set', 'is_empty'].includes(r.op) ? `${name} ${op}` : `${name} ${op} "${r.value || ''}"`;
+    }
+    if (r.subject === 'opt_in') return `opt-in ${op} ${OPT_IN_LABELS[r.value] || r.value}`;
+    if (r.subject === 'time') return `time ${op} ${(r.days || []).map(d => WEEKDAYS[d]).join(', ')} ${r.start}-${r.end}`;
+    return r.subject;
+  }
+  function conditionRuleRowHtml(rule = { subject: 'tag', op: 'has' }) {
+    const opts = (pairs, cur) => pairs.map(([v, l]) => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(l)}</option>`).join('');
+    let valueHtml = '';
+    if (rule.subject === 'tag') {
+      valueHtml = `<select class="form-input cond-ref" aria-label="Tag">${opts(Object.values(state.tagsById).map(t => [t.id, t.name]), rule.ref)}</select>`;
+    } else if (rule.subject === 'field') {
+      valueHtml = `<select class="form-input cond-ref" aria-label="Contact field">${opts(state.contactAttributes.map(a => [a.id, `${a.name} (${a.type})`]), rule.ref)}</select>`
+        + (['is_set', 'is_empty'].includes(rule.op) ? '' : `<input class="form-input cond-value" aria-label="Value" maxlength="200" value="${escapeHtml(rule.value || '')}" />`);
+    } else if (rule.subject === 'opt_in') {
+      valueHtml = `<select class="form-input cond-value" aria-label="Opt-in status">${opts(Object.entries(OPT_IN_LABELS), rule.value)}</select>`;
+    } else if (rule.subject === 'time') {
+      const days = rule.days || [1, 2, 3, 4, 5, 6];
+      valueHtml = `<span class="cond-days">${WEEKDAYS.map((d, i) => `<label class="fs-caption"><input type="checkbox" class="cond-day" value="${i}"${days.includes(i) ? ' checked' : ''} /> ${d}</label>`).join(' ')}</span>
+        <input type="time" class="form-input cond-start" aria-label="From" value="${escapeHtml(rule.start || '09:00')}" />
+        <input type="time" class="form-input cond-end" aria-label="To" value="${escapeHtml(rule.end || '18:00')}" />`;
+    }
+    return `<div class="cond-rule row-gap mb-2">
+      <select class="form-input cond-subject" aria-label="What to check">${opts(CONDITION_SUBJECTS, rule.subject)}</select>
+      <select class="form-input cond-op" aria-label="Comparison">${opts(CONDITION_OPS[rule.subject], rule.op)}</select>
+      ${valueHtml}
+      <button type="button" class="link-btn link-danger cond-remove" aria-label="Remove check"><i class="icon-14" data-lucide="x"></i></button>
+    </div>`;
+  }
+  function readConditionRule(row) {
+    const subject = row.querySelector('.cond-subject').value;
+    const op = row.querySelector('.cond-op').value;
+    if (subject === 'time') {
+      return { subject, op, days: [...row.querySelectorAll('.cond-day:checked')].map(c => Number(c.value)), start: row.querySelector('.cond-start').value, end: row.querySelector('.cond-end').value };
+    }
+    const rule = { subject, op };
+    const ref = row.querySelector('.cond-ref'); if (ref) rule.ref = ref.value;
+    const value = row.querySelector('.cond-value'); if (value) rule.value = value.value.trim();
+    return rule;
+  }
+  function wireConditionBuilder(container) {
+    const rows = container.querySelector('.cond-rules');
+    const rerender = (row, rule) => { row.outerHTML = conditionRuleRowHtml(rule); refreshIcons(); };
+    container.querySelector('.cond-add').addEventListener('click', () => { rows.insertAdjacentHTML('beforeend', conditionRuleRowHtml()); refreshIcons(); });
+    rows.addEventListener('change', (e) => {
+      const row = e.target.closest('.cond-rule');
+      if (e.target.classList.contains('cond-subject')) rerender(row, { subject: e.target.value, op: CONDITION_OPS[e.target.value][0][0] });
+      else if (e.target.classList.contains('cond-op')) rerender(row, readConditionRule(row));
+    });
+    rows.addEventListener('click', (e) => { if (e.target.closest('.cond-remove')) e.target.closest('.cond-rule').remove(); });
+  }
   // A Send Form step continues when the form is submitted, not on any reply.
   function flowEdgeTypeLabel(nodeType, t) {
     if (nodeType === 'send_form') return { always: 'The form is submitted', timeout: 'Not submitted in time' }[t] || t;
+    if (nodeType === 'condition') return { true: 'Yes - the checks pass', false: 'No - the checks fail' }[t] || t;
     return FLOW_EDGE_TYPE_LABELS[t] || t;
   }
   // Forms (WhatsApp Flows) a Send Form step can use; loaded on demand.
@@ -4255,6 +4326,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (c.kind === 'set_opt_in') return `Set opt-in: ${escapeHtml(c.opt_in_event || '')}`;
       if (c.kind === 'human_handoff') return 'Hand off to a human';
       return escapeHtml(c.kind || '');
+    }
+    if (node.type === 'condition') {
+      const rules = (c.rules || []).map(describeConditionRule);
+      return rules.length ? `If ${c.match === 'any' ? 'any' : 'all'}: ${escapeHtml(rules.join(c.match === 'any' ? ' OR ' : ' AND '))}` : 'No checks yet';
     }
     if (node.type === 'send_form') {
       const form = (state.flowForms || []).find(f => f.id === c.form_id);
@@ -4543,6 +4618,17 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       document.getElementById('new-bot-flow-node-action-kind')?.addEventListener('change', renderNewNodeActionFields);
       renderNewNodeActionFields();
+    } else if (type === 'condition') {
+      container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-cond-match">Continue on "Yes" when</label>
+          <select id="new-bot-flow-node-cond-match" class="form-input"><option value="all">All checks are true</option><option value="any">Any check is true</option></select>
+        </div>
+        <div class="cond-rules">${conditionRuleRowHtml()}</div>
+        <button type="button" class="btn-secondary btn-auto btn-xs cond-add"><i class="icon-12" data-lucide="plus"></i> Add check</button>
+        <p class="fs-caption text-muted mt-2">Add a "Yes" and a "No" branch after saving. Nothing is sent to the customer.</p>
+      `;
+      wireConditionBuilder(container);
+      refreshIcons();
     } else if (type === 'capture_reply') {
       const attrOptions = state.contactAttributes.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
       container.innerHTML = `
@@ -4681,6 +4767,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (kind === 'set_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value, value: document.getElementById('new-bot-flow-node-field-value').value.trim() };
       if (kind === 'set_opt_in') return { kind, opt_in_event: document.getElementById('new-bot-flow-node-opt-in-event').value };
       return { kind };
+    }
+    if (type === 'condition') {
+      return {
+        match: document.getElementById('new-bot-flow-node-cond-match').value,
+        rules: [...document.querySelectorAll('#new-bot-flow-node-config-fields .cond-rule')].map(readConditionRule),
+      };
     }
     if (type === 'send_form') {
       const timeoutVal = document.getElementById('new-bot-flow-node-timeout')?.value;

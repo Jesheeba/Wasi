@@ -261,6 +261,13 @@ router.post('/:id/edges', asyncHandler(async (req, res) => {
       error: `A "${data.condition_type}" edge cannot start from a "${fromNode.type}" node.`,
     });
   }
+  // A condition has exactly one branch per outcome (mc-2).
+  if (fromNode.type === 'condition') {
+    const existing = await flowEdgesRepo.listForNode(req.db, req.clientId, fromNode.id);
+    if (existing.some((e) => e.condition_type === data.condition_type)) {
+      return res.status(400).json({ error: `This condition already has a "${data.condition_type === 'true' ? 'Yes' : 'No'}" branch. Remove it first.` });
+    }
+  }
 
   const edge = await flowEdgesRepo.create(req.db, req.clientId, req.params.id, data);
   res.status(201).json(edge);

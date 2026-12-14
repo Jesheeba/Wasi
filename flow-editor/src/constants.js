@@ -13,6 +13,7 @@ export const FLOW_EDGE_TYPES_BY_NODE_TYPE = {
   end: [],
   capture_reply: ['always', 'timeout'],
   send_form: ['always', 'timeout'],
+  condition: ['true', 'false'],
 };
 
 export const FLOW_EDGE_TYPE_LABELS = {
@@ -21,6 +22,8 @@ export const FLOW_EDGE_TYPE_LABELS = {
   keyword: 'Keyword match',
   default: 'Default (fallback)',
   timeout: 'Timeout',
+  true: 'Yes',
+  false: 'No',
 };
 
 // Edge colours per condition type: distinguishable, harmonised with the WASI
@@ -31,7 +34,34 @@ export const CONDITION_COLORS = {
   default: 'var(--wf-edge-default)',
   timeout: 'var(--wf-edge-timeout)',
   always: 'var(--wf-edge-always)',
+  true: 'var(--wf-edge-button-id)',
+  false: 'var(--wf-edge-timeout)',
 };
+
+// Condition step (mc-2) - mirrors server/src/utils/flowCondition.js OPS.
+export const CONDITION_SUBJECTS = [['tag', 'Tag'], ['field', 'Contact field'], ['opt_in', 'Opt-in status'], ['time', 'Time (India)']];
+export const CONDITION_OPS = {
+  tag: [['has', 'has the tag'], ['has_not', "doesn't have the tag"]],
+  field: [['is', 'is'], ['is_not', 'is not'], ['contains', 'contains'], ['gt', 'is greater than'], ['lt', 'is less than'], ['is_set', 'has a value'], ['is_empty', 'is empty']],
+  opt_in: [['is', 'is'], ['is_not', 'is not']],
+  time: [['inside', 'is inside'], ['outside', 'is outside']],
+};
+export const OPT_IN_STATUSES = [['opted_in', 'Opted in'], ['opted_out', 'Opted out'], ['unknown', 'Unknown']];
+export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// Maps a source handle id to the edge it creates, and back.
+export function edgeFromHandle(handleId) {
+  const h = handleId || '';
+  if (h.startsWith('button-')) return { condition_type: 'button_id', condition_value: h.replace('button-', '') };
+  if (h === 'cond-true') return { condition_type: 'true' };
+  if (h === 'cond-false') return { condition_type: 'false' };
+  return { condition_type: 'always' };
+}
+export function handleFromEdge(edge) {
+  if (edge.condition_type === 'button_id') return `button-${edge.condition_value}`;
+  if (edge.condition_type === 'true' || edge.condition_type === 'false') return `cond-${edge.condition_type}`;
+  return 'always';
+}
 
 export const NODE_TYPE_LABELS = {
   send_text: 'Send Text',
@@ -42,6 +72,7 @@ export const NODE_TYPE_LABELS = {
   end: 'End',
   capture_reply: 'Capture Reply',
   send_form: 'Send Form',
+  condition: 'Condition',
 };
 
 // Palette entries - one per creatable node shape. 'action' nodes carry a
@@ -62,6 +93,7 @@ export const PALETTE_ITEMS = [
   { paletteId: 'human_handoff', type: 'action', label: 'Hand Off to Human', defaultConfig: { kind: 'human_handoff' } },
   { paletteId: 'capture_reply', type: 'capture_reply', label: 'Capture Reply', defaultConfig: { body: '', attribute_id: '' } },
   { paletteId: 'send_form', type: 'send_form', label: 'Send Form', defaultConfig: { form_id: '', body: 'Please fill in this short form.', cta: 'Open form' } },
+  { paletteId: 'condition', type: 'condition', label: 'Condition', defaultConfig: { match: 'all', rules: [{ subject: 'tag', op: 'has', ref: '' }] } },
   { paletteId: 'end', type: 'end', label: 'End', defaultConfig: {} },
 ];
 

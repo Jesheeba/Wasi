@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { CONDITION_COLORS, FLOW_EDGE_TYPE_LABELS, NODE_TYPE_LABELS } from './constants.js';
+import { CONDITION_COLORS, FLOW_EDGE_TYPE_LABELS, NODE_TYPE_LABELS, CONDITION_SUBJECTS, CONDITION_OPS, OPT_IN_STATUSES, WEEKDAYS } from './constants.js';
 import { api } from './api.js';
 
 const MEDIA_HEADER_TYPES = ['IMAGE', 'VIDEO', 'DOCUMENT'];
@@ -55,6 +55,13 @@ function useDebouncedCommit(value, onCommit, delay = 500) {
   return [local, onChange];
 }
 
+// A text box that saves 500 ms after typing stops: each save reloads the
+// graph, so saving per keystroke could drop characters.
+function DebouncedInput({ value, onCommit, ...props }) {
+  const [local, setLocal] = useDebouncedCommit(value || '', onCommit);
+  return <input {...props} value={local} onChange={(e) => setLocal(e.target.value)} />;
+}
+
 function CharCount({ value, max }) {
   return <span className="wf-charcount">{(value || '').length}/{max}</span>;
 }
@@ -98,6 +105,72 @@ function AddBranchControl({ conditionType, otherNodes, onAdd }) {
       >
         +
       </button>
+    </div>
+  );
+}
+
+// Condition step (mc-2): one row per check. Changing the subject resets the
+// row to that subject's first comparison so no stale field rides along.
+function ConditionRules({ cfg, tags, attributes, onConfigChange }) {
+  const rules = cfg.rules || [];
+  const setRules = (next) => onConfigChange({ ...cfg, rules: next });
+  const update = (i, patch) => setRules(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const fresh = (subject) => ({ tag: { subject, op: 'has', ref: '' }, field: { subject, op: 'is', ref: '', value: '' }, opt_in: { subject, op: 'is', value: 'opted_in' }, time: { subject, op: 'inside', days: [1, 2, 3, 4, 5, 6], start: '09:00', end: '18:00' } }[subject]);
+  return (
+    <div className="wf-field nodrag">
+      <div className="wf-field-label">Go to "Yes" when</div>
+      <select className="wf-select" aria-label="Match" value={cfg.match || 'all'} onChange={(e) => onConfigChange({ ...cfg, match: e.target.value })}>
+        <option value="all">All checks are true</option>
+        <option value="any">Any check is true</option>
+      </select>
+      {rules.map((r, i) => (
+        <div key={i} className="wf-cond-rule">
+          <select className="wf-select-sm" aria-label="What to check" value={r.subject} onChange={(e) => setRules(rules.map((x, j) => (j === i ? fresh(e.target.value) : x)))}>
+            {CONDITION_SUBJECTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <select className="wf-select-sm" aria-label="Comparison" value={r.op} onChange={(e) => update(i, { op: e.target.value })}>
+            {(CONDITION_OPS[r.subject] || []).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          {r.subject === 'tag' && (
+            <select className="wf-select-sm" aria-label="Tag" value={r.ref || ''} onChange={(e) => update(i, { ref: e.target.value })}>
+              <option value="">Choose a tag…</option>
+              {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          )}
+          {r.subject === 'field' && (
+            <>
+              <select className="wf-select-sm" aria-label="Contact field" value={r.ref || ''} onChange={(e) => update(i, { ref: e.target.value })}>
+                <option value="">Choose a field…</option>
+                {attributes.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.type})</option>)}
+              </select>
+              {!['is_set', 'is_empty'].includes(r.op) && (
+                <DebouncedInput className="wf-input-sm" aria-label="Value" maxLength={200} value={r.value} onCommit={(v) => update(i, { value: v })} />
+              )}
+            </>
+          )}
+          {r.subject === 'opt_in' && (
+            <select className="wf-select-sm" aria-label="Opt-in status" value={r.value || 'opted_in'} onChange={(e) => update(i, { value: e.target.value })}>
+              {OPT_IN_STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          )}
+          {r.subject === 'time' && (
+            <span className="wf-cond-time">
+              {WEEKDAYS.map((d, n) => (
+                <label key={d}>
+                  <input type="checkbox" checked={(r.days || []).includes(n)}
+                    onChange={(e) => update(i, { days: e.target.checked ? [...(r.days || []), n].sort() : (r.days || []).filter((x) => x !== n) })} /> {d}
+                </label>
+              ))}
+              <input type="time" className="wf-input-sm" aria-label="From" value={r.start || ''} onChange={(e) => update(i, { start: e.target.value })} />
+              <input type="time" className="wf-input-sm" aria-label="To" value={r.end || ''} onChange={(e) => update(i, { end: e.target.value })} />
+            </span>
+          )}
+          <button type="button" className="wf-branch-delete" aria-label="Remove check" onClick={() => setRules(rules.filter((_, j) => j !== i))}>&times;</button>
+        </div>
+      ))}
+      {rules.length < 10 && (
+        <button type="button" className="wf-btn-sm" onClick={() => setRules([...rules, fresh('tag')])}>+ Add check</button>
+      )}
     </div>
   );
 }
@@ -262,8 +335,8 @@ export default function FlowNodeCard({ id, data, selected }) {
           {cfg.kind === 'set_field' && (
             <>
               <div className="wf-field-label">Value</div>
-              <input className="wf-input" aria-label="Value" maxLength={500} value={cfg.value || ''} placeholder="e.g. Chennai or {{customer_name}}"
-                onChange={(e) => onConfigChange({ ...cfg, value: e.target.value })} />
+              <DebouncedInput className="wf-input" aria-label="Value" maxLength={500} value={cfg.value} placeholder="e.g. Chennai or {{customer_name}}"
+                onCommit={(v) => onConfigChange({ ...cfg, value: v })} />
             </>
           )}
         </div>
@@ -279,6 +352,24 @@ export default function FlowNodeCard({ id, data, selected }) {
       )}
       {node.type === 'action' && cfg.kind === 'human_handoff' && (
         <div className="wf-field-static">Ends automation - the chat stays visible to a human agent.</div>
+      )}
+
+      {node.type === 'condition' && <ConditionRules cfg={cfg} tags={tags} attributes={attributes} onConfigChange={onConfigChange} />}
+      {node.type === 'condition' && (
+        <div className="wf-branches">
+          {['true', 'false'].map((outcome) => {
+            const edge = outgoingEdges.find((e) => e.condition_type === outcome);
+            return (
+              <div key={outcome} className="wf-branch-row wf-cond-branch">
+                <span className="wf-branch-dot" style={{ background: CONDITION_COLORS[outcome] }} />
+                <span className="wf-branch-label">{FLOW_EDGE_TYPE_LABELS[outcome]} &rarr; {edge ? nodeLabel(findNode(edge.to_node_id)) : <span className="wf-branch-unrouted">drag from the dot</span>}</span>
+                {edge && <button type="button" className="wf-branch-delete" onClick={() => onDeleteEdge(edge.id)} title="Remove branch">&times;</button>}
+                <Handle type="source" position={Position.Right} id={`cond-${outcome}`}
+                  style={{ position: 'absolute', right: -9, top: '50%', transform: 'translateY(-50%)', background: CONDITION_COLORS[outcome] }} />
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* Non-button branches for a buttons node; single 'always' branch display for single-output types. */}

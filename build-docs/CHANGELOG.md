@@ -1,3 +1,12 @@
+## feat(mc-2-flow-condition): if/else condition step in flows
+- New Condition step in both editors: checks on tag, contact field (is, contains,
+  greater/less, set/empty), opt-in status and time of day (India time), all or any.
+  Branches Yes / No; nothing is sent. Each evaluation is logged with the values compared.
+- Activation is refused without both branches or with a broken check; the API refuses a
+  second Yes or No branch. A run stops after 50 steps that never wait (loop guard).
+- Visual Editor: value boxes save after typing stops (also fixes the MC-1 Value box).
+- Migration 133 widens the flow node, branch and event checks.
+
 ## feat(mc-1-flow-tags-fields): add/remove tag and set/clear field steps in flows
 - New flow action steps in both editors: Add Tag, Remove Tag, Set Contact Field, Clear
   Contact Field. Broken steps (deleted tag/field, wrong value type) block activation and

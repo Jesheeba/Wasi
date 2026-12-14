@@ -170,6 +170,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--wf-accent-dark)
 
 .wf-branches { margin-top: 4px; }
 .wf-branch-row { display: flex; align-items: center; gap: 5px; font-size: 11px; padding: 3px 0; border-top: 1px dashed var(--wf-border); }
+/* Condition step (mc-2) */
+.wf-cond-branch { position: relative; }
+.wf-cond-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0; }
+.wf-cond-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; }
 .wf-branch-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .wf-branch-label { flex: 1; }
 .wf-branch-delete { border: none; background: none; color: var(--wf-red); cursor: pointer; font-size: 12px; }

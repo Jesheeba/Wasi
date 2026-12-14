@@ -7,6 +7,7 @@ const { extractPlaceholders } = require('../utils/templateParams');
 const { decrypt } = require('../utils/encryption');
 const { isEdgeTypeLegalForNode } = require('./flowEngine');
 const { validateFlow } = require('./flowValidation');
+const { OPS, checkConditionConfig } = require('../utils/flowCondition');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
@@ -27,8 +28,8 @@ const CAPS = {
   setup: () => Number(process.env.AI_SETUP_AGENT_MONTHLY_CAP) || 60,
 };
 
-const NODE_TYPES = ['send_text', 'send_interactive_buttons', 'send_template', 'delay', 'action', 'end', 'capture_reply', 'send_form'];
-const CONDITIONS = ['always', 'button_id', 'keyword', 'default', 'timeout'];
+const NODE_TYPES = ['send_text', 'send_interactive_buttons', 'send_template', 'delay', 'action', 'end', 'capture_reply', 'send_form', 'condition'];
+const CONDITIONS = ['always', 'button_id', 'keyword', 'default', 'timeout', 'true', 'false'];
 const PARAM_SOURCES = { contact_name: { source: 'contact_field', field: 'name' }, contact_phone: { source: 'contact_field', field: 'phone' } };
 
 // AI_BUILDER_CLIENT_IDS: comma-separated client ids, or '*'. Unset = nobody
@@ -119,6 +120,20 @@ const SCHEMA = {
               tag_id: str,
               opt_in_event: { type: 'string', enum: ['opted_in', 'opted_out'] },
               value: str,
+              match: { type: 'string', enum: ['all', 'any'] },
+              rules: {
+                type: 'array',
+                items: {
+                  type: 'object', additionalProperties: false, required: ['subject', 'op'],
+                  properties: {
+                    subject: { type: 'string', enum: Object.keys(OPS) },
+                    op: { type: 'string', enum: [...new Set(Object.values(OPS).flat())] },
+                    ref: str, value: str,
+                    days: { type: 'array', items: { type: 'integer' } },
+                    start: str, end: str,
+                  },
+                },
+              },
               attribute_id: str,
               form_id: str,
               cta: str,
@@ -147,6 +162,7 @@ A flow is nodes joined by edges. Node types and their config:
 - send_form: config.form_id from FORMS, config.body, config.cta (button text). Optional "always" edge (after it is submitted) and "timeout" edge with config.timeout_minutes.
 - delay: config.duration_minutes (whole minutes, at least 1). Needs one "always" edge.
 - action: config.action = "add_tag" or "remove_tag" (config.tag_id from TAGS), "set_field" (config.attribute_id from ATTRIBUTES, config.value = the value to save, may use {{customer_name}}), "clear_field" (config.attribute_id), "set_opt_in" (config.opt_in_event), or "human_handoff" (stops the bot so a person replies). Continues by one "always" edge, or none to finish.
+- condition: checks the contact and branches without sending anything. config.match = "all" or "any", config.rules = 1 to 10 checks: {subject "tag", op "has"/"has_not", ref = tag id from TAGS}, {subject "field", op "is"/"is_not"/"contains"/"gt"/"lt"/"is_set"/"is_empty", ref = attribute id from ATTRIBUTES, value}, {subject "opt_in", op "is"/"is_not", value "opted_in"/"opted_out"/"unknown"}, {subject "time", op "inside"/"outside", days (0 = Sunday ... 6), start and end "HH:MM", India time}. Needs one "true" edge and one "false" edge.
 - end: finishes the flow. No edges out.
 
 Rules:
@@ -271,6 +287,15 @@ function checkDraft(draft, ctx) {
     }
   }
 
+  const conditionLookups = { tagIds, attributes: new Map(ctx.attributes.map((a) => [a.id, { name: a.name, type: a.type }])) };
+  for (const n of draft.nodes.filter((x) => x.type === 'condition')) {
+    for (const problem of checkConditionConfig(n.config, conditionLookups)) errors.push(`Step "${n.key}" (condition): ${problem}`);
+    for (const outcome of ['true', 'false']) {
+      const count = draft.edges.filter((e) => e.from === n.key && e.condition_type === outcome).length;
+      if (count !== 1) errors.push(`Step "${n.key}" (condition) needs exactly one "${outcome}" edge.`);
+    }
+  }
+
   const alwaysFrom = new Map();
   for (const e of draft.edges) {
     const from = byKey.get(e.from);
@@ -286,6 +311,16 @@ function checkDraft(draft, ctx) {
     if (e.condition_type === 'timeout' && !isPosInt(from.config?.timeout_minutes)) errors.push(`${label}: timeout branch but step "${e.from}" has no timeout_minutes.`);
   }
   return errors;
+}
+
+// A condition's checks keep only the fields their subject uses.
+function conditionRules(rules) {
+  return (rules || []).map((r) => {
+    if (r.subject === 'time') return { subject: r.subject, op: r.op, days: r.days || [], start: r.start || '', end: r.end || '' };
+    if (r.subject === 'opt_in') return { subject: r.subject, op: r.op, value: r.value || '' };
+    if (r.subject === 'tag') return { subject: r.subject, op: r.op, ref: r.ref || '' };
+    return { subject: r.subject, op: r.op, ref: r.ref || '', value: r.value ?? '' };
+  });
 }
 
 // Engine config shapes (see flow-editor/src/constants.js PALETTE_ITEMS).
@@ -306,6 +341,7 @@ function toNodeConfig(n) {
     case 'capture_reply': return { body: c.body, attribute_id: c.attribute_id, ...timeout };
     case 'send_form': return { form_id: c.form_id, body: c.body || 'Please fill in this short form.', cta: c.cta || 'Open form', ...timeout };
     case 'delay': return { duration_minutes: c.duration_minutes };
+    case 'condition': return { match: c.match, rules: conditionRules(c.rules) };
     case 'action':
       if (['add_tag', 'assign_tag', 'remove_tag'].includes(c.action)) return { kind: c.action === 'assign_tag' ? 'add_tag' : c.action, tag_id: c.tag_id };
       if (c.action === 'set_field') return { kind: 'set_field', attribute_id: c.attribute_id, value: c.value };
@@ -334,6 +370,7 @@ function fromNodeConfig(node) {
     case 'capture_reply': return { body: c.body || '', attribute_id: c.attribute_id || '', ...timeout };
     case 'send_form': return { form_id: c.form_id || '', body: c.body || '', cta: c.cta || '', ...timeout };
     case 'delay': return { duration_minutes: c.duration_minutes };
+    case 'condition': return { match: c.match || 'all', rules: conditionRules(c.rules) };
     case 'action':
       if (['add_tag', 'assign_tag', 'remove_tag'].includes(c.kind)) return { action: c.kind === 'assign_tag' ? 'add_tag' : c.kind, tag_id: c.tag_id || '' };
       if (c.kind === 'set_field') return { action: 'set_field', attribute_id: c.attribute_id || '', value: c.value || '' };

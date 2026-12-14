@@ -35,6 +35,8 @@ const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const contactAttributeValuesRepo = require('../repositories/contactAttributeValuesRepo');
 const contactTagsRepo = require('../repositories/contactTagsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
+const contactsRepo = require('../repositories/contactsRepo');
+const { evaluateCondition } = require('../utils/flowCondition');
 const messagingService = require('../services/messagingService');
 const formSender = require('./formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
@@ -82,7 +84,14 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
   // Sends a WhatsApp Form and waits for it to be submitted ('always'), with
   // the same optional 'timeout' escape hatch. Zero edges = send and finish.
   send_form: new Set(['always', 'timeout']),
+  // Evaluated instantly, no send (mc-2): one branch per outcome.
+  condition: new Set(['true', 'false']),
 };
+
+// A run of steps that never waits (sends, actions, conditions) is capped, so
+// a condition that loops back to itself can't spin forever. Far above any
+// real flow (the AI builder caps flows at 25 steps).
+const MAX_STEPS_PER_RUN = 50;
 
 function isEdgeTypeLegalForNode(nodeType, conditionType) {
   return (LEGAL_EDGE_TYPES_BY_NODE_TYPE[nodeType] || new Set()).has(conditionType);
@@ -335,11 +344,59 @@ async function executeSendTemplate(db, clientId, contact, chat, node) {
 // directly (a crash) or get written into contact_flow_state.current_node_id
 // (NOT NULL, so that's a second, different crash) instead of leaving the
 // contact at the real node they're still safely on.
+// What a condition step can check about the contact, read fresh (a step
+// earlier in this same run may have just changed a tag or field). Tags count
+// from either source, like tag broadcasts (broadcastRecipientsRepo).
+async function loadConditionFacts(db, clientId, contact, config) {
+  const subjects = new Set((config?.rules || []).map((r) => r.subject));
+  const facts = { tagIds: new Set(), fields: new Map(), attributes: new Map(), optIn: 'unknown' };
+  const row = contact?.id ? await contactsRepo.findById(db, clientId, contact.id) : null;
+  if (!row) return facts;
+  facts.optIn = row.opt_in_status || 'unknown';
+  if (subjects.has('tag')) {
+    if (row.tag_id) facts.tagIds.add(row.tag_id);
+    for (const t of await contactTagsRepo.listForContact(db, clientId, row.id)) facts.tagIds.add(t.id);
+  }
+  if (subjects.has('field')) {
+    for (const a of await contactAttributesRepo.list(db, clientId)) facts.attributes.set(a.id, { name: a.name, type: a.type });
+    for (const v of await contactAttributeValuesRepo.listForContact(db, clientId, row.id)) facts.fields.set(v.attributeId, v.value);
+  }
+  return facts;
+}
+
 async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallbackNodeId = startNodeId) {
   let node = await flowNodesRepo.findById(db, clientId, startNodeId);
   let lastRealNodeId = fallbackNodeId;
+  let steps = 0;
 
   while (true) {
+    if (node && ++steps > MAX_STEPS_PER_RUN) {
+      await flowEventsRepo.record(db, {
+        clientId, contactId: contact.id, flowId, nodeId: node.id,
+        eventType: 'stalled',
+        detail: { error: `Stopped after ${MAX_STEPS_PER_RUN} steps without waiting for the customer - the flow probably loops back on itself.` },
+      });
+      return { nodeId: node.id, status: 'stalled' };
+    }
+    if (node?.type === 'condition') {
+      let outcome;
+      try {
+        outcome = evaluateCondition(node.config, await loadConditionFacts(db, clientId, contact, node.config));
+      } catch (err) {
+        await flowEventsRepo.record(db, { clientId, contactId: contact.id, flowId, nodeId: node.id, eventType: 'stalled', detail: { error: err.message } });
+        return { nodeId: node.id, status: 'stalled' };
+      }
+      await flowEventsRepo.record(db, {
+        clientId, contactId: contact.id, flowId, nodeId: node.id,
+        eventType: 'condition_evaluated', detail: outcome,
+      });
+      lastRealNodeId = node.id;
+      const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
+      const branch = edges.find((e) => e.condition_type === String(outcome.result));
+      if (!branch) return { nodeId: node.id, status: 'completed' }; // no branch for this outcome = end
+      node = await flowNodesRepo.findById(db, clientId, branch.to_node_id);
+      continue;
+    }
     if (!node) {
       await flowEventsRepo.record(db, {
         clientId, contactId: contact.id, flowId, nodeId: lastRealNodeId,
@@ -626,5 +683,5 @@ async function evaluateSafely(db, clientId, contact, chat, msg, inboundBody) {
 module.exports = {
   evaluate, evaluateSafely, agentMayAnswer, startFlow, advanceDueNode,
   normalizeInboundEvent, resolveInboundEdge, dueEdgeType, isEdgeTypeLegalForNode, renderBody,
-  captureReply, submittedFormId, executeAction, TAG_FIELD_ACTIONS,
+  captureReply, submittedFormId, executeAction, TAG_FIELD_ACTIONS, runToRest, MAX_STEPS_PER_RUN,
 };

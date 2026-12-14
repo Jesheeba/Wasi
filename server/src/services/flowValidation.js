@@ -9,6 +9,7 @@ const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
+const { checkConditionConfig } = require('../utils/flowCondition');
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -56,6 +57,7 @@ async function actionIssues(db, clientId, node) {
 
 async function validateFlow(db, clientId, nodes, edges) {
   const issues = [];
+  let lookups = null; // tags + contact fields, loaded once if a condition needs them
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
   const edgesByFromNode = new Map();
   for (const edge of edges) {
@@ -143,6 +145,28 @@ async function validateFlow(db, clientId, nodes, edges) {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
+
+    // Condition (mc-2): valid checks, and a branch for both outcomes - a
+    // missing branch would silently end the flow for those contacts.
+    if (node.type === 'condition') {
+      if (!lookups) {
+        lookups = {
+          tagIds: new Set((await tagsRepo.list(db, clientId)).map((t) => t.id)),
+          attributes: new Map((await contactAttributesRepo.list(db, clientId)).map((a) => [a.id, { name: a.name, type: a.type }])),
+        };
+      }
+      for (const message of checkConditionConfig(node.config, lookups)) {
+        issues.push({ nodeId: node.id, edgeId: null, code: 'condition_invalid', message });
+      }
+      for (const outcome of ['true', 'false']) {
+        if (!outgoing.some((e) => e.condition_type === outcome)) {
+          issues.push({
+            nodeId: node.id, edgeId: null, code: 'condition_branch_missing',
+            message: `This condition has no "${outcome === 'true' ? 'Yes' : 'No'}" branch - contacts who land there stop.`,
+          });
+        }
+      }
+    }
 
     if (node.type === 'capture_reply') {
       if (!outgoing.some((e) => e.condition_type === 'always')) {
