@@ -7,6 +7,8 @@
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
+const tagsRepo = require('../repositories/tagsRepo');
+const { validateContactAttributeValue } = require('../utils/validate');
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -21,6 +23,36 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 // human_handoff kind already uses), so it isn't flagged for that either -
 // only its unrouted-button case is, since that one has a confirmed live
 // example (the Stage 7 spike) of silently dropping a real reply.
+
+// Action steps (mc-1). These all fail at runtime (stall) when their tag or
+// field is gone, so they are caught before activation instead.
+const ACTION_KINDS = new Set(['add_tag', 'assign_tag', 'remove_tag', 'set_field', 'clear_field', 'set_opt_in', 'human_handoff']);
+async function actionIssues(db, clientId, node) {
+  const c = node.config || {};
+  const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
+  if (!ACTION_KINDS.has(c.kind)) return [issue('action_kind_unknown', `Unknown action "${c.kind || ''}".`)];
+  if (['add_tag', 'assign_tag', 'remove_tag'].includes(c.kind)) {
+    if (!c.tag_id) return [issue('action_tag_missing', 'No tag selected for this step.')];
+    if (!(await tagsRepo.findById(db, clientId, c.tag_id))) return [issue('action_tag_not_found', 'The tag this step uses no longer exists.')];
+  }
+  if (c.kind === 'set_field' || c.kind === 'clear_field') {
+    if (!c.attribute_id) return [issue('action_field_missing', 'No contact field selected for this step.')];
+    const attribute = await contactAttributesRepo.findById(db, clientId, c.attribute_id);
+    if (!attribute) return [issue('action_field_not_found', 'The contact field this step uses no longer exists.')];
+    if (c.kind === 'set_field') {
+      const value = String(c.value ?? '').trim();
+      if (!value) return [issue('action_value_missing', `No value set for "${attribute.name}".`)];
+      // A {{customer_name}} value is only known at run time; check plain values now.
+      if (!value.includes('{{') && !validateContactAttributeValue(attribute.type, value)) {
+        return [issue('action_value_invalid', `"${value}" is not a valid ${attribute.type} for "${attribute.name}".`)];
+      }
+    }
+  }
+  if (c.kind === 'set_opt_in' && !['opted_in', 'opted_out'].includes(c.opt_in_event)) {
+    return [issue('action_opt_in_invalid', 'Choose Opted In or Opted Out for this step.')];
+  }
+  return [];
+}
 
 async function validateFlow(db, clientId, nodes, edges) {
   const issues = [];
@@ -109,6 +141,8 @@ async function validateFlow(db, clientId, nodes, edges) {
         issues.push({ nodeId: node.id, edgeId: null, code: 'send_form_not_sendable', message: `The form "${form.name}" can't be sent: WhatsApp never accepted it, or it has been retired.` });
       }
     }
+
+    if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
 
     if (node.type === 'capture_reply') {
       if (!outgoing.some((e) => e.condition_type === 'always')) {

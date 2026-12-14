@@ -25,4 +25,12 @@ async function upsert(db, clientId, contactId, attributeId, value) {
   return rows[0];
 }
 
-module.exports = { listForContact, upsert };
+async function remove(db, clientId, contactId, attributeId) {
+  const { rowCount } = await db.query(
+    'delete from contact_attribute_values where client_id = $1 and contact_id = $2 and attribute_id = $3',
+    [clientId, contactId, attributeId]
+  );
+  return rowCount > 0;
+}
+
+module.exports = { listForContact, upsert, remove };

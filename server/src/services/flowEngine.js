@@ -29,11 +29,12 @@ const flowNodesRepo = require('../repositories/flowNodesRepo');
 const flowEdgesRepo = require('../repositories/flowEdgesRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const flowEventsRepo = require('../repositories/flowEventsRepo');
-const contactsRepo = require('../repositories/contactsRepo');
 const consentRepo = require('../repositories/consentRepo');
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const contactAttributeValuesRepo = require('../repositories/contactAttributeValuesRepo');
+const contactTagsRepo = require('../repositories/contactTagsRepo');
+const tagsRepo = require('../repositories/tagsRepo');
 const messagingService = require('../services/messagingService');
 const formSender = require('./formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
@@ -54,6 +55,8 @@ const { validateContactAttributeValue } = require('../utils/validate');
 // for time to pass (delay, handled as its own case in runToRest since it always pauses
 // unconditionally, never advances in the same pass).
 const AUTO_ADVANCE_TYPES = new Set(['send_text', 'send_template', 'action']);
+// Action kinds that change the contact's tags or fields (mc-1).
+const TAG_FIELD_ACTIONS = new Set(['add_tag', 'assign_tag', 'remove_tag', 'set_field', 'clear_field']);
 
 // Which flow_edges.condition_type values make sense on an edge FROM a given
 // node type - the write-time half of the guarantee flowEdgesRepo's ordering
@@ -169,10 +172,39 @@ async function captureReply(db, clientId, contact, node, rawText) {
   return { captured: true, attributeId, attributeName: attribute.name, value };
 }
 
+// Tag/field actions (build-docs/features/mc-1-flow-tags-fields.md). A
+// thrown error here stalls the flow with this message (runToRest's catch),
+// so every refusal says what to fix. assign_tag is the original kind, kept
+// as an alias of add_tag so stored flows keep working; it used to overwrite
+// contacts.tag_id and never write contact_tags.
+async function executeTagOrFieldAction(db, clientId, contact, config) {
+  const { kind } = config;
+  if (kind === 'add_tag' || kind === 'assign_tag' || kind === 'remove_tag') {
+    const tag = config.tag_id ? await tagsRepo.findById(db, clientId, config.tag_id) : null;
+    if (!tag) throw new Error('The tag this step uses no longer exists.');
+    if (kind === 'remove_tag') await contactTagsRepo.removeMany(db, clientId, [contact.id], tag.id);
+    else await contactTagsRepo.attach(db, clientId, contact.id, tag.id);
+    return;
+  }
+  const attribute = config.attribute_id ? await contactAttributesRepo.findById(db, clientId, config.attribute_id) : null;
+  if (!attribute) throw new Error('The contact field this step uses no longer exists.');
+  if (kind === 'clear_field') {
+    await contactAttributeValuesRepo.remove(db, clientId, contact.id, attribute.id);
+    return;
+  }
+  const value = renderBody(config.value, contact).trim();
+  if (!value) throw new Error(`No value to save into "${attribute.name}".`);
+  if (!validateContactAttributeValue(attribute.type, value)) {
+    throw new Error(`"${value}" is not a valid ${attribute.type} for "${attribute.name}".`);
+  }
+  await contactAttributeValuesRepo.upsert(db, clientId, contact.id, attribute.id, value);
+}
+
 async function executeAction(db, clientId, contact, node) {
   const { kind } = node.config || {};
-  if (kind === 'assign_tag') {
-    await contactsRepo.update(db, clientId, contact.id, { tag_id: node.config.tag_id });
+  if (TAG_FIELD_ACTIONS.has(kind)) {
+    if (!contact?.id) throw new Error('This chat has no contact to update.');
+    await executeTagOrFieldAction(db, clientId, contact, node.config);
   } else if (kind === 'set_opt_in') {
     // consentRepo manages its own transaction and is deliberately not
     // db-first (see its module comment) - always called on the privileged
@@ -594,5 +626,5 @@ async function evaluateSafely(db, clientId, contact, chat, msg, inboundBody) {
 module.exports = {
   evaluate, evaluateSafely, agentMayAnswer, startFlow, advanceDueNode,
   normalizeInboundEvent, resolveInboundEdge, dueEdgeType, isEdgeTypeLegalForNode, renderBody,
-  captureReply, submittedFormId,
+  captureReply, submittedFormId, executeAction, TAG_FIELD_ACTIONS,
 };

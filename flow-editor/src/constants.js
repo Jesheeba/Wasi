@@ -45,7 +45,7 @@ export const NODE_TYPE_LABELS = {
 };
 
 // Palette entries - one per creatable node shape. 'action' nodes carry a
-// config.kind (assign_tag/set_opt_in/human_handoff, see flowEngine.js's
+// config.kind (add_tag/remove_tag/set_field/clear_field/set_opt_in/human_handoff, see flowEngine.js's
 // executeAction); the palette exposes each kind as its own button so
 // picking one also fixes the kind, rather than a node-type dropdown
 // followed by a second kind dropdown.
@@ -54,7 +54,10 @@ export const PALETTE_ITEMS = [
   { paletteId: 'send_interactive_buttons', type: 'send_interactive_buttons', label: 'Send Buttons', defaultConfig: { body: '', buttons: [] } },
   { paletteId: 'send_template', type: 'send_template', label: 'Send Template', defaultConfig: { templateName: '' } },
   { paletteId: 'delay', type: 'delay', label: 'Delay', defaultConfig: { duration_minutes: 5 } },
-  { paletteId: 'assign_tag', type: 'action', label: 'Assign Tag', defaultConfig: { kind: 'assign_tag', tag_id: '' } },
+  { paletteId: 'add_tag', type: 'action', label: 'Add Tag', defaultConfig: { kind: 'add_tag', tag_id: '' } },
+  { paletteId: 'remove_tag', type: 'action', label: 'Remove Tag', defaultConfig: { kind: 'remove_tag', tag_id: '' } },
+  { paletteId: 'set_field', type: 'action', label: 'Set Contact Field', defaultConfig: { kind: 'set_field', attribute_id: '', value: '' } },
+  { paletteId: 'clear_field', type: 'action', label: 'Clear Contact Field', defaultConfig: { kind: 'clear_field', attribute_id: '' } },
   { paletteId: 'set_opt_in', type: 'action', label: 'Set Opt-In', defaultConfig: { kind: 'set_opt_in', opt_in_event: 'opted_in' } },
   { paletteId: 'human_handoff', type: 'action', label: 'Hand Off to Human', defaultConfig: { kind: 'human_handoff' } },
   { paletteId: 'capture_reply', type: 'capture_reply', label: 'Capture Reply', defaultConfig: { body: '', attribute_id: '' } },

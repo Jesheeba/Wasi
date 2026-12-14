@@ -115,9 +115,10 @@ const SCHEMA = {
               },
               duration_minutes: { type: 'integer' },
               timeout_minutes: { type: 'integer' },
-              action: { type: 'string', enum: ['assign_tag', 'set_opt_in', 'human_handoff'] },
+              action: { type: 'string', enum: ['add_tag', 'remove_tag', 'set_field', 'clear_field', 'set_opt_in', 'human_handoff'] },
               tag_id: str,
               opt_in_event: { type: 'string', enum: ['opted_in', 'opted_out'] },
+              value: str,
               attribute_id: str,
               form_id: str,
               cta: str,
@@ -145,7 +146,7 @@ A flow is nodes joined by edges. Node types and their config:
 - capture_reply: config.body (the question) and config.attribute_id from ATTRIBUTES (the answer is saved there). Needs one "always" edge. Optional "timeout" edge with config.timeout_minutes.
 - send_form: config.form_id from FORMS, config.body, config.cta (button text). Optional "always" edge (after it is submitted) and "timeout" edge with config.timeout_minutes.
 - delay: config.duration_minutes (whole minutes, at least 1). Needs one "always" edge.
-- action: config.action = "assign_tag" (config.tag_id from TAGS), "set_opt_in" (config.opt_in_event), or "human_handoff" (stops the bot so a person replies). Continues by one "always" edge, or none to finish.
+- action: config.action = "add_tag" or "remove_tag" (config.tag_id from TAGS), "set_field" (config.attribute_id from ATTRIBUTES, config.value = the value to save, may use {{customer_name}}), "clear_field" (config.attribute_id), "set_opt_in" (config.opt_in_event), or "human_handoff" (stops the bot so a person replies). Continues by one "always" edge, or none to finish.
 - end: finishes the flow. No edges out.
 
 Rules:
@@ -262,8 +263,10 @@ function checkDraft(draft, ctx) {
     if (n.type === 'send_form' && !formIds.has(c.form_id)) errors.push(`${at}: form "${c.form_id || ''}" does not exist or cannot be sent.`);
     if (n.type === 'delay' && !isPosInt(c.duration_minutes)) errors.push(`${at}: duration_minutes must be a whole number of minutes, at least 1.`);
     if (n.type === 'action') {
-      if (!['assign_tag', 'set_opt_in', 'human_handoff'].includes(c.action)) errors.push(`${at}: unknown action "${c.action || ''}".`);
-      if (c.action === 'assign_tag' && !tagIds.has(c.tag_id)) errors.push(`${at}: tag "${c.tag_id || ''}" does not exist.`);
+      if (!['add_tag', 'assign_tag', 'remove_tag', 'set_field', 'clear_field', 'set_opt_in', 'human_handoff'].includes(c.action)) errors.push(`${at}: unknown action "${c.action || ''}".`);
+      if (['add_tag', 'assign_tag', 'remove_tag'].includes(c.action) && !tagIds.has(c.tag_id)) errors.push(`${at}: tag "${c.tag_id || ''}" does not exist.`);
+      if (['set_field', 'clear_field'].includes(c.action) && !attributeIds.has(c.attribute_id)) errors.push(`${at}: attribute "${c.attribute_id || ''}" does not exist.`);
+      if (c.action === 'set_field' && !String(c.value || '').trim()) errors.push(`${at}: set_field needs a value.`);
       if (c.action === 'set_opt_in' && !['opted_in', 'opted_out'].includes(c.opt_in_event)) errors.push(`${at}: opt_in_event must be opted_in or opted_out.`);
     }
   }
@@ -304,7 +307,9 @@ function toNodeConfig(n) {
     case 'send_form': return { form_id: c.form_id, body: c.body || 'Please fill in this short form.', cta: c.cta || 'Open form', ...timeout };
     case 'delay': return { duration_minutes: c.duration_minutes };
     case 'action':
-      if (c.action === 'assign_tag') return { kind: 'assign_tag', tag_id: c.tag_id };
+      if (['add_tag', 'assign_tag', 'remove_tag'].includes(c.action)) return { kind: c.action === 'assign_tag' ? 'add_tag' : c.action, tag_id: c.tag_id };
+      if (c.action === 'set_field') return { kind: 'set_field', attribute_id: c.attribute_id, value: c.value };
+      if (c.action === 'clear_field') return { kind: 'clear_field', attribute_id: c.attribute_id };
       if (c.action === 'set_opt_in') return { kind: 'set_opt_in', opt_in_event: c.opt_in_event };
       return { kind: 'human_handoff' };
     default: return {};
@@ -330,7 +335,9 @@ function fromNodeConfig(node) {
     case 'send_form': return { form_id: c.form_id || '', body: c.body || '', cta: c.cta || '', ...timeout };
     case 'delay': return { duration_minutes: c.duration_minutes };
     case 'action':
-      if (c.kind === 'assign_tag') return { action: 'assign_tag', tag_id: c.tag_id || '' };
+      if (['add_tag', 'assign_tag', 'remove_tag'].includes(c.kind)) return { action: c.kind === 'assign_tag' ? 'add_tag' : c.kind, tag_id: c.tag_id || '' };
+      if (c.kind === 'set_field') return { action: 'set_field', attribute_id: c.attribute_id || '', value: c.value || '' };
+      if (c.kind === 'clear_field') return { action: 'clear_field', attribute_id: c.attribute_id || '' };
       if (c.kind === 'set_opt_in') return { action: 'set_opt_in', opt_in_event: c.opt_in_event };
       return { action: 'human_handoff' };
     default: return {};

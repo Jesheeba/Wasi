@@ -1,5 +1,19 @@
 # Testing
 
+## mc-1-flow-tags-fields, 2026-12-14
+- mc1FlowTagsFields.test.js 14/14 (no DB): AC1-AC5 + edge cases (deleted tag/field,
+  no contact, wrong type, empty value) and the AI flow builder round trip.
+- mc1FlowTagsFieldsUI.test.js 2/2 (Playwright, local Postgres): List view adds and
+  summarises all four steps; Visual Editor palette + field picker.
+- Regression (local Postgres): aiFlowBuilder, broadcastTagAudienceMultiTag,
+  automationRuleViewEdit, contactsBulkTags, analyticsTagsMultiTag, flowEngine*,
+  flowValidation, aiAgentEnqueue: 129/129 + 3/3.
+- Failure found: aiFlowBuilder "fromNodeConfig is the inverse" failed because its
+  fixture used `assign_tag`, which the model schema no longer offers (now normalised
+  to `add_tag`). Fixture updated to `add_tag`; logic unchanged. Before this change the
+  same file failed 20/20 under the default runner (needs a local DB, not a regression).
+- flow-editor `npm run build` passes.
+
 ## seo-aeo, 2026-12-11
 - seoAeo.test.js 8/8 (no DB): AC1-AC8 from `features/seo-aeo.md`.
 - Regression: publicApiDocs 7/7, marketingBrand 9/9, themeAndVisualRefresh

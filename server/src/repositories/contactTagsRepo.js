@@ -24,6 +24,17 @@ async function add(db, clientId, contactId, tagId) {
   );
 }
 
+// Flow "Add tag" step: attach the chip, and make it the primary tag only when
+// the contact has none (the Contacts list and tag broadcasts still read
+// contacts.tag_id), so an existing primary tag is never replaced.
+async function attach(db, clientId, contactId, tagId) {
+  await add(db, clientId, contactId, tagId);
+  await db.query(
+    'update contacts set tag_id = $3 where client_id = $1 and id = $2 and tag_id is null',
+    [clientId, contactId, tagId]
+  );
+}
+
 async function remove(db, clientId, contactId, tagId) {
   const { rowCount } = await db.query(
     'delete from contact_tags where client_id = $1 and contact_id = $2 and tag_id = $3',
@@ -80,4 +91,4 @@ async function removeMany(db, clientId, contactIds, tagId) {
   return rows[0].n;
 }
 
-module.exports = { listForContact, add, remove, tagIdsByContact, addMany, removeMany };
+module.exports = { listForContact, add, attach, remove, tagIdsByContact, addMany, removeMany };

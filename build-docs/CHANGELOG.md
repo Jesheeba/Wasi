@@ -1,3 +1,11 @@
+## feat(mc-1-flow-tags-fields): add/remove tag and set/clear field steps in flows
+- New flow action steps in both editors: Add Tag, Remove Tag, Set Contact Field, Clear
+  Contact Field. Broken steps (deleted tag/field, wrong value type) block activation and
+  stall with a readable reason at run time.
+- Fix: the old "Assign Tag" step replaced the contact's primary tag and never added to
+  the contact's tag list, so segments and bulk tags missed flow-tagged contacts. It now
+  adds the tag (alias of Add Tag). The AI flow builder knows the new steps.
+
 ## feat(instagram-page-subscribe): add Wasi to the Instagram account's linked Facebook Page
 - Meta sends comments and DMs only when the app is on the account's linked Page; Wasi only
   subscribed the Instagram account. On connect and "Check again" Wasi now finds the linked Page

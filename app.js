@@ -4246,7 +4246,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (node.type === 'send_template') return `Template: ${escapeHtml(c.templateName || '')}`;
     if (node.type === 'delay') return `${c.duration_minutes ?? '?'} minute(s)`;
     if (node.type === 'action') {
-      if (c.kind === 'assign_tag') return `Assign tag: ${escapeHtml(state.tagsById[c.tag_id]?.name || c.tag_id || '')}`;
+      const tagName = escapeHtml(state.tagsById[c.tag_id]?.name || c.tag_id || '');
+      const fieldName = escapeHtml(state.contactAttributes.find(a => a.id === c.attribute_id)?.name || 'a field');
+      if (c.kind === 'add_tag' || c.kind === 'assign_tag') return `Add tag: ${tagName}`;
+      if (c.kind === 'remove_tag') return `Remove tag: ${tagName}`;
+      if (c.kind === 'set_field') return `Set ${fieldName} to "${escapeHtml(c.value || '')}"`;
+      if (c.kind === 'clear_field') return `Clear ${fieldName}`;
       if (c.kind === 'set_opt_in') return `Set opt-in: ${escapeHtml(c.opt_in_event || '')}`;
       if (c.kind === 'human_handoff') return 'Hand off to a human';
       return escapeHtml(c.kind || '');
@@ -4526,7 +4531,10 @@ document.addEventListener('DOMContentLoaded', () => {
       container.innerHTML = `
         <div class="form-group"><label class="form-label">Action Kind</label>
           <select id="new-bot-flow-node-action-kind" class="form-input">
-            <option value="assign_tag">Assign Tag</option>
+            <option value="add_tag">Add Tag</option>
+            <option value="remove_tag">Remove Tag</option>
+            <option value="set_field">Set Contact Field</option>
+            <option value="clear_field">Clear Contact Field</option>
             <option value="set_opt_in">Set Opt-In Status</option>
             <option value="human_handoff">Hand Off to a Human</option>
           </select>
@@ -4599,9 +4607,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('new-bot-flow-node-action-fields');
     const kind = document.getElementById('new-bot-flow-node-action-kind')?.value;
     if (!container) return;
-    if (kind === 'assign_tag') {
+    if (kind === 'add_tag' || kind === 'remove_tag') {
       const options = Object.values(state.tagsById).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
-      container.innerHTML = `<div class="form-group"><label class="form-label">Tag</label><select id="new-bot-flow-node-tag-id" class="form-input">${options}</select></div>`;
+      container.innerHTML = `<div class="form-group"><label class="form-label" for="new-bot-flow-node-tag-id">Tag</label><select id="new-bot-flow-node-tag-id" class="form-input">${options}</select></div>`;
+    } else if (kind === 'set_field' || kind === 'clear_field') {
+      const options = state.contactAttributes.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(a.type)})</option>`).join('');
+      container.innerHTML = `<div class="form-group"><label class="form-label" for="new-bot-flow-node-attribute-id">Contact field</label><select id="new-bot-flow-node-attribute-id" class="form-input">${options}</select></div>`
+        + (kind === 'set_field' ? `<div class="form-group"><label class="form-label" for="new-bot-flow-node-field-value">Value</label><input id="new-bot-flow-node-field-value" class="form-input" maxlength="500" placeholder="e.g. Chennai or {{customer_name}}" /></div>` : '');
     } else if (kind === 'set_opt_in') {
       container.innerHTML = `
         <div class="form-group"><label class="form-label">New Status</label>
@@ -4664,7 +4676,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (type === 'action') {
       const kind = document.getElementById('new-bot-flow-node-action-kind').value;
-      if (kind === 'assign_tag') return { kind, tag_id: document.getElementById('new-bot-flow-node-tag-id').value };
+      if (kind === 'add_tag' || kind === 'remove_tag') return { kind, tag_id: document.getElementById('new-bot-flow-node-tag-id').value };
+      if (kind === 'clear_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value };
+      if (kind === 'set_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value, value: document.getElementById('new-bot-flow-node-field-value').value.trim() };
       if (kind === 'set_opt_in') return { kind, opt_in_event: document.getElementById('new-bot-flow-node-opt-in-event').value };
       return { kind };
     }

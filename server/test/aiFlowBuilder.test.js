@@ -55,7 +55,7 @@ function goodDraft(over = {}) {
       { key: 'n1', type: 'capture_reply', config: { body: 'What is your name?', attribute_id: attributeId, timeout_minutes: 120 } },
       { key: 'n2', type: 'send_template', config: { template_name: `${SUITE}fees`, template_params: [{ param: 'name', source: 'contact_name', value: '' }, { param: 'course', source: 'static', value: 'Class 10' }] } },
       { key: 'n3', type: 'send_interactive_buttons', config: { body: 'Anything else?', buttons: [{ id: 'btn_1', title: 'Talk to us' }, { id: 'btn_2', title: 'No thanks' }] } },
-      { key: 'n4', type: 'action', config: { action: 'assign_tag', tag_id: tagId } },
+      { key: 'n4', type: 'action', config: { action: 'add_tag', tag_id: tagId } },
       { key: 'n5', type: 'action', config: { action: 'human_handoff' } },
       { key: 'n6', type: 'end', config: {} },
     ],

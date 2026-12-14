@@ -773,3 +773,10 @@ Status: PENDING (owner)
 1. From another Instagram account, comment on the post the TNPSC "Test" rule watches.
 2. Expected: within a minute the comment is in Wasi's Instagram inbox and the rule's reply is sent.
 3. Sirah CRM still gets the same comment (its Instagram webhook keeps working).
+
+## 52. Flow tag and field steps (after deploy, no migration)
+1. Demo account > Automation > Flows > new flow: Send Text "Hi" -> Add Tag (any tag)
+   -> Set Contact Field (a text field, value "Chennai"). Activate it; a keyword rule "mc1test" starts it.
+2. From 9092766740 send "mc1test" to the demo number.
+3. Expected: the contact now shows the tag chip (its existing tag is kept) and the field = Chennai.
+4. Delete that tag, then try to re-activate the flow: activation is refused with "tag ... no longer exists".

@@ -1,4 +1,16 @@
 # Project memory
+## 2026-12-14 - ManyChat parity ("from tag to AI flow")
+- Owner approved the 7-phase plan (PLAN.md) and asked to build phase by phase.
+- MC-1: the flow "Assign tag" step overwrote `contacts.tag_id` and never wrote
+  `contact_tags`. Now `assign_tag` is an alias of `add_tag` (attach the chip;
+  primary tag only if none), so stored flows keep working. No migration:
+  `flow_nodes.config` is free jsonb.
+- Set-field values support `{{customer_name}}` only (the engine's one placeholder),
+  not the `{{name}}`/`{{phone}}` the first draft of the doc named.
+- DB-backed tests run against the local embedded Postgres
+  (`server/scripts/dev-postgres.js`, migrated with node-pg-migrate), never prod.
+- Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
+  flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)
 - Owner asked for "all the possible things" in Instagram DMs. Plan approved: order
   A (send files) -> C (files in automation) -> B (incoming media) -> D (buttons,

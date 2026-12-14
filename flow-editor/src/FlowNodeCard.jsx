@@ -243,13 +243,29 @@ export default function FlowNodeCard({ id, data, selected }) {
         </div>
       )}
 
-      {node.type === 'action' && cfg.kind === 'assign_tag' && (
+      {node.type === 'action' && ['add_tag', 'assign_tag', 'remove_tag'].includes(cfg.kind) && (
         <div className="wf-field nodrag">
-          <div className="wf-field-label">Tag</div>
+          <div className="wf-field-label">{cfg.kind === 'remove_tag' ? 'Remove tag' : 'Add tag'}</div>
           <select className="wf-select" value={cfg.tag_id || ''} onChange={(e) => onConfigChange({ ...cfg, tag_id: e.target.value })}>
             <option value="">Choose a tag…</option>
             {tags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
+        </div>
+      )}
+      {node.type === 'action' && (cfg.kind === 'set_field' || cfg.kind === 'clear_field') && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">{cfg.kind === 'clear_field' ? 'Clear contact field' : 'Contact field'}</div>
+          <select className="wf-select" aria-label="Contact field" value={cfg.attribute_id || ''} onChange={(e) => onConfigChange({ ...cfg, attribute_id: e.target.value })}>
+            <option value="">Choose a field…</option>
+            {attributes.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.type})</option>)}
+          </select>
+          {cfg.kind === 'set_field' && (
+            <>
+              <div className="wf-field-label">Value</div>
+              <input className="wf-input" aria-label="Value" maxLength={500} value={cfg.value || ''} placeholder="e.g. Chennai or {{customer_name}}"
+                onChange={(e) => onConfigChange({ ...cfg, value: e.target.value })} />
+            </>
+          )}
         </div>
       )}
       {node.type === 'action' && cfg.kind === 'set_opt_in' && (

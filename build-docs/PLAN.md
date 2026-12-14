@@ -4,6 +4,29 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Approved 2026-12-14 - ManyChat parity, "from tag to AI flow" (building; MC-1 built)
+- Goal: Wasi clients build the same automations ManyChat offers (tags, fields,
+  conditions, full step palette, source triggers, drip sequences, Instagram flows, AI
+  matching) on WhatsApp first, then Instagram. For existing Wasi clients; no new channels.
+- Out of scope: Messenger/TikTok/SMS/Telegram, template marketplace, e-mail channel.
+- Gap map and cross-cutting rules: `features/automation-parity-overview.md`.
+- Build order (by dependency; each phase = design doc -> tests -> commit + push):
+  1. `features/mc-1-flow-tags-fields.md` - add/remove tag, set/clear field; fixes the
+     flow "assign tag" that overwrites the primary tag and skips `contact_tags`.
+  2. `features/mc-2-flow-condition.md` - if/else on tag, field, opt-in, office hours.
+  3. `features/mc-3-flow-steps.md` - media, list, randomizer, go to flow, notify team,
+     webhook request; human handoff shows in the inbox.
+  4. `features/mc-4-triggers.md` - new chat, from ad, from QR code; exact/contains match.
+  5. `features/mc-5-sequences.md` - drip sequences (needs MC-1 actions).
+  6. `features/mc-6-instagram-flows.md` - flows on Instagram (own design pass first).
+  7. `features/mc-7-ai-in-flows.md` - AI intent triggers + AI step (needs decisions).
+- Owner decisions needed before the phase that uses them:
+  - MC-7 reverses the recorded 2026-12-07 decision "no AI step in live flows", and must
+    sit behind the AI legal gate (SPEC decision 24, `AI_LIVE_ALLOWLIST`).
+  - MC-6 changes the flow engine's send layer (WhatsApp-only today): biggest risk.
+  - Each phase's migration runs on the shared production DB only after confirmation.
+- Estimate: MC-1 to MC-4 about 1-2 days each; MC-5 2-3 days; MC-6 4-6 days; MC-7 3-4 days.
+
 ## Approved 2026-12-11 - Meta Lead Ads + Instagram automation (moved from Sirah CRM, building)
 - Goal: Wasi clients get Facebook/Instagram lead-form leads and Instagram
   automation (AI DM replies, comment replies, auto DM) next to WhatsApp.
