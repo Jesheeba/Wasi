@@ -1,3 +1,11 @@
+## feat(needs-person-alert): pop-up, sound and desktop alert when a chat needs a person
+- When a chat gets "Needs a person" (AI assistant handover, a flow's Hand off step, an
+  Instagram handover), everyone logged in to Wasi gets a pop-up with Open, a short sound
+  and, if the browser allows, a desktop notification, on any page, within 15 seconds.
+  Chat and Instagram menu items show how many are waiting.
+- `GET /api/chats/needs-person`; every tab polls it every 15 s. Chats already waiting at
+  login only show in the count. No migration.
+
 ## fix(instagram-account-note): replace the Facebook Page warning with a received note
 - The card said Meta sends nothing without a linked Facebook Page; live, @sirah_digital had no
   Page and worked, and @mentorstnpsc started after Disconnect + Connect. Warning and "Check

@@ -3737,3 +3737,26 @@ a.ig-file { text-decoration: none; }
 .import-map-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
 .import-map-sample { color: var(--text-muted); max-width: 240px; overflow-wrap: anywhere; font-size: var(--fs-caption, 0.8125rem); }
 .import-map-table select { min-width: 180px; }
+
+/* "Needs a person" alert (build-docs/features/needs-person-alert.md). */
+.nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  background: #92400E;
+}
+.nav-count[hidden] { display: none; }
+.sidebar.collapsed .nav-count { display: none; }
+.toast.toast-warning { background: #78350F; color: #fff; }
+.toast.needs-person-toast { align-items: center; }
+.needs-person-toast .toast-msg strong { display: block; }
+.needs-person-toast .toast-open {
+  background: #FEF3C7; color: #78350F; border: none; border-radius: 6px;
+  padding: 4px 10px; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+}
+.needs-person-toast .toast-open:focus-visible, .needs-person-toast .toast-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

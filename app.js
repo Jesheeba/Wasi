@@ -396,6 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
     authView.style.display = 'flex';
     stopSendabilityBannerPolling();
     stopCallPolling();
+    stopNeedsPersonPolling();
   }
 
   // client-suspension-paywall feature - hard block for status='suspended'.
@@ -802,6 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
     switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
     startPolling();
     startCallPolling();
+    startNeedsPersonPolling();
     refreshSendabilityBanner();
     startSendabilityBannerPolling();
   }
@@ -6799,6 +6801,140 @@ document.addEventListener('DOMContentLoaded', () => {
     if (callState.active) endActiveCall({ notifyServer: true, reason: 'hangup' });
     callState.ringing = [];
     renderCallBar();
+  }
+
+  // ---------- "Needs a person" alert (build-docs/features/needs-person-alert.md) ----------
+  // Every logged-in tab polls the pending handovers (AI assistant, a flow's
+  // Hand off step, Instagram) on every page. The first poll after login only
+  // records what is already waiting; anything new after that pops up, plays a
+  // short sound and, when allowed, shows a desktop notification.
+  const NEEDS_PERSON_POLL_MS = 15000;
+  const needsPerson = { timer: null, seen: null, busy: false, asked: false };
+
+  function needsPersonKey(h) { return `${h.channel}:${h.id}:${h.at}`; }
+
+  function needsPersonBeep() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      const ctx = new Ctx();
+      [0, 0.18].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = i ? 880 : 660;
+        const t = ctx.currentTime + offset;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.16);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 600);
+    } catch { /* sound is optional */ }
+  }
+
+  function openNeedsPerson(h) {
+    if (h.channel === 'instagram') {
+      switchView('instagram');
+      openIgConversation(h.id);
+    } else {
+      openChatById(h.id);
+    }
+  }
+
+  function showNeedsPersonToast(h) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    // At most 3 pop-ups at once; the menu badge carries the full count.
+    const open = container.querySelectorAll('.needs-person-toast');
+    if (open.length >= 3) open[0].remove();
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-warning needs-person-toast';
+    toast.setAttribute('role', 'alert');
+    const msg = document.createElement('span');
+    msg.className = 'toast-msg';
+    const title = document.createElement('strong');
+    title.textContent = `${h.name || 'A customer'} needs a person${h.channel === 'instagram' ? ' (Instagram)' : ''}`;
+    msg.append(title, document.createTextNode(h.reason || ''));
+    const dismiss = () => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 200); };
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'toast-open';
+    openBtn.textContent = 'Open';
+    openBtn.addEventListener('click', () => { dismiss(); openNeedsPerson(h); });
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast-close';
+    close.setAttribute('aria-label', 'Dismiss');
+    close.textContent = '×';
+    close.addEventListener('click', dismiss);
+    toast.append(msg, openBtn, close);
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+  }
+
+  function desktopNotifyNeedsPerson(h) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      const n = new Notification(`${h.name || 'A customer'} needs a person`, { body: h.reason || '', tag: needsPersonKey(h) });
+      n.onclick = () => { window.focus(); openNeedsPerson(h); n.close(); };
+    } catch { /* some browsers only allow notifications from a service worker */ }
+  }
+
+  // Browsers want a click before asking; ask once, on the first click after login.
+  function askNotificationPermissionOnce() {
+    if (needsPerson.asked || IS_ANDROID_APP || !('Notification' in window) || Notification.permission !== 'default') return;
+    needsPerson.asked = true;
+    document.addEventListener('click', () => { Notification.requestPermission().catch(() => {}); }, { once: true });
+  }
+
+  function renderNeedsPersonBadges(list) {
+    const counts = { whatsapp: 0, instagram: 0 };
+    list.forEach((h) => { counts[h.channel] = (counts[h.channel] || 0) + 1; });
+    [['nav-needs-person-chat', counts.whatsapp], ['nav-needs-person-ig', counts.instagram]].forEach(([id, n]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = !n;
+      el.textContent = n > 49 ? '50+' : String(n);
+      el.setAttribute('aria-label', `${n} need a person`);
+    });
+  }
+
+  async function pollNeedsPerson() {
+    if (!state.user || appShell.style.display === 'none' || needsPerson.busy) return;
+    needsPerson.busy = true;
+    try {
+      const list = await authFetch('/api/chats/needs-person');
+      renderNeedsPersonBadges(list);
+      const first = needsPerson.seen === null;
+      if (first) needsPerson.seen = new Set();
+      const fresh = list.filter((h) => !needsPerson.seen.has(needsPersonKey(h)));
+      list.forEach((h) => needsPerson.seen.add(needsPersonKey(h)));
+      if (!first && fresh.length) {
+        needsPersonBeep();
+        fresh.slice(0, 3).forEach((h) => { showNeedsPersonToast(h); desktopNotifyNeedsPerson(h); });
+      }
+    } catch (_err) {
+      // Transient poll failure; a 401/402 is already handled by authFetch.
+    } finally {
+      needsPerson.busy = false;
+    }
+  }
+
+  function startNeedsPersonPolling() {
+    if (needsPerson.timer) return;
+    askNotificationPermissionOnce();
+    needsPerson.timer = setInterval(pollNeedsPerson, NEEDS_PERSON_POLL_MS);
+    pollNeedsPerson();
+  }
+
+  function stopNeedsPersonPolling() {
+    clearInterval(needsPerson.timer);
+    needsPerson.timer = null;
+    needsPerson.seen = null;
+    renderNeedsPersonBadges([]);
+    document.querySelectorAll('.needs-person-toast').forEach((t) => t.remove());
   }
 
   // Meta needs the complete SDP (all ICE candidates), not trickle ICE.

@@ -1834,3 +1834,17 @@ Four files failed on master. No app code changed; three tests were stale.
   failure ("an Agent gets no checklist") waits for a redirect the invite page dropped in
   99a5698 (2026-12-08); unrelated, not fixed here.
 - Local embedded DB was behind; migrated it to 140 first (local only).
+
+## needs-person-alert, 2026-12-14
+- needsPersonAlert.test.js 2/2 (own embedded Postgres; no WhatsApp send): API lists only
+  the caller's open handovers, WhatsApp + Instagram, newest first (resolved, no-handover
+  and another account's excluded); browser: a chat already waiting at login shows only
+  the count, a new handover pops up with name + reason, Open opens the chat and closes the
+  pop-up, resolving drops the count.
+- Regression (local crm_dev / own DBs): accessibility, oneSystem, aiAgent, aiAgentUI,
+  chatAssignment, designSystemPhase1, instagramUI, themeAndVisualRefresh,
+  whatsappCallingUI green. themeAndVisualRefresh AC4 caught a literal #fff on the Open
+  button; fixed (#FEF3C7). chatUiPass 2/3/5/9 fail before and after this change: the
+  invite page shows "Open Wasi" instead of redirecting since 99a5698 (stale test).
+  settingsRedesign webhook card expects 4 events, the working copy has 5 (another
+  session's uncommitted lead-form event), not this change.

@@ -625,3 +625,11 @@ further since the account was confirmed working.
   connecting; @mentorstnpsc got nothing until Disconnect + Connect (Page link alone did not help).
 - Decision (owner asked): card warns no more about the Page; it shows last received event or
   reconnect advice. `ensurePage`/`page_check` kept server-side. See features/instagram-account-note.md.
+
+## 2026-12-14 - "Needs a person" alert is in Wasi, not WhatsApp or email
+- Owner chose an in-Wasi alert (pop-up, sound, desktop notification, menu count) over the
+  2026-12-08 WhatsApp-alert design (still unapproved) and email. Reaches only people with
+  Wasi open in a browser; the Android app WebView gets the pop-up and count, no desktop
+  notification. Polling every 15 s (no push channel), like calls.
+- Owner thinks the 2-hour post-handover pause can be changed by an admin; it can't, it is
+  fixed in `aiAgent/agentService.js`. Left as is (owner: "leave it").

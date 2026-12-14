@@ -34,6 +34,24 @@ router.get('/', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (re
   }));
 }));
 
+// "Needs a person" alert (build-docs/features/needs-person-alert.md): every
+// logged-in tab polls this to pop up a new handover. WhatsApp chats and
+// Instagram conversations with a pending handover, newest first. Declared
+// before '/:id' so that route does not catch it.
+router.get('/needs-person', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
+  const { rows } = await req.db.query(
+    `select * from (
+       select 'whatsapp' as channel, id, coalesce(nullif(name, ''), phone) as name, ai_handover_reason as reason, ai_handover_at as at
+         from chats where client_id = $1 and ai_handover_reason is not null and status <> 'resolved'
+       union all
+       select 'instagram', id, coalesce('@' || handle, 'Instagram user'), ai_handover_reason, ai_handover_at
+         from ig_conversations where client_id = $1 and ai_handover_reason is not null
+     ) h order by at desc nulls last limit 50`,
+    [req.clientId]
+  );
+  res.json(rows);
+}));
+
 router.get('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const chat = await chatsRepo.findById(req.db, req.clientId, req.params.id);

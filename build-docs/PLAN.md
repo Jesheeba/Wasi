@@ -183,6 +183,13 @@ separately, in build order:
 Until each one ships, its page is shown in the nav with a "Coming soon"
 badge (no fake data), so the owner's original request is met on day one.
 
+## Built - 2026-12-14 - "Needs a person" alert in Wasi
+
+- [needs-person-alert](features/needs-person-alert.md) - pop-up, sound, desktop
+  notification and menu counts when a chat is handed to a person (owner: "if the
+  system need a person tag is raised it must give an internal notification", chose
+  "In Wasi"). No migration. Live check: `MANUAL_TESTS.md` #66.
+
 ## Built - 2026-12-08 - OpenAI as a second AI provider
 
 - [openai-provider](features/openai-provider.md) - built + tested with a

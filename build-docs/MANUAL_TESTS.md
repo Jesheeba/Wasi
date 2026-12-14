@@ -931,3 +931,14 @@ reply: ask the owner before running.
    answers as before. Activity shows "Meaning check: no rule fits".
 5. Live eval: send the 20 messages in server/test/mc7bIntentTriggers.test.js (EVAL) with
    the three rules from that test; note how many route correctly (target: 18 of 20).
+
+## 66. "Needs a person" alert (after deploy)
+Account support@sirahdigital.in, your phone 9092766740.
+1. Log in on a computer browser. On the first click, allow notifications if asked.
+2. Open any page other than Chat (e.g. Contacts) and leave it.
+3. From 9092766740 ask the assistant something not in its knowledge (or wait for the
+   2-hour pause to end first). Within about 15 s: a pop-up "<name> needs a person" with
+   the reason, a short sound, a desktop notification (also when the tab is in the
+   background), and a count on the Chat menu item.
+4. Click Open: the chat opens. Reply from the inbox: the count drops on the next poll.
+5. Reload the page while a chat is still waiting: no pop-up again, the count stays.
