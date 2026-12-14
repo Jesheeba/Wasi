@@ -75,9 +75,17 @@ async function actionIssues(db, clientId, node) {
 // Steps a channel can't send (mc-6). Instagram has no templates, Forms or list
 // messages, and WhatsApp opt-in is a WhatsApp consent action.
 const NOT_ON_INSTAGRAM = { send_template: 'Send Template', send_form: 'Send Form', send_list: 'Send List' };
+// Instagram allows messages only within 24 hours of the person's last message,
+// so a longer wait means the next message can't be sent (mc-6b).
+const IG_MAX_DELAY_MINUTES = 23 * 60;
 function channelIssues(node, channel) {
-  if (channel !== 'instagram') return [];
   const issue = (message) => [{ nodeId: node.id, edgeId: null, code: 'step_not_on_channel', message }];
+  if (channel !== 'instagram') {
+    return node.type === 'ask_whatsapp_number' ? issue('Ask for WhatsApp number is an Instagram step: on WhatsApp the number is already known.') : [];
+  }
+  if (node.type === 'delay' && Number(node.config?.duration_minutes) > IG_MAX_DELAY_MINUTES) {
+    return [{ nodeId: node.id, edgeId: null, code: 'instagram_delay_too_long', message: 'Instagram only allows messages within 24 hours of the person\'s last message. Keep this wait at 23 hours or less.' }];
+  }
   if (NOT_ON_INSTAGRAM[node.type]) return issue(`${NOT_ON_INSTAGRAM[node.type]} is a WhatsApp step and can't run in an Instagram flow.`);
   if (node.type === 'action' && node.config?.kind === 'set_opt_in') return issue('Set opt-in is a WhatsApp step and can\'t run in an Instagram flow.');
   return [];
@@ -231,6 +239,15 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
             message: `This condition has no "${outcome === 'true' ? 'Yes' : 'No'}" branch - contacts who land there stop.`,
           });
         }
+      }
+    }
+
+    if (node.type === 'ask_whatsapp_number') {
+      if (!outgoing.some((e) => e.condition_type === 'always')) {
+        issues.push({ nodeId: node.id, edgeId: null, code: 'ask_number_dead_end', message: 'This step has no branch for when a number is given - the flow would stop there.' });
+      }
+      if (!String(node.config?.body || '').trim()) {
+        issues.push({ nodeId: node.id, edgeId: null, code: 'ask_number_body_missing', message: 'No question text set for this step.' });
       }
     }
 

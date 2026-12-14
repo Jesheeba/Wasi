@@ -102,6 +102,9 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
   randomizer: new Set(['path']),
   go_to_flow: new Set([]), // continues in the target flow
   http_request: new Set(['success', 'failure']), // mc-3b webhook
+  // mc-6b, Instagram only: waits for a number like capture_reply ('always'),
+  // 'timeout' = no reply in time or a second answer that isn't a number.
+  ask_whatsapp_number: new Set(['always', 'timeout']),
 };
 
 // A run of steps that never waits (sends, actions, conditions) is capped, so
@@ -799,6 +802,52 @@ function igButtonEvent(node, inboundEvent, chat) {
   return button ? { kind: 'button_click', buttonId: button.id, buttonTitle: button.title, text: inboundEvent.text } : inboundEvent;
 }
 
+// "Ask for WhatsApp number" (mc-6b): a number continues via 'always' with the
+// linked contact (a new number creates and links one, so later tag / field /
+// sequence steps act on it); anything else is asked again once, then follows
+// 'timeout', or ends the run when there is no such branch. Always handled:
+// the step owns the reply either way, so rules and the AI stay out of it.
+async function askWhatsappNumberReply(db, clientId, contact, chat, flowState, node, edges, inboundEvent) {
+  const steps = require('./igFlowSteps');
+  const handled = { handled: true, how: 'flow_capture_reply' };
+  const result = await steps.captureWhatsappNumber(db, clientId, chat.conversation, inboundEvent.text);
+  const detail = { whatsappNumber: { outcome: result.outcome, phone: result.phone || null } };
+  if (result.phone) {
+    const alwaysEdge = edges.find((e) => e.condition_type === 'always');
+    if (alwaysEdge) {
+      await continueFlow(db, clientId, result.contact || await steps.contactFor(clientId, chat.conversation), chat, flowState, alwaysEdge, 'reply_captured', detail);
+    } else {
+      await finishRun(db, clientId, contact, chat, flowState, 'reply_captured', detail);
+    }
+    return handled;
+  }
+  if (!(await steps.alreadyAskedAgain(db, clientId, flowState))) {
+    let error = null;
+    try { await steps.askNumberAgain(chat, node); } catch (err) { error = err.message; }
+    await flowEventsRepo.record(db, {
+      clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: node.id,
+      eventType: 'unmatched_input', detail: { invalid_number: true, inboundEvent, ...(error ? { error } : {}) },
+    });
+    return handled;
+  }
+  const timeoutEdge = edges.find((e) => e.condition_type === 'timeout');
+  detail.whatsappNumber.gaveUp = true;
+  if (timeoutEdge) await continueFlow(db, clientId, contact, chat, flowState, timeoutEdge, 'reply_captured', detail);
+  else await finishRun(db, clientId, contact, chat, flowState, 'reply_captured', detail);
+  return handled;
+}
+
+// Ends a resting run where it is (same CAS as continueFlow).
+async function finishRun(db, clientId, contact, chat, flowState, eventType, detail) {
+  await flowEventsRepo.record(db, {
+    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: flowState.current_node_id, eventType, detail,
+  });
+  await contactFlowStateRepo.advance(db, {
+    clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version,
+    nodeId: flowState.current_node_id, status: 'completed',
+  });
+}
+
 async function continueActiveFlow(db, clientId, contact, chat, flowState, inboundEvent, msg) {
   const edges = await flowEdgesRepo.listForNode(db, clientId, flowState.current_node_id);
   const currentNode = await flowNodesRepo.findById(db, clientId, flowState.current_node_id);
@@ -820,6 +869,8 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
     // this before activation) that somehow reached runtime anyway. Falls
     // through to the same 'unmatched_input' recording every other
     // no-match case gets, rather than a special case here.
+  } else if (currentNode?.type === 'ask_whatsapp_number' && isInstagram(chat)) {
+    return askWhatsappNumberReply(db, clientId, contact, chat, flowState, currentNode, edges, inboundEvent);
   } else if (isInstagram(chat) && AUTO_ADVANCE_TYPES.has(currentNode?.type)) {
     // Only an Instagram run rests on a sending step: after a comment's private
     // reply (runSteps' pause). The person's DM, whatever it says, continues it.

@@ -1,3 +1,13 @@
+## feat(mc-6b-instagram-contact-link): link Instagram chats to WhatsApp contacts
+- New Instagram flow step "Ask for WhatsApp number": a new number creates the WhatsApp
+  contact and links the chat, so later tag, field and sequence steps act on it; a number
+  that already belongs to a contact is shown in the Instagram inbox with "Link to
+  <name>" for a person to confirm. Not a number: asked again once, then the "no reply"
+  branch. Migration 138.
+- Instagram inbox shows the linked contact (with Unlink) and the bot flow the person is
+  in. Instagram flows refuse a wait over 23 hours. Merging duplicate contacts keeps the
+  link.
+
 ## fix(phone-duplicates): popup with the reason for every row a CSV import rejected
 - After an import that rejected rows, a popup lists each one (row, name, phone, reason);
   "See why N rows were not imported" on the page reopens it.

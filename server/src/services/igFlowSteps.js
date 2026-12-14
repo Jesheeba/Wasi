@@ -14,6 +14,8 @@ const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const flowEngine = require('./flowEngine');
+const contactsRepo = require('../repositories/contactsRepo');
+const { withIndiaCode } = require('../utils/csvContacts');
 
 const MEDIA_KIND = { image: 'image', video: 'video', document: 'file' };
 const NEEDS_CONTACT = new Set([...flowEngine.TAG_FIELD_ACTIONS, 'subscribe_sequence', 'unsubscribe_sequence']);
@@ -24,10 +26,76 @@ function igContact(conversation) {
   return { id: null, name: conversation?.handle || '', phone: '' };
 }
 
-// The contact an Instagram run acts on. Until MC-6b links conversations to
-// WhatsApp contacts this is always the stand-in.
+// The contact an Instagram run acts on: the linked WhatsApp contact (mc-6b),
+// read fresh because a step or a person may have just linked it, else the
+// stand-in.
 async function contactFor(clientId, conversation) {
-  return igContact(conversation);
+  const { rows: [linked] } = await pool.query(
+    `select c.* from ig_conversations g join contacts c on c.id = g.contact_id and c.client_id = g.client_id
+      where g.client_id = $1 and g.id = $2`,
+    [clientId, conversation.id]
+  );
+  return linked || igContact(conversation);
+}
+
+// "Ask for WhatsApp number" (mc-6b). A full number with country code, from a
+// reply like "98765 43210" or "my number is +65 9123 4567": an Indian 10-digit
+// mobile gets 91 (the phone-duplicates rule). With "+" or "00" typed, 10-15
+// digits (Singapore is 65 + 8); without, the result must be 11-15 digits, so a
+// bare 10-digit number that isn't an Indian mobile is not guessed at.
+function parseWhatsappNumber(text) {
+  const m = String(text || '').replace(/\p{Cf}/gu, '').match(/(?:\+|00)?\d[\d\s\-().]{7,22}\d/);
+  if (!m) return null;
+  const phone = withIndiaCode(m[0]);
+  return (/^(\+|00)/.test(m[0]) ? /^\d{10,15}$/ : /^\d{11,15}$/).test(phone) ? phone : null;
+}
+
+async function findContactByNumber(db, clientId, phone) {
+  return (await contactsRepo.findByPhone(db, clientId, phone))
+    || (/^91\d{10}$/.test(phone) ? contactsRepo.findByPhone(db, clientId, phone.slice(2)) : null);
+}
+
+// Saves the number on the conversation and links a contact when it is safe:
+// a new number creates the contact (opt-in left unknown) and links it; a
+// number that already belongs to a contact is NOT linked (anyone can type
+// someone else's number), the inbox offers the link instead; an already
+// linked conversation keeps its link. Returns { outcome, phone, contact? }.
+async function captureWhatsappNumber(db, clientId, conversation, text) {
+  const phone = parseWhatsappNumber(text);
+  if (!phone) return { outcome: 'invalid' };
+  const { rows: [conv] } = await db.query(
+    'update ig_conversations set whatsapp_phone = $3, whatsapp_phone_at = now() where client_id = $1 and id = $2 returning contact_id',
+    [clientId, conversation.id, phone]
+  );
+  if (conv?.contact_id) return { outcome: 'already_linked', phone };
+  if (await findContactByNumber(db, clientId, phone)) return { outcome: 'matches_contact', phone };
+  const { rows: [created] } = await db.query(
+    `insert into contacts (client_id, name, phone, status) values ($1, $2, $3, 'Active')
+     on conflict (client_id, phone) do nothing returning *`,
+    [clientId, conversation.handle || phone, phone]
+  );
+  if (!created) return { outcome: 'matches_contact', phone }; // someone saved it a moment ago
+  const { rowCount } = await db.query(
+    'update ig_conversations set contact_id = $3 where client_id = $1 and id = $2 and contact_id is null',
+    [clientId, conversation.id, created.id]
+  );
+  return rowCount ? { outcome: 'created_and_linked', phone, contact: created } : { outcome: 'already_linked', phone };
+}
+
+const DEFAULT_RETRY = "That doesn't look like a WhatsApp number. Please send it with your country code, for example +91 98765 43210.";
+async function askNumberAgain(chat, node) {
+  await send(chat, { channel: 'dm', body: String(node.config?.retry_body || '').trim() || DEFAULT_RETRY });
+}
+
+// The step re-asks once: true when that already happened while waiting here.
+async function alreadyAskedAgain(db, clientId, flowState) {
+  const { rows: [r] } = await db.query(
+    `select count(*)::int as n from flow_events
+      where client_id = $1 and ig_conversation_id = $2 and node_id = $3 and event_type = 'unmatched_input'
+        and detail->>'invalid_number' = 'true' and created_at >= coalesce($4::timestamptz, $5::timestamptz)`,
+    [clientId, flowState.ig_conversation_id, flowState.current_node_id, flowState.waiting_since, flowState.created_at]
+  );
+  return r.n > 0;
 }
 
 function igChat(account, conversation, startEvent = null) {
@@ -66,7 +134,7 @@ async function executeNode(db, clientId, contact, chat, node) {
   const c = node.config || {};
   const body = (text) => flowEngine.renderBody(text, contact);
 
-  if (node.type === 'send_text' || node.type === 'capture_reply') {
+  if (node.type === 'send_text' || node.type === 'capture_reply' || node.type === 'ask_whatsapp_number') {
     const event = takeStartEvent(chat);
     if (event) {
       await send(chat, { channel: 'private', body: body(c.body), event });
@@ -112,4 +180,7 @@ async function executeNode(db, clientId, contact, chat, node) {
   throw new Error(`The "${node.type}" step is not available on Instagram.`);
 }
 
-module.exports = { executeNode, igContact, igChat, contactFor, NO_CONTACT };
+module.exports = {
+  executeNode, igContact, igChat, contactFor, NO_CONTACT,
+  parseWhatsappNumber, captureWhatsappNumber, askNumberAgain, alreadyAskedAgain,
+};

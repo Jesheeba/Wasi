@@ -40,6 +40,11 @@
   "the AI answers the rest"): it is the approved "DM default reply", runs once per
   conversation per 24h, only after keyword rules and never while a flow is active.
   A flow channel is fixed at creation; rules and Go to Flow never cross channels.
+- MC-6b (2026-12-14): a WhatsApp number typed in an Instagram flow creates and links a
+  contact only when the number is new; a number that is already a contact, or a chat
+  already linked, is never relinked by the bot (a person links from the inbox). Typed
+  numbers get no consent event (opt-in stays unknown). Instagram flows refuse a Delay
+  over 23h (blocking, not a warning: validation has no warning level).
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)

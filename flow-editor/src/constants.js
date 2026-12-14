@@ -20,6 +20,7 @@ export const FLOW_EDGE_TYPES_BY_NODE_TYPE = {
   randomizer: ['path'],
   go_to_flow: [],
   http_request: ['success', 'failure'],
+  ask_whatsapp_number: ['always', 'timeout'],
 };
 
 export const FLOW_EDGE_TYPE_LABELS = {
@@ -96,6 +97,7 @@ export const NODE_TYPE_LABELS = {
   go_to_flow: 'Go to Flow',
   notify_team: 'Notify Team',
   http_request: 'Webhook',
+  ask_whatsapp_number: 'Ask for WhatsApp number',
 };
 
 // Palette entries - one per creatable node shape. 'action' nodes carry a
@@ -117,6 +119,7 @@ export const PALETTE_ITEMS = [
   { paletteId: 'subscribe_sequence', type: 'action', label: 'Add to Sequence', defaultConfig: { kind: 'subscribe_sequence', sequence_id: '' } },
   { paletteId: 'unsubscribe_sequence', type: 'action', label: 'Remove from Sequence', defaultConfig: { kind: 'unsubscribe_sequence', sequence_id: '' } },
   { paletteId: 'capture_reply', type: 'capture_reply', label: 'Capture Reply', defaultConfig: { body: '', attribute_id: '' } },
+  { paletteId: 'ask_whatsapp_number', type: 'ask_whatsapp_number', label: 'Ask for WhatsApp number', defaultConfig: { body: "What's your WhatsApp number? Please include the country code, for example +91 98765 43210." } },
   { paletteId: 'send_form', type: 'send_form', label: 'Send Form', defaultConfig: { form_id: '', body: 'Please fill in this short form.', cta: 'Open form' } },
   { paletteId: 'condition', type: 'condition', label: 'Condition', defaultConfig: { match: 'all', rules: [{ subject: 'tag', op: 'has', ref: '' }] } },
   { paletteId: 'send_media', type: 'send_media', label: 'Send Media', defaultConfig: { media_type: 'image', media_url: '' } },
@@ -128,10 +131,13 @@ export const PALETTE_ITEMS = [
   { paletteId: 'end', type: 'end', label: 'End', defaultConfig: {} },
 ];
 
-// Steps Instagram cannot send (mc-6); the server refuses them on an Instagram flow too.
+// Steps Instagram cannot send (mc-6), and the Instagram-only step (mc-6b); the
+// server refuses each on the other channel too.
 const NOT_ON_INSTAGRAM = new Set(['send_template', 'send_form', 'send_list', 'set_opt_in']);
+const ONLY_ON_INSTAGRAM = new Set(['ask_whatsapp_number']);
 export function paletteFor(channel) {
-  return channel === 'instagram' ? PALETTE_ITEMS.filter((p) => !NOT_ON_INSTAGRAM.has(p.paletteId)) : PALETTE_ITEMS;
+  const hidden = channel === 'instagram' ? NOT_ON_INSTAGRAM : ONLY_ON_INSTAGRAM;
+  return PALETTE_ITEMS.filter((p) => !hidden.has(p.paletteId));
 }
 
 export function legalEdgeTypesFor(nodeType) {

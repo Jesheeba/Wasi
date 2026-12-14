@@ -44,7 +44,7 @@ async function mergeContacts(db, clientId, dropId, keepId) {
     lists: await move(db, 'contact_list_members', 'contact_id', dropId, keepId, ['contact_list_id']),
     consentEvents: await move(db, 'consent_events', 'contact_id', dropId, keepId),
   };
-  for (const t of ['broadcast_recipients', 'leads', 'whatsapp_calls', 'whatsapp_flow_responses']) {
+  for (const t of ['broadcast_recipients', 'leads', 'whatsapp_calls', 'whatsapp_flow_responses', 'ig_conversations']) {
     await move(db, t, 'contact_id', dropId, keepId);
   }
 

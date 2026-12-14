@@ -868,3 +868,17 @@ rules limited to one test post / a test keyword, and delete them afterwards.
 1. Fortune Innovatives > Contacts > Import CSV with `00_Test_List.csv`: "Imported 4 contacts."
    with no rejected rows; "See 4 notes" lists only the ignored columns.
 2. Search `73054 26819` (with the space): Aakash kummar is found.
+
+## 62. Instagram chat linked to a WhatsApp contact (after migration 138 + deploy)
+Same setup as #58 (Instagram-connected account with the owner's OK, your second
+Instagram account as the customer, a test keyword only).
+1. Instagram flow "mc6btest": Ask for WhatsApp number -> Add Tag "ig-lead" -> Send Text
+   "Thanks!". Activate; Instagram rule: DM keyword "mc6btest" -> Start a bot flow.
+2. DM "mc6btest": the question arrives. Reply "hello": asked again once. Reply with a
+   number that is not a contact yet (with the owner's OK, e.g. a spare test number):
+   "Thanks!" arrives; Contacts has a new contact named after the Instagram handle with
+   that number (91 added) and tag ig-lead; the Instagram inbox shows "WhatsApp contact:".
+3. Unlink in the inbox, run the flow again and give the same number: not relinked; the
+   inbox says it belongs to that contact with "Link to <name>". Click it: linked again.
+4. While the flow waits, the thread header shows "In bot flow: mc6btest".
+5. A Delay of 24 hours in an Instagram flow: Activate is refused.

@@ -187,7 +187,8 @@ export default function FlowNodeCard({ id, data, selected }) {
 
   const hasIssue = issues && issues.length > 0;
   const alwaysEdge = outgoingEdges.find((e) => e.condition_type === 'always');
-  const showAlwaysHandle = ['send_text', 'send_template', 'delay', 'action', 'capture_reply', 'send_form', 'send_media', 'notify_team'].includes(node.type) && !alwaysEdge;
+  const showAlwaysHandle = ['send_text', 'send_template', 'delay', 'action', 'capture_reply', 'send_form', 'send_media', 'notify_team', 'ask_whatsapp_number'].includes(node.type) && !alwaysEdge;
+  const asks = node.type === 'capture_reply' || node.type === 'ask_whatsapp_number';
   const waitsLikeButtons = node.type === 'send_interactive_buttons' || node.type === 'send_list';
 
   const nodeLabel = (n) => (n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-');
@@ -212,10 +213,19 @@ export default function FlowNodeCard({ id, data, selected }) {
         </div>
       )}
 
-      {(node.type === 'send_text' || waitsLikeButtons || node.type === 'capture_reply' || node.type === 'send_form') && (
+      {(node.type === 'send_text' || waitsLikeButtons || asks || node.type === 'send_form') && (
         <div className="wf-field nodrag">
-          <div className="wf-field-label">{node.type === 'capture_reply' ? 'Question' : 'Body'} <CharCount value={body} max={1024} /></div>
+          <div className="wf-field-label">{asks ? 'Question' : 'Body'} <CharCount value={body} max={1024} /></div>
           <textarea className="wf-textarea" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={node.type === 'capture_reply' ? "What's your full name?" : 'Hi {{customer_name}}, …'} />
+        </div>
+      )}
+
+      {node.type === 'ask_whatsapp_number' && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">If the reply isn't a number, ask again with</div>
+          <DebouncedInput className="wf-input" maxLength={900} value={cfg.retry_body || ''} placeholder="Default: please send it with your country code"
+            onCommit={(v) => onConfigChange({ ...cfg, retry_body: v || undefined })} />
+          <div className="wf-field-static">A new number creates a WhatsApp contact and links this chat to it. A number that already belongs to a contact is offered in the Instagram inbox for someone to link.</div>
         </div>
       )}
 
@@ -273,7 +283,7 @@ export default function FlowNodeCard({ id, data, selected }) {
         </div>
       )}
 
-      {node.type === 'capture_reply' && (
+      {asks && (
         <div className="wf-field nodrag">
           <div className="wf-field-label">Timeout (minutes)</div>
           <input
@@ -507,7 +517,7 @@ export default function FlowNodeCard({ id, data, selected }) {
       {/* capture_reply's optional "no reply arrived" escape hatch - same
           inline-picker pattern as send_interactive_buttons' timeout branch,
           since it's the one branch here that isn't a drag-from-handle. */}
-      {(node.type === 'capture_reply' || node.type === 'send_form') && (
+      {(asks || node.type === 'send_form') && (
         <div className="wf-branches">
           {outgoingEdges.filter((e) => e.condition_type === 'timeout').map((e) => (
             <BranchRow key={e.id} edge={e} targetLabel={nodeLabel(findNode(e.to_node_id))} onDelete={() => onDeleteEdge(e.id)} />

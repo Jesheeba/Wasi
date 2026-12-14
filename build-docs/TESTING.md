@@ -1,5 +1,31 @@
 # Testing
 
+## mc-6b-instagram-contact-link, 2026-12-14
+- mc6bInstagramContactLink.test.js 10/10 (own embedded Postgres, migrations incl. 138;
+  Meta faked): number parsing (91 added, typed country code kept, Singapore +65 8
+  digits, bare non-Indian 10 digits refused); AC3 step refused on a WhatsApp flow,
+  dead-end/empty question flagged, Instagram delay over 23h refused (23h and WhatsApp
+  delays fine); AC4 new number -> contact created and linked, tag step after it tags
+  the contact, a later run reuses the link, inbox shows contact + flow; existing number
+  -> not linked, tag skipped, no second contact, inbox suggests it, link/unlink via
+  PUT with audit rows; link refuses another account's contact, bad id, unknown chat;
+  re-ask once then timeout branch, AI silent; no timeout branch -> run ends; linked chat
+  keeps its link on a new number; contact delete unlinks; merge moves the link; runner
+  timeout on the question.
+- mc6bInstagramContactLinkUI.test.js 2/2 (browser): Add Step offers the step only on
+  Instagram flows and saves question/retry/timeout; Visual Editor palette likewise;
+  inbox flow badge, "Link to <name>", Unlink.
+- Bugs found by the tests and fixed in the feature: the re-ask lookup compared a
+  timestamp with an untyped parameter (cast added); "+65 9123 4567" was refused (typed
+  country code now allows 10 digits).
+- Regression, 50 files one at a time on the local Postgres (flow*, automation*,
+  aiFlow*, aiAgent*, mc*, botFlow*, ig*/instagram*, sequence*, phoneDuplicates,
+  contactsDelete, contactsBulkTags, apiV1Automation, metaWebhookDispatch,
+  webhookForwarding, accessibility, publicApiDocs, whatsappQuickWins*, segmentBuilderUI,
+  optInKeywordPhase4, comingSoon*): 437 pass, 2 fail = the pre-existing admin axe pair
+  (accessibility.test.js, unchanged since MC-5). phoneDuplicates first failed only
+  because the local database lacked migration 138; 6/6 after migrating it.
+
 ## mc-6a-instagram-flows, 2026-12-14
 - mc6InstagramFlows.test.js 12/12 (own embedded Postgres, all migrations incl. 137;
   Meta faked): matchRule (story mention, DM keyword before "*", "*" only when allowed,

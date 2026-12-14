@@ -14,6 +14,7 @@ const instagram = require('../services/instagramService');
 const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
+const auditLogRepo = require('../repositories/auditLogRepo');
 
 const LIST_LIMIT = 50;
 const baseUrl = () => String(process.env.APP_URL || '').replace(/\/+$/, '');
@@ -155,8 +156,48 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   res.json({
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
     dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+    ...(await linkView(req, c)),
     timeline,
   });
+}));
+
+// mc-6b: the WhatsApp contact this person is linked to, the number they gave
+// (with the contact it belongs to, offered as a link when not linked), and the
+// bot flow they are in.
+const contactView = (r) => (r ? { id: r.id, name: r.name, phone: r.phone } : null);
+async function linkView(req, c) {
+  const one = async (sql, params) => (await req.db.query(sql, params)).rows[0] || null;
+  const linked = c.contact_id ? await one('select id, name, phone from contacts where client_id = $1 and id = $2', [req.clientId, c.contact_id]) : null;
+  const phone = c.whatsapp_phone;
+  const suggested = !linked && phone
+    ? await one('select id, name, phone from contacts where client_id = $1 and phone = any($2) order by phone = $3 desc limit 1',
+      [req.clientId, /^91\d{10}$/.test(phone) ? [phone, phone.slice(2)] : [phone], phone])
+    : null;
+  const flow = await one(
+    `select f.id, f.name from contact_flow_state s join automation_flows f on f.id = s.flow_id
+      where s.client_id = $1 and s.ig_conversation_id = $2 and s.status in ('active', 'processing')`,
+    [req.clientId, c.id]
+  );
+  return { contact: contactView(linked), whatsappPhone: phone || null, suggestedContact: contactView(suggested), flow };
+}
+
+// Link this Instagram person to a WhatsApp contact (a person confirms it, e.g.
+// after they gave a number that already belongs to a contact), or unlink.
+router.put('/conversations/:id/contact', anyRole, asyncHandler(async (req, res) => {
+  const { contactId } = z.object({ contactId: z.string().uuid().nullable() }).parse(req.body);
+  const c = await ownConversation(req);
+  if (!c) return res.status(404).json({ error: 'Conversation not found' });
+  let contact = null;
+  if (contactId) {
+    contact = (await req.db.query('select id, name, phone from contacts where client_id = $1 and id = $2', [req.clientId, contactId])).rows[0];
+    if (!contact) return res.status(404).json({ error: 'Contact not found' });
+  }
+  await req.db.query('update ig_conversations set contact_id = $2 where id = $1', [c.id, contact?.id || null]);
+  await auditLogRepo.record({
+    actor_type: 'client', actor_id: req.clientId, action: contact ? 'ig_contact_linked' : 'ig_contact_unlinked',
+    target: `${req.clientId}: Instagram @${c.handle || c.ig_user_id}${contact ? ` linked to contact ${contact.id}` : ' unlinked'}`,
+  });
+  res.json({ contact: contactView(contact) });
 }));
 
 router.patch('/conversations/:id', anyRole, asyncHandler(async (req, res) => {

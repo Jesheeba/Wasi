@@ -3683,6 +3683,7 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .ig-thread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-light); }
 .ig-thread-head .settings-card-title { margin: 0; }
 .ig-mute { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-label); }
+.ig-contact-link { flex-basis: 100%; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-label); color: var(--text-muted); }
 .ig-timeline { list-style: none; margin: 0; padding: 12px 0; display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
 .ig-msg { max-width: 80%; padding: 8px 12px; border-radius: 10px; background: var(--bg-muted); }
 .ig-msg p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

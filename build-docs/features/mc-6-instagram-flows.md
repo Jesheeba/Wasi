@@ -1,13 +1,48 @@
 # MC-6 Instagram: flows, story-mention trigger, DM default reply
 
-Status: building (2026-12-14). Owner decided 2026-12-14: option A (link via WhatsApp
-number) and manual link when the number already belongs to a contact. Built in two
-commits: MC-6a Instagram flows (channel, engine context, steps, triggers, editors), then
+Status: complete + verified locally (2026-12-14); live check pending
+(`build-docs/MANUAL_TESTS.md` #58, #62). Owner decided 2026-12-14: option A (link via
+WhatsApp number) and manual link when the number already belongs to a contact. Built in
+two commits: MC-6a Instagram flows (channel, engine, steps, triggers, editors), then
 MC-6b linking (Ask for WhatsApp number, inbox link, tag/field/sequence on the linked
-contact). MC-6a complete + verified locally (2026-12-14); MC-6b not started. Until
-MC-6b, an Instagram run has no contact: tag/field/sequence steps are skipped and logged
-("No WhatsApp contact is linked...") and the flow carries on, conditions on contact
-data read false, and Ask Question stores nothing.
+contact). An Instagram chat with no linked contact still skips tag/field/sequence steps
+(logged, the flow carries on), conditions on contact data read false, and Ask Question
+stores nothing.
+
+## MC-6b as built (2026-12-14)
+- Migration 138: `flow_nodes.type` adds `ask_whatsapp_number`; `ig_conversations`
+  gains `contact_id` (contacts, on delete set null), `whatsapp_phone`, `whatsapp_phone_at`.
+- Step "Ask for WhatsApp number" (Instagram flows only, both editors; server refuses it
+  on a WhatsApp flow): sends the question (as the private reply when a comment started
+  the flow) and waits. Branches: 'always' (a number was given), optional 'timeout' (no
+  reply in `timeout_minutes`, or a second answer that isn't a number). Reply parsing
+  (`igFlowSteps.parseWhatsappNumber`): first number-like run; an Indian 10-digit mobile
+  gets 91; with "+"/"00" typed 10-15 digits, else 11-15 (a bare 10-digit non-Indian
+  number is not guessed). Not a number: asked again once (`retry_body` or a default),
+  then 'timeout', or the run ends when there is no 'timeout' branch.
+- Linking (`igFlowSteps.captureWhatsappNumber`): the number is always saved on the chat.
+  New number -> contact created (name = Instagram handle, opt-in unknown, no consent
+  event) and linked. Number already a contact (exact, or its 10-digit typed copy) -> not
+  linked. Chat already linked -> link kept (the new number is only saved).
+- `igFlowSteps.contactFor` returns the linked contact (read fresh), so tag / field /
+  sequence / condition / Ask Question steps act on it; the steps after the question in
+  the same run already use the new contact.
+- Inbox: `GET /api/instagram/conversations/:id` adds `contact`, `whatsappPhone`,
+  `suggestedContact` (the contact the number belongs to, when not linked) and `flow`
+  (active run). `PUT /api/instagram/conversations/:id/contact {contactId|null}` links or
+  unlinks (any inbox role, contact must be this client's, audit_log
+  `ig_contact_linked`/`ig_contact_unlinked`). Thread header: "In bot flow: <name>",
+  "WhatsApp contact: <name> (+number) [Unlink]" or "They gave ..., which belongs to your
+  contact <name> [Link to <name>]".
+- Instagram flows refuse a Delay over 23 hours (`instagram_delay_too_long`). Deviation:
+  the design said "warned"; flow validation has no warning level (every issue blocks
+  activation), and a longer wait means the next message can't be sent.
+- `contactMerge` moves `ig_conversations.contact_id` to the kept contact.
+- Tests: `server/test/mc6bInstagramContactLink.test.js` (10, embedded Postgres),
+  `server/test/mc6bInstagramContactLinkUI.test.js` (2, browser). AC3 -> "Instagram only"
+  tests (server + both editors); AC4 -> new-number, existing-number and link-refusal
+  tests + inbox UI test; edge cases -> re-ask, quiet end, kept link, contact delete,
+  merge, runner timeout tests.
 
 ## MC-6a as built (2026-12-14)
 - Engine: no context object. `flowEngine.runSteps` hands Instagram runs to
@@ -20,8 +55,8 @@ data read false, and Ask Question stores nothing.
   lists only same-channel flows, runtime stalls if it changed); AI flow builder "Change
   with AI" refuses Instagram flows.
 - Rule list shows the flow and "(draft, will not run)" when it is not active.
-- Not built in MC-6a: the over-23h delay warning, the inbox flow badge (both with
-  MC-6b), and "Ask for WhatsApp number" (MC-6b).
+- Not built in MC-6a: the over-23h delay check, the inbox flow badge and "Ask for
+  WhatsApp number" (all built in MC-6b, above).
 - Tests: `server/test/mc6InstagramFlows.test.js` (12, API + engine on embedded
   Postgres), `server/test/mc6InstagramFlowsUI.test.js` (3, browser). AC1 -> comment test;
   AC2 -> story mention and "*" tests; AC3 -> channel tests (both editors, server); AC5 ->

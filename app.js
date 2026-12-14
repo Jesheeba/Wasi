@@ -4564,10 +4564,13 @@ document.addEventListener('DOMContentLoaded', () => {
     randomizer: ['path'],
     go_to_flow: [],
     http_request: ['success', 'failure'],
+    ask_whatsapp_number: ['always', 'timeout'],
   };
   // WhatsApp-only steps, not offered in an Instagram flow (mc-6; the server's
-  // flowValidation NOT_ON_INSTAGRAM is the real check).
+  // flowValidation NOT_ON_INSTAGRAM is the real check), and the Instagram-only
+  // step, not offered in a WhatsApp flow (mc-6b).
   const IG_HIDDEN_NODE_TYPES = new Set(['send_template', 'send_form', 'send_list']);
+  const WA_HIDDEN_NODE_TYPES = new Set(['ask_whatsapp_number']);
   const FLOW_EDGE_TYPE_LABELS = {
     always: 'Always (continues automatically)',
     button_id: 'A specific button is tapped',
@@ -4585,6 +4588,7 @@ document.addEventListener('DOMContentLoaded', () => {
     delay: 'Delay', action: 'Action', end: 'End', capture_reply: 'Capture Reply', send_form: 'Send Form',
     condition: 'Condition', send_media: 'Send Media', send_list: 'Send List', randomizer: 'Randomizer',
     go_to_flow: 'Go to Flow', notify_team: 'Notify Team', http_request: 'Webhook',
+    ask_whatsapp_number: 'Ask for WhatsApp number',
   };
   // mc-3: repeatable rows for list options and randomizer paths.
   function stepRowHtml(kind, row = {}) {
@@ -4836,6 +4840,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const form = (state.flowForms || []).find(f => f.id === c.form_id);
       return `Form: ${escapeHtml(form?.name || (c.form_id ? 'a form' : 'no form selected'))}${c.body ? ` - ${escapeHtml(c.body)}` : ''}`;
     }
+    if (node.type === 'ask_whatsapp_number') return `${escapeHtml(c.body || '')} - links the WhatsApp contact`;
     if (node.type === 'capture_reply') {
       const attr = state.contactAttributes.find(a => a.id === c.attribute_id);
       return `${escapeHtml(c.body || '')} - saves reply as: ${escapeHtml(attr?.name || 'no attribute selected')}`;
@@ -5192,6 +5197,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-notify-member">Notify</label>
           <select id="new-bot-flow-node-notify-member" class="form-input"><option value="">Account owner</option>${members}</select></div>
         <p class="fs-caption text-muted">Adds a note in the chat and sends an email. Nothing is sent to the customer.</p>`;
+    } else if (type === 'ask_whatsapp_number') {
+      container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Question</label><textarea id="new-bot-flow-node-body" class="form-input" rows="3" maxlength="900" required>What's your WhatsApp number? Please include the country code, for example +91 98765 43210.</textarea></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-retry">If the reply isn't a number, ask again with (optional)</label><textarea id="new-bot-flow-node-retry" class="form-input" rows="2" maxlength="900" placeholder="That doesn't look like a WhatsApp number. Please send it with your country code, for example +91 98765 43210."></textarea></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-timeout">Timeout, minutes (optional - only used if a "no reply" branch is added)</label><input type="number" id="new-bot-flow-node-timeout" class="form-input" min="1" step="any" /></div>
+        <p class="fs-caption text-muted">A new number creates a WhatsApp contact and links this Instagram chat to it, so later tag, field and sequence steps act on that contact. A number that already belongs to a contact is not linked automatically: the Instagram inbox offers the link for someone to confirm. Asked again once if the reply isn't a number, then the "no reply" branch runs.</p>`;
     } else if (type === 'capture_reply') {
       const attrOptions = state.contactAttributes.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
       container.innerHTML = `
@@ -5406,6 +5417,15 @@ document.addEventListener('DOMContentLoaded', () => {
         form_id: document.getElementById('new-bot-flow-node-form-id')?.value || null,
         body: document.getElementById('new-bot-flow-node-body')?.value.trim() || '',
         cta: document.getElementById('new-bot-flow-node-cta')?.value.trim() || 'Open form',
+        ...(timeoutVal ? { timeout_minutes: Number(timeoutVal) } : {}),
+      };
+    }
+    if (type === 'ask_whatsapp_number') {
+      const timeoutVal = document.getElementById('new-bot-flow-node-timeout').value;
+      const retry = document.getElementById('new-bot-flow-node-retry').value.trim();
+      return {
+        body: document.getElementById('new-bot-flow-node-body').value.trim(),
+        ...(retry ? { retry_body: retry } : {}),
         ...(timeoutVal ? { timeout_minutes: Number(timeoutVal) } : {}),
       };
     }
@@ -10551,7 +10571,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('add-bot-flow-node-form')?.reset();
     // An Instagram flow (mc-6) offers no WhatsApp-only steps.
     const ig = state.currentFlowGraph?.channel === 'instagram';
-    document.querySelectorAll('#new-bot-flow-node-type option').forEach((o) => { o.hidden = ig && IG_HIDDEN_NODE_TYPES.has(o.value); o.disabled = o.hidden; });
+    document.querySelectorAll('#new-bot-flow-node-type option').forEach((o) => { o.hidden = (ig ? IG_HIDDEN_NODE_TYPES : WA_HIDDEN_NODE_TYPES).has(o.value); o.disabled = o.hidden; });
     document.getElementById('new-bot-flow-node-type').value = 'send_text';
     renderNewNodeConfigFields('send_text');
     document.getElementById('modal-add-bot-flow-node')?.classList.add('open');
@@ -12368,6 +12388,22 @@ document.addEventListener('DOMContentLoaded', () => {
     return igView.target.channel === 'private' ? 'Reply in DM to this comment' : 'Public reply to this comment';
   }
 
+  // mc-6b: who this Instagram person is on WhatsApp. A number that already
+  // belonged to a contact is only linked when a person confirms it here.
+  function igContactLinkHtml(c) {
+    const num = (p) => `+${esc(p)}`;
+    if (c.contact) {
+      return `<p class="ig-contact-link">WhatsApp contact: <strong>${esc(c.contact.name || num(c.contact.phone))}</strong> (${num(c.contact.phone)})
+        <button type="button" class="btn-secondary btn-sm" data-ig-link-contact="">Unlink</button></p>`;
+    }
+    if (c.suggestedContact) {
+      const name = esc(c.suggestedContact.name || num(c.suggestedContact.phone));
+      return `<p class="ig-contact-link">They gave the WhatsApp number ${num(c.whatsappPhone)}, which belongs to your contact <strong>${name}</strong>. Link only if this is the same person.
+        <button type="button" class="btn-secondary btn-sm" data-ig-link-contact="${esc(c.suggestedContact.id)}">Link to ${name}</button></p>`;
+    }
+    return c.whatsappPhone ? `<p class="ig-contact-link">They gave the WhatsApp number ${num(c.whatsappPhone)}.</p>` : '';
+  }
+
   async function openIgConversation(id) {
     igView.openId = id;
     igView.target = null;
@@ -12388,7 +12424,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="ig-thread-head">
           <h2 class="settings-card-title">@${esc(c.handle || '')}</h2>
           ${c.needsPerson ? '<span class="badge badge-warning">Needs a person</span> <button type="button" class="btn-secondary btn-sm" id="ig-resolve">Mark done</button>' : ''}
+          ${c.flow ? `<span class="badge badge-info">In bot flow: ${esc(c.flow.name)}</span>` : ''}
           <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
+          ${igContactLinkHtml(c)}
         </div>
         <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
         <form class="ig-composer" id="ig-composer">
@@ -12464,6 +12502,14 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('ig-resolve')?.addEventListener('click', async () => {
         try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ resolved: true }) }); openIgConversation(id); loadIgList({ append: false }); } catch (err) { reportError(err); }
       });
+      box.querySelectorAll('[data-ig-link-contact]').forEach((b) => b.addEventListener('click', async () => {
+        b.disabled = true; b.setAttribute('aria-busy', 'true');
+        try {
+          await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/contact`, { method: 'PUT', body: JSON.stringify({ contactId: b.dataset.igLinkContact || null }) });
+          showToast(b.dataset.igLinkContact ? 'Linked to the WhatsApp contact' : 'Unlinked', 'success');
+          openIgConversation(id);
+        } catch (err) { reportError(err); b.disabled = false; b.removeAttribute('aria-busy'); }
+      }));
       document.getElementById('ig-ai-mute').addEventListener('change', async (e) => {
         try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ aiMuted: e.target.checked }) }); } catch (err) { reportError(err); }
       });

@@ -219,6 +219,9 @@ router.post('/:id/nodes', asyncHandler(async (req, res) => {
   if (flow.channel === 'instagram' && NOT_ON_INSTAGRAM[data.type]) {
     return res.status(400).json({ error: `${NOT_ON_INSTAGRAM[data.type]} is a WhatsApp step and can't be added to an Instagram flow.` });
   }
+  if (flow.channel !== 'instagram' && data.type === 'ask_whatsapp_number') {
+    return res.status(400).json({ error: 'Ask for WhatsApp number is an Instagram step: on WhatsApp the number is already known.' });
+  }
   if (data.type === 'http_request') data.config = { ...(data.config || {}), headers: sealHeaders(data.config?.headers) };
   const node = await flowNodesRepo.create(req.db, req.clientId, flow.id, data);
   // The first node created on a flow becomes its entry point automatically
