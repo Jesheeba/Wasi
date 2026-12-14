@@ -13,10 +13,11 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const {
   uuid, contactCreateSchema, contactUpdateSchema, consentEventCreateSchema,
   bulkConsentOptInSchema, contactAttributeValueSetSchema, validateContactAttributeValue, contactTagAddSchema, bulkContactTagsSchema, bulkContactDeleteSchema,
+  contactImportMappingSchema,
   CONSENT_METHODS,
 } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
-const { parseContactsCsv, withIndiaCode } = require('../utils/csvContacts');
+const { parseContactsCsv, withIndiaCode, previewCsv } = require('../utils/csvContacts');
 
 // Typed numbers get the 91 WhatsApp sends (build-docs/features/phone-duplicates.md).
 // Only "digits only" is enforced here, as before this feature; a 10-15 digit
@@ -105,6 +106,24 @@ router.post('/', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (r
 // once optInConfirmed is genuinely true - the column is otherwise reported
 // as an ignored, unrecognized one (see that file's own comment), so a
 // CSV with a stray "opt_in" header can never silently opt anyone in.
+// Import window step 1: the file's columns with example values and a guess of
+// what each is (a column matching an existing contact field is offered as that
+// field). Saves nothing.
+router.post('/import/preview', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.single('file'), asyncHandler(async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV.' });
+  }
+  const preview = previewCsv(req.file.buffer.toString('utf8'));
+  if (!preview.columns.length) return res.status(400).json({ error: 'The file is empty.' });
+  const attributes = await contactAttributesRepo.list(req.db, req.clientId);
+  const byName = new Map(attributes.map((a) => [a.name.toLowerCase(), a]));
+  for (const c of preview.columns) {
+    const existing = c.guess === 'new' && (byName.get(c.fieldName) || byName.get(c.header.toLowerCase()));
+    if (existing) Object.assign(c, { guess: 'field', attributeId: existing.id });
+  }
+  res.json(preview);
+}));
+
 router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.single('file'), asyncHandler(async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV.' });
@@ -127,11 +146,66 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
   }
   const includeOptIn = optInConfirmed;
 
-  const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'), { includeTags: true, includeOptIn });
-  const replaceNames = req.body.replaceNames === 'true';
-  const imported = await contactsRepo.importFromRows(req.db, req.clientId, validRows, { replaceNames });
+  // The import window sends which column is what (mapping), a tag for every
+  // row (tagAll) and whether contacts already in Wasi take the file's values
+  // (updateExisting: names and field values; empty cells never erase).
+  // Without mapping the old fixed column names apply (API callers, scripts).
+  let mapping = null;
+  if (req.body.mapping) {
+    let raw;
+    try { raw = JSON.parse(req.body.mapping); } catch { return res.status(400).json({ error: 'mapping must be valid JSON.' }); }
+    mapping = contactImportMappingSchema.parse(raw);
+  }
+  const tagAll = String(req.body.tagAll || '').trim().slice(0, 60);
+  const updateExisting = req.body.updateExisting === 'true' || req.body.replaceNames === 'true';
+
+  // Contact fields: check every chosen field exists before writing anything
+  // (a 4xx after a write would still commit it), then create the new ones.
+  const fieldsByCol = new Map();
+  const fieldsCreated = [];
+  if (mapping && mapping.fields.length) {
+    const attributes = await contactAttributesRepo.list(req.db, req.clientId);
+    const byId = new Map(attributes.map((a) => [a.id, a]));
+    const byName = new Map(attributes.map((a) => [a.name.toLowerCase(), a]));
+    if (mapping.fields.some((f) => f.attributeId && !byId.has(f.attributeId))) {
+      return res.status(400).json({ error: 'A contact field you chose no longer exists. Pick the columns again.' });
+    }
+    const toCreate = mapping.fields.filter((f) => f.newName && !byName.has(f.newName.toLowerCase()));
+    if (toCreate.length && req.actorType === 'team_member' && req.actorRole === 'Agent') {
+      return res.status(403).json({ error: 'Agents can fill existing contact fields, but a new field needs an Admin, Manager or Owner. Choose an existing field or "Don\'t import" for those columns.' });
+    }
+    for (const f of mapping.fields) {
+      let attr = f.attributeId ? byId.get(f.attributeId) : byName.get(f.newName.toLowerCase());
+      if (!attr) {
+        attr = await contactAttributesRepo.create(req.db, req.clientId, { name: f.newName, type: 'text' });
+        byName.set(attr.name.toLowerCase(), attr);
+        fieldsCreated.push(attr.name);
+      }
+      fieldsByCol.set(f.col, attr);
+    }
+  }
+
+  const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'), { includeTags: true, includeOptIn, mapping });
+  const imported = await contactsRepo.importFromRows(req.db, req.clientId, validRows, { replaceNames: updateExisting });
 
   const contactIdByPhone = Object.fromEntries(imported.map((c) => [c.phone, c.id]));
+  if (tagAll) {
+    const tag = await tagsRepo.findOrCreateByName(req.db, req.clientId, tagAll);
+    for (const c of imported) await contactTagsRepo.add(req.db, req.clientId, c.id, tag.id);
+  }
+  let fieldValuesSet = 0;
+  for (const row of validRows) {
+    for (const fv of row.fields || []) {
+      const attr = fieldsByCol.get(fv.col);
+      const value = fv.value.slice(0, 1000);
+      if (!validateContactAttributeValue(attr.type, value)) {
+        errors.push({ row: row.row, type: 'field_value', reason: `"${value.slice(0, 40)}" (${row.name}) is not a valid ${attr.type} for the field "${attr.name}", so it was not saved.` });
+        continue;
+      }
+      const saved = await contactAttributeValuesRepo.upsert(req.db, req.clientId, contactIdByPhone[row.phone], attr.id, value, { keepExisting: !updateExisting });
+      if (saved) fieldValuesSet += 1;
+    }
+  }
   for (const row of validRows) {
     if (!row.tags || !row.tags.length) continue;
     const contactId = contactIdByPhone[row.phone];
@@ -210,12 +284,17 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
   // truly-unknown column) is still shown in errors below, but doesn't
   // correspond to any one failed row - excluded from failedCount so it
   // doesn't misreport "N rows failed" when every row actually imported fine.
-  const failedRows = errors.filter((e) => e.type !== 'unrecognized_column');
+  const failedRows = errors.filter((e) => !e.type);
+  const added = imported.filter((c) => c.added).length;
   res.json({
     importedCount: validRows.length,
+    added,
+    updated: imported.length - added,
     failedCount: failedRows.length,
     codeAdded,
     namesUpdated: imported.namesUpdated,
+    fieldsCreated,
+    fieldValuesSet,
     errors,
     optIn: optInResult,
   });

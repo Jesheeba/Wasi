@@ -197,7 +197,7 @@ async function importFromRows(db, clientId, rows, { replaceNames = false } = {})
       [clientId, row.name, row.phone, replaceNames]
     );
     if (contact.old_name != null && contact.old_name !== contact.name) namesUpdated += 1;
-    results.push({ id: contact.id, phone: contact.phone });
+    results.push({ id: contact.id, phone: contact.phone, added: contact.old_name == null });
   }
   results.namesUpdated = namesUpdated;
   return results;

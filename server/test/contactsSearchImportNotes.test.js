@@ -57,9 +57,12 @@ test('a multi-line message CSV imports cleanly, rejected rows are listed with na
 
   await page.setInputFiles('#import-contacts-csv-file', file);
   await page.waitForSelector('#modal-import-contacts-csv.open');
+  // The window guessed each column; serial number and message are left out.
+  assert.equal(await page.locator('#modal-import-contacts-csv-filename').innerText(), `csearch-${stamp}.csv · 4 rows`);
+  assert.deepEqual(await page.locator('#import-csv-map-body select').evaluateAll((s) => s.map((x) => x.value)), ['skip', 'name', 'phone', 'tags', 'skip']);
   await page.click('#import-csv-confirm-btn');
   const status = page.locator('#import-contacts-csv-status');
-  await status.filter({ hasText: 'Imported 1 contact, 3 rejected.' }).waitFor();
+  await status.filter({ hasText: 'Imported 1 contact (1 new), 3 rejected.' }).waitFor();
   assert.match(await status.innerText(), /1 number had 91 added/);
   // A popup opens by itself, listing every rejected row with the person's name.
   await page.waitForSelector('#modal-error-dialog.open');
@@ -72,8 +75,7 @@ test('a multi-line message CSV imports cleanly, rejected rows are listed with na
   assert.deepEqual(await page.locator('#modal-error-dialog-body li').allInnerTexts(), reasons);
   await page.locator('#modal-error-dialog .close-modal-btn').first().click();
   await page.waitForFunction(() => !document.getElementById('modal-error-dialog').classList.contains('open'));
-  // The page keeps the skipped columns and a link that reopens the popup.
-  assert.match(await status.innerText(), /Columns not imported \(only name, phone, tags are read\): "s\.no", "message"\./);
+  // The page keeps a link that reopens the popup.
   await status.locator('.link-btn', { hasText: 'See why 3 rows were not imported' }).click();
   await page.waitForSelector('#modal-error-dialog.open');
   assert.equal(await page.locator('#modal-error-dialog-body li').count(), 3);
@@ -117,7 +119,7 @@ test('a clean import opens no popup; a large rejection list shows every row in t
   await page.setInputFiles('#import-contacts-csv-file', clean);
   await page.waitForSelector('#modal-import-contacts-csv.open');
   await page.click('#import-csv-confirm-btn');
-  await status.filter({ hasText: 'Imported 1 contact.' }).waitFor();
+  await status.filter({ hasText: 'Imported 1 contact (1 new).' }).waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#modal-error-dialog.open').count(), 0);
   assert.equal(await status.locator('.link-btn').count(), 0);
@@ -126,7 +128,7 @@ test('a clean import opens no popup; a large rejection list shows every row in t
   fs.unlinkSync(file);
 });
 
-test('"Replace existing names" checkbox replaces a WhatsApp name and the summary says so', async () => {
+test('"Update contacts already in Wasi" is ticked by default and replaces a WhatsApp name; the summary says so', async () => {
   const phone = `9198${String(stamp).slice(-8)}`;
   await pool.query("insert into contacts (client_id, name, phone, wa_id) values ($1, 'Harini💖', $2, $2)", [owner.id, phone]);
   const file = path.join(os.tmpdir(), `csearch-names-${stamp}.csv`);
@@ -140,8 +142,7 @@ test('"Replace existing names" checkbox replaces a WhatsApp name and the summary
   await page.waitForSelector('#contacts-select-all');
   await page.setInputFiles('#import-contacts-csv-file', file);
   await page.waitForSelector('#modal-import-contacts-csv.open');
-  assert.equal(await page.isChecked('#import-csv-replace-names'), false);
-  await page.check('#import-csv-replace-names');
+  assert.equal(await page.isChecked('#import-csv-update-existing'), true);
   await page.click('#import-csv-confirm-btn');
   await page.locator('#import-contacts-csv-status').filter({ hasText: '1 name updated from the file.' }).waitFor();
   await page.locator('#contacts-table-body tr', { hasText: 'Harini Ravi' }).waitFor();

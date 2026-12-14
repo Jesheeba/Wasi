@@ -606,3 +606,9 @@ further since the account was confirmed working.
 - 2026-12-14: Import fills a contact's name only when it is just its number (or blank);
   replacing real names (incl. WhatsApp names) needs the explicit "Replace existing names"
   checkbox. A webhook rename of number-only contacts was offered, not built.
+
+- 2026-12-14: CSV import is one window (owner chose this over a 6-step wizard after
+  comparing AiSensy / Wati / Interakt): the person picks what each column is; "Update
+  contacts already in Wasi" is ticked by default (owner wants file names applied), empty
+  cells never erase. New fields are created as Text. Agents can fill existing fields but
+  not create new ones. The Campaign list import was not changed.

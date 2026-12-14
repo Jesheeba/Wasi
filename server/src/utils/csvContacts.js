@@ -156,21 +156,31 @@ function parseOptInValue(raw) {
 // client can find and fix the actual bad line. `tags` is present on each
 // row only when `includeTags` is true; omitted entirely otherwise, so a
 // caller that doesn't want it never sees the field at all.
-function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = {}) {
+//
+// `mapping` (the Contacts import window, build-docs/features/csv-import-mapping.md):
+// the person chose which column is what - { phone, name, tags, optIn: column
+// index or null, fields: [{ col, ... }] }. Column names no longer matter,
+// skipped columns get no notes (they were skipped on purpose), and each row
+// carries its file row number and the mapped field values.
+function parseContactsCsv(text, { includeTags = false, includeOptIn = false, mapping = null } = {}) {
   const lines = splitCsvRecords(text || '').filter((line, i, arr) => !(i === arr.length - 1 && line === ''));
   if (lines.length === 0) {
     return { validRows: [], errors: [{ row: 1, reason: 'File is empty.' }] };
   }
 
   const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
-  const nameIdx = header.indexOf('name');
-  const phoneIdx = header.indexOf('phone');
-  const tagsIdx = includeTags ? header.indexOf(TAGS_COLUMN) : -1;
-  const optInIdx = includeOptIn ? header.indexOf(OPT_IN_COLUMN) : -1;
+  const col = (i) => (Number.isInteger(i) && i >= 0 && i < header.length ? i : -1);
+  const nameIdx = mapping ? col(mapping.name) : header.indexOf('name');
+  const phoneIdx = mapping ? col(mapping.phone) : header.indexOf('phone');
+  const tagsIdx = !includeTags ? -1 : mapping ? col(mapping.tags) : header.indexOf(TAGS_COLUMN);
+  const optInIdx = !includeOptIn ? -1 : mapping ? col(mapping.optIn) : header.indexOf(OPT_IN_COLUMN);
+  const fieldCols = mapping ? (mapping.fields || []).filter((fc) => col(fc.col) !== -1) : [];
   if (phoneIdx === -1) {
     return {
       validRows: [],
-      errors: [{ row: 1, reason: 'No "phone" column found in the header row. Expected columns: name, phone (in either order).' }],
+      errors: [{ row: 1, reason: mapping
+        ? 'Choose which column has the phone number.'
+        : 'No "phone" column found in the header row. Expected columns: name, phone (in either order).' }],
     };
   }
 
@@ -192,7 +202,7 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
   // function pushes) so callers can keep it out of their numeric
   // failed/rejected row counts while still surfacing it in the errors array
   // itself; it does not correspond to any one failed data row.
-  if (header.some((h) => h === OPT_IN_COLUMN) && !includeOptIn) {
+  if (!mapping && header.some((h) => h === OPT_IN_COLUMN) && !includeOptIn) {
     // Distinct, more specific wording than the generic unrecognized-column
     // message below - a bare "not imported yet" would be actively
     // misleading here: this column IS read elsewhere, just not without the
@@ -204,7 +214,7 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
       type: 'unrecognized_column',
     });
   }
-  for (const col of new Set(header.filter((h) => h && !knownColumns.has(h) && h !== OPT_IN_COLUMN))) {
+  for (const col of mapping ? [] : new Set(header.filter((h) => h && !knownColumns.has(h) && h !== OPT_IN_COLUMN))) {
     errors.push({
       row: 1,
       reason: `Column "${col}" is not imported yet - only "name"${includeTags ? ', "phone", and "tags"' : ' and "phone"'} are read. Contacts were still imported from those columns; "${col}" was ignored for every row.`,
@@ -242,10 +252,54 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
     const row = { name: name.trim() || phone, phone };
     if (includeTags) row.tags = tagsIdx !== -1 ? parseTagNames(fields[tagsIdx]) : [];
     if (includeOptIn) row.optIn = optInIdx !== -1 ? parseOptInValue(fields[optInIdx]) : false;
+    if (mapping) {
+      row.row = rowNum;
+      row.fields = fieldCols.map((fc) => ({ ...fc, value: (fields[fc.col] || '').trim() })).filter((fc) => fc.value);
+    }
     validRows.push(row);
   }
 
   return { validRows, errors, codeAdded };
 }
 
-module.exports = { parseCsvLine, normalizePhone, withIndiaCode, isValidPhone, invalidPhoneMessage, parseContactsCsv };
+// For the import window: every column with up to 3 example values and a
+// guess of what it is. Name/phone/tags/opt-in are guessed once (first
+// match); links, long messages and serial numbers are skipped; common
+// contact details (email, city, course...) become a new field named after
+// the column; anything else is skipped until the person picks otherwise.
+const GUESSES = [
+  ['phone', /^(phone|mobile|number|(phone|mobile|contact|whatsapp|wa)[ _-]?(no\.?|number))$/],
+  ['name', /^(?!(company|business|brand|shop|course|product|plan|college|school|institute|father|mother|parent|guardian|last|user|file)[ _-]?name$)(.*[ _-])?name$/],
+  ['tags', /^tags?$/],
+  ['opt_in', /^opt[ _-]?in$/],
+  ['skip', /^(s|sr|sl|serial)?[ .]*(no\.?|number)?$|^(#|id|serial)$/],
+  ['new', /email|city|course|company|product|plan|address|state|pin ?code|gender|birthday|dob|occupation|qualification/],
+];
+function fieldNameFor(headerText) {
+  return headerText.toLowerCase().replace(/\(.*?\)/g, '').trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'field';
+}
+function previewCsv(text) {
+  const records = splitCsvRecords(text || '').filter((r) => r.trim() !== '');
+  const header = records.length ? parseCsvLine(records[0]).map((h) => h.replace(/^\uFEFF/, '').trim()) : [];
+  const body = records.slice(1).map(parseCsvLine);
+  const taken = new Set();
+  const columns = header.map((h, index) => {
+    const values = body.map((r) => (r[index] || '').trim()).filter(Boolean);
+    const samples = values.slice(0, 3).map((v) => v.replace(/\s+/g, ' ')).map((v) => (v.length > 60 ? v.slice(0, 57) + '...' : v));
+    const key = h.toLowerCase().replace(/\s+/g, ' ');
+    let guess = (GUESSES.find(([, re]) => re.test(key)) || ['skip'])[0];
+    if (values.some((v) => /^https?:\/\//i.test(v) || v.length > 60)) guess = 'skip';
+    if (['phone', 'name', 'tags', 'opt_in'].includes(guess)) {
+      if (taken.has(guess)) guess = 'skip'; else taken.add(guess);
+    }
+    return { index, header: h || `Column ${index + 1}`, samples, guess, fieldName: fieldNameFor(h || `column_${index + 1}`) };
+  });
+  if (!taken.has('phone')) {
+    const byDigits = columns.find((c) => c.guess === 'skip' && c.samples.length
+      && c.samples.every((v) => isValidPhone(withIndiaCode(v))));
+    if (byDigits) byDigits.guess = 'phone';
+  }
+  return { rowCount: body.length, columns };
+}
+
+module.exports = { parseCsvLine, normalizePhone, withIndiaCode, isValidPhone, invalidPhoneMessage, parseContactsCsv, previewCsv };

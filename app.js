@@ -473,7 +473,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // showErrorDialog's escaping): names and phones come from the uploaded file.
   function appendImportNotes(status, errors) {
     if (!errors || !errors.length) return;
-    const rows = errors.filter((e) => e.type !== 'unrecognized_column');
+    const rows = errors.filter((e) => !e.type);
+    const values = errors.filter((e) => e.type === 'field_value');
     const columns = errors.filter((e) => e.type === 'unrecognized_column');
     const named = columns.filter((e) => e.column).map((e) => `"${e.column}"`);
     const columnNotes = [
@@ -482,15 +483,18 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
     const line = (text) => { const el = document.createElement('div'); el.textContent = text; return el; };
     columnNotes.forEach((t) => status.append(line(t)));
-    if (!rows.length) return;
+    if (!rows.length && !values.length) return;
+    const notImported = rows.length ? `${rows.length} row${rows.length === 1 ? ' was' : 's were'} not imported` : '';
+    const notSaved = values.length ? `${values.length} value${values.length === 1 ? ' was' : 's were'} not saved` : '';
+    const what = [notImported, notSaved].filter(Boolean).join(', ');
     const openWhy = () => showErrorDialog({
-      title: `${rows.length} row${rows.length === 1 ? ' was' : 's were'} not imported`,
-      details: rows.map((e) => `Row ${e.row}: ${e.reason}`),
+      title: what.charAt(0).toUpperCase() + what.slice(1),
+      details: [...rows, ...values].map((e) => `Row ${e.row}: ${e.reason}`),
     });
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'link-btn';
-    btn.textContent = `See why ${rows.length} row${rows.length === 1 ? ' was' : 's were'} not imported`;
+    btn.textContent = `See why ${what}`;
     btn.addEventListener('click', openWhy);
     status.append(btn);
     openWhy();
@@ -11206,24 +11210,24 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --- Contacts Import CSV ---
-  // PLAN.md item 6 - reuses the campaign audience list's own
-  // pick-file/authFetch(FormData)/report-back pattern (see
-  // import-campaign-list-btn above); no separate modal, since there's no
-  // mapping step (name/phone columns only, same as that flow).
+  // PLAN.md item 6, with the column-choice window from
+  // build-docs/features/csv-import-mapping.md.
   document.getElementById('import-contacts-csv-btn')?.addEventListener('click', () => {
     document.getElementById('import-contacts-csv-file').click();
   });
 
   let pendingImportFile = null;
 
-  async function runContactsImport(file, { replaceNames, optInConfirmed, optInMethod, allRowsOptedIn, optInNote } = {}) {
+  async function runContactsImport(file, { mapping, tagAll, updateExisting, optInConfirmed, optInMethod, allRowsOptedIn, optInNote } = {}) {
     const status = document.getElementById('import-contacts-csv-status');
     setTone(status, 'muted');
     status.textContent = 'Importing…';
     try {
       const form = new FormData();
       form.append('file', file);
-      if (replaceNames) form.append('replaceNames', 'true');
+      if (mapping) form.append('mapping', JSON.stringify(mapping));
+      if (tagAll) form.append('tagAll', tagAll);
+      if (updateExisting) form.append('updateExisting', 'true');
       if (optInConfirmed) {
         form.append('optInConfirmed', 'true');
         form.append('optInMethod', optInMethod);
@@ -11236,9 +11240,14 @@ document.addEventListener('DOMContentLoaded', () => {
       // report.errors can be non-empty (e.g. an ignored "tags" column) even
       // when failedCount is 0 - every row succeeded, but there's still
       // something the user should see, not silently dropped either place.
-      let summary = `Imported ${report.importedCount} contact${report.importedCount === 1 ? '' : 's'}` +
+      const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+      let summary = `Imported ${plural(report.importedCount, 'contact')}` +
+        (report.importedCount ? ` (${[report.added && `${report.added} new`, report.updated && `${report.updated} already in Wasi`].filter(Boolean).join(', ')})` : '') +
         (report.failedCount > 0 ? `, ${report.failedCount} rejected` : '') + '.' + codeAddedNote(report.codeAdded) +
-        (report.namesUpdated ? ` ${report.namesUpdated} name${report.namesUpdated === 1 ? '' : 's'} updated from the file.` : '');
+        (report.namesUpdated ? ` ${plural(report.namesUpdated, 'name')} updated from the file.` : '') +
+        (tagAll && report.importedCount ? ` Everyone in the file tagged "${tagAll}".` : '') +
+        (report.fieldsCreated?.length ? ` New contact field${report.fieldsCreated.length === 1 ? '' : 's'}: ${report.fieldsCreated.join(', ')}.` : '') +
+        (report.fieldValuesSet ? ` ${plural(report.fieldValuesSet, 'field value')} saved.` : '');
       if (report.optIn) {
         summary += ` ${report.optIn.updated} marked opted in` +
           (report.optIn.alreadyOptedIn ? `, ${report.optIn.alreadyOptedIn} already opted in` : '') +
@@ -11256,18 +11265,127 @@ document.addEventListener('DOMContentLoaded', () => {
   // Consent hardening Phase 3 - a CSV import that wants to mark anyone
   // opted in needs the same explicit method+statement confirmation every
   // other opt-in path already requires (CLAUDE.md's approved decision).
-  // Importing without opting anyone in needs none of this, so the modal
-  // opens on every file pick but importing proceeds immediately if the
-  // "mark as opted in" checkbox is never touched.
-  document.getElementById('import-contacts-csv-file')?.addEventListener('change', (e) => {
+  // Importing without opting anyone in needs none of this.
+  // The import window (build-docs/features/csv-import-mapping.md): the file
+  // goes to /import/preview, which reads the header and guesses what each
+  // column is; the person confirms or changes each "Use as" choice. Choices
+  // are remembered per set of column headers, so the same CRM export maps
+  // itself next time. Built with DOM nodes, never innerHTML: headers and
+  // sample cells come from the uploaded file.
+  let pendingImportColumns = [];
+  const importMapKey = (columns) => `wasi-import-map:${columns.map((c) => c.header).join('|')}`;
+
+  function importChoiceOptions(select, canCreate) {
+    const add = (parent, value, label) => {
+      const o = document.createElement('option');
+      o.value = value;
+      o.textContent = label;
+      parent.append(o);
+    };
+    add(select, 'skip', "Don't import");
+    add(select, 'name', 'Name');
+    add(select, 'phone', 'Phone number');
+    add(select, 'tags', 'Tags');
+    add(select, 'opt_in', 'Opt-in (yes / no)');
+    if (state.contactAttributes.length) {
+      const group = document.createElement('optgroup');
+      group.label = 'Contact fields';
+      state.contactAttributes.forEach((a) => add(group, `field:${a.id}`, a.name));
+      select.append(group);
+    }
+    if (canCreate) add(select, 'new', 'New contact field…');
+  }
+
+  function renderImportMapping(preview, file) {
+    const canCreate = state.actorRole !== 'Agent';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(importMapKey(preview.columns)) || '{}'); } catch { saved = {}; }
+    const body = document.getElementById('import-csv-map-body');
+    body.replaceChildren();
+    pendingImportColumns = preview.columns.map((col) => {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = col.header || `Column ${col.index + 1}`;
+      const sample = document.createElement('td');
+      sample.className = 'import-map-sample';
+      sample.textContent = col.samples.join(' · ') || '(empty)';
+      const td = document.createElement('td');
+      const select = document.createElement('select');
+      select.className = 'form-input';
+      select.setAttribute('aria-label', `Use the column "${th.textContent}" as`);
+      importChoiceOptions(select, canCreate);
+      const newName = document.createElement('input');
+      newName.className = 'form-input mt-2';
+      newName.maxLength = 60;
+      newName.setAttribute('aria-label', `Name of the new contact field for "${th.textContent}"`);
+      newName.value = col.fieldName || '';
+      const guess = col.guess === 'field' ? `field:${col.attributeId}` : col.guess === 'new' && !canCreate ? 'skip' : col.guess;
+      const remembered = saved[col.header];
+      const choice = remembered && [...select.options].some((o) => o.value === remembered.use) ? remembered.use : guess;
+      select.value = [...select.options].some((o) => o.value === choice) ? choice : 'skip';
+      if (remembered?.newName && select.value === 'new') newName.value = remembered.newName;
+      const syncNew = () => { newName.hidden = select.value !== 'new'; };
+      select.addEventListener('change', () => { syncNew(); document.getElementById('import-csv-map-error').hidden = true; });
+      syncNew();
+      td.append(select, newName);
+      tr.append(th, sample, td);
+      body.append(tr);
+      return { col, select, newName };
+    });
+    document.getElementById('modal-import-contacts-csv-filename').textContent =
+      `${file.name} · ${preview.rowCount} row${preview.rowCount === 1 ? '' : 's'}`;
+  }
+
+  // Reads the window into the mapping the server takes, or an error to show.
+  function readImportMapping() {
+    const mapping = { phone: null, name: null, tags: null, optIn: null, fields: [] };
+    const labels = { phone: 'Phone number', name: 'Name', tags: 'Tags', optIn: 'Opt-in' };
+    const seenFields = new Set();
+    for (const { col, select, newName } of pendingImportColumns) {
+      const use = select.value === 'opt_in' ? 'optIn' : select.value;
+      if (use in labels) {
+        if (mapping[use] !== null) return { error: `Only one column can be "${labels[use]}". Set the others to "Don't import".` };
+        mapping[use] = col.index;
+      } else if (use.startsWith('field:')) {
+        const attributeId = use.slice(6);
+        if (seenFields.has(attributeId)) return { error: `Two columns are set to the same contact field. Pick a different field or "Don't import" for one of them.` };
+        seenFields.add(attributeId);
+        mapping.fields.push({ col: col.index, attributeId });
+      } else if (use === 'new') {
+        const name = newName.value.trim();
+        if (!name) return { error: `Give the new contact field for "${col.header}" a name.` };
+        if (seenFields.has(name.toLowerCase())) return { error: `Two columns use the new field name "${name}".` };
+        seenFields.add(name.toLowerCase());
+        mapping.fields.push({ col: col.index, newName: name });
+      }
+    }
+    if (mapping.phone === null) return { error: 'Choose which column has the phone number.' };
+    return { mapping };
+  }
+
+  document.getElementById('import-contacts-csv-file')?.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    let preview;
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      preview = await authFetch('/api/contacts/import/preview', { method: 'POST', body: form });
+    } catch (err) {
+      reportError(err, { title: 'Could not read the file' });
+      return;
+    }
     pendingImportFile = file;
-    document.getElementById('modal-import-contacts-csv-filename').textContent = file.name;
+    renderImportMapping(preview, file);
+    document.getElementById('import-csv-map-error').hidden = true;
+    document.getElementById('import-csv-tag-all').value = '';
+    const tagOptions = document.getElementById('import-csv-tag-options');
+    tagOptions.replaceChildren(...Object.values(state.tagsById).map((t) => Object.assign(document.createElement('option'), { value: t.name })));
+    document.getElementById('import-csv-update-existing').checked = true;
     document.getElementById('import-csv-opt-in-statement').textContent =
       window.consentStatement?.CONSENT_STATEMENT || 'Confirm you have permission to message these contacts.';
-    document.getElementById('import-csv-replace-names').checked = false;
     document.getElementById('import-csv-opt-in-enable').checked = false;
     document.getElementById('import-csv-opt-in-fields').style.display = 'none';
     document.getElementById('import-csv-opt-in-confirm-checkbox').checked = false;
@@ -11282,6 +11400,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('import-csv-confirm-btn')?.addEventListener('click', async () => {
     if (!pendingImportFile) return;
+    const { mapping, error } = readImportMapping();
+    const mapError = document.getElementById('import-csv-map-error');
+    if (error) {
+      mapError.textContent = error;
+      mapError.hidden = false;
+      return;
+    }
     const optInEnabled = document.getElementById('import-csv-opt-in-enable').checked;
     if (optInEnabled) {
       const confirmed = document.getElementById('import-csv-opt-in-confirm-checkbox').checked;
@@ -11293,14 +11418,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const file = pendingImportFile;
     pendingImportFile = null;
-    const replaceNames = document.getElementById('import-csv-replace-names').checked;
+    const remember = {};
+    pendingImportColumns.forEach(({ col, select, newName }) => {
+      remember[col.header] = { use: select.value, ...(select.value === 'new' ? { newName: newName.value.trim() } : {}) };
+    });
+    try { localStorage.setItem(importMapKey(pendingImportColumns.map((c) => c.col)), JSON.stringify(remember)); } catch { /* storage full or blocked: only the memory is lost */ }
+    const options = {
+      mapping,
+      tagAll: document.getElementById('import-csv-tag-all').value.trim(),
+      updateExisting: document.getElementById('import-csv-update-existing').checked,
+    };
     document.getElementById('modal-import-contacts-csv')?.classList.remove('open');
     await runContactsImport(file, optInEnabled ? {
-      replaceNames,
+      ...options,
       optInConfirmed: true,
       optInMethod: document.getElementById('import-csv-opt-in-method').value,
       allRowsOptedIn: document.getElementById('import-csv-opt-in-all-rows').checked,
-    } : { replaceNames });
+    } : options);
   });
 
   // --- Contacts Export CSV ---

@@ -904,3 +904,14 @@ Assistant. Sends one WhatsApp reply per run: ask the owner before running.
    "Anything else?"): send "mc7atest fees?" -> the assistant's answer, then "Anything else?".
 4. Remove 9092766740 from AI_LIVE_ALLOWLIST (restart) and send again: "FAILED" arrives,
    no AI cost row is added.
+
+## 64. Import window (after deploy)
+1. Fortune Innovatives > Contacts > Import CSV > `03_Video_Editing_Leads_Nov1_to_Dec12.csv`.
+   The window lists the 16 columns: Name -> Name, Phone -> Phone number, Tags -> Tags,
+   Email / City / Course -> New contact field, S.No / WhatsApp / Message / Notes -> Don't
+   import. Change anything you want (e.g. Campaign -> New contact field).
+2. Type a tag in "Add a tag to everyone in this file" (e.g. "Video Editing Dec"), leave
+   "Update contacts already in Wasi" ticked, Import.
+3. Summary shows "Imported N contacts (X new, ...)", the tag and the new fields; open a
+   contact: name from the file, the tag, and the fields (city, course...) filled.
+4. Pick the same file again: the window opens with your choices from step 1.

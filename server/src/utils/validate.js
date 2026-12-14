@@ -761,6 +761,20 @@ const bulkContactDeleteSchema = z.object({
   contactIds: z.array(uuid).min(1).max(20000),
 });
 
+// Contacts import window (build-docs/features/csv-import-mapping.md): which
+// column is what. Columns are 0-based indexes into the file's header row.
+const importColumn = z.number().int().min(0).max(499);
+const contactImportMappingSchema = z.object({
+  phone: importColumn,
+  name: importColumn.nullable().optional(),
+  tags: importColumn.nullable().optional(),
+  optIn: importColumn.nullable().optional(),
+  fields: z.array(z.union([
+    z.object({ col: importColumn, attributeId: uuid }).strict(),
+    z.object({ col: importColumn, newName: z.string().trim().min(1).max(60) }).strict(),
+  ])).max(50).default([]),
+}).strict();
+
 // PLAN.md item 9 - AND/OR audience segment builder. Shape validation only;
 // an 'attribute' condition's op/value are further checked against that
 // attribute's real declared type by utils/segmentFilter.js (the client
@@ -1050,6 +1064,7 @@ const costEstimateQuerySchema = z.object({
 
 module.exports = {
   uuid,
+  contactImportMappingSchema,
   conversationPricingUpsertSchema,
   costEstimateQuerySchema,
   clientCreateSchema,

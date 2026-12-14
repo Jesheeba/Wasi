@@ -4006,16 +4006,26 @@
        per-row opt-in instead comes from the file's own "opt_in" column,
        with no UI needed for that case. -->
   <div id="modal-import-contacts-csv" class="modal-overlay">
-    <div class="modal-box">
+    <div class="modal-box modal-box-wide">
       <div class="modal-header">
         <h3 class="modal-title">Import Contacts</h3>
         <button class="close-modal-btn" data-close-modal="modal-import-contacts-csv"><i data-lucide="x"></i></button>
       </div>
       <p class="note note-tight" id="modal-import-contacts-csv-filename"></p>
-      <p class="note note-tight">Contacts already in Wasi keep their name, except ones saved with only their number: those get the name from your file.</p>
+      <p class="note note-tight">Choose what each column in your file is. We guessed from the column names, so change anything that is wrong.</p>
+      <div class="modal-inner-scroll import-map-scroll">
+        <table class="data-table import-map-table">
+          <thead><tr><th scope="col">Column in your file</th><th scope="col">Example</th><th scope="col">Use as</th></tr></thead>
+          <tbody id="import-csv-map-body"></tbody>
+        </table>
+      </div>
+      <p class="form-error" id="import-csv-map-error" role="alert" hidden></p>
+      <label class="label-block" for="import-csv-tag-all">Add a tag to everyone in this file (optional)</label>
+      <input class="form-input mb-3" id="import-csv-tag-all" list="import-csv-tag-options" maxlength="60" placeholder="For example: Video Editing Leads" autocomplete="off">
+      <datalist id="import-csv-tag-options"></datalist>
       <label class="check-row">
-        <input class="mt-px" type="checkbox" id="import-csv-replace-names">
-        <span>Replace existing names with the names in this file (also replaces names people use on WhatsApp)</span>
+        <input class="mt-px" type="checkbox" id="import-csv-update-existing" checked>
+        <span>Update contacts already in Wasi with this file's names and field values. Empty cells never erase anything.</span>
       </label>
       <label class="check-row">
         <input class="mt-px" type="checkbox" id="import-csv-opt-in-enable">

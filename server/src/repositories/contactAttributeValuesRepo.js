@@ -14,11 +14,13 @@ async function listForContact(db, clientId, contactId) {
 // Upsert on (contact_id, attribute_id) - migration 049's unique constraint.
 // Value format is already validated by the route (validateContactAttributeValue,
 // against the attribute's declared type) before this is ever called.
-async function upsert(db, clientId, contactId, attributeId, value) {
+// keepExisting (CSV import with "update existing" off): only fills a value the
+// contact does not have yet; returns undefined when one was already there.
+async function upsert(db, clientId, contactId, attributeId, value, { keepExisting = false } = {}) {
   const { rows } = await db.query(
     `insert into contact_attribute_values (client_id, contact_id, attribute_id, value)
      values ($1, $2, $3, $4)
-     on conflict (contact_id, attribute_id) do update set value = excluded.value, updated_at = now()
+     on conflict (contact_id, attribute_id) do ${keepExisting ? 'nothing' : 'update set value = excluded.value, updated_at = now()'}
      returning attribute_id as "attributeId", value`,
     [clientId, contactId, attributeId, value]
   );

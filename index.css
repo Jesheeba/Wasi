@@ -3731,3 +3731,9 @@ a.ig-file { text-decoration: none; }
 .ig-try select.form-input { flex: 0 0 auto; }
 .ig-try-result:empty { display: none; }
 @media (max-width: 860px) { .ig-layout { grid-template-columns: 1fr; } .ig-msg { max-width: 100%; } }
+
+/* CSV import window: one row per column in the file. */
+.import-map-scroll { --modal-inner-scroll-height: 46vh; overflow-x: auto; margin-bottom: 12px; }
+.import-map-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.import-map-sample { color: var(--text-muted); max-width: 240px; overflow-wrap: anywhere; font-size: var(--fs-caption, 0.8125rem); }
+.import-map-table select { min-width: 180px; }

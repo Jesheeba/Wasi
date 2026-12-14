@@ -1,3 +1,13 @@
+## feat(csv-import-mapping): import window asks what each column is
+- Contacts > Import CSV opens one window listing every column of the file with examples and
+  a guessed "Use as": Name, Phone number, Tags, Opt-in, an existing contact field, a new
+  contact field, or Don't import. Choices are remembered for files with the same columns.
+- "Add a tag to everyone in this file", and "Update contacts already in Wasi with this
+  file's names and field values" (ticked by default; empty cells never erase).
+- New `POST /api/contacts/import/preview`; `/import` takes `mapping`, `tagAll`,
+  `updateExisting` and returns new / already-in-Wasi counts, fields created and values
+  saved. Values that do not fit a field's type are listed in the popup. No migration.
+
 ## feat(mc-7a-flow-ai-step): AI step in bot flows
 - New WhatsApp bot flow step "AI step": sort the customer's latest message into 2-6
   outcomes, pick details out into contact fields, or answer from the AI Assistant's

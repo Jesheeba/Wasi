@@ -1,5 +1,22 @@
 # Testing
 
+## csv-import-mapping, 2026-12-14
+- csvImportMapping.test.js 8/8 (local Postgres): AC1 column guesses; AC2 preview points at an
+  existing field; AC3 renamed columns, new field created, values saved, empty cell skipped,
+  tag for everyone; AC4 update existing off keeps / on replaces / empty never erases; AC5 a
+  value that does not fit its field type is listed, contact imports; AC6 missing field, no
+  phone, bad JSON refused with nothing written; AC7 Agent cannot create a field, can fill
+  one; UI AC8 guesses, two phones refused, import, choices remembered.
+- Bug found by the tests and fixed: "Student Name" was not guessed as the name column (the
+  rule only knew full/customer/contact/lead/first name); now any "... name" except company,
+  course, father, last, user and similar.
+- Regression: contactsSearchImportNotes (updated for the window and the new summary),
+  phoneDuplicates, csvContacts, contactsCsvImport, contactLists, broadcastPacing,
+  contactsDelete, oneSystem, consentHardeningPhase2 green; accessibility: every CRM page
+  and dialog green. Failures not caused by this change: chatUiPass team-member tests 2, 3,
+  5, 9 (fail the same on a clean HEAD copy) and the admin axe check (Health / Payment
+  Reminders table scroll areas, admin files not touched here).
+
 ## mc-7a-flow-ai-step, 2026-12-14
 - mc7aFlowAiStep.test.js 12/12 (own embedded Postgres, migrations incl. 139; model and
   WhatsApp send stubbed): AC1 classify follows the picked outcome, "none" -> No outcome
