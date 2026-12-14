@@ -10,6 +10,9 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
 const { checkConditionConfig } = require('../utils/flowCondition');
+const { checkMediaConfig, checkListConfig, checkRandomizerConfig, checkNotifyConfig } = require('../utils/flowSteps');
+const automationFlowsRepo = require('../repositories/automationFlowsRepo');
+const teamMembersRepo = require('../repositories/teamMembersRepo');
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -55,6 +58,38 @@ async function actionIssues(db, clientId, node) {
   return [];
 }
 
+// mc-3 steps. go_to_flow only refuses a missing, self or archived target: a
+// draft target stalls at run time (with the reason), because two flows that
+// go to each other could otherwise never be activated.
+async function moreStepIssues(db, clientId, node, outgoing, flowId) {
+  const c = node.config || {};
+  const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
+  const all = (code, problems) => problems.map((m) => issue(code, m));
+  if (node.type === 'send_media') return all('send_media_invalid', checkMediaConfig(c));
+  if (node.type === 'send_list') return all('send_list_invalid', checkListConfig(c));
+  if (node.type === 'notify_team') {
+    const out = all('notify_team_invalid', checkNotifyConfig(c));
+    if (c.team_member_id && !(await teamMembersRepo.findById(db, clientId, c.team_member_id))) {
+      out.push(issue('notify_team_member_not_found', 'The team member this step notifies no longer exists.'));
+    }
+    return out;
+  }
+  if (node.type === 'randomizer') {
+    const problems = checkRandomizerConfig(c);
+    if (problems.length) return all('randomizer_invalid', problems);
+    return c.paths.filter((p) => p.weight > 0 && !outgoing.some((e) => e.condition_type === 'path' && e.condition_value === p.id))
+      .map((p) => issue('randomizer_path_missing', `Path "${p.label}" has no branch - contacts picked for it stop.`));
+  }
+  if (node.type === 'go_to_flow') {
+    if (!c.flow_id) return [issue('go_to_flow_missing', 'Choose the flow this step goes to.')];
+    if (flowId && c.flow_id === flowId) return [issue('go_to_flow_self', 'A flow cannot go to itself.')];
+    const target = await automationFlowsRepo.findById(db, clientId, c.flow_id);
+    if (!target) return [issue('go_to_flow_not_found', 'The flow this step goes to no longer exists.')];
+    if (target.status === 'archived') return [issue('go_to_flow_archived', `The flow "${target.name}" is archived.`)];
+  }
+  return [];
+}
+
 async function validateFlow(db, clientId, nodes, edges) {
   const issues = [];
   let lookups = null; // tags + contact fields, loaded once if a condition needs them
@@ -78,8 +113,9 @@ async function validateFlow(db, clientId, nodes, edges) {
   for (const node of nodes) {
     const outgoing = (edgesByFromNode.get(node.id) || []).filter((e) => nodeById.has(e.to_node_id));
 
-    if (node.type === 'send_interactive_buttons') {
-      const buttons = node.config?.buttons || [];
+    if (node.type === 'send_interactive_buttons' || node.type === 'send_list') {
+      const buttons = (node.type === 'send_list' ? node.config?.rows : node.config?.buttons) || [];
+      const what = node.type === 'send_list' ? 'Option' : 'Button';
       const routedButtonIds = new Set(outgoing.filter((e) => e.condition_type === 'button_id').map((e) => e.condition_value));
       const hasDefault = outgoing.some((e) => e.condition_type === 'default');
       for (const button of buttons) {
@@ -89,8 +125,8 @@ async function validateFlow(db, clientId, nodes, edges) {
           edgeId: null,
           code: 'unrouted_button',
           message: hasDefault
-            ? `Button "${button.title}" has no matching branch - a reply to it falls through to the default branch instead.`
-            : `Button "${button.title}" has no matching branch, and there's no default branch either - a reply to it is silently dropped.`,
+            ? `${what} "${button.title}" has no matching branch - a reply to it falls through to the default branch instead.`
+            : `${what} "${button.title}" has no matching branch, and there's no default branch either - a reply to it is silently dropped.`,
         });
       }
     }
@@ -145,6 +181,7 @@ async function validateFlow(db, clientId, nodes, edges) {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
+    issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id)));
 
     // Condition (mc-2): valid checks, and a branch for both outcomes - a
     // missing branch would silently end the flow for those contacts.

@@ -13,6 +13,11 @@
   staff_hours (only the AI agent has those). Runs are capped at 50 steps that never
   wait (`MAX_STEPS_PER_RUN`), so a looping condition stalls with a reason instead of
   spinning. Migration 133 must be applied on production before deploying MC-2.
+- MC-3 split: MC-3a (media, list, randomizer, go to flow, notify team, handoff flag)
+  now; http_request alone as MC-3b (security-sensitive). Migration 134 already holds
+  MC-3b's types. List rows reuse button_id branches; media is an https link; notify =
+  chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
+  the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)

@@ -42,6 +42,8 @@ function FlowEditor() {
   const [tags, setTags] = useState([]);
   const [attributes, setAttributes] = useState([]);
   const [forms, setForms] = useState([]);
+  const [flows, setFlows] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
   const [rule, setRule] = useState(null);
   const [triggerInput, setTriggerInput] = useState('');
   const [status, setStatus] = useState('loading');
@@ -54,9 +56,12 @@ function FlowEditor() {
   const load = useCallback(() => {
     if (!flowId) { setStatus('error'); setError('No ?flow=<id> in the URL.'); return; }
     setStatus('loading');
-    Promise.all([api.getFlow(flowId), api.listTemplates(), api.listTags(), api.listRulesForFlow(flowId), api.listContactAttributes(), api.listForms().catch(() => [])])
-      .then(([g, t, tg, rules, attrs, fm]) => {
+    Promise.all([api.getFlow(flowId), api.listTemplates(), api.listTags(), api.listRulesForFlow(flowId), api.listContactAttributes(), api.listForms().catch(() => []),
+      api.listFlows().catch(() => []), api.listTeamMembers().catch(() => [])])
+      .then(([g, t, tg, rules, attrs, fm, fl, tm]) => {
         setForms(fm);
+        setFlows(fl);
+        setTeamMembers(tm);
         setGraph(g);
         setTemplates(t);
         setTags(tg);
@@ -179,6 +184,8 @@ function FlowEditor() {
         tags,
         attributes,
         forms,
+        flows,
+        teamMembers,
         onConfigChange: (config) => handleConfigChange(n.id, config),
         onDelete: () => handleDeleteNode(n.id),
         onSetEntry: () => handleSetEntry(n.id),
@@ -196,7 +203,7 @@ function FlowEditor() {
       type: 'condition',
       data: { conditionType: e.condition_type, conditionValue: e.condition_value, onDelete: handleDeleteEdge },
     })));
-  }, [graph, templates, tags, attributes, forms, setNodes, setEdges, handleConfigChange, handleDeleteNode, handleSetEntry, handleAddBranch, handleDeleteEdge]);
+  }, [graph, templates, tags, attributes, forms, flows, teamMembers, setNodes, setEdges, handleConfigChange, handleDeleteNode, handleSetEntry, handleAddBranch, handleDeleteEdge]);
 
   // --- Connect: drag from a handle to another node's target. ---
   const onConnect = useCallback(async (connection) => {
@@ -206,6 +213,9 @@ function FlowEditor() {
     if (['always', 'true', 'false'].includes(conditionType)) {
       const existing = graph.edges.find((e) => e.from_node_id === fromNode.id && e.condition_type === conditionType);
       if (existing) { setError('This node already has an outgoing branch - delete it before adding a new one.'); return; }
+    }
+    if (conditionType === 'path' && graph.edges.some((e) => e.from_node_id === fromNode.id && e.condition_type === 'path' && e.condition_value === conditionValue)) {
+      setError('This path already has a branch - delete it before adding a new one.'); return;
     }
     try {
       await api.createEdge(flowId, { from_node_id: connection.source, to_node_id: connection.target, condition_type: conditionType, ...(conditionValue ? { condition_value: conditionValue } : {}) });

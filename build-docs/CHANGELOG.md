@@ -1,3 +1,11 @@
+## feat(mc-3a-flow-steps): media, list, randomizer, go to flow and notify team steps
+- New flow steps in both editors: Send Media (image/video/document from an https link),
+  Send List (up to 10 options, each its own branch), Randomizer (2-5 paths by share),
+  Go to Flow, Notify Team (chat note + email, nothing to the customer).
+- Hand off to a human now marks the chat "needs a person" in the inbox (optional reason).
+- Activation checks for every new step; the API refuses a second branch for a path.
+- Migration 134 widens the flow node, branch and event checks (also for MC-3b's webhook step).
+
 ## feat(mc-2-flow-condition): if/else condition step in flows
 - New Condition step in both editors: checks on tag, contact field (is, contains,
   greater/less, set/empty), opt-in status and time of day (India time), all or any.

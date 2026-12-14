@@ -4126,6 +4126,11 @@ document.addEventListener('DOMContentLoaded', () => {
     capture_reply: ['always', 'timeout'],
     send_form: ['always', 'timeout'],
     condition: ['true', 'false'],
+    send_media: ['always'],
+    notify_team: ['always'],
+    send_list: ['button_id', 'keyword', 'default', 'timeout'],
+    randomizer: ['path'],
+    go_to_flow: [],
   };
   const FLOW_EDGE_TYPE_LABELS = {
     always: 'Always (continues automatically)',
@@ -4135,12 +4140,37 @@ document.addEventListener('DOMContentLoaded', () => {
     timeout: 'No reply arrives in time',
     true: 'Yes - the checks pass',
     false: 'No - the checks fail',
+    path: 'A randomizer path is picked',
   };
   const FLOW_NODE_TYPE_LABELS = {
     send_text: 'Send Text', send_interactive_buttons: 'Send Buttons', send_template: 'Send Template',
     delay: 'Delay', action: 'Action', end: 'End', capture_reply: 'Capture Reply', send_form: 'Send Form',
-    condition: 'Condition',
+    condition: 'Condition', send_media: 'Send Media', send_list: 'Send List', randomizer: 'Randomizer',
+    go_to_flow: 'Go to Flow', notify_team: 'Notify Team',
   };
+  // mc-3: repeatable rows for list options and randomizer paths.
+  function stepRowHtml(kind, row = {}) {
+    if (kind === 'list') {
+      return `<div class="step-row list-row row-gap mb-2">
+        <input class="form-input list-row-title" maxlength="24" placeholder="Option (max 24)" aria-label="Option title" value="${escapeHtml(row.title || '')}" />
+        <input class="form-input list-row-desc" maxlength="72" placeholder="Description (optional)" aria-label="Option description" value="${escapeHtml(row.description || '')}" />
+        <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove option"><i class="icon-14" data-lucide="x"></i></button></div>`;
+    }
+    return `<div class="step-row path-row row-gap-xs mb-2">
+      <input class="form-input path-row-label" maxlength="40" placeholder="Path name" aria-label="Path name" value="${escapeHtml(row.label || '')}" />
+      <input type="number" class="form-input path-row-weight" min="0" max="100" step="1" aria-label="Share (%)" value="${row.weight ?? ''}" />
+      <span class="fs-caption text-muted">%</span>
+      <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove path"><i class="icon-14" data-lucide="x"></i></button></div>`;
+  }
+  function wireStepRows(container, kind, max) {
+    const rows = container.querySelector('.step-rows');
+    container.querySelector('.step-row-add')?.addEventListener('click', () => {
+      if (rows.children.length >= max) { showToast(`At most ${max}.`); return; }
+      rows.insertAdjacentHTML('beforeend', stepRowHtml(kind));
+      refreshIcons();
+    });
+    rows.addEventListener('click', (e) => { if (e.target.closest('.step-row-remove')) e.target.closest('.step-row').remove(); });
+  }
   // Condition step (mc-2): the checks a contact is tested against.
   const CONDITION_OPS = {
     tag: [['has', 'has the tag'], ['has_not', "doesn't have the tag"]],
@@ -4211,6 +4241,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function flowEdgeTypeLabel(nodeType, t) {
     if (nodeType === 'send_form') return { always: 'The form is submitted', timeout: 'Not submitted in time' }[t] || t;
     if (nodeType === 'condition') return { true: 'Yes - the checks pass', false: 'No - the checks fail' }[t] || t;
+    if (nodeType === 'send_list' && t === 'button_id') return 'A specific option is picked';
     return FLOW_EDGE_TYPE_LABELS[t] || t;
   }
   // Forms (WhatsApp Flows) a Send Form step can use; loaded on demand.
@@ -4324,12 +4355,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (c.kind === 'set_field') return `Set ${fieldName} to "${escapeHtml(c.value || '')}"`;
       if (c.kind === 'clear_field') return `Clear ${fieldName}`;
       if (c.kind === 'set_opt_in') return `Set opt-in: ${escapeHtml(c.opt_in_event || '')}`;
-      if (c.kind === 'human_handoff') return 'Hand off to a human';
+      if (c.kind === 'human_handoff') return `Hand off to a human${c.reason ? `: ${escapeHtml(c.reason)}` : ''}`;
       return escapeHtml(c.kind || '');
     }
     if (node.type === 'condition') {
       const rules = (c.rules || []).map(describeConditionRule);
       return rules.length ? `If ${c.match === 'any' ? 'any' : 'all'}: ${escapeHtml(rules.join(c.match === 'any' ? ' OR ' : ' AND '))}` : 'No checks yet';
+    }
+    if (node.type === 'send_media') return `${escapeHtml(c.media_type || '')}: ${escapeHtml(c.media_url || '')}${c.caption ? ` - ${escapeHtml(c.caption)}` : ''}`;
+    if (node.type === 'send_list') return `${escapeHtml(c.body || '')} - options: ${(c.rows || []).map(r => escapeHtml(r.title)).join(', ')}`;
+    if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${p.weight}%`).join(' / ');
+    if (node.type === 'go_to_flow') return `Go to: ${escapeHtml((state.flows || []).find(f => f.id === c.flow_id)?.name || 'a deleted flow')}`;
+    if (node.type === 'notify_team') {
+      const who = c.team_member_id ? (state.teamMembers || []).find(m => m.id === c.team_member_id)?.name || 'a removed team member' : 'the account owner';
+      return `Notify ${escapeHtml(who)}: ${escapeHtml(c.message || '')}`;
     }
     if (node.type === 'send_form') {
       const form = (state.flowForms || []).find(f => f.id === c.form_id);
@@ -4629,6 +4668,47 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       wireConditionBuilder(container);
       refreshIcons();
+    } else if (type === 'send_media') {
+      container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-type">Type</label>
+          <select id="new-bot-flow-node-media-type" class="form-input"><option value="image">Image</option><option value="video">Video</option><option value="document">Document (PDF etc.)</option></select></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-url">File link</label><input id="new-bot-flow-node-media-url" class="form-input" type="url" placeholder="https://..." required /></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-caption">Caption (optional)</label><textarea id="new-bot-flow-node-caption" class="form-input" rows="2" maxlength="1024" placeholder="Hi {{customer_name}}, here is our brochure"></textarea></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-filename">File name shown (documents, optional)</label><input id="new-bot-flow-node-filename" class="form-input" maxlength="240" placeholder="brochure.pdf" /></div>
+        <p class="fs-caption text-muted">The file must be at a public https link. WhatsApp sizes: image 5 MB, video 16 MB, document 100 MB.</p>`;
+    } else if (type === 'send_list') {
+      container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Message</label><textarea id="new-bot-flow-node-body" class="form-input" rows="2" maxlength="1024" required placeholder="Which batch suits you?"></textarea></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-list-button">List button text</label><input id="new-bot-flow-node-list-button" class="form-input" maxlength="20" required placeholder="See options" /></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-section-title">Section title (optional)</label><input id="new-bot-flow-node-section-title" class="form-input" maxlength="24" /></div>
+        <div class="step-rows">${stepRowHtml('list')}${stepRowHtml('list')}</div>
+        <button type="button" class="btn-secondary btn-auto btn-xs step-row-add"><i class="icon-12" data-lucide="plus"></i> Add option</button>
+        <div class="form-group mt-2"><label class="form-label" for="new-bot-flow-node-timeout">Timeout, minutes (optional - only used if a "no reply" branch is added)</label><input type="number" id="new-bot-flow-node-timeout" class="form-input" min="1" step="any" /></div>
+        <p class="fs-caption text-muted">Up to 10 options. Add a branch for each option after saving.</p>`;
+      wireStepRows(container, 'list', 10);
+      refreshIcons();
+    } else if (type === 'randomizer') {
+      container.innerHTML = `
+        <div class="step-rows">${stepRowHtml('path', { label: 'A', weight: 50 })}${stepRowHtml('path', { label: 'B', weight: 50 })}</div>
+        <button type="button" class="btn-secondary btn-auto btn-xs step-row-add"><i class="icon-12" data-lucide="plus"></i> Add path</button>
+        <p class="fs-caption text-muted mt-2">2 to 5 paths; the shares must add up to 100%. Each contact is sent down one path at random. Add a branch for each path after saving.</p>`;
+      wireStepRows(container, 'path', 5);
+      refreshIcons();
+    } else if (type === 'go_to_flow') {
+      const current = state.currentFlowGraph?.id;
+      const options = (state.flows || []).filter(f => f.id !== current && f.status !== 'archived')
+        .map(f => `<option value="${f.id}">${escapeHtml(f.name)}${f.status === 'active' ? '' : ' (draft)'}</option>`).join('');
+      container.innerHTML = options
+        ? `<div class="form-group"><label class="form-label" for="new-bot-flow-node-go-flow">Continue in flow</label><select id="new-bot-flow-node-go-flow" class="form-input">${options}</select></div>
+           <p class="fs-caption text-muted">The contact leaves this flow and starts the chosen one. A draft flow must be activated first, or contacts stop here.</p>`
+        : '<div class="form-hint">No other flow to go to yet. Create one first.</div>';
+    } else if (type === 'notify_team') {
+      const members = (state.teamMembers || []).map(m => `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.role)})</option>`).join('');
+      container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-notify-message">Message for your team</label><textarea id="new-bot-flow-node-notify-message" class="form-input" rows="2" maxlength="1000" required placeholder="{{customer_name}} wants a call back"></textarea></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-notify-member">Notify</label>
+          <select id="new-bot-flow-node-notify-member" class="form-input"><option value="">Account owner</option>${members}</select></div>
+        <p class="fs-caption text-muted">Adds a note in the chat and sends an email. Nothing is sent to the customer.</p>`;
     } else if (type === 'capture_reply') {
       const attrOptions = state.contactAttributes.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
       container.innerHTML = `
@@ -4709,6 +4789,8 @@ document.addEventListener('DOMContentLoaded', () => {
           </select>
         </div>
       `;
+    } else if (kind === 'human_handoff') {
+      container.innerHTML = `<div class="form-group"><label class="form-label" for="new-bot-flow-node-handoff-reason">Reason shown in the inbox (optional)</label><input id="new-bot-flow-node-handoff-reason" class="form-input" maxlength="200" placeholder="Wants to talk about a refund" /></div>`;
     } else {
       container.innerHTML = '';
     }
@@ -4766,6 +4848,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (kind === 'clear_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value };
       if (kind === 'set_field') return { kind, attribute_id: document.getElementById('new-bot-flow-node-attribute-id').value, value: document.getElementById('new-bot-flow-node-field-value').value.trim() };
       if (kind === 'set_opt_in') return { kind, opt_in_event: document.getElementById('new-bot-flow-node-opt-in-event').value };
+      if (kind === 'human_handoff') {
+        const reason = document.getElementById('new-bot-flow-node-handoff-reason')?.value.trim();
+        return reason ? { kind, reason } : { kind };
+      }
       return { kind };
     }
     if (type === 'condition') {
@@ -4773,6 +4859,45 @@ document.addEventListener('DOMContentLoaded', () => {
         match: document.getElementById('new-bot-flow-node-cond-match').value,
         rules: [...document.querySelectorAll('#new-bot-flow-node-config-fields .cond-rule')].map(readConditionRule),
       };
+    }
+    const fields = document.getElementById('new-bot-flow-node-config-fields');
+    if (type === 'send_media') {
+      const filename = document.getElementById('new-bot-flow-node-filename').value.trim();
+      const caption = document.getElementById('new-bot-flow-node-caption').value.trim();
+      return {
+        media_type: document.getElementById('new-bot-flow-node-media-type').value,
+        media_url: document.getElementById('new-bot-flow-node-media-url').value.trim(),
+        ...(caption ? { caption } : {}), ...(filename ? { filename } : {}),
+      };
+    }
+    if (type === 'send_list') {
+      const timeoutVal = document.getElementById('new-bot-flow-node-timeout').value;
+      const sectionTitle = document.getElementById('new-bot-flow-node-section-title').value.trim();
+      const rows = [...fields.querySelectorAll('.list-row')]
+        .map(r => ({ title: r.querySelector('.list-row-title').value.trim(), description: r.querySelector('.list-row-desc').value.trim() }))
+        .filter(r => r.title)
+        .map((r, i) => ({ id: `row_${i + 1}`, title: r.title, ...(r.description ? { description: r.description } : {}) }));
+      return {
+        body: document.getElementById('new-bot-flow-node-body').value.trim(),
+        button: document.getElementById('new-bot-flow-node-list-button').value.trim(),
+        ...(sectionTitle ? { section_title: sectionTitle } : {}),
+        rows,
+        ...(timeoutVal ? { timeout_minutes: Number(timeoutVal) } : {}),
+      };
+    }
+    if (type === 'randomizer') {
+      return {
+        paths: [...fields.querySelectorAll('.path-row')].map((r, i) => ({
+          id: `path_${i + 1}`,
+          label: r.querySelector('.path-row-label').value.trim(),
+          weight: Number(r.querySelector('.path-row-weight').value),
+        })),
+      };
+    }
+    if (type === 'go_to_flow') return { flow_id: document.getElementById('new-bot-flow-node-go-flow')?.value || null };
+    if (type === 'notify_team') {
+      const member = document.getElementById('new-bot-flow-node-notify-member').value;
+      return { message: document.getElementById('new-bot-flow-node-notify-message').value.trim(), ...(member ? { team_member_id: member } : {}) };
     }
     if (type === 'send_form') {
       const timeoutVal = document.getElementById('new-bot-flow-node-timeout')?.value;
@@ -9948,9 +10073,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const type = document.getElementById('new-bot-flow-edge-condition-type').value;
     const group = document.getElementById('new-bot-flow-edge-value-group');
     const label = document.getElementById('new-bot-flow-edge-value-label');
+    const fromType = findNode(document.getElementById('add-bot-flow-edge-form').dataset.fromNodeId)?.type;
     if (type === 'button_id') {
       group.style.display = '';
-      label.textContent = 'Button (pick the exact button title from the source node)';
+      label.textContent = fromType === 'send_list' ? 'Option (type the exact option title)' : 'Button (pick the exact button title from the source node)';
+    } else if (type === 'path') {
+      group.style.display = '';
+      label.textContent = 'Path (type the path name)';
     } else if (type === 'keyword') {
       group.style.display = '';
       label.textContent = 'Keyword (exact match, not case-sensitive)';
@@ -9979,8 +10108,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let value = conditionValue;
     if (conditionType === 'button_id') {
       const fromNode = findNode(fromNodeId);
-      const match = (fromNode?.config?.buttons || []).find(b => b.title.toLowerCase() === conditionValue.toLowerCase());
-      if (!match) { showToast(`No button titled "${conditionValue}" on this node.`); return; }
+      const isList = fromNode?.type === 'send_list';
+      const match = ((isList ? fromNode.config.rows : fromNode?.config?.buttons) || []).find(b => b.title.toLowerCase() === conditionValue.toLowerCase());
+      if (!match) { showToast(`No ${isList ? 'option' : 'button'} titled "${conditionValue}" on this node.`); return; }
+      value = match.id;
+    } else if (conditionType === 'path') {
+      const match = (findNode(fromNodeId)?.config?.paths || []).find(p => p.label.toLowerCase() === conditionValue.toLowerCase());
+      if (!match) { showToast(`No path named "${conditionValue}" on this randomizer.`); return; }
       value = match.id;
     }
 

@@ -774,12 +774,18 @@ Status: PENDING (owner)
 2. Expected: within a minute the comment is in Wasi's Instagram inbox and the rule's reply is sent.
 3. Sirah CRM still gets the same comment (its Instagram webhook keeps working).
 
-## 52. Flow tag and field steps (after deploy, no migration)
-1. Demo account > Automation > Flows > new flow: Send Text "Hi" -> Add Tag (any tag)
-   -> Set Contact Field (a text field, value "Chennai"). Activate it; a keyword rule "mc1test" starts it.
-2. From 9092766740 send "mc1test" to the demo number.
-3. Expected: the contact now shows the tag chip (its existing tag is kept) and the field = Chennai.
-4. Delete that tag, then try to re-activate the flow: activation is refused with "tag ... no longer exists".
+## 54. Flow media, list, randomizer, go to flow, notify team (after migrations 133 + 134 + deploy)
+1. Demo account > Automation > Flows > new flow "mc3test": Send List (options Morning,
+   Evening) -> Morning: Send Media (document, an https PDF link) ; Evening: Notify Team
+   "{{customer_name}} chose evening" -> Hand off to a human (reason "Evening batch").
+   Activate; keyword rule "mc3test" starts it.
+2. From 9092766740 send "mc3test": the list arrives; tap Morning: the PDF arrives.
+3. Send "mc3test" again, tap Evening: the chat shows "Needs a person: Evening batch", a
+   "Bot flow: ..." note is in the chat, and the owner email gets the message (if email
+   is configured). Reply from the inbox: "needs a person" clears.
+4. Randomizer 50/50 to two Send Texts: send the keyword a few times, both texts appear.
+5. Go to Flow into a draft flow: the contact stops and the flow's events say why.
+
 ## 53. Flow condition step (after migration 133 + deploy)
 1. Demo account > Automation > Flows > new flow: Condition "Tag has VIP" -> Yes: Send Text
    "VIP hi", No: Send Text "Hi". Activate; keyword rule "mc2test" starts it.

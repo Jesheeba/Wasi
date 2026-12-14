@@ -1,5 +1,21 @@
 # MC-3 More flow steps: media, list, randomizer, go to flow, notify team, webhook
 
+Status: MC-3a built 2026-12-14 (send_media, send_list, randomizer, go_to_flow,
+notify_team, human_handoff flag), migration 134 (tests in TESTING.md). http_request is
+MC-3b (its node/edge/event types are already in migration 134). Changes from the draft:
+- List rows reuse `button_id` branches (a row tap is normalised to a button tap), not a
+  new `list_row_id` type; one section per list.
+- Media is sent from a public https link through the Hub API media path (fetched once
+  per file and number); no new media table, no upload in the editor yet.
+- Notify team = an internal chat note (member @mentioned) + an email to that member or
+  the owner; there is no in-app notification store. Email failure never stops the flow.
+- go_to_flow moves `contact_flow_state.flow_id` in the same row; loops are stopped by
+  the 50-step cap (MC-2). Activation refuses a missing, self or archived target, not a
+  draft one (two flows going to each other could never be activated); a draft target
+  stalls at run time with the reason.
+- Randomizer branches are `path` edges, one per path, refused twice by the API.
+- "Change with AI" refuses flows containing MC-3 steps (AI builder support later).
+
 ## Purpose
 Close the rest of ManyChat's step palette so a client can build a full journey without
 leaving the flow.

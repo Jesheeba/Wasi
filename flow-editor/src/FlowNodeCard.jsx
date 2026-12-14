@@ -180,14 +180,15 @@ function ConditionRules({ cfg, tags, attributes, onConfigChange }) {
 // edited directly on the card (Header/Body/Footer-shaped inputs with live
 // char counts), not in a separate modal - this is Stage 4's whole point.
 export default function FlowNodeCard({ id, data, selected }) {
-  const { node, isEntry, issues, outgoingEdges, otherNodes, templates, tags, attributes, forms = [], onConfigChange, onDelete, onSetEntry, onAddBranch, onDeleteEdge } = data;
+  const { node, isEntry, issues, outgoingEdges, otherNodes, templates, tags, attributes, forms = [], flows = [], teamMembers = [], onConfigChange, onDelete, onSetEntry, onAddBranch, onDeleteEdge } = data;
   const cfg = node.config || {};
 
   const [body, setBody] = useDebouncedCommit(cfg.body || '', (v) => onConfigChange({ ...cfg, body: v }));
 
   const hasIssue = issues && issues.length > 0;
   const alwaysEdge = outgoingEdges.find((e) => e.condition_type === 'always');
-  const showAlwaysHandle = ['send_text', 'send_template', 'delay', 'action', 'capture_reply', 'send_form'].includes(node.type) && !alwaysEdge;
+  const showAlwaysHandle = ['send_text', 'send_template', 'delay', 'action', 'capture_reply', 'send_form', 'send_media', 'notify_team'].includes(node.type) && !alwaysEdge;
+  const waitsLikeButtons = node.type === 'send_interactive_buttons' || node.type === 'send_list';
 
   const nodeLabel = (n) => (n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-');
   const findNode = (nid) => otherNodes.find((n) => n.id === nid) || (n => (n && n.id === node.id ? node : null))(node);
@@ -211,7 +212,7 @@ export default function FlowNodeCard({ id, data, selected }) {
         </div>
       )}
 
-      {(node.type === 'send_text' || node.type === 'send_interactive_buttons' || node.type === 'capture_reply' || node.type === 'send_form') && (
+      {(node.type === 'send_text' || waitsLikeButtons || node.type === 'capture_reply' || node.type === 'send_form') && (
         <div className="wf-field nodrag">
           <div className="wf-field-label">{node.type === 'capture_reply' ? 'Question' : 'Body'} <CharCount value={body} max={1024} /></div>
           <textarea className="wf-textarea" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={node.type === 'capture_reply' ? "What's your full name?" : 'Hi {{customer_name}}, …'} />
@@ -229,7 +230,27 @@ export default function FlowNodeCard({ id, data, selected }) {
         />
       )}
 
-      {node.type === 'send_interactive_buttons' && (
+      {node.type === 'send_list' && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">List button text</div>
+          <DebouncedInput className="wf-input" aria-label="List button text" maxLength={20} value={cfg.button} onCommit={(v) => onConfigChange({ ...cfg, button: v })} />
+          <div className="wf-field-label">Section title (optional)</div>
+          <DebouncedInput className="wf-input" aria-label="Section title" maxLength={24} value={cfg.section_title} onCommit={(v) => onConfigChange({ ...cfg, section_title: v })} />
+        </div>
+      )}
+      {node.type === 'send_list' && (
+        <ButtonsField
+          buttons={cfg.rows || []}
+          onChange={(rows) => onConfigChange({ ...cfg, rows })}
+          outgoingEdges={outgoingEdges}
+          otherNodes={otherNodes}
+          onAddBranch={onAddBranch}
+          onDeleteEdge={onDeleteEdge}
+          max={10} titleMax={24} label="Options" idPrefix="row"
+        />
+      )}
+
+      {waitsLikeButtons && (
         <div className="wf-field nodrag">
           <div className="wf-field-label">Timeout (minutes)</div>
           <input
@@ -351,7 +372,66 @@ export default function FlowNodeCard({ id, data, selected }) {
         </div>
       )}
       {node.type === 'action' && cfg.kind === 'human_handoff' && (
-        <div className="wf-field-static">Ends automation - the chat stays visible to a human agent.</div>
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">Reason shown in the inbox (optional)</div>
+          <DebouncedInput className="wf-input" aria-label="Handover reason" maxLength={200} value={cfg.reason} placeholder="Wants to talk about a refund"
+            onCommit={(v) => onConfigChange({ ...cfg, reason: v })} />
+          <div className="wf-field-static">Marks the chat "needs a person" in the inbox until someone replies.</div>
+        </div>
+      )}
+
+      {node.type === 'send_media' && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">Type</div>
+          <select className="wf-select" aria-label="Media type" value={cfg.media_type || 'image'} onChange={(e) => onConfigChange({ ...cfg, media_type: e.target.value })}>
+            <option value="image">Image</option>
+            <option value="video">Video</option>
+            <option value="document">Document</option>
+          </select>
+          <div className="wf-field-label">File link (https)</div>
+          <DebouncedInput className="wf-input" aria-label="File link" type="url" value={cfg.media_url} placeholder="https://..." onCommit={(v) => onConfigChange({ ...cfg, media_url: v.trim() })} />
+          <div className="wf-field-label">Caption (optional)</div>
+          <DebouncedInput className="wf-input" aria-label="Caption" maxLength={1024} value={cfg.caption} onCommit={(v) => onConfigChange({ ...cfg, caption: v })} />
+          {cfg.media_type === 'document' && (
+            <>
+              <div className="wf-field-label">File name shown (optional)</div>
+              <DebouncedInput className="wf-input" aria-label="File name" maxLength={240} value={cfg.filename} onCommit={(v) => onConfigChange({ ...cfg, filename: v })} />
+            </>
+          )}
+        </div>
+      )}
+
+      {node.type === 'randomizer' && (
+        <PathsField paths={cfg.paths || []} onChange={(paths) => onConfigChange({ ...cfg, paths })}
+          outgoingEdges={outgoingEdges} otherNodes={otherNodes} onDeleteEdge={onDeleteEdge} />
+      )}
+
+      {node.type === 'go_to_flow' && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">Continue in flow</div>
+          <select className="wf-select" aria-label="Flow to go to" value={cfg.flow_id || ''} onChange={(e) => onConfigChange({ ...cfg, flow_id: e.target.value })}>
+            <option value="">Choose a flow…</option>
+            {flows.filter((f) => f.id !== node.flow_id && f.status !== 'archived').map((f) => (
+              <option key={f.id} value={f.id}>{f.name}{f.status === 'active' ? '' : ' (draft)'}</option>
+            ))}
+          </select>
+          <div className="wf-field-static">The contact leaves this flow and starts the chosen one.</div>
+        </div>
+      )}
+
+      {node.type === 'notify_team' && (
+        <div className="wf-field nodrag">
+          <div className="wf-field-label">Message for your team</div>
+          <DebouncedInput className="wf-input" aria-label="Message for your team" maxLength={1000} value={cfg.message} placeholder="{{customer_name}} wants a call back"
+            onCommit={(v) => onConfigChange({ ...cfg, message: v })} />
+          <div className="wf-field-label">Notify</div>
+          <select className="wf-select" aria-label="Who to notify" value={cfg.team_member_id || ''}
+            onChange={(e) => { const next = { ...cfg, team_member_id: e.target.value }; if (!e.target.value) delete next.team_member_id; onConfigChange(next); }}>
+            <option value="">Account owner</option>
+            {teamMembers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          <div className="wf-field-static">A note in the chat plus an email. Nothing is sent to the customer.</div>
+        </div>
       )}
 
       {node.type === 'condition' && <ConditionRules cfg={cfg} tags={tags} attributes={attributes} onConfigChange={onConfigChange} />}
@@ -373,7 +453,7 @@ export default function FlowNodeCard({ id, data, selected }) {
       )}
 
       {/* Non-button branches for a buttons node; single 'always' branch display for single-output types. */}
-      {node.type === 'send_interactive_buttons' && (
+      {waitsLikeButtons && (
         <div className="wf-branches">
           {outgoingEdges.filter((e) => e.condition_type !== 'button_id').map((e) => (
             <BranchRow key={e.id} edge={e} targetLabel={nodeLabel(findNode(e.to_node_id))} onDelete={() => onDeleteEdge(e.id)} />
@@ -422,14 +502,16 @@ export default function FlowNodeCard({ id, data, selected }) {
 // onConfigChange path), matching Typebot's confirmed deleteItem ->
 // deleteConnectedEdgesDraft pairing rather than leaving a dangling edge
 // for the validator to catch after the fact.
-function ButtonsField({ buttons, onChange, outgoingEdges, otherNodes, onAddBranch, onDeleteEdge }) {
+// Also used for a list step's options (max 10, titles 24): same handles and
+// button_id branches, since a row tap is routed like a button tap.
+function ButtonsField({ buttons, onChange, outgoingEdges, otherNodes, onDeleteEdge, max = 3, titleMax = 20, label = 'Buttons', idPrefix = 'btn' }) {
   const nodeLabel = (nid) => {
     const n = otherNodes.find((x) => x.id === nid);
     return n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-';
   };
   return (
     <div className="wf-field nodrag">
-      <div className="wf-field-label">Buttons ({buttons.length}/3)</div>
+      <div className="wf-field-label">{label} ({buttons.length}/{max})</div>
       {buttons.map((b, i) => {
         const edge = outgoingEdges.find((e) => e.condition_type === 'button_id' && e.condition_value === b.id);
         return (
@@ -437,13 +519,13 @@ function ButtonsField({ buttons, onChange, outgoingEdges, otherNodes, onAddBranc
             <input
               className="wf-input-sm"
               value={b.title}
-              maxLength={20}
+              maxLength={titleMax}
               onChange={(e) => {
                 const next = buttons.slice();
                 next[i] = { ...b, title: e.target.value };
                 onChange(next);
               }}
-              placeholder={`Button ${i + 1}`}
+              placeholder={`${label === 'Buttons' ? 'Button' : 'Option'} ${i + 1}`}
             />
             <button
               type="button"
@@ -469,14 +551,46 @@ function ButtonsField({ buttons, onChange, outgoingEdges, otherNodes, onAddBranc
           </div>
         );
       })}
-      {buttons.length < 3 && (
+      {buttons.length < max && (
         <button
           type="button"
           className="wf-btn-sm"
-          onClick={() => onChange([...buttons, { id: `btn_${Date.now()}_${buttons.length}`, title: '' }])}
+          onClick={() => onChange([...buttons, { id: `${idPrefix}_${Date.now()}_${buttons.length}`, title: '' }])}
         >
-          + Add Button
+          + Add {label === 'Buttons' ? 'Button' : 'Option'}
         </button>
+      )}
+    </div>
+  );
+}
+
+// Randomizer paths (mc-3): name + share each, a draggable handle per path.
+function PathsField({ paths, onChange, outgoingEdges, otherNodes, onDeleteEdge }) {
+  const total = paths.reduce((sum, p) => sum + (Number(p.weight) || 0), 0);
+  const label = (nid) => { const n = otherNodes.find((x) => x.id === nid); return n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-'; };
+  const update = (i, patch) => onChange(paths.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  return (
+    <div className="wf-field nodrag">
+      <div className="wf-field-label">Paths ({total}% of 100%)</div>
+      {paths.map((p, i) => {
+        const edge = outgoingEdges.find((e) => e.condition_type === 'path' && e.condition_value === p.id);
+        return (
+          <div key={p.id} className="wf-button-row">
+            <DebouncedInput className="wf-input-sm" aria-label="Path name" maxLength={40} value={p.label} onCommit={(v) => update(i, { label: v })} />
+            <input className="wf-input-sm wf-input-pct" type="number" min="0" max="100" aria-label="Share (%)" value={p.weight ?? ''}
+              onChange={(e) => update(i, { weight: e.target.value === '' ? 0 : Math.round(Number(e.target.value)) })} />
+            {paths.length > 2 && (
+              <button type="button" className="wf-btn-sm wf-btn-danger" aria-label="Remove path"
+                onClick={() => { onChange(paths.filter((x) => x.id !== p.id)); if (edge) onDeleteEdge(edge.id); }}>&times;</button>
+            )}
+            <span className={`wf-branch-target ${edge ? '' : 'wf-branch-unrouted'}`}>{edge ? <>&rarr; {label(edge.to_node_id)}</> : 'drag from the dot'}</span>
+            <Handle type="source" position={Position.Right} id={`path-${p.id}`}
+              style={{ position: 'absolute', right: -9, top: '50%', transform: 'translateY(-50%)', background: CONDITION_COLORS.path }} />
+          </div>
+        );
+      })}
+      {paths.length < 5 && (
+        <button type="button" className="wf-btn-sm" onClick={() => onChange([...paths, { id: `path_${Date.now()}`, label: '', weight: 0 }])}>+ Add path</button>
       )}
     </div>
   );

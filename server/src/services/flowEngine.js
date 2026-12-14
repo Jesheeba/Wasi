@@ -37,6 +37,12 @@ const contactTagsRepo = require('../repositories/contactTagsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
 const contactsRepo = require('../repositories/contactsRepo');
 const { evaluateCondition } = require('../utils/flowCondition');
+const { listSections, pickPath } = require('../utils/flowSteps');
+const chatsRepo = require('../repositories/chatsRepo');
+const chatNotesRepo = require('../repositories/chatNotesRepo');
+const teamMembersRepo = require('../repositories/teamMembersRepo');
+const clientsRepo = require('../repositories/clientsRepo');
+const emailService = require('../utils/emailService');
 const messagingService = require('../services/messagingService');
 const formSender = require('./formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
@@ -56,7 +62,7 @@ const { validateContactAttributeValue } = require('../utils/validate');
 // waiting for a reply (send_interactive_buttons, capture_reply) or waiting
 // for time to pass (delay, handled as its own case in runToRest since it always pauses
 // unconditionally, never advances in the same pass).
-const AUTO_ADVANCE_TYPES = new Set(['send_text', 'send_template', 'action']);
+const AUTO_ADVANCE_TYPES = new Set(['send_text', 'send_template', 'action', 'send_media', 'notify_team']);
 // Action kinds that change the contact's tags or fields (mc-1).
 const TAG_FIELD_ACTIONS = new Set(['add_tag', 'assign_tag', 'remove_tag', 'set_field', 'clear_field']);
 
@@ -86,6 +92,13 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
   send_form: new Set(['always', 'timeout']),
   // Evaluated instantly, no send (mc-2): one branch per outcome.
   condition: new Set(['true', 'false']),
+  // mc-3. A list waits like buttons: each row is a 'button_id' branch (a row
+  // tap arrives as list_reply, normalised to a button click below).
+  send_media: new Set(['always']),
+  notify_team: new Set(['always']),
+  send_list: new Set(['button_id', 'keyword', 'default', 'timeout']),
+  randomizer: new Set(['path']),
+  go_to_flow: new Set([]), // continues in the target flow
 };
 
 // A run of steps that never waits (sends, actions, conditions) is capped, so
@@ -112,7 +125,7 @@ function dueEdgeType(nodeType) {
 // symmetry with the plain-text case - matching never uses it; button
 // branches match buttonId, never the (editable) title.
 function normalizeInboundEvent(msg, inboundBody) {
-  const buttonReply = msg?.interactive?.button_reply;
+  const buttonReply = msg?.interactive?.button_reply || msg?.interactive?.list_reply;
   if (buttonReply) {
     return { kind: 'button_click', buttonId: buttonReply.id, buttonTitle: buttonReply.title, text: buttonReply.title };
   }
@@ -209,7 +222,7 @@ async function executeTagOrFieldAction(db, clientId, contact, config) {
   await contactAttributeValuesRepo.upsert(db, clientId, contact.id, attribute.id, value);
 }
 
-async function executeAction(db, clientId, contact, node) {
+async function executeAction(db, clientId, contact, node, chat) {
   const { kind } = node.config || {};
   if (TAG_FIELD_ACTIONS.has(kind)) {
     if (!contact?.id) throw new Error('This chat has no contact to update.');
@@ -233,13 +246,44 @@ async function executeAction(db, clientId, contact, node) {
       evidence: { flow_node_id: node.id },
     });
   } else if (kind === 'human_handoff') {
-    // No dedicated handoff queue in v1 - ending automation here is enough;
-    // the chat is already visible to a human agent in the normal inbox.
-    // Broader visibility (e.g. a "needs attention" filter) is out of scope,
-    // same as the plan's stall-visibility note limits itself to surfacing,
-    // not auto-creating a support ticket.
+    // Sets the chat's "needs a person" state (mc-3), the same flag the AI
+    // assistant's handover uses: shown in the inbox, cleared when a person
+    // replies, assigns or resolves the chat.
+    if (chat?.id) {
+      await chatsRepo.update(db, clientId, chat.id, {
+        ai_handover_reason: String(node.config.reason || '').trim() || 'The bot flow handed this chat to your team',
+        ai_handover_at: new Date(),
+      });
+    }
   } else {
     throw new Error(`flowEngine: unsupported action kind "${kind}"`);
+  }
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+// notify_team (mc-3): an internal note in the chat (shown in the inbox, the
+// chosen team member @mentioned) plus an email to that member, or to the
+// account owner. Nothing is sent to the customer. The email is best effort:
+// a mail failure never stops the flow, the note is the record.
+async function notifyTeam(db, clientId, contact, chat, node) {
+  const memberId = node.config?.team_member_id || null;
+  const member = memberId ? await teamMembersRepo.findById(db, clientId, memberId) : null;
+  if (memberId && !member) throw new Error('The team member this step notifies no longer exists.');
+  const message = renderBody(node.config.message, contact).trim();
+  if (!message) throw new Error('No message set for your team.');
+  if (chat?.id) await chatNotesRepo.create(db, clientId, chat.id, { body: `Bot flow: ${message}`, mentions: member ? [member.id] : [] });
+  const to = member?.email || (await clientsRepo.findById(db, clientId))?.email;
+  if (!to) return;
+  const who = contact?.name && contact.name !== contact.phone ? `${contact.name} (${contact.phone})` : (contact?.phone || 'A customer');
+  const link = process.env.APP_URL ? `<p><a href="${escapeHtml(process.env.APP_URL)}/#chat">Open the inbox</a></p>` : '';
+  try {
+    await emailService.sendEmail({
+      to, subject: `Wasi: ${who} needs your attention`,
+      html: `<p>${escapeHtml(message)}</p><p>Customer: ${escapeHtml(who)}</p>${link}`,
+    });
+  } catch (err) {
+    console.warn('flowEngine: notify_team email failed:', err.message);
   }
 }
 
@@ -270,8 +314,23 @@ async function executeNode(db, clientId, contact, chat, node) {
     });
   } else if (node.type === 'send_template') {
     await executeSendTemplate(db, clientId, contact, chat, node);
+  } else if (node.type === 'send_media') {
+    // Same path as the Hub API's media sends: fetched once per file and
+    // number (mediaHeaderService.uploadOnce), 24h window enforced there.
+    const c = node.config || {};
+    await messagingService.sendChatMessage(db, clientId, chat, {
+      type: c.media_type, mediaUrl: c.media_url,
+      caption: renderBody(c.caption, contact) || undefined, filename: c.filename || undefined,
+    });
+  } else if (node.type === 'send_list') {
+    await messagingService.sendChatMessage(db, clientId, chat, {
+      type: 'interactive', body: renderBody(node.config.body, contact),
+      button: node.config.button, sections: listSections(node.config),
+    });
+  } else if (node.type === 'notify_team') {
+    await notifyTeam(db, clientId, contact, chat, node);
   } else if (node.type === 'action') {
-    await executeAction(db, clientId, contact, node);
+    await executeAction(db, clientId, contact, node, chat);
   } else if (node.type === 'delay' || node.type === 'end') {
     // no-op - delay has nothing to send, it just pauses (runToRest sets
     // due_at); 'end' is terminal, runToRest treats reaching it as completion
@@ -364,7 +423,15 @@ async function loadConditionFacts(db, clientId, contact, config) {
   return facts;
 }
 
+// go_to_flow switches the run into another flow; the returned resting state
+// then carries that flowId so the caller moves contact_flow_state with it.
 async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallbackNodeId = startNodeId) {
+  const state = { flowId };
+  const rest = await runSteps(db, clientId, contact, chat, state, startNodeId, fallbackNodeId);
+  return state.flowId === flowId ? rest : { ...rest, flowId: state.flowId };
+}
+
+async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbackNodeId) {
   let node = await flowNodesRepo.findById(db, clientId, startNodeId);
   let lastRealNodeId = fallbackNodeId;
   let steps = 0;
@@ -372,7 +439,7 @@ async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallb
   while (true) {
     if (node && ++steps > MAX_STEPS_PER_RUN) {
       await flowEventsRepo.record(db, {
-        clientId, contactId: contact.id, flowId, nodeId: node.id,
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'stalled',
         detail: { error: `Stopped after ${MAX_STEPS_PER_RUN} steps without waiting for the customer - the flow probably loops back on itself.` },
       });
@@ -383,11 +450,11 @@ async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallb
       try {
         outcome = evaluateCondition(node.config, await loadConditionFacts(db, clientId, contact, node.config));
       } catch (err) {
-        await flowEventsRepo.record(db, { clientId, contactId: contact.id, flowId, nodeId: node.id, eventType: 'stalled', detail: { error: err.message } });
+        await flowEventsRepo.record(db, { clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id, eventType: 'stalled', detail: { error: err.message } });
         return { nodeId: node.id, status: 'stalled' };
       }
       await flowEventsRepo.record(db, {
-        clientId, contactId: contact.id, flowId, nodeId: node.id,
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'condition_evaluated', detail: outcome,
       });
       lastRealNodeId = node.id;
@@ -397,9 +464,41 @@ async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallb
       node = await flowNodesRepo.findById(db, clientId, branch.to_node_id);
       continue;
     }
+    if (node?.type === 'randomizer') {
+      const path = pickPath(node.config?.paths || []);
+      await flowEventsRepo.record(db, {
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id,
+        eventType: 'path_chosen', detail: { pathId: path?.id ?? null, label: path?.label ?? null },
+      });
+      lastRealNodeId = node.id;
+      const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
+      const branch = path && edges.find((e) => e.condition_type === 'path' && e.condition_value === path.id);
+      if (!branch) return { nodeId: node.id, status: 'completed' }; // no branch for this path = end
+      node = await flowNodesRepo.findById(db, clientId, branch.to_node_id);
+      continue;
+    }
+    if (node?.type === 'go_to_flow') {
+      const target = node.config?.flow_id ? await automationFlowsRepo.findById(db, clientId, node.config.flow_id) : null;
+      const entry = target?.status === 'active' && target.entry_node_id ? await flowNodesRepo.findById(db, clientId, target.entry_node_id) : null;
+      if (!entry) {
+        await flowEventsRepo.record(db, {
+          clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id, eventType: 'stalled',
+          detail: { error: target ? `The flow "${target.name}" is not active, or has no first step.` : 'The flow this step goes to no longer exists.' },
+        });
+        return { nodeId: node.id, status: 'stalled' };
+      }
+      await flowEventsRepo.record(db, {
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id,
+        eventType: 'flow_jumped', detail: { toFlowId: target.id, toFlowName: target.name },
+      });
+      state.flowId = target.id;
+      lastRealNodeId = entry.id;
+      node = entry;
+      continue;
+    }
     if (!node) {
       await flowEventsRepo.record(db, {
-        clientId, contactId: contact.id, flowId, nodeId: lastRealNodeId,
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: lastRealNodeId,
         eventType: 'stalled',
         detail: { error: 'The next node in this flow no longer exists - it was likely deleted while this contact was mid-flow.' },
       });
@@ -410,14 +509,14 @@ async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallb
       await executeNode(db, clientId, contact, chat, node);
     } catch (err) {
       await flowEventsRepo.record(db, {
-        clientId, contactId: contact.id, flowId, nodeId: node.id,
+        clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'stalled', detail: { error: err.message, code: err.code },
       });
       return { nodeId: node.id, status: 'stalled' };
     }
 
     await flowEventsRepo.record(db, {
-      clientId, contactId: contact.id, flowId, nodeId: node.id,
+      clientId, contactId: contact.id, flowId: state.flowId, nodeId: node.id,
       eventType: node.type === 'end' ? 'completed' : 'entered',
     });
     lastRealNodeId = node.id;
@@ -512,7 +611,7 @@ async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge,
   });
   if (!updated) {
     await flowEventsRepo.record(db, {
-      clientId, contactId: contact.id, flowId: flowState.flow_id, nodeId: rest.nodeId,
+      clientId, contactId: contact.id, flowId: rest.flowId || flowState.flow_id, nodeId: rest.nodeId,
       eventType: 'superseded',
     });
   }

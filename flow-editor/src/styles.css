@@ -209,3 +209,4 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--wf-accent-dark)
   .wf-palette-item { margin: 0; white-space: nowrap; flex-shrink: 0; }
   .wf-error-toast { margin-left: 0; }
 }
+.wf-input-pct { width: 56px; flex: none; }

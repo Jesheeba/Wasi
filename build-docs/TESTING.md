@@ -1,5 +1,21 @@
 # Testing
 
+## mc-3a-flow-steps, 2026-12-14
+- mc3FlowSteps.test.js 17/17 (no DB): randomizer distribution over 1,000 seeded runs
+  (70/30 within 5 points, 0% never picked) and config checks; path routing and
+  path_chosen log; go_to_flow switch, draft/missing target stall, A->B->A loop stops
+  at the step cap; media send + window refusal; list send, list_reply routing, Meta
+  limits; notify note + mention + escaped email, owner fallback, mail failure keeps
+  going, removed member stalls; handoff reason; edge legality; activation checks.
+- mc3FlowStepsUI.test.js 5/5 (local Postgres, migration 134): path branch API rules
+  and activation gate; Change with AI refusal; real-DB engine run (go to flow moves
+  contact_flow_state.flow_id, list tap routes, handoff flags, human reply clears);
+  List view creates all five steps and routes option/path branches by name; Visual
+  Editor handles and pickers.
+- Regression (local Postgres, 25 files: flow*, automationFlow*, aiFlow*, mc1-3,
+  aiAgent*, automationRule*, botFlow*, chatNotes*, tag audience, bulk tags): 232/232.
+- No failures found. Migration 134 applied, rolled back and re-applied locally.
+
 ## mc-2-flow-condition, 2026-12-14
 - mc2FlowCondition.test.js 18/18 (no DB): every subject/operator (number vs text,
   dates, unset/deleted fields, IST time windows, all/any), static checks, engine

@@ -14,6 +14,11 @@ export const FLOW_EDGE_TYPES_BY_NODE_TYPE = {
   capture_reply: ['always', 'timeout'],
   send_form: ['always', 'timeout'],
   condition: ['true', 'false'],
+  send_media: ['always'],
+  notify_team: ['always'],
+  send_list: ['button_id', 'keyword', 'default', 'timeout'],
+  randomizer: ['path'],
+  go_to_flow: [],
 };
 
 export const FLOW_EDGE_TYPE_LABELS = {
@@ -24,6 +29,7 @@ export const FLOW_EDGE_TYPE_LABELS = {
   timeout: 'Timeout',
   true: 'Yes',
   false: 'No',
+  path: 'Path',
 };
 
 // Edge colours per condition type: distinguishable, harmonised with the WASI
@@ -36,6 +42,7 @@ export const CONDITION_COLORS = {
   always: 'var(--wf-edge-always)',
   true: 'var(--wf-edge-button-id)',
   false: 'var(--wf-edge-timeout)',
+  path: 'var(--wf-edge-keyword)',
 };
 
 // Condition step (mc-2) - mirrors server/src/utils/flowCondition.js OPS.
@@ -53,12 +60,14 @@ export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function edgeFromHandle(handleId) {
   const h = handleId || '';
   if (h.startsWith('button-')) return { condition_type: 'button_id', condition_value: h.replace('button-', '') };
+  if (h.startsWith('path-')) return { condition_type: 'path', condition_value: h.replace('path-', '') };
   if (h === 'cond-true') return { condition_type: 'true' };
   if (h === 'cond-false') return { condition_type: 'false' };
   return { condition_type: 'always' };
 }
 export function handleFromEdge(edge) {
   if (edge.condition_type === 'button_id') return `button-${edge.condition_value}`;
+  if (edge.condition_type === 'path') return `path-${edge.condition_value}`;
   if (edge.condition_type === 'true' || edge.condition_type === 'false') return `cond-${edge.condition_type}`;
   return 'always';
 }
@@ -73,6 +82,11 @@ export const NODE_TYPE_LABELS = {
   capture_reply: 'Capture Reply',
   send_form: 'Send Form',
   condition: 'Condition',
+  send_media: 'Send Media',
+  send_list: 'Send List',
+  randomizer: 'Randomizer',
+  go_to_flow: 'Go to Flow',
+  notify_team: 'Notify Team',
 };
 
 // Palette entries - one per creatable node shape. 'action' nodes carry a
@@ -94,6 +108,11 @@ export const PALETTE_ITEMS = [
   { paletteId: 'capture_reply', type: 'capture_reply', label: 'Capture Reply', defaultConfig: { body: '', attribute_id: '' } },
   { paletteId: 'send_form', type: 'send_form', label: 'Send Form', defaultConfig: { form_id: '', body: 'Please fill in this short form.', cta: 'Open form' } },
   { paletteId: 'condition', type: 'condition', label: 'Condition', defaultConfig: { match: 'all', rules: [{ subject: 'tag', op: 'has', ref: '' }] } },
+  { paletteId: 'send_media', type: 'send_media', label: 'Send Media', defaultConfig: { media_type: 'image', media_url: '' } },
+  { paletteId: 'send_list', type: 'send_list', label: 'Send List', defaultConfig: { body: '', button: 'See options', rows: [] } },
+  { paletteId: 'randomizer', type: 'randomizer', label: 'Randomizer', defaultConfig: { paths: [{ id: 'path_1', label: 'A', weight: 50 }, { id: 'path_2', label: 'B', weight: 50 }] } },
+  { paletteId: 'go_to_flow', type: 'go_to_flow', label: 'Go to Flow', defaultConfig: { flow_id: '' } },
+  { paletteId: 'notify_team', type: 'notify_team', label: 'Notify Team', defaultConfig: { message: '' } },
   { paletteId: 'end', type: 'end', label: 'End', defaultConfig: {} },
 ];
 

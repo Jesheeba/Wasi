@@ -116,9 +116,13 @@ router.post('/:id/ai-change', asyncHandler(async (req, res) => {
   const { description } = flowGenerateSchema.parse(req.body);
   const flow = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
   if (!flow) return res.status(404).json({ error: 'Not found' });
+  const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
+  const unsupported = [...new Set(nodes.map((n) => n.type).filter((t) => !aiFlowBuilder.NODE_TYPES.includes(t)))];
+  if (unsupported.length) {
+    return res.status(400).json({ error: `Change with AI can't edit flows with these steps yet: ${unsupported.join(', ')}. Edit this flow by hand.` });
+  }
   const pre = await aiPreflight(req, res);
   if (!pre) return;
-  const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const edges = await flowEdgesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const { current, stored } = aiFlowBuilder.flowAsDraft(flow, nodes, edges);
   const ctx = await aiFlowBuilder.loadContext(req.db, req.clientId);
@@ -266,6 +270,15 @@ router.post('/:id/edges', asyncHandler(async (req, res) => {
     const existing = await flowEdgesRepo.listForNode(req.db, req.clientId, fromNode.id);
     if (existing.some((e) => e.condition_type === data.condition_type)) {
       return res.status(400).json({ error: `This condition already has a "${data.condition_type === 'true' ? 'Yes' : 'No'}" branch. Remove it first.` });
+    }
+  }
+  // A randomizer path is one of its own paths, with one branch each (mc-3).
+  if (data.condition_type === 'path') {
+    const path = (fromNode.config?.paths || []).find((p) => p.id === data.condition_value);
+    if (!path) return res.status(400).json({ error: 'That path is not one of this randomizer\'s paths.' });
+    const existing = await flowEdgesRepo.listForNode(req.db, req.clientId, fromNode.id);
+    if (existing.some((e) => e.condition_type === 'path' && e.condition_value === path.id)) {
+      return res.status(400).json({ error: `Path "${path.label}" already has a branch. Remove it first.` });
     }
   }
 
