@@ -467,19 +467,40 @@ document.addEventListener('DOMContentLoaded', () => {
   // CSV imports add 91 to numbers typed without a country code
   // (build-docs/features/phone-duplicates.md); say so, so a foreign number
   // typed without + can be spotted.
-  // Every import note (rejected rows, ignored columns) in one dialog, so a
-  // long list is readable instead of cut after the first three.
+  // Shows why rows were left out, right under the import summary: every
+  // rejected row (row number, name, phone, reason) and the skipped columns.
+  // Built with textContent: names and phones come from the uploaded file.
+  const IMPORT_ROWS_SHOWN = 20;
   function appendImportNotes(status, errors) {
     if (!errors || !errors.length) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'link-btn';
-    btn.textContent = `See ${errors.length} note${errors.length === 1 ? '' : 's'}`;
-    btn.addEventListener('click', () => showErrorDialog({
-      title: 'Import notes',
-      details: errors.map((e) => `Row ${e.row}: ${e.reason}`),
-    }));
-    status.append(' ', btn);
+    const rows = errors.filter((e) => e.type !== 'unrecognized_column');
+    const columns = errors.filter((e) => e.type === 'unrecognized_column');
+    const line = (text) => { const el = document.createElement('div'); el.textContent = text; return el; };
+    if (rows.length) {
+      status.append(line(`Not imported (${rows.length}):`));
+      const ul = document.createElement('ul');
+      ul.className = 'import-rejected-list';
+      rows.slice(0, IMPORT_ROWS_SHOWN).forEach((e) => {
+        const li = document.createElement('li');
+        li.textContent = `Row ${e.row}: ${e.reason}`;
+        ul.append(li);
+      });
+      status.append(ul);
+    }
+    const named = columns.filter((e) => e.column).map((e) => `"${e.column}"`);
+    if (named.length) status.append(line(`Columns not imported (only name, phone, tags are read): ${named.join(', ')}.`));
+    columns.filter((e) => !e.column).forEach((e) => status.append(line(e.reason)));
+    if (rows.length > IMPORT_ROWS_SHOWN) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'link-btn';
+      btn.textContent = `See all ${rows.length} rows not imported`;
+      btn.addEventListener('click', () => showErrorDialog({
+        title: 'Rows not imported',
+        details: rows.map((e) => `Row ${e.row}: ${e.reason}`),
+      }));
+      status.append(btn);
+    }
   }
 
   function codeAddedNote(n) {

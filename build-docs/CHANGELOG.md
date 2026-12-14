@@ -1,3 +1,7 @@
+## fix(phone-duplicates): show which rows a CSV import rejected and why
+- The rows not imported are listed under the import summary with row number, name, phone
+  and reason (first 20; "See all" for the rest). Skipped columns are named on one line.
+
 ## fix(phone-duplicates): multi-line CSV cells, phone search with spaces, all import notes
 - A CSV with a multi-line message column no longer reports each message line as a rejected
   row (4 contacts were shown as "44 rejected").

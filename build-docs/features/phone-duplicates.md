@@ -67,3 +67,8 @@
   ("73054 26819" finds 917305426819).
 - Import messages showed only the first 3 notes, cut off on one line. Both imports (Contacts,
   Campaign list) now show the summary plus "See N notes", which opens the full list.
+- Owner feedback (same day): "2 rejected" with the reasons behind a small link was still not
+  enough. Every rejected row is now listed right under the summary (row, name, phone,
+  reason; first 20, "See all N" opens the rest), skipped columns on one line. Reasons name
+  the person: `Missing phone number (Priya).`, `"12" (Priya) is not a valid phone number`,
+  `Duplicate: "98..." (Priya) is already on an earlier row of this file`.

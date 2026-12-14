@@ -1693,3 +1693,7 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression: contactsCsvImport, contactLists, phoneDuplicates, contactsDelete,
   broadcastPacing, contactsBulkTags pass; settingsRedesign webhook test still fails as before
   (pre-existing, unrelated).
+- Follow-up (rejected rows shown inline): `contactsSearchImportNotes.test.js` 2/2 - invalid,
+  missing and duplicate rows listed under the summary with the person's name; 25 rejected
+  rows show 20 plus "See all 25" opening all 25. With csvContacts, contactsCsvImport,
+  contactLists, phoneDuplicates: 48/48.

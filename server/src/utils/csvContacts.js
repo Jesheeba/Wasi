@@ -209,6 +209,7 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
       row: 1,
       reason: `Column "${col}" is not imported yet - only "name"${includeTags ? ', "phone", and "tags"' : ' and "phone"'} are read. Contacts were still imported from those columns; "${col}" was ignored for every row.`,
       type: 'unrecognized_column',
+      column: col,
     });
   }
 
@@ -221,17 +222,19 @@ function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = 
     const phoneRaw = fields[phoneIdx];
     const name = nameIdx !== -1 ? (fields[nameIdx] || '') : '';
     const phone = withIndiaCode(phoneRaw);
+    // Name the person in every rejection, so the list says who was left out.
+    const who = name.trim() ? ` (${name.trim()})` : '';
 
     if (!phoneRaw) {
-      errors.push({ row: rowNum, reason: 'Missing phone number.' });
+      errors.push({ row: rowNum, reason: `Missing phone number${who}.` });
       continue;
     }
     if (!isValidPhone(phone)) {
-      errors.push({ row: rowNum, reason: `"${phoneRaw}" is not a valid phone number (expected 10-15 digits, optionally with +/spaces/hyphens).` });
+      errors.push({ row: rowNum, reason: `"${phoneRaw}"${who} is not a valid phone number (expected 10-15 digits, optionally with +/spaces/hyphens).` });
       continue;
     }
     if (seenInFile.has(phone)) {
-      errors.push({ row: rowNum, reason: `Duplicate phone number "${phoneRaw}" - already seen earlier in this file.` });
+      errors.push({ row: rowNum, reason: `Duplicate: "${phoneRaw}"${who} is already on an earlier row of this file, so this row was skipped.` });
       continue;
     }
     seenInFile.add(phone);

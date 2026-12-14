@@ -2669,9 +2669,10 @@ body {
 .contacts-page-header > div:first-child { min-width: 0; }
 .contacts-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
 .contacts-actions .btn-primary, .contacts-actions .btn-secondary { height: 38px; }
-.contacts-import-status { font-size: var(--fs-label); margin: -8px 0 var(--sp-3); min-height: 0; }
+.contacts-import-status { font-size: var(--fs-label); margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-subtle); overflow-wrap: anywhere; }
 .contacts-import-status:empty { display: none; }
 .contacts-import-status .link-btn, #campaign-list-import-status .link-btn { color: var(--color-primary-700); text-decoration: underline; font-weight: 600; }
+.import-rejected-list { margin: var(--sp-1) 0; padding-left: 1.25rem; }
 
 .contacts-toolbar .search-box { width: auto; min-width: 0; flex: 1 1 260px; }
 .contacts-filter { width: auto; min-width: 150px; height: 38px; flex: 0 0 auto; padding-right: 28px; }
