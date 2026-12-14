@@ -27,9 +27,7 @@ Numbers already on another WhatsApp provider can be moved to Wasi; Wasi coordina
 
 ## Pricing (INR per month, plus Meta's WhatsApp message charges at cost)
 
-- Starter - Rs 999/month: 1 WhatsApp number, 500 conversations/month, shared inbox, contacts, basic keyword automation.
-- Growth - Rs 2,999/month: everything in Starter, 3,000 conversations/month, broadcast campaigns, templates and tags, analytics.
-- Scale - Rs 7,999/month: multiple WhatsApp numbers, unlimited conversations (Meta message charges still apply), team seats and roles, API access, priority support.
+- Growth - Rs 2,999/month (the one plan offered): 1 WhatsApp number, 3,000 conversations/month, shared inbox, contacts, keyword automation, broadcast campaigns, templates and tags, analytics.
 
 Meta bills its WhatsApp message charges separately; Wasi passes them through at cost.
 

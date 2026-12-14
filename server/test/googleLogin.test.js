@@ -236,9 +236,8 @@ test('coupon (UI): the signup plan step checks a coupon with the server and send
   await p.waitForFunction(() => document.getElementById('step2-warn').classList.contains('visible'));
   assert.ok(await p.$eval('#step2-next-btn', (el) => el.hidden), 'no "Next" without payment');
 
-  // Switching plan drops the coupon: it is checked per plan.
-  await p.click('.plan-option:not(.selected)');
-  assert.equal(await p.textContent('#coupon-status'), '');
+  // Only Growth is offered (2026-12-14), so there is no other plan to switch to.
+  assert.equal(await p.locator('.plan-option').count(), 1);
   await p.close();
 });
 

@@ -15,7 +15,7 @@
   // take effect in the actual checkout math (the static plan cards' marked-up
   // copy below is a separate, rarely-changed concern - this project has no
   // build step to template them from the same source).
-  let PLAN_PRICING_INR = { Starter: 999, Growth: 2999, Scale: 7999 };
+  let PLAN_PRICING_INR = { Growth: 2999 };
 
   const state = {
     step: 1,
@@ -123,7 +123,7 @@
     // Preselect a plan from ?plan= if the visitor arrived from a pricing card.
     const params = new URLSearchParams(window.location.search);
     const requestedPlan = params.get('plan');
-    if (requestedPlan && PLAN_PRICING_INR[requestedPlan]) {
+    if (requestedPlan && window.WasiPlans?.plans.some((p) => p.id === requestedPlan)) { // only plans still offered
       selectPlan(requestedPlan);
     }
 

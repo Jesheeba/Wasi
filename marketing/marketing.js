@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Pricing cards + comparison table come from plans.js (single source).
   if (window.WasiPlans) {
-    WasiPlans.renderPricing(document.getElementById('pricing-grid'), document.getElementById('compare-table'));
+    WasiPlans.renderPricing(document.getElementById('pricing-grid'));
   }
 
   // Mobile nav: a class toggle (styling lives in marketing.css), no inline styles.

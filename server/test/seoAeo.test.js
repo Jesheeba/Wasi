@@ -52,7 +52,7 @@ test('AC3: llms.txt is served and states the product, pricing and the WebAssembl
   const body = await res.text();
   assert.match(body, /^# Wasi$/m);
   assert.match(body, /WhatsApp CRM/);
-  assert.match(body, /Rs 999/);
+  assert.match(body, /Rs 2,999/);
   assert.match(body, /WebAssembly/);
 });
 

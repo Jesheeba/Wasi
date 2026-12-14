@@ -219,7 +219,7 @@ html[data-theme="dark"] .step-num { background: var(--bg-muted); color: var(--te
 .step-card.highlight .step-num { background: var(--brand-strong); color: var(--on-brand); }
 
 /* ---------- Pricing ---------- */
-.pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: stretch; }
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 460px)); justify-content: center; gap: 24px; align-items: stretch; }
 .price-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; padding: 32px 28px; display: flex; flex-direction: column; position: relative; }
 .price-card.featured { border: 2px solid var(--color-primary); box-shadow: 0 12px 32px rgba(20, 53, 24, 0.1); }
 .price-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--brand-strong); color: var(--on-brand); font-size: 0.7rem; font-weight: 600; padding: 4px 14px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
