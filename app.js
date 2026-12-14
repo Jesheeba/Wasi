@@ -4056,7 +4056,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `
         <tr class="automation-rule-row" data-rule-id="${esc(rule.id)}" tabindex="0" aria-label="Open rule ${esc(rule.title)}">
           <td data-label="Rule"><span class="automation-name" title="${esc(rule.title)}">${esc(rule.title)}</span></td>
-          <td data-label="Trigger">${String(rule.trigger || '').trim() === '*' ? '<span class="automation-trigger" title="Replies at most once per conversation every 24 hours, after keyword rules">* Any message</span>' : `<span class="automation-trigger">${esc(rule.trigger)}</span>`}</td>
+          <td data-label="Trigger">${ruleTriggerCell(rule)}</td>
           <td data-label="Responds with">${responds}</td>
           <td data-label="Status">
             <label class="wasi-toggle" title="${isEnabled ? 'Disable' : 'Enable'} this rule">
@@ -4084,6 +4084,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // A rule that starts a flow only does anything if that flow is active
   // (automationEngine checks flow.status === 'active'). Returns '' when fine.
+  // MC-4: how a rule starts, as shown in the Automation list.
+  const RULE_MATCH_LABELS = { exact: 'exact message', contains: 'anywhere' };
+  function ruleTriggerCell(rule) {
+    const type = rule.trigger_type || 'keyword';
+    if (type === 'new_chat') return '<span class="automation-trigger"><i data-lucide="message-circle-plus" class="icon-14"></i> New chat</span>';
+    if (type === 'ad') return `<span class="automation-trigger" title="${esc(rule.ad_id ? `Ad ID ${rule.ad_id}` : 'Any Click-to-WhatsApp ad')}"><i data-lucide="megaphone" class="icon-14"></i> ${esc(rule.ad_id ? `Ad ${rule.ad_id}` : 'Any ad')}</span>`;
+    if (type === 'qr_code') {
+      return rule.qr_code_id
+        ? `<span class="automation-trigger" title="${esc(rule.qr_message || '')}"><i data-lucide="qr-code" class="icon-14"></i> QR: ${esc(rule.qr_message || rule.qr_code || '')}</span>`
+        : '<span class="badge badge-warning">QR code deleted</span>';
+    }
+    if (String(rule.trigger || '').trim() === '*') return '<span class="automation-trigger" title="Replies at most once per conversation every 24 hours, after keyword rules">* Any message</span>';
+    const mode = RULE_MATCH_LABELS[rule.match_mode];
+    return `<span class="automation-trigger">${esc(rule.trigger)}</span>${mode ? ` <span class="text-muted">(${esc(mode)})</span>` : ''}`;
+  }
+
   function ruleFlowWarning(flow) {
     if (!flow) return 'Flow not found - this rule does nothing';
     if (flow.status !== 'active') return `Flow is ${flow.status} - this rule does nothing until it is activated`;
@@ -9477,20 +9493,70 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRuleTriggerWarning();
   }
 
+  let ruleSeenAds = [];
+  let ruleQrCodes = [];
+
+  function syncRuleTriggerType() {
+    const type = document.getElementById('new-rule-trigger-type').value;
+    document.getElementById('new-rule-keyword-group').hidden = type !== 'keyword';
+    document.getElementById('new-rule-ad-group').hidden = type !== 'ad';
+    document.getElementById('new-rule-qr-group').hidden = type !== 'qr_code';
+    document.getElementById('new-rule-source-hint').hidden = type === 'keyword';
+    updateRuleTriggerWarning();
+  }
+
+  // Ads customers came from and the account's QR codes, for the pickers.
+  // A failed load leaves the picker with what it has; saving still works.
+  async function loadRuleTriggerOptions(rule) {
+    const [ads, qrs] = await Promise.all([
+      authFetch('/api/automation-rules/ads').catch(() => []),
+      authFetch('/api/whatsapp-tools/qr-codes').catch(() => []),
+    ]);
+    ruleSeenAds = Array.isArray(ads) ? ads : [];
+    ruleQrCodes = Array.isArray(qrs) ? qrs : [];
+    const adSelect = document.getElementById('new-rule-ad-id');
+    const adIds = new Set(ruleSeenAds.map((a) => a.ad_id));
+    const keepAd = rule?.ad_id && !adIds.has(rule.ad_id) ? `<option value="${esc(rule.ad_id)}">Ad ${esc(rule.ad_id)}</option>` : '';
+    adSelect.innerHTML = '<option value="">Any ad</option>' + keepAd + ruleSeenAds.map((a) =>
+      `<option value="${esc(a.ad_id)}">${esc(a.headline || `Ad ${a.ad_id}`)} - ${a.chats} chat${a.chats === 1 ? '' : 's'}</option>`).join('');
+    adSelect.value = rule?.ad_id || '';
+    const qrSelect = document.getElementById('new-rule-qr-code-id');
+    qrSelect.innerHTML = ruleQrCodes.length
+      ? '<option value="">Choose a QR code</option>' + ruleQrCodes.map((q) => `<option value="${esc(q.id)}">${esc(q.prefilled_message)}</option>`).join('')
+      : '<option value="">No QR codes yet - create one in Settings &gt; WhatsApp</option>';
+    qrSelect.value = rule?.qr_code_id || '';
+    updateRuleTriggerWarning();
+  }
+
   // automationEngine fires only the first matching rule (newest first, "*"
   // after every keyword rule), so an enabled rule sharing this keyword with
   // another enabled rule means one of them never replies. Warn, don't block.
+  // The server refuses a second rule for the same new chat / ad / QR code.
   function updateRuleTriggerWarning() {
     const warn = document.getElementById('new-rule-trigger-warning');
-    const trigger = document.getElementById('new-rule-trigger').value.trim().toLowerCase();
-    const other = trigger && document.getElementById('rule-status-toggle').checked
-      ? state.automationRules.find((r) => r.id !== editingRuleId && r.status === 'Enabled'
-          && String(r.trigger || '').trim().toLowerCase() === trigger)
-      : null;
-    warn.textContent = other
-      ? `"${other.title}" already uses this ${trigger === '*' ? 'catch-all' : 'keyword'}. Only the newer of the two rules will ever reply.`
-      : '';
-    warn.hidden = !other;
+    const type = document.getElementById('new-rule-trigger-type').value;
+    const enabled = document.getElementById('rule-status-toggle').checked;
+    let text = '';
+    if (type === 'keyword') {
+      const trigger = document.getElementById('new-rule-trigger').value.trim().toLowerCase();
+      const mode = document.getElementById('new-rule-match-mode').value;
+      const other = trigger && enabled
+        ? state.automationRules.find((r) => r.id !== editingRuleId && r.status === 'Enabled'
+            && (r.trigger_type || 'keyword') === 'keyword' && String(r.trigger || '').trim().toLowerCase() === trigger)
+        : null;
+      if (other) text = `"${other.title}" already uses this ${trigger === '*' ? 'catch-all' : 'keyword'}. Only the newer of the two rules will ever reply.`;
+      else if (mode === 'contains' && trigger && trigger !== '*' && [...trigger].length <= 2) text = `"${trigger}" is very short: with "anywhere" it will match almost every message.`;
+    } else {
+      const adId = type === 'ad' ? document.getElementById('new-rule-ad-id').value || null : null;
+      const qrId = type === 'qr_code' ? document.getElementById('new-rule-qr-code-id').value || null : null;
+      const other = state.automationRules.find((r) => r.id !== editingRuleId && r.trigger_type === type
+        && (r.ad_id || null) === adId && (r.qr_code_id || null) === qrId);
+      if (other && (type !== 'qr_code' || qrId)) text = `"${other.title}" already starts this way. Edit that rule instead - saving will be refused.`;
+      else if (type === 'ad' && !ruleSeenAds.length) text = 'No ad clicks seen yet. "Any ad" will start this rule for the first ad a customer comes from.';
+      else if (type === 'qr_code' && !qrId && state.automationRules.some((r) => r.id === editingRuleId && r.trigger_type === 'qr_code' && !r.qr_code_id)) text = 'This rule\'s QR code was deleted. Choose another or delete the rule.';
+    }
+    warn.textContent = text;
+    warn.hidden = !text;
   }
 
   // rule: a row from state.automationRules to view/edit, or null to create.
@@ -9505,13 +9571,18 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('rule-delete-btn').hidden = !rule;
     if (rule) {
       document.getElementById('new-rule-title').value = rule.title || '';
-      document.getElementById('new-rule-trigger').value = rule.trigger || '';
+      const type = rule.trigger_type || 'keyword';
+      document.getElementById('new-rule-trigger-type').value = type;
+      document.getElementById('new-rule-trigger').value = type === 'keyword' ? rule.trigger || '' : '';
+      document.getElementById('new-rule-match-mode').value = rule.match_mode || 'whole_word';
       document.getElementById('new-rule-kind').value = rule.flow_id ? 'flow' : 'text';
       document.getElementById('new-rule-action').value = rule.action || '';
       if (rule.flow_id) flowSelect.value = rule.flow_id;
       document.getElementById('rule-status-toggle').checked = rule.status === 'Enabled';
     }
     syncRuleKind();
+    syncRuleTriggerType();
+    loadRuleTriggerOptions(rule);
     document.getElementById('modal-create-rule')?.classList.add('open');
   }
 
@@ -9519,6 +9590,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('new-rule-kind')?.addEventListener('change', syncRuleKind);
   document.getElementById('new-rule-action')?.addEventListener('input', updateRulePreview);
   document.getElementById('new-rule-trigger')?.addEventListener('input', updateRuleTriggerWarning);
+  document.getElementById('new-rule-trigger-type')?.addEventListener('change', syncRuleTriggerType);
+  ['new-rule-match-mode', 'new-rule-ad-id', 'new-rule-qr-code-id'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('change', updateRuleTriggerWarning));
   document.getElementById('rule-delete-btn')?.addEventListener('click', () => {
     const rule = state.automationRules.find((r) => r.id === editingRuleId);
     if (!rule) return;
@@ -9554,11 +9628,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const title = document.getElementById('new-rule-title').value.trim();
     const trigger = document.getElementById('new-rule-trigger').value.trim();
     const kind = document.getElementById('new-rule-kind').value;
-    if (!title || !trigger) return;
+    const triggerType = document.getElementById('new-rule-trigger-type').value;
+    if (!title) return;
+    if (triggerType === 'keyword' && !trigger) { showToast('Enter the keyword that starts this rule.'); return; }
+    const qrCodeId = document.getElementById('new-rule-qr-code-id').value;
+    if (triggerType === 'qr_code' && !qrCodeId) { showToast('Choose the QR code that starts this rule.'); return; }
+    const triggerFields = { trigger_type: triggerType };
+    if (triggerType === 'keyword') Object.assign(triggerFields, { trigger, match_mode: document.getElementById('new-rule-match-mode').value });
+    if (triggerType === 'ad') triggerFields.ad_id = document.getElementById('new-rule-ad-id').value || null;
+    if (triggerType === 'qr_code') triggerFields.qr_code_id = qrCodeId;
 
     const body = kind === 'flow'
-      ? { title, trigger, flow_id: document.getElementById('new-rule-flow-id').value }
-      : { title, trigger, action: document.getElementById('new-rule-action').value.trim() };
+      ? { title, ...triggerFields, flow_id: document.getElementById('new-rule-flow-id').value }
+      : { title, ...triggerFields, action: document.getElementById('new-rule-action').value.trim() };
     if (kind === 'flow' && !body.flow_id) { showToast('Create a flow first, then pick it here.'); return; }
     if (kind !== 'flow' && !body.action) return;
     const status = document.getElementById('rule-status-toggle').checked ? 'Enabled' : 'Disabled';
@@ -9588,6 +9670,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.target.reset();
       editingRuleId = null;
       syncRuleKind();
+      syncRuleTriggerType();
       document.getElementById('modal-create-rule')?.classList.remove('open');
     } catch (err) {
       reportError(err);

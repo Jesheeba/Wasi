@@ -1,5 +1,19 @@
 # MC-4 Rule triggers (WhatsApp)
 
+Status: built 2026-12-14, migration 135 (tests in TESTING.md). Changes from the draft:
+- ad and new_chat fire once per chat (new `automation_rule_runs`, PK rule+chat, written
+  only by the engine on the privileged pool, no wasi_app grant); a QR rule fires every
+  time its exact message arrives. A claim is released when the rule did nothing.
+- Ad clicks: referral `source_type` `ad` or `post` (boosted post). A rule for that ad id
+  beats the "any ad" rule. Ad picker = ads seen in `messages.referral`
+  (`GET /api/automation-rules/ads`); no ad names from the Marketing API.
+- match_mode applies to keyword rules only; source rules store a readable label as
+  `trigger` (never matched, never reused as a keyword on edit).
+- Deleting a QR code disables its rules (`whatsappTools.js`); the list shows "QR code
+  deleted". One rule per source trigger: server 409 + unique index.
+- `metaWebhook.js` unchanged: `flowEngine.evaluate` already had the raw message.
+- Hub API rules gain `trigger_type`, `match_mode`, `ad_id`, `qr_code`.
+
 ## Purpose
 Rules start only on keywords (whole word) or the `*` catch-all. ManyChat starts
 automations from how the customer arrived: an ad, a QR code/link, opening the chat.

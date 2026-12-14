@@ -1,3 +1,10 @@
+## feat(mc-4-triggers): rules start on new chat, ad click or QR code
+- Automation rules have a "When": a keyword (now with whole word / exact message /
+  anywhere matching), a customer opening a new chat, arriving from an ad (a chosen ad
+  or any ad), or scanning a QR code / chat link. Ad and new chat run once per chat.
+- Only one rule per new chat / ad / QR code is allowed; deleting a QR code turns its
+  rule off. Hub API rule listing shows the trigger type. Migration 135.
+
 ## feat(mc-3b-flow-webhook): webhook step in flows
 - New Webhook step in both editors: GET or POST to an https URL with headers and a
   JSON body ({{customer_name}}, {{customer_phone}}), saves values from the JSON answer

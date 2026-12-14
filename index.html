@@ -3461,7 +3461,7 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title" id="create-rule-title">Create Automation Rule</h3>
-          <p class="modal-subtitle">Watch for a keyword in an incoming message, then reply or start a flow automatically.</p>
+          <p class="modal-subtitle">Watch for a keyword, a new chat, an ad click or a QR code, then reply or start a flow automatically.</p>
         </div>
         <button class="close-modal-btn" data-close-modal="modal-create-rule" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
@@ -3479,11 +3479,41 @@
         <div class="form-section">
           <div class="form-section-eyebrow">1 &middot; Trigger</div>
           <div class="form-group">
-            <label class="form-label" for="new-rule-trigger">When a message contains this keyword</label>
-            <input type="text" id="new-rule-trigger" class="form-input" placeholder="e.g. hours" required aria-describedby="new-rule-trigger-hint new-rule-trigger-warning" />
-            <div class="form-hint" id="new-rule-trigger-hint">Matches the whole word or phrase, not case-sensitive ("hi" matches "Hi there", not "this"). Use <code>*</code> to reply to any message no keyword rule matched - at most once per conversation every 24 hours, and never in the middle of a flow.</div>
-            <div class="form-hint form-hint-warning" id="new-rule-trigger-warning" role="status" hidden></div>
+            <label class="form-label" for="new-rule-trigger-type">When</label>
+            <select id="new-rule-trigger-type" class="form-input" aria-describedby="new-rule-source-hint">
+              <option value="keyword">A message matches a keyword</option>
+              <option value="new_chat">A customer opens a new chat</option>
+              <option value="ad">A customer arrives from an ad</option>
+              <option value="qr_code">A customer scans a QR code or opens a chat link</option>
+            </select>
+            <div class="form-hint" id="new-rule-source-hint" hidden>Checked before keyword rules, and never in the middle of a flow.</div>
           </div>
+          <div id="new-rule-keyword-group">
+            <div class="form-group">
+              <label class="form-label" for="new-rule-trigger">Keyword</label>
+              <input type="text" id="new-rule-trigger" class="form-input" placeholder="e.g. hours" aria-describedby="new-rule-trigger-hint new-rule-trigger-warning" />
+              <div class="form-hint" id="new-rule-trigger-hint">Not case-sensitive. Use <code>*</code> to reply to any message no keyword rule matched - at most once per conversation every 24 hours, and never in the middle of a flow.</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-rule-match-mode">Match</label>
+              <select id="new-rule-match-mode" class="form-input">
+                <option value="whole_word">The whole word or phrase appears ("hi" matches "Hi there", not "this")</option>
+                <option value="exact">The message is exactly this keyword</option>
+                <option value="contains">The keyword appears anywhere, even inside a word</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="new-rule-ad-group" hidden>
+            <label class="form-label" for="new-rule-ad-id">Ad</label>
+            <select id="new-rule-ad-id" class="form-input" aria-describedby="new-rule-ad-hint"></select>
+            <div class="form-hint" id="new-rule-ad-hint">Runs once per conversation, on the first message after the ad click. Ads appear here after a customer has messaged you from them.</div>
+          </div>
+          <div class="form-group" id="new-rule-qr-group" hidden>
+            <label class="form-label" for="new-rule-qr-code-id">QR code or chat link</label>
+            <select id="new-rule-qr-code-id" class="form-input" aria-describedby="new-rule-qr-hint"></select>
+            <div class="form-hint" id="new-rule-qr-hint">Runs when the customer sends the QR code's message unchanged. Give each QR code its own message. Create QR codes in Settings &gt; WhatsApp.</div>
+          </div>
+          <div class="form-hint form-hint-warning" id="new-rule-trigger-warning" role="status" hidden></div>
         </div>
 
         <div class="form-section-connector" aria-hidden="true">

@@ -793,6 +793,20 @@ Status: PENDING (owner)
 3. Give the contact the VIP tag, send "mc2test" again: "VIP hi" arrives.
 4. Delete the No branch and try to activate: refused with "no \"No\" branch".
 
+## 56. Rule triggers: new chat, ad, QR code, match modes (after migrations 133-135 + deploy)
+1. Demo account > Settings > WhatsApp: create a QR code with message "mc4 poster".
+2. Automation > Rules > Create rule > When: "A customer scans a QR code" > that QR code,
+   reply "poster ok". From 9092766740 scan it (or open its link) and send unchanged:
+   "poster ok" arrives. Change one word before sending: no reply from that rule.
+3. Rule "When: A customer opens a new chat", reply "welcome". From a number that has
+   never messaged the demo account (only 9092766740 is approved for test sends, so
+   delete that chat's history or skip this step): "welcome" arrives once only.
+4. Keyword rule "fee", Match "The keyword appears anywhere": "fees?" gets the reply;
+   change to "exact message": only "fee" alone gets it.
+5. If an ad click exists: rule "When: arrives from an ad" > pick the ad; the list shows
+   "Ad <id>". Try a second rule for the same ad: saving is refused.
+6. Delete the QR code from step 1: the rule shows "QR code deleted" and is Disabled.
+
 ## 55. Flow webhook step (after migrations 133 + 134 + deploy)
 1. Demo account > Automation > Flows > new flow "mc3btest": Webhook GET
    https://httpbin.org/json, save `slideshow.author` into a Text contact field,

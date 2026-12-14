@@ -1,5 +1,27 @@
 # Testing
 
+## mc-4-triggers, 2026-12-14
+- mc4RuleTriggers.test.js 11/11 (no DB): match-mode table (whole word / exact /
+  contains, Tamil, NFC); old rules unchanged; ad id beats any ad, boosted post counts,
+  no referral = no ad rule; ad once per chat and beats a keyword; QR exact text only,
+  deleted QR never; new chat on request_welcome or first message, once; no source
+  trigger inside an active flow; claim released when nothing ran or the send threw;
+  disabled source rule skipped, "*" last.
+- mc4RuleTriggersUI.test.js 4/4 (local Postgres, migration 135): labels, 409 on a
+  second new chat / same ad rule, bad ad id, missing / foreign QR, keyword required,
+  switching ad -> keyword, status-only edit keeps the trigger, seen-ads list; real-DB
+  engine runs (ad once, QR twice, first message, request_welcome after a welcome does
+  not refire); deleting a QR disables its rule; drawer: list labels, short "anywhere"
+  warning, seen ad in the picker, duplicate warning, refused save keeps the drawer
+  open, exact keyword saved, ad rule reopens with its ad.
+- Failure found and fixed: the real-DB test called the engine without storing the
+  message first (the webhook always stores it), so a second message looked like the
+  chat's first. Test fixed; engine unchanged.
+- Regression (local Postgres, 38 files: flow*, automation*, aiFlow*, mc*, aiAgent*,
+  botFlow*, chatNotes*, tag audience, bulk tags, Hub API automation, WhatsApp quick
+  wins, public API docs, CTWA, metaWebhookDispatch): 329/329. Migration 135 applied,
+  rolled back and re-applied locally.
+
 ## mc-3b-flow-webhook, 2026-12-14
 - mc3bFlowWebhook.test.js 12/12 (no DB): http/credentials/localhost/private IP
   refused; guarded DNS lookup refuses private answers (incl. `all`), real

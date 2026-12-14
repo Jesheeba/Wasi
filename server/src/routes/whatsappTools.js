@@ -89,6 +89,13 @@ router.delete('/qr-codes/:code', asyncHandler(async (req, res) => {
     // Already removed in WhatsApp Manager: remove our copy too.
     if (!/does not exist|not found|invalid parameter/i.test(err.message)) return metaFailure(res, err, 'WhatsApp did not delete the QR code');
   }
+  // A rule started by this QR code can never run again: turn it off (it stays,
+  // with its QR link cleared, so the Automation list can say why).
+  await req.db.query(
+    `update automation_rules set status = 'Disabled'
+     where client_id = $1 and qr_code_id in (select id from whatsapp_qr_codes where client_id = $1 and code = $2)`,
+    [req.clientId, req.params.code]
+  );
   await req.db.query('delete from whatsapp_qr_codes where client_id = $1 and code = $2', [req.clientId, req.params.code]);
   res.status(204).send();
 }));

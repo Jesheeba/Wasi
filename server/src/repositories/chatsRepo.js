@@ -584,6 +584,18 @@ async function updateStatusByMetaId(db, clientId, metaMessageId, status, errorRe
 // Throttle for "*" automation rules (migration 094): at most one catch-all
 // auto-reply per chat per 24h. One conditional UPDATE, so two messages
 // arriving together can't both claim it. Returns true if this caller may send.
+// True when the chat has at most one inbound message, i.e. the one being
+// handled right now is the customer's first (MC-4 new_chat trigger).
+async function isFirstInbound(db, clientId, chatId) {
+  const { rows } = await db.query(
+    `select count(*)::int as n from (
+       select 1 from messages where client_id = $1 and chat_id = $2 and direction = 'in' limit 2
+     ) x`,
+    [clientId, chatId]
+  );
+  return rows[0].n <= 1;
+}
+
 async function claimAutoReply(db, clientId, chatId) {
   const { rowCount } = await db.query(
     `update chats set auto_reply_at = now()
@@ -604,6 +616,7 @@ async function releaseAutoReply(db, clientId, chatId) {
 module.exports = {
   noteInboundCall,
   claimAutoReply,
+  isFirstInbound,
   releaseAutoReply,
   list,
   findById,

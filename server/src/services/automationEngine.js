@@ -26,8 +26,16 @@ const messagingService = require('../services/messagingService');
 // only after every keyword rule has had its turn, never while the contact is
 // inside an active flow (allowWildcard false), and at most once per chat per
 // 24h (chatsRepo.claimAutoReply).
+// MC-4: source triggers (trigger_type ad / qr_code / new_chat) describe how
+// the conversation started and are checked first, in that order, then
+// keyword rules (match_mode whole_word / exact / contains), then "*". Source
+// triggers never interrupt an active flow (allowSource false, like "*").
+// ad and new_chat fire once per chat (automation_rule_runs); a QR rule fires
+// whenever its exact prefilled message arrives (wa.me links carry no other
+// signal).
 const WILDCARD = '*';
-const isWildcard = (rule) => (rule.trigger || '').trim() === WILDCARD;
+const typeOf = (rule) => rule.trigger_type || 'keyword';
+const isWildcard = (rule) => typeOf(rule) === 'keyword' && (rule.trigger || '').trim() === WILDCARD;
 
 // Letters, combining marks (Tamil vowel signs are \p{M}) and digits form a
 // word; anything else is a boundary. Inner whitespace matches any run of it.
@@ -38,20 +46,48 @@ function matchesTrigger(trigger, text) {
   return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])`, 'iu').test(text || '');
 }
 
-async function evaluate(db, clientId, chat, inboundBody, contact, { allowWildcard = true } = {}) {
-  const rules = await automationRulesRepo.list(db, clientId);
-  const enabled = rules.filter((r) => r.status === 'Enabled');
-  const rule = enabled.find((r) => !isWildcard(r) && matchesTrigger(r.trigger, inboundBody))
-    || (allowWildcard && chat?.id ? enabled.find(isWildcard) : undefined);
-  if (!rule) return { handled: false, how: null };
+// Case-insensitive, whitespace runs collapsed, Unicode-normalised (a Tamil
+// word typed on two keyboards can differ in code points but not in NFC).
+const norm = (s) => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 
-  const wildcard = isWildcard(rule);
-  if (wildcard && !(await chatsRepo.claimAutoReply(db, clientId, chat.id))) {
-    return { handled: false, how: null }; // already auto-replied in this chat within 24h
+function matchesRule(rule, text) {
+  const needle = norm(rule.trigger);
+  if (!needle || needle === WILDCARD) return false;
+  if (rule.match_mode === 'exact') return norm(text) === needle;
+  if (rule.match_mode === 'contains') return norm(text).includes(needle);
+  return matchesTrigger(rule.trigger, text);
+}
+
+// Meta sends referral.source_type 'ad' or 'post' (a boosted post) for a
+// Click-to-WhatsApp click; both are ad clicks with a source_id.
+function adSourceId(msg) {
+  const r = msg?.referral;
+  return r && ['ad', 'post'].includes(r.source_type) && r.source_id ? String(r.source_id) : null;
+}
+
+// Candidate source rules for this message, best first. An exact-ad rule beats
+// the "any ad" rule; each candidate says whether it fires once per chat.
+async function sourceCandidates(db, clientId, chat, msg, inboundBody, enabled) {
+  const out = [];
+  const adId = adSourceId(msg);
+  if (adId) {
+    const ads = enabled.filter((r) => typeOf(r) === 'ad');
+    const exact = ads.find((r) => r.ad_id === adId);
+    const any = ads.find((r) => !r.ad_id);
+    for (const r of [exact, any]) if (r) out.push({ rule: r, once: true });
   }
-  const release = () => (wildcard ? chatsRepo.releaseAutoReply(db, clientId, chat.id).catch(() => {}) : null);
+  const qr = enabled.find((r) => typeOf(r) === 'qr_code' && r.qr_code_id && r.qr_message && norm(r.qr_message) === norm(inboundBody));
+  if (qr) out.push({ rule: qr, once: false });
+  const welcome = enabled.find((r) => typeOf(r) === 'new_chat');
+  if (welcome && (msg?.type === 'request_welcome' || await chatsRepo.isFirstInbound(db, clientId, chat.id))) {
+    out.push({ rule: welcome, once: true });
+  }
+  return out;
+}
 
-  // First match wins: one auto-reply per message at most.
+// Runs one matched rule. `release` undoes the rule's claim when nothing was
+// done for the customer, so the trigger can fire again next time.
+async function runRule(db, clientId, chat, contact, rule, release) {
   try {
     if (rule.flow_id) {
       // Lazy require: flowEngine.js requires this module at its own top
@@ -89,4 +125,30 @@ async function evaluate(db, clientId, chat, inboundBody, contact, { allowWildcar
   }
 }
 
-module.exports = { evaluate, matchesTrigger };
+async function evaluate(db, clientId, chat, inboundBody, contact, { allowWildcard = true, allowSource = allowWildcard, msg = null } = {}) {
+  const rules = await automationRulesRepo.list(db, clientId);
+  const enabled = rules.filter((r) => r.status === 'Enabled');
+
+  // First match wins: one auto-reply per message at most.
+  if (allowSource && chat?.id) {
+    for (const { rule, once } of await sourceCandidates(db, clientId, chat, msg, inboundBody, enabled)) {
+      if (once && !(await automationRulesRepo.claimRun(db, clientId, rule.id, chat.id))) continue; // already fired here
+      const release = () => (once ? automationRulesRepo.releaseRun(db, clientId, rule.id, chat.id).catch(() => {}) : null);
+      const outcome = await runRule(db, clientId, chat, contact, rule, release);
+      if (outcome.handled) return outcome;
+    }
+  }
+
+  const rule = enabled.find((r) => typeOf(r) === 'keyword' && !isWildcard(r) && matchesRule(r, inboundBody))
+    || (allowWildcard && chat?.id ? enabled.find(isWildcard) : undefined);
+  if (!rule) return { handled: false, how: null };
+
+  const wildcard = isWildcard(rule);
+  if (wildcard && !(await chatsRepo.claimAutoReply(db, clientId, chat.id))) {
+    return { handled: false, how: null }; // already auto-replied in this chat within 24h
+  }
+  const release = () => (wildcard ? chatsRepo.releaseAutoReply(db, clientId, chat.id).catch(() => {}) : null);
+  return runRule(db, clientId, chat, contact, rule, release);
+}
+
+module.exports = { evaluate, matchesTrigger, matchesRule, adSourceId };

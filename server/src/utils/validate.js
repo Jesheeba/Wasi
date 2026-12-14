@@ -308,9 +308,35 @@ const contactListCreateSchema = z.object({
 // automation_rules_action_xor_flow CHECK constraint at the validation
 // layer, so a bad request 400s with a clear message instead of reaching
 // Postgres and surfacing a raw constraint-violation error.
+// MC-4 trigger fields. trigger is the keyword for keyword rules; for the
+// source triggers the route fills it with a readable label.
+const ruleTriggerFields = {
+  trigger: z.string().trim().min(1).max(200).optional(),
+  trigger_type: z.enum(['keyword', 'new_chat', 'ad', 'qr_code']).optional(),
+  match_mode: z.enum(['whole_word', 'exact', 'contains']).optional(),
+  ad_id: z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/, 'Ad ID: letters and digits only').nullable().optional(),
+  qr_code_id: uuid.nullable().optional(),
+};
+
+// Checks a complete trigger (after the route merges an edit into the stored rule).
+const ruleTriggerSchema = z.object({
+  trigger: z.string().trim().max(200).nullable().optional(),
+  trigger_type: z.enum(['keyword', 'new_chat', 'ad', 'qr_code']),
+  match_mode: z.enum(['whole_word', 'exact', 'contains']),
+  ad_id: z.string().nullable().optional(),
+  qr_code_id: z.string().nullable().optional(),
+}).superRefine((val, ctx) => {
+  if (val.trigger_type === 'keyword' && !val.trigger) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['trigger'], message: 'Enter the keyword that starts this rule.' });
+  }
+  if (val.trigger_type === 'qr_code' && !val.qr_code_id) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['qr_code_id'], message: 'Choose the QR code that starts this rule.' });
+  }
+});
+
 const automationRuleCreateSchema = z.object({
   title: z.string().trim().min(1),
-  trigger: z.string().trim().min(1),
+  ...ruleTriggerFields,
   action: z.string().trim().min(1).optional(),
   flow_id: uuid.optional(),
 }).superRefine((val, ctx) => {
@@ -328,7 +354,7 @@ const automationRuleCreateSchema = z.object({
 // automation_rules_action_xor_flow constraint satisfied.
 const automationRuleUpdateSchema = z.object({
   title: z.string().trim().min(1).optional(),
-  trigger: z.string().trim().min(1).optional(),
+  ...ruleTriggerFields,
   action: z.string().trim().min(1).optional(),
   flow_id: uuid.optional(),
   status: z.enum(['Enabled', 'Disabled']).optional(),
@@ -1025,6 +1051,7 @@ module.exports = {
   contactListCreateSchema,
   automationRuleCreateSchema,
   automationRuleUpdateSchema,
+  ruleTriggerSchema,
   automationFlowCreateSchema,
   automationFlowUpdateSchema,
   flowNodeCreateSchema,

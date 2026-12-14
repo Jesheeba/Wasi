@@ -22,6 +22,10 @@
   connect time via a guarded DNS lookup, so a hostname that resolves public then
   private is still refused); header values encrypted with `encryption.encrypt` and
   masked in every API answer. No redirects followed. No new migration.
+- MC-4 triggers: ad / new chat once per chat (`automation_rule_runs`), QR every time
+  (exact prefilled text is the only signal on wa.me links). Order: ad, QR, new chat,
+  then keywords, then `*`; source triggers never interrupt an active flow. Migration
+  135 must be applied on production before deploying MC-4 (after 133, 134).
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)
