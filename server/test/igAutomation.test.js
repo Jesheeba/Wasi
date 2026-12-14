@@ -206,7 +206,7 @@ test('API: Agents cannot manage rules or settings; invalid rules are refused wit
     const res = await api('/api/instagram/rules', tokenA, { method: 'POST', body: JSON.stringify({ name: 'x', keywords: ['a'], ...r }) });
     assert.equal(res.status, 400, JSON.stringify(r));
   };
-  await bad({ appliesTo: 'dm', keywords: ['*'], action: 'dm_reply', replyText: 'hi' });
+  // A DM '*' rule is allowed since mc-6: the once-a-day catch-all (mc6InstagramFlows.test.js).
   await bad({ appliesTo: 'comment', action: 'dm_reply', replyText: 'hi' });
   await bad({ appliesTo: 'dm', action: 'public_reply', replyText: 'hi' });
   await bad({ appliesTo: 'comment', action: 'both', replyText: 'hi' }); // no private text

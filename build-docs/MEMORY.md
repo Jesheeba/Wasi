@@ -32,6 +32,14 @@
   24h overdue = skipped, never burst; send window in India time; an opt-out stops
   enrolments in the same transaction. Migration 136 (apply 133-136 before deploying).
   Contact-panel view of a contact's sequences deferred (API ready).
+- MC-6 identity (owner, 2026-12-14): an Instagram chat is linked to a WhatsApp contact
+  only through an "Ask for WhatsApp number" step; a new number creates the contact, an
+  existing number is offered for manual linking in the inbox (anyone can type someone
+  else's number). Rejected: phoneless contacts (whole-app change), messaging-only.
+- MC-6a (2026-12-14): Instagram DM / story-reply rules may use "*" (was refused in IG2
+  "the AI answers the rest"): it is the approved "DM default reply", runs once per
+  conversation per 24h, only after keyword rules and never while a flow is active.
+  A flow channel is fixed at creation; rules and Go to Flow never cross channels.
 - Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
   flows" decision; it will sit behind the AI legal gate.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)

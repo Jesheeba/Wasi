@@ -10,7 +10,7 @@ import {
   ReactFlowProvider,
 } from '@xyflow/react';
 import { api } from './api.js';
-import { PALETTE_ITEMS, edgeFromHandle, handleFromEdge } from './constants.js';
+import { PALETTE_ITEMS, paletteFor, edgeFromHandle, handleFromEdge } from './constants.js';
 import FlowNodeCard from './FlowNodeCard.jsx';
 import ConditionEdge from './ConditionEdge.jsx';
 import AddNodeMenu from './AddNodeMenu.jsx';
@@ -187,6 +187,7 @@ function FlowEditor() {
         attributes,
         forms,
         flows,
+        channel: graph.channel || 'whatsapp',
         teamMembers,
         sequences,
         onConfigChange: (config) => handleConfigChange(n.id, config),
@@ -329,7 +330,7 @@ function FlowEditor() {
       <div className="wf-body">
         <aside className="wf-palette">
           <div className="wf-palette-title">Add a node</div>
-          {PALETTE_ITEMS.map((item) => (
+          {paletteFor(graph.channel).map((item) => (
             <div
               key={item.paletteId}
               className="wf-palette-item"

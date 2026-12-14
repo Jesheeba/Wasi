@@ -6,6 +6,22 @@
 - Chat history stays in the inbox. A deleted contact who writes again gets their old chat
   back instead of a second chat for the same number.
 
+## feat(mc-6a-instagram-flows): bot flows on Instagram
+- A flow can be created for Instagram (New Flow > Channel). Both editors then offer
+  only the steps Instagram can send (no templates, forms, lists or opt-in); a WhatsApp
+  rule can't start an Instagram flow and Go to Flow stays on the same channel.
+- Instagram rules can "Start a bot flow". From a comment, the flow's first message goes
+  as the comment's private reply and the flow continues when the person replies by DM.
+  Buttons go as quick replies, also written out for Instagram on a computer, where
+  typing the option works too.
+- New rule type: someone mentions you in their story. A DM / story-reply rule with
+  keyword "*" answers once a day per person when nothing else matched and no flow is
+  running. While a flow waits, the AI stays quiet.
+- Flow messages count toward the account's hourly/daily limits; over a limit the flow
+  stops and the chat shows Needs a person. Tag, field and sequence steps are skipped
+  (and logged) until Instagram chats can be linked to WhatsApp contacts (MC-6b).
+  Migration 137.
+
 ## feat(mc-5-sequences): drip sequences of approved templates
 - Automation > Sequences: a sequence is up to 20 steps, each an approved template sent
   a set time after the previous one (days + hours), optionally only inside a send window

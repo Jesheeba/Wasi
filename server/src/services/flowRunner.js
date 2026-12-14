@@ -26,8 +26,31 @@ async function runWithConcurrency(items, limit, worker) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, next));
 }
 
+// An Instagram run (mc-6): reload the conversation (its 24 h window) and the
+// account, then advance like a WhatsApp one. The run is cancelled if either is gone.
+async function advanceInstagram(row, base) {
+  const igFlowSteps = require('./igFlowSteps');
+  const { rows: [conversation] } = await pool.query('select * from ig_conversations where id = $1 and client_id = $2', [row.ig_conversation_id, row.client_id]);
+  const { rows: [account] } = conversation
+    ? await pool.query('select * from ig_accounts where id = $1', [conversation.account_id]) : { rows: [] };
+  if (!conversation || !account) {
+    await contactFlowStateRepo.finalizeProcessing(pool, { ...base, nodeId: row.current_node_id, status: 'cancelled' });
+    return;
+  }
+  const contact = await igFlowSteps.contactFor(row.client_id, conversation);
+  const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, igFlowSteps.igChat(account, conversation), row);
+  await contactFlowStateRepo.finalizeProcessing(pool, { ...base, ...rest });
+}
+
 async function advanceOne(row) {
-  const base = { clientId: row.client_id, contactId: row.contact_id, expectedNodeId: row.current_node_id };
+  const base = { clientId: row.client_id, contactId: row.contact_id, igConversationId: row.ig_conversation_id || null, expectedNodeId: row.current_node_id };
+  if (row.ig_conversation_id) {
+    try { await advanceInstagram(row, base); } catch (err) {
+      console.error('flowRunner: advanceOne failed for Instagram conversation', row.ig_conversation_id, err.message);
+      await contactFlowStateRepo.finalizeProcessing(pool, { ...base, nodeId: row.current_node_id, status: 'stalled' }).catch(() => {});
+    }
+    return;
+  }
   try {
     const contact = await contactsRepo.findById(pool, row.client_id, row.contact_id);
     if (!contact) {

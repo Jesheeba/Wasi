@@ -106,7 +106,7 @@ router.patch('/flows/:id', asyncHandler(async (req, res) => {
       flowNodesRepo.listByFlowId(pool, req.clientId, existing.id),
       flowEdgesRepo.listByFlowId(pool, req.clientId, existing.id),
     ]);
-    const issues = await validateFlow(pool, req.clientId, nodes, edges);
+    const issues = await validateFlow(pool, req.clientId, nodes, edges, existing.channel);
     if (issues.length > 0) {
       return sendApiError(res, 400, 'flow_invalid', 'This flow has unresolved issues and cannot be activated. Fix them in Wasi first.', { issues });
     }

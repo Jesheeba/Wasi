@@ -14,10 +14,10 @@ async function list(db, clientId) {
   return rows;
 }
 
-async function create(db, clientId, { name }) {
+async function create(db, clientId, { name, channel = 'whatsapp' }) {
   const { rows } = await db.query(
-    `insert into automation_flows (client_id, name) values ($1, $2) returning *`,
-    [clientId, name]
+    `insert into automation_flows (client_id, name, channel) values ($1, $2, $3) returning *`,
+    [clientId, name, channel]
   );
   return rows[0];
 }

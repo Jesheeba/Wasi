@@ -303,10 +303,11 @@ const COMMENT_ACTIONS = ['public_reply', 'private_reply', 'both'];
 const optText = (max) => z.string().trim().max(max).nullish().transform((v) => v || null);
 const ruleBody = z.object({
   name: z.string().trim().min(1).max(80),
-  appliesTo: z.enum(['comment', 'dm', 'story']),
+  appliesTo: z.enum(['comment', 'dm', 'story', 'story_mention']),
   mediaId: z.string().regex(/^\d{1,30}$/).nullish().transform((v) => v || null),
   keywords: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
-  action: z.enum(['public_reply', 'private_reply', 'both', 'dm_reply']),
+  action: z.enum(['public_reply', 'private_reply', 'both', 'dm_reply', 'start_flow']),
+  flowId: z.string().uuid().nullish().transform((v) => v || null), // start_flow (mc-6)
   replyText: optText(2200),
   dmText: optText(1000),
   fileId: z.string().uuid().nullish().transform((v) => v || null),
@@ -326,11 +327,16 @@ const ruleBody = z.object({
 }).superRefine((r, ctx) => {
   const issue = (path, message) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
   const forComment = r.appliesTo === 'comment';
-  if (forComment ? !COMMENT_ACTIONS.includes(r.action) : r.action !== 'dm_reply') {
-    issue('action', forComment ? 'A comment rule replies publicly, privately, or both.' : 'A DM or story rule replies by DM.');
-  }
   if (!forComment && r.mediaId) issue('mediaId', 'Only comment rules can be limited to one post.');
-  if (!forComment && r.keywords.includes('*')) issue('keywords', '"*" (any comment) works only for comments. DM rules need keywords; the AI answers the rest.');
+  if (r.action === 'start_flow') {
+    // The flow sends everything (mc-6); a rule's own reply fields don't apply.
+    if (!r.flowId) issue('flowId', 'Choose the Instagram flow this rule starts.');
+    return;
+  }
+  if (r.flowId) issue('flowId', 'Only a "Start a flow" rule has a flow.');
+  if (forComment ? !COMMENT_ACTIONS.includes(r.action) : r.action !== 'dm_reply') {
+    issue('action', forComment ? 'A comment rule replies publicly, privately, or both, or starts a flow.' : 'A DM, story or mention rule replies by DM or starts a flow.');
+  }
   if (forComment && r.fileId) issue('fileId', 'Files can be sent only by DM and story-reply rules.');
   if (forComment && r.quickReplies) issue('quickReplies', 'Quick-reply buttons work only in DM and story-reply rules.');
   if (forComment && r.cards) issue('cards', 'Cards work only in DM and story-reply rules.');
@@ -349,6 +355,33 @@ const ruleBody = z.object({
   if (r.action === 'dm_reply' && tooLong(r.replyText)) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
   if (tooLong(r.dmText)) issue('dmText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
 });
+// A "Start a flow" rule (mc-6): the flow must be this client's Instagram flow,
+// and a comment's flow can't begin with buttons or media (a comment gets one
+// text-only private reply).
+async function checkRuleFlow(req, b) {
+  if (b.action !== 'start_flow') return null;
+  const { rows: [flow] } = await req.db.query('select id, name, channel, entry_node_id from automation_flows where client_id = $1 and id = $2', [req.clientId, b.flowId]);
+  if (!flow) return 'That flow was not found.';
+  if (flow.channel !== 'instagram') return `"${flow.name}" is a WhatsApp flow. Choose an Instagram flow.`;
+  if (b.appliesTo === 'comment' && flow.entry_node_id) {
+    const { rows: [entry] } = await req.db.query('select type from flow_nodes where client_id = $1 and id = $2', [req.clientId, flow.entry_node_id]);
+    if (entry && ['send_interactive_buttons', 'send_media'].includes(entry.type)) {
+      return `"${flow.name}" begins with ${entry.type === 'send_media' ? 'a media step' : 'buttons'}, but a comment's private reply can only be text. Start the flow with Send Text or Ask Question.`;
+    }
+  }
+  return null;
+}
+
+// Rule fields a rule's kind doesn't use are stored empty: story mentions match
+// any mention ('*'); a flow rule keeps only its flow.
+function normaliseRule(b) {
+  const out = { ...b };
+  if (out.appliesTo === 'story_mention') out.keywords = ['*'];
+  if (out.action === 'start_flow') Object.assign(out, { replyText: null, dmText: null, fileId: null, quickReplies: null, cards: null });
+  else out.flowId = null;
+  return out;
+}
+
 // The file must be this client's own.
 async function checkRuleFile(req, b) {
   if (b.fileId) {
@@ -362,16 +395,22 @@ async function checkRuleFile(req, b) {
   }
   return null;
 }
-const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file_bytes
-  from ig_rules r left join ig_files f on f.id = r.file_id where r.client_id = $1`;
+const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file_bytes, fl.name as flow_name, fl.status as flow_status
+  from ig_rules r left join ig_files f on f.id = r.file_id left join automation_flows fl on fl.id = r.flow_id where r.client_id = $1`;
 const ruleView = (r) => ({
   id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
   replyText: r.reply_text, dmText: r.dm_text, enabled: r.enabled, priority: r.priority,
   quickReplies: r.quick_replies || null, cards: r.cards || null,
+  flowId: r.flow_id || null, // sent back unchanged by the list's on/off switch
+  flow: r.flow_id ? { id: r.flow_id, name: r.flow_name, status: r.flow_status } : null,
   file: r.file_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
 });
 const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId,
-  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null];
+  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId];
+async function parseRule(req) {
+  const b = normaliseRule(ruleBody.parse(req.body));
+  return { b, error: (await checkRuleFile(req, b)) || (await checkRuleFlow(req, b)) };
+}
 const oneRule = async (req, id) => (await req.db.query(`${RULES_SQL} and r.id = $2`, [req.clientId, id])).rows[0];
 
 router.get('/rules', managers, asyncHandler(async (req, res) => {
@@ -380,27 +419,25 @@ router.get('/rules', managers, asyncHandler(async (req, res) => {
 }));
 
 router.post('/rules', managers, asyncHandler(async (req, res) => {
-  const b = ruleBody.parse(req.body);
-  const fileError = await checkRuleFile(req, b);
-  if (fileError) return res.status(400).json({ error: fileError });
+  const { b, error } = await parseRule(req);
+  if (error) return res.status(400).json({ error });
   const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
   if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
   const { rows } = await req.db.query(
-    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards, flow_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
     [req.clientId, ...ruleParams(b)]
   );
   res.status(201).json(ruleView(await oneRule(req, rows[0].id)));
 }));
 
 router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
-  const b = ruleBody.parse(req.body);
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
-  const fileError = await checkRuleFile(req, b);
-  if (fileError) return res.status(400).json({ error: fileError });
+  const { b, error } = await parseRule(req);
+  if (error) return res.status(400).json({ error });
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
-       dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, updated_at = now()
+       dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, flow_id = $15, updated_at = now()
      where client_id = $1 and id = $2 returning id`,
     [req.clientId, req.params.id, ...ruleParams(b)]
   );
@@ -418,15 +455,15 @@ router.delete('/rules/:id', managers, asyncHandler(async (req, res) => {
 // "Try a message": which rule would answer it (nothing is sent).
 router.post('/rules/test', managers, asyncHandler(async (req, res) => {
   const { appliesTo, text, mediaId } = z.object({
-    appliesTo: z.enum(['comment', 'dm', 'story']), text: z.string().max(2200), mediaId: z.string().max(30).nullish(),
+    appliesTo: z.enum(['comment', 'dm', 'story', 'story_mention']), text: z.string().max(2200), mediaId: z.string().max(30).nullish(),
   }).parse(req.body);
   const settings = await igAutomation.getSettings(req.clientId, req.db);
   const blocked = igAutomation.blockedWord(settings.blocklist, text);
   const { rows } = await req.db.query('select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at', [req.clientId]);
-  const kind = { comment: 'comment', dm: 'dm', story: 'story_reply' }[appliesTo];
+  const kind = { comment: 'comment', dm: 'dm', story: 'story_reply', story_mention: 'story_mention' }[appliesTo];
   // No post picked: post-limited rules count too (the reply says which post).
   const candidates = mediaId ? rows : rows.map((r) => ({ ...r, media_id: null }));
-  const match = blocked ? null : igAutomation.matchRule(candidates, { kind, text, media_id: mediaId || null });
+  const match = blocked ? null : igAutomation.matchRule(candidates, { kind, text, media_id: mediaId || null }, { catchAll: true });
   const rule = match && rows.find((r) => r.id === match.id);
   res.json({ blocked, rule: rule ? ruleView(rule) : null });
 }));

@@ -386,6 +386,7 @@ const sequenceEnrolSchema = z.object({ contactIds: z.array(uuid).min(1).max(5000
 
 const automationFlowCreateSchema = z.object({
   name: z.string().min(1),
+  channel: z.enum(['whatsapp', 'instagram']).default('whatsapp'), // mc-6, fixed after creation
 });
 
 const automationFlowUpdateSchema = z.object({

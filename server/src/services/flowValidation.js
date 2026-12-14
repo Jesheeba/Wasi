@@ -72,7 +72,18 @@ async function actionIssues(db, clientId, node) {
 // mc-3 steps. go_to_flow only refuses a missing, self or archived target: a
 // draft target stalls at run time (with the reason), because two flows that
 // go to each other could otherwise never be activated.
-async function moreStepIssues(db, clientId, node, outgoing, flowId) {
+// Steps a channel can't send (mc-6). Instagram has no templates, Forms or list
+// messages, and WhatsApp opt-in is a WhatsApp consent action.
+const NOT_ON_INSTAGRAM = { send_template: 'Send Template', send_form: 'Send Form', send_list: 'Send List' };
+function channelIssues(node, channel) {
+  if (channel !== 'instagram') return [];
+  const issue = (message) => [{ nodeId: node.id, edgeId: null, code: 'step_not_on_channel', message }];
+  if (NOT_ON_INSTAGRAM[node.type]) return issue(`${NOT_ON_INSTAGRAM[node.type]} is a WhatsApp step and can't run in an Instagram flow.`);
+  if (node.type === 'action' && node.config?.kind === 'set_opt_in') return issue('Set opt-in is a WhatsApp step and can\'t run in an Instagram flow.');
+  return [];
+}
+
+async function moreStepIssues(db, clientId, node, outgoing, flowId, channel = 'whatsapp') {
   const c = node.config || {};
   const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
   const all = (code, problems) => problems.map((m) => issue(code, m));
@@ -101,11 +112,13 @@ async function moreStepIssues(db, clientId, node, outgoing, flowId) {
     const target = await automationFlowsRepo.findById(db, clientId, c.flow_id);
     if (!target) return [issue('go_to_flow_not_found', 'The flow this step goes to no longer exists.')];
     if (target.status === 'archived') return [issue('go_to_flow_archived', `The flow "${target.name}" is archived.`)];
+    if ((target.channel || 'whatsapp') !== channel) return [issue('go_to_flow_channel', `The flow "${target.name}" is for another channel.`)];
   }
   return [];
 }
 
-async function validateFlow(db, clientId, nodes, edges) {
+// channel (mc-6): the flow's automation_flows.channel; defaults to WhatsApp.
+async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
   const issues = [];
   let lookups = null; // tags + contact fields, loaded once if a condition needs them
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
@@ -196,7 +209,8 @@ async function validateFlow(db, clientId, nodes, edges) {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
-    issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id)));
+    issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id, channel)));
+    issues.push(...channelIssues(node, channel));
 
     // Condition (mc-2): valid checks, and a branch for both outcomes - a
     // missing branch would silently end the flow for those contacts.
@@ -242,4 +256,4 @@ async function validateFlow(db, clientId, nodes, edges) {
   return issues;
 }
 
-module.exports = { validateFlow };
+module.exports = { validateFlow, NOT_ON_INSTAGRAM };

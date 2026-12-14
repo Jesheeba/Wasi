@@ -180,7 +180,7 @@ function ConditionRules({ cfg, tags, attributes, onConfigChange }) {
 // edited directly on the card (Header/Body/Footer-shaped inputs with live
 // char counts), not in a separate modal - this is Stage 4's whole point.
 export default function FlowNodeCard({ id, data, selected }) {
-  const { node, isEntry, issues, outgoingEdges, otherNodes, templates, tags, attributes, forms = [], flows = [], teamMembers = [], sequences = [], onConfigChange, onDelete, onSetEntry, onAddBranch, onDeleteEdge } = data;
+  const { node, isEntry, issues, outgoingEdges, otherNodes, templates, tags, attributes, forms = [], flows = [], channel = 'whatsapp', teamMembers = [], sequences = [], onConfigChange, onDelete, onSetEntry, onAddBranch, onDeleteEdge } = data;
   const cfg = node.config || {};
 
   const [body, setBody] = useDebouncedCommit(cfg.body || '', (v) => onConfigChange({ ...cfg, body: v }));
@@ -423,7 +423,7 @@ export default function FlowNodeCard({ id, data, selected }) {
           <div className="wf-field-label">Continue in flow</div>
           <select className="wf-select" aria-label="Flow to go to" value={cfg.flow_id || ''} onChange={(e) => onConfigChange({ ...cfg, flow_id: e.target.value })}>
             <option value="">Choose a flow…</option>
-            {flows.filter((f) => f.id !== node.flow_id && f.status !== 'archived').map((f) => (
+            {flows.filter((f) => f.id !== node.flow_id && f.status !== 'archived' && (f.channel || 'whatsapp') === channel).map((f) => (
               <option key={f.id} value={f.id}>{f.name}{f.status === 'active' ? '' : ' (draft)'}</option>
             ))}
           </select>

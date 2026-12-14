@@ -1,3 +1,18 @@
+// A run belongs to a WhatsApp contact OR an Instagram conversation (mc-6,
+// migration 137). Every keyed query picks its column from the caller's fields.
+function subject({ contactId, igConversationId }) {
+  return igConversationId ? ['ig_conversation_id', igConversationId] : ['contact_id', contactId];
+}
+
+async function findActiveForIg(db, clientId, igConversationId) {
+  const { rows } = await db.query(
+    `select * from contact_flow_state
+     where client_id = $1 and ig_conversation_id = $2 and status in ('active', 'processing')`,
+    [clientId, igConversationId]
+  );
+  return rows[0] || null;
+}
+
 async function findActive(db, clientId, contactId) {
   const { rows } = await db.query(
     `select * from contact_flow_state
@@ -13,12 +28,12 @@ async function findActive(db, clientId, contactId) {
 // start a flow at nearly the same moment, the second INSERT throws a
 // unique_violation (Postgres code 23505) - flowEngine.js treats that as
 // "someone else already won," not an error.
-async function create(db, { clientId, contactId, flowId, currentNodeId }) {
+async function create(db, { clientId, contactId, igConversationId = null, flowId, currentNodeId }) {
   const { rows } = await db.query(
-    `insert into contact_flow_state (client_id, contact_id, flow_id, current_node_id)
-     values ($1, $2, $3, $4)
+    `insert into contact_flow_state (client_id, contact_id, ig_conversation_id, flow_id, current_node_id)
+     values ($1, $2, $3, $4, $5)
      returning *`,
-    [clientId, contactId, flowId, currentNodeId]
+    [clientId, igConversationId ? null : contactId, igConversationId, flowId, currentNodeId]
   );
   return rows[0];
 }
@@ -35,15 +50,16 @@ async function create(db, { clientId, contactId, flowId, currentNodeId }) {
 // would double-message the contact.
 // flowId is set only when a go_to_flow step moved the contact into another
 // flow (flowEngine.runToRest); otherwise the row keeps its flow.
-async function advance(db, { clientId, contactId, expectedNodeId, expectedVersion, nodeId, status, dueAt, waitingSince, flowId }) {
+async function advance(db, { clientId, contactId, igConversationId, expectedNodeId, expectedVersion, nodeId, status, dueAt, waitingSince, flowId }) {
+  const [col, subjectId] = subject({ contactId, igConversationId });
   const { rows } = await db.query(
     `update contact_flow_state
      set current_node_id = $5, status = $6, due_at = $7, waiting_since = $8, flow_id = coalesce($9, flow_id),
          version = version + 1, updated_at = now()
-     where client_id = $1 and contact_id = $2 and status = 'active'
+     where client_id = $1 and ${col} = $2 and status = 'active'
        and current_node_id = $3 and version = $4
      returning *`,
-    [clientId, contactId, expectedNodeId, expectedVersion, nodeId, status, dueAt || null, waitingSince || null, flowId || null]
+    [clientId, subjectId, expectedNodeId, expectedVersion, nodeId, status, dueAt || null, waitingSince || null, flowId || null]
   );
   return rows[0] || null;
 }
@@ -82,16 +98,17 @@ async function claimDueBatch(db, limit) {
 // still required, though - it's what stops this from ever finalizing a row
 // the webhook path has since raced ahead of (impossible while 'processing',
 // but this must never silently overwrite an unrelated state).
-async function finalizeProcessing(db, { clientId, contactId, expectedNodeId, nodeId, status, dueAt, waitingSince, flowId }) {
+async function finalizeProcessing(db, { clientId, contactId, igConversationId, expectedNodeId, nodeId, status, dueAt, waitingSince, flowId }) {
+  const [col, subjectId] = subject({ contactId, igConversationId });
   const { rows } = await db.query(
     `update contact_flow_state
      set current_node_id = $4, status = $5, due_at = $6, waiting_since = $7, flow_id = coalesce($8, flow_id),
          version = version + 1, updated_at = now()
-     where client_id = $1 and contact_id = $2 and status = 'processing' and current_node_id = $3
+     where client_id = $1 and ${col} = $2 and status = 'processing' and current_node_id = $3
      returning *`,
-    [clientId, contactId, expectedNodeId, nodeId, status, dueAt || null, waitingSince || null, flowId || null]
+    [clientId, subjectId, expectedNodeId, nodeId, status, dueAt || null, waitingSince || null, flowId || null]
   );
   return rows[0] || null;
 }
 
-module.exports = { findActive, create, advance, claimDueBatch, finalizeProcessing };
+module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing };

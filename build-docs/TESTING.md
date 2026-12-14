@@ -1,5 +1,36 @@
 # Testing
 
+## mc-6a-instagram-flows, 2026-12-14
+- mc6InstagramFlows.test.js 12/12 (own embedded Postgres, all migrations incl. 137;
+  Meta faked): matchRule (story mention, DM keyword before "*", "*" only when allowed,
+  comments unchanged); AC3 channel rules (WhatsApp-only steps refused on an Instagram
+  flow, opt-in flagged, WhatsApp rule refuses an Instagram flow, Go to Flow across
+  channels flagged); AC2 rule checks (Instagram flow required, comment flow must start
+  with text, DM rule with a post refused, story mention saved as "*"); AC1 comment ->
+  private reply -> rests -> DM continues; buttons as quick replies with payload ids,
+  tap and typed label both pick; story mention; DM "*" once per 24h after keyword
+  rules; AI and "*" silent while a flow waits; tag step skipped and logged without a
+  linked contact; AC5 paused account stops the run on the runner's next step (skipped
+  send, chat flagged); runner sends after a delay; migration 137 constraints.
+- mc6InstagramFlowsUI.test.js 3/3 (browser): New Flow channel choice, Instagram badge,
+  Add Step hides send_template/form/list and set_opt_in; Visual Editor palette and Go
+  to Flow list filtered; Instagram rule drawer "Start a bot flow" (only Instagram flows
+  listed, draft shown, list switch keeps the flow) and story mention without keywords.
+- Root cause found by the regression: the "DM continues a run resting on a send step"
+  branch also caught WhatsApp runs (flowEngineRunToRest.test.js failed). Fixed in the
+  feature: the branch now applies to Instagram runs only.
+- Test changed on purpose: igAutomation.test.js no longer expects a DM "*" rule to be
+  refused (it is the approved MC-6 catch-all). A DM rule with a post is still refused
+  (the refusal had been dropped while building; restored).
+- Regression, 61 files run one at a time (flow*, automation*, aiFlow*, aiAgent*, mc*,
+  botFlow*, broadcast*, consent*, ig*/instagram*, bulk tags, Hub API automation, quick
+  wins, public API docs, metaWebhookDispatch, webhookForwarding, campaign review,
+  segment builder, opt-in keyword, accessibility): all pass except the known
+  accessibility.test.js admin axe pair (pre-existing, see mc-5). aiFlowChangeUI and one
+  aiAgentUI test failed in the first run only because another session's test held port
+  4000 at the same time; both passed when re-run with the port free. Flow, mc and
+  Instagram engine files re-run after the fix: all pass.
+
 ## contacts-delete, 2026-12-14
 - contactsDelete.test.js 8/8 (local Postgres, :4000): AC1 single delete removes the
   contact, its tags and field values, keeps the chat (contact_id null), one audit row,

@@ -1201,13 +1201,22 @@
                       <option value="comment">comments on a post</option>
                       <option value="dm">sends a DM</option>
                       <option value="story">replies to your story</option>
+                      <option value="story_mention">mentions you in their story</option>
                     </select></div>
+                  <div class="form-group"><label class="form-label" for="ig-rule-do">Then</label>
+                    <select id="ig-rule-do" class="form-input">
+                      <option value="reply">Send a reply</option>
+                      <option value="flow">Start a bot flow</option>
+                    </select></div>
+                  <div class="form-group" id="ig-rule-flow-group"><label class="form-label" for="ig-rule-flow">Bot flow</label>
+                    <select id="ig-rule-flow" class="form-input" aria-describedby="ig-rule-flow-hint"><option value="">Choose an Instagram flow</option></select>
+                    <p class="form-hint" id="ig-rule-flow-hint">Only Instagram flows are listed (Automation, Bot Flows, choose Instagram when creating). The flow must be active to run. For a comment, its first step goes as the private reply and must be text.</p></div>
                   <div class="form-group" id="ig-rule-media-group"><label class="form-label" for="ig-rule-media">On which post</label>
                     <input type="search" id="ig-rule-media-search" class="form-input" placeholder="Search your posts by caption" aria-label="Search your posts" aria-controls="ig-rule-media" autocomplete="off">
                     <select id="ig-rule-media" class="form-input"><option value="">Any post</option></select></div>
-                  <div class="form-group"><label class="form-label" for="ig-rule-keywords">Keywords</label>
+                  <div class="form-group" id="ig-rule-keywords-group"><label class="form-label" for="ig-rule-keywords">Keywords</label>
                     <input id="ig-rule-keywords" class="form-input" required placeholder="price, rate, cost" aria-describedby="ig-rule-keywords-hint">
-                    <p class="form-hint" id="ig-rule-keywords-hint">Separate with commas. Whole words, any case. For comments, * means any comment.</p></div>
+                    <p class="form-hint" id="ig-rule-keywords-hint">Separate with commas. Whole words, any case. * means any message: for a comment, any comment; for a DM or story reply, once a day per person when no other rule matched and no bot flow is running.</p></div>
                   <div class="form-group" id="ig-rule-action-group"><label class="form-label" for="ig-rule-action">Reply</label>
                     <select id="ig-rule-action" class="form-input">
                       <option value="both">Publicly and by DM</option>
@@ -1255,7 +1264,7 @@
               <p class="form-hint">See which rule would answer. Nothing is sent.</p>
               <form class="ig-try" id="ig-try-form">
                 <label class="sr-only" for="ig-try-kind">Type</label>
-                <select id="ig-try-kind" class="form-input"><option value="comment">Comment</option><option value="dm">DM</option><option value="story">Story reply</option></select>
+                <select id="ig-try-kind" class="form-input"><option value="comment">Comment</option><option value="dm">DM</option><option value="story">Story reply</option><option value="story_mention">Story mention</option></select>
                 <label class="sr-only" for="ig-try-text">Message</label>
                 <input id="ig-try-text" class="form-input" maxlength="2200" placeholder="What is the price?">
                 <button type="submit" class="btn-secondary btn-sm">Check</button>
@@ -3648,6 +3657,14 @@
         <div class="form-group">
           <label class="form-label" for="new-bot-flow-name">Flow Name</label>
           <input type="text" id="new-bot-flow-name" class="form-input" placeholder="e.g. Order Support" required />
+        </div>
+        <div class="form-group" id="new-bot-flow-channel-group" hidden>
+          <label class="form-label" for="new-bot-flow-channel">Channel</label>
+          <select id="new-bot-flow-channel" class="form-input">
+            <option value="whatsapp">WhatsApp</option>
+            <option value="instagram">Instagram</option>
+          </select>
+          <p class="form-hint">Can't be changed later. An Instagram flow is started by an Instagram rule (comment, DM, story reply or mention) and has no templates, forms or lists.</p>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" data-close-modal="modal-create-bot-flow">Cancel</button>

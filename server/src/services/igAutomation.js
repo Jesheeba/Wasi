@@ -1,6 +1,7 @@
 // Instagram automation (build-docs/features/instagram-automation.md, IG2 + IG3).
 // One hook on instagramService.NEW_EVENT_HOOKS, run once per new, not-own event:
-//   blocklist -> keyword rules (comment / DM / story reply) -> AI DM reply.
+//   blocklist -> active flow (mc-6) -> rules (comment / DM / story reply / story
+//   mention; a rule may start a flow) -> AI DM reply (only when no flow is waiting).
 // Rules reply at once (inside the webhook). The AI reply runs after the
 // webhook has answered Meta (a model call can take seconds); a restart in
 // between loses that one reply, the DM itself stays in the inbox.
@@ -15,9 +16,12 @@ const prompt = require('./aiAgent/prompt');
 const model = require('./aiAgent/model');
 const knowledge = require('./aiAgent/knowledge');
 const { resolveApiKey } = require('./aiAgent/agentService');
+const flowEngine = require('./flowEngine');
+const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 30, daily_cap: 200, blocklist: [], ai_enabled: false };
-const RULE_TARGET = { comment: 'comment', dm: 'dm', story_reply: 'story' };
+const RULE_TARGET = { comment: 'comment', dm: 'dm', story_reply: 'story', story_mention: 'story_mention' };
+const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
 const AI_KINDS = new Set(['dm', 'story_reply']);
 
 async function getSettings(clientId, db = pool) {
@@ -27,14 +31,35 @@ async function getSettings(clientId, db = pool) {
 
 const blockedWord = (blocklist, text) => (text ? (blocklist || []).find((w) => matchesTrigger(w, text)) || null : null);
 
+const isStar = (k) => k.trim() === '*';
+
 // Pure: the first enabled rule for this event (rules already in priority order).
-// '*' matches any comment; DMs and story replies need a keyword.
-function matchRule(rules, event) {
+// Comments: '*' matches any comment, in priority order with keywords (unchanged).
+// Story mentions: any rule for them (no text to match). DMs / story replies
+// (mc-6): keyword rules first, then a '*' catch-all only when `catchAll` (the
+// caller allows it: no flow waiting, not already used in the last 24 h).
+function matchRule(rules, event, { catchAll = false } = {}) {
   const target = RULE_TARGET[event.kind];
   if (!target) return null;
-  return rules.find((r) => r.enabled && r.applies_to === target
-    && (!r.media_id || r.media_id === event.media_id)
-    && r.keywords.some((k) => (k.trim() === '*' ? target === 'comment' : matchesTrigger(k, event.text)))) || null;
+  const candidates = rules.filter((r) => r.enabled && r.applies_to === target && (!r.media_id || r.media_id === event.media_id));
+  if (target === 'story_mention') return candidates[0] || null;
+  if (target === 'comment') return candidates.find((r) => r.keywords.some((k) => isStar(k) || matchesTrigger(k, event.text))) || null;
+  const keyword = candidates.find((r) => r.keywords.some((k) => !isStar(k) && matchesTrigger(k, event.text)));
+  if (keyword) return keyword;
+  return catchAll ? candidates.find((r) => r.keywords.some(isStar)) || null : null;
+}
+
+const isCatchAll = (rule, event) => event.kind !== 'comment' && rule.applies_to !== 'story_mention'
+  && !rule.keywords.some((k) => !isStar(k) && matchesTrigger(k, event.text));
+
+// The DM '*' rule runs once per conversation per 24 h; claimed atomically so two
+// DMs arriving together can't both use it.
+async function claimCatchAll(conversationId) {
+  const { rowCount } = await pool.query(
+    "update ig_conversations set auto_reply_at = now() where id = $1 and (auto_reply_at is null or auto_reply_at < now() - interval '24 hours')",
+    [conversationId]
+  );
+  return rowCount === 1;
 }
 
 function actionsFor(rule) {
@@ -49,7 +74,7 @@ async function limitReason(clientId, settings, conversationId, { perAuthor }) {
   if (settings.auto_paused) return 'Automatic replies are paused.';
   const { rows: [n] } = await pool.query(
     `select count(*) filter (where created_at > now() - interval '1 hour')::int as hour, count(*)::int as day
-       from ig_sends where client_id = $1 and source in ('rule', 'ai') and status = 'sent' and created_at > now() - interval '1 day'`,
+       from ig_sends where client_id = $1 and source in ('rule', 'ai', 'flow') and status = 'sent' and created_at > now() - interval '1 day'`,
     [clientId]
   );
   if (n.hour >= settings.hourly_cap) return `Hourly limit reached (${settings.hourly_cap} automatic replies).`;
@@ -73,8 +98,31 @@ async function flagForHuman(conversationId, reason, { cooldown = false } = {}) {
   );
 }
 
+// A rule that starts an Instagram flow (mc-6). A comment's flow sends its first
+// message as the private reply. Anything that stops the start is recorded as
+// a skipped send with the reason, like a rule reply.
+async function startFlowFromRule(account, conversation, event, rule, why) {
+  const req = { channel: event.kind === 'comment' ? 'private' : 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
+  const flow = why ? null : await automationFlowsRepo.findById(pool, account.client_id, rule.flow_id);
+  const reason = why
+    || (!flow ? 'The flow this rule starts no longer exists.'
+      : flow.channel !== 'instagram' ? `"${flow.name}" is not an Instagram flow.`
+        : flow.status !== 'active' ? `The flow "${flow.name}" is not active.` : null);
+  if (reason) return [await instagram.record(account, req, 'skipped', { reason })];
+  const contact = await igFlowSteps().contactFor(account.client_id, conversation);
+  const chat = igFlowSteps().igChat(account, conversation, event.kind === 'comment' ? event : null);
+  const started = await flowEngine.startFlow(pool, account.client_id, contact, chat, flow);
+  if (!started.started) {
+    const msg = started.reason === 'already_active' ? 'This person is already in a flow.' : `The flow "${flow.name}" has no first step.`;
+    return [await instagram.record(account, req, 'skipped', { reason: msg })];
+  }
+  return [];
+}
+const igFlowSteps = () => require('./igFlowSteps'); // igFlowSteps requires this module
+
 async function runRule(account, conversation, event, rule, settings) {
   const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: true });
+  if (rule.action === 'start_flow') return startFlowFromRule(account, conversation, event, rule, why);
   const out = [];
   const actions = actionsFor(rule).filter((a) => a.body); // a DM rule may be file-only
   if (rule.applies_to !== 'comment') {
@@ -208,15 +256,29 @@ async function automate({ account, conversation, event }) {
   const settings = await getSettings(account.client_id);
   const blocked = blockedWord(settings.blocklist, event.text);
   if (blocked) return flagForHuman(conversation.id, `Contains a blocked word: "${blocked}"`);
+  // An active flow takes the DM first; if it waits for something else, rules
+  // may still run (no '*'), the AI stays silent (same rule as WhatsApp).
+  let flowActive = false;
+  if (FLOW_KINDS.has(event.kind)) {
+    const steps = igFlowSteps();
+    const contact = await steps.contactFor(account.client_id, conversation);
+    const r = await flowEngine.evaluateInstagram(pool, account.client_id, contact, steps.igChat(account, conversation), event);
+    flowActive = r.active;
+    if (r.active && r.outcome.handled) return undefined;
+  }
   const { rows: rules } = await pool.query(
     'select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at',
     [account.client_id]
   );
-  const rule = matchRule(rules, event);
+  const catchAllDue = !flowActive && (!conversation.auto_reply_at || Date.now() - new Date(conversation.auto_reply_at).getTime() >= 24 * 3600 * 1000);
+  let rule = matchRule(rules, event, { catchAll: catchAllDue });
+  if (rule && isCatchAll(rule, event) && !(await claimCatchAll(conversation.id))) rule = null;
   if (rule) return runRule(account, conversation, event, rule, settings);
+  if (flowActive) return undefined;
   if (settings.ai_enabled && AI_KINDS.has(event.kind) && event.text) startAi({ account, conversation, event });
+  return undefined;
 }
 
 instagram.NEW_EVENT_HOOKS.push(automate);
 
-module.exports = { automate, matchRule, blockedWord, getSettings, replyWithAi, settle, DEFAULT_SETTINGS };
+module.exports = { automate, matchRule, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };

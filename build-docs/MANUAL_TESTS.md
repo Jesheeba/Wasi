@@ -793,6 +793,26 @@ Status: PENDING (owner)
 3. Give the contact the VIP tag, send "mc2test" again: "VIP hi" arrives.
 4. Delete the No branch and try to activate: refused with "no \"No\" branch".
 
+## 58. Instagram bot flows (after migrations 133-137 + deploy)
+Use an account with Instagram connected (e.g. TNPSC Mentors, with their OK) and your
+own second Instagram account as the customer. Nothing goes to real customers: keep the
+rules limited to one test post / a test keyword, and delete them afterwards.
+1. Automation > Flows > New Flow "mc6test", Channel Instagram. Add Step lists no Send
+   Template / Form / List; the Visual Editor palette neither. Steps: Send Text "Thanks!
+   Reply here for the price" -> Send Buttons "Which batch?" (Morning, Evening) ->
+   Morning: Send Text "6 am batch"; Evening: Send Text "6 pm batch". Activate.
+2. Instagram > Rules > New rule: comments on a post, choose the test post, keyword
+   "mc6test", Then: Start a bot flow, mc6test. Save: the list says "Starts a bot flow".
+3. From your second account comment "mc6test" on that post: the first text arrives as
+   a private reply (DM). Reply "ok" in that DM: the buttons arrive (also written out as
+   text). Tap Evening: "6 pm batch" arrives. On Instagram on a computer, typing
+   "Morning" instead also works.
+4. Rule "Story mention" (Then: Send a reply, "Thanks for the mention!"); mention the
+   account in a story from your second account: the DM arrives.
+5. DM rule keyword "*", reply "We'll get back to you": DM "hello" twice: only one reply.
+6. Instagram > Settings > pause automatic replies, then start the flow again: nothing is
+   sent and the conversation shows Needs a person. Unpause afterwards.
+
 ## 57. Sequences (after migrations 133-136 + deploy)
 1. Demo account > Automation > Sequences > New Sequence "mc5test": step 1 wait 0, an
    approved Utility template; step 2 wait 0 days 1 hour, another approved template.

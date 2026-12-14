@@ -4525,6 +4525,9 @@ document.addEventListener('DOMContentLoaded', () => {
     go_to_flow: [],
     http_request: ['success', 'failure'],
   };
+  // WhatsApp-only steps, not offered in an Instagram flow (mc-6; the server's
+  // flowValidation NOT_ON_INSTAGRAM is the real check).
+  const IG_HIDDEN_NODE_TYPES = new Set(['send_template', 'send_form', 'send_list']);
   const FLOW_EDGE_TYPE_LABELS = {
     always: 'Always (continues automatically)',
     button_id: 'A specific button is tapped',
@@ -4692,7 +4695,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const status = String(f.status || '');
       return `
         <tr class="flow-card" data-flow-id="${esc(f.id)}" tabindex="0" aria-label="Open flow ${esc(f.name)}">
-          <td data-label="Flow"><span class="automation-name" title="${esc(f.name)}">${esc(f.name)}</span></td>
+          <td data-label="Flow"><span class="automation-name" title="${esc(f.name)}">${esc(f.name)}</span>${f.channel === 'instagram' ? ' <span class="badge badge-neutral">Instagram</span>' : ''}</td>
           <td data-label="Trigger">${triggerCell}</td>
           <td data-label="Status"><span class="badge ${FLOW_STATUS_BADGE[status] || 'badge-neutral'}">${esc(status ? status.charAt(0).toUpperCase() + status.slice(1) : '-')}</span></td>
           <td data-label="Updated" class="automation-date">${esc(formatAutomationDate(f.updated_at))}</td>
@@ -5076,6 +5079,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div id="new-bot-flow-node-action-fields"></div>
       `;
+      if (state.currentFlowGraph?.channel === 'instagram') document.querySelector('#new-bot-flow-node-action-kind option[value="set_opt_in"]')?.remove();
       document.getElementById('new-bot-flow-node-action-kind')?.addEventListener('change', renderNewNodeActionFields);
       renderNewNodeActionFields();
     } else if (type === 'condition') {
@@ -5117,7 +5121,8 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshIcons();
     } else if (type === 'go_to_flow') {
       const current = state.currentFlowGraph?.id;
-      const options = (state.flows || []).filter(f => f.id !== current && f.status !== 'archived')
+      const channel = state.currentFlowGraph?.channel || 'whatsapp';
+      const options = (state.flows || []).filter(f => f.id !== current && f.status !== 'archived' && (f.channel || 'whatsapp') === channel)
         .map(f => `<option value="${f.id}">${escapeHtml(f.name)}${f.status === 'active' ? '' : ' (draft)'}</option>`).join('');
       container.innerHTML = options
         ? `<div class="form-group"><label class="form-label" for="new-bot-flow-node-go-flow">Continue in flow</label><select id="new-bot-flow-node-go-flow" class="form-input">${options}</select></div>
@@ -10068,6 +10073,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Create Bot Flow Modal ---
   document.getElementById('open-create-bot-flow-btn')?.addEventListener('click', () => {
+    document.getElementById('new-bot-flow-channel-group').hidden = !state.socialEnabled; // Instagram flows (mc-6)
     document.getElementById('modal-create-bot-flow')?.classList.add('open');
   });
 
@@ -10075,9 +10081,10 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const name = document.getElementById('new-bot-flow-name').value.trim();
     if (!name) return;
+    const channel = state.socialEnabled ? document.getElementById('new-bot-flow-channel').value : 'whatsapp';
     const restoreSubmit = withSubmitLoading(e.target, 'Creating…');
     try {
-      const flow = await authFetch('/api/automation-flows', { method: 'POST', body: JSON.stringify({ name }) });
+      const flow = await authFetch('/api/automation-flows', { method: 'POST', body: JSON.stringify({ name, channel }) });
       await refreshFlows();
       renderFlowsList();
       e.target.reset();
@@ -10503,6 +10510,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('bot-flow-editor-add-node-btn')?.addEventListener('click', () => {
     document.getElementById('add-bot-flow-node-form')?.reset();
+    // An Instagram flow (mc-6) offers no WhatsApp-only steps.
+    const ig = state.currentFlowGraph?.channel === 'instagram';
+    document.querySelectorAll('#new-bot-flow-node-type option').forEach((o) => { o.hidden = ig && IG_HIDDEN_NODE_TYPES.has(o.value); o.disabled = o.hidden; });
     document.getElementById('new-bot-flow-node-type').value = 'send_text';
     renderNewNodeConfigFields('send_text');
     document.getElementById('modal-add-bot-flow-node')?.classList.add('open');
@@ -12491,8 +12501,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
-  const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply' };
-  const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM' };
+  const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply', story_mention: 'Story mention' };
+  const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM', start_flow: 'Starts a bot flow' };
   const igRules = { list: [], editing: null, media: null, file: null, cards: [] };
   const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
   const igVal = (id) => document.getElementById(id).value;
@@ -12559,7 +12569,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${esc(r.keywords.join(', '))}</td>
-        <td>${esc(IG_ACTION_LABEL[r.action])}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
         <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
         <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
@@ -12586,15 +12596,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function syncIgRuleForm() {
     const comment = igVal('ig-rule-applies') === 'comment';
+    const mention = igVal('ig-rule-applies') === 'story_mention';
+    const flow = igVal('ig-rule-do') === 'flow';
     const action = igVal('ig-rule-action');
-    document.getElementById('ig-rule-media-group').hidden = !comment;
-    document.getElementById('ig-rule-action-group').hidden = !comment;
-    document.getElementById('ig-rule-reply-group').hidden = comment && action === 'private_reply';
-    document.getElementById('ig-rule-dm-group').hidden = !comment || action === 'public_reply';
+    const hide = (id, hidden) => { document.getElementById(id).hidden = hidden; };
+    hide('ig-rule-media-group', !comment);
+    hide('ig-rule-keywords-group', mention); // a mention has no text to match
+    hide('ig-rule-flow-group', !flow);
+    hide('ig-rule-action-group', !comment || flow);
+    hide('ig-rule-reply-group', flow || (comment && action === 'private_reply'));
+    hide('ig-rule-dm-group', flow || !comment || action === 'public_reply');
     document.getElementById('ig-rule-reply-label').textContent = comment ? 'Public reply' : 'DM reply';
-    document.getElementById('ig-rule-file-group').hidden = comment;
-    document.getElementById('ig-rule-qr-group').hidden = comment;
-    document.getElementById('ig-rule-cards-group').hidden = comment;
+    hide('ig-rule-file-group', flow || comment);
+    hide('ig-rule-qr-group', flow || comment);
+    hide('ig-rule-cards-group', flow || comment);
+  }
+  // Instagram bot flows for "Start a bot flow" (mc-6).
+  async function fillIgRuleFlows(keep) {
+    const sel = document.getElementById('ig-rule-flow');
+    let flows = [];
+    try { flows = (await authFetch('/api/automation-flows')).filter((f) => f.channel === 'instagram' && f.status !== 'archived'); } catch { /* the list stays empty */ }
+    sel.innerHTML = '<option value="">Choose an Instagram flow</option>' + flows.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}${f.status === 'active' ? '' : ' (draft)'}</option>`).join('');
+    if (keep && !flows.some((f) => f.id === keep)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(keep)}">Current flow</option>`);
+    sel.value = keep || '';
   }
 
   // Card editor: igRules.cards = [{ title, subtitle, imageFileId, image, buttonsText }].
@@ -12699,7 +12723,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ig-rule-name').value = r.name;
     document.getElementById('ig-rule-applies').value = r.appliesTo;
     document.getElementById('ig-rule-keywords').value = r.keywords.join(', ');
-    document.getElementById('ig-rule-action').value = r.appliesTo === 'comment' ? r.action : 'both';
+    document.getElementById('ig-rule-action').value = r.appliesTo === 'comment' && r.action !== 'start_flow' ? r.action : 'both';
+    document.getElementById('ig-rule-do').value = r.action === 'start_flow' ? 'flow' : 'reply';
+    fillIgRuleFlows(r.flowId || null);
     document.getElementById('ig-rule-reply').value = r.replyText || '';
     document.getElementById('ig-rule-dm').value = r.dmText || '';
     document.getElementById('ig-rule-priority').value = r.priority;
@@ -12723,18 +12749,22 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('ig-rule-cancel')?.addEventListener('click', closeIgRuleForm);
   document.getElementById('ig-rule-applies')?.addEventListener('change', syncIgRuleForm);
   document.getElementById('ig-rule-action')?.addEventListener('change', syncIgRuleForm);
+  document.getElementById('ig-rule-do')?.addEventListener('change', syncIgRuleForm);
   document.getElementById('ig-rule-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const comment = igVal('ig-rule-applies') === 'comment';
+    const flow = igVal('ig-rule-do') === 'flow';
     const shown = (id) => !document.getElementById(id).hidden;
     const body = {
       name: igVal('ig-rule-name').trim(), appliesTo: igVal('ig-rule-applies'), mediaId: comment ? igVal('ig-rule-media') || null : null,
-      keywords: splitWords(igVal('ig-rule-keywords')), action: comment ? igVal('ig-rule-action') : 'dm_reply',
+      keywords: igVal('ig-rule-applies') === 'story_mention' ? ['*'] : splitWords(igVal('ig-rule-keywords')),
+      action: flow ? 'start_flow' : comment ? igVal('ig-rule-action') : 'dm_reply',
+      flowId: flow ? igVal('ig-rule-flow') || null : null,
       replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
       dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
-      fileId: comment ? null : igRules.file?.id || null,
-      quickReplies: comment ? null : splitWords(igVal('ig-rule-qr')),
-      cards: comment ? null : (readIgCards(), igRules.cards.map((c) => ({
+      fileId: comment || flow ? null : igRules.file?.id || null,
+      quickReplies: comment || flow ? null : splitWords(igVal('ig-rule-qr')),
+      cards: comment || flow ? null : (readIgCards(), igRules.cards.map((c) => ({
         title: c.title.trim(), subtitle: c.subtitle.trim() || null, imageFileId: c.imageFileId || null, buttons: igCardButtons(c.buttonsText),
       }))),
       enabled: document.getElementById('ig-rule-enabled').checked, priority: Number(igVal('ig-rule-priority')) || 0,
@@ -12754,7 +12784,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const r = await authFetch('/api/instagram/rules/test', { method: 'POST', body: JSON.stringify({ appliesTo: kind, text: igVal('ig-try-text') }) });
       out.textContent = r.blocked ? `Contains the blocked word "${r.blocked}": no automatic reply. It shows under Needs a person.`
-        : r.rule ? `Rule "${r.rule.name}" would answer (${IG_ACTION_LABEL[r.rule.action]})${r.rule.mediaId ? ', on its one post only' : ''}.`
+        : r.rule ? `Rule "${r.rule.name}" would ${r.rule.action === 'start_flow' ? 'start its bot flow' : `answer (${IG_ACTION_LABEL[r.rule.action]})`}${r.rule.mediaId ? ', on its one post only' : ''}.`
           : kind === 'comment' ? 'No rule matches. Nothing is sent.' : 'No rule matches. The AI answers it if AI replies are on.';
     } catch (err) { reportError(err); }
   });

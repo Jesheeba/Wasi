@@ -128,6 +128,12 @@ export const PALETTE_ITEMS = [
   { paletteId: 'end', type: 'end', label: 'End', defaultConfig: {} },
 ];
 
+// Steps Instagram cannot send (mc-6); the server refuses them on an Instagram flow too.
+const NOT_ON_INSTAGRAM = new Set(['send_template', 'send_form', 'send_list', 'set_opt_in']);
+export function paletteFor(channel) {
+  return channel === 'instagram' ? PALETTE_ITEMS.filter((p) => !NOT_ON_INSTAGRAM.has(p.paletteId)) : PALETTE_ITEMS;
+}
+
 export function legalEdgeTypesFor(nodeType) {
   return FLOW_EDGE_TYPES_BY_NODE_TYPE[nodeType] || [];
 }

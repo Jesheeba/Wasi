@@ -37,7 +37,11 @@ const DUPLICATE_MESSAGES = {
 // of another client (FK checks bypass RLS) and a second rule for the same
 // source trigger (only one would ever run). Returns an error body or null.
 async function checkRule(req, { flow_id, trigger }, ruleId) {
-  if (flow_id && !(await automationFlowsRepo.findById(req.db, req.clientId, flow_id))) return { status: 400, error: 'Flow not found' };
+  if (flow_id) {
+    const flow = await automationFlowsRepo.findById(req.db, req.clientId, flow_id);
+    if (!flow) return { status: 400, error: 'Flow not found' };
+    if (flow.channel === 'instagram') return { status: 400, error: `"${flow.name}" is an Instagram flow. Start it from an Instagram rule.` };
+  }
   if (!trigger) return null;
   if (trigger.qr_code_id) {
     const { rows } = await req.db.query('select 1 from whatsapp_qr_codes where id = $1 and client_id = $2', [trigger.qr_code_id, req.clientId]);

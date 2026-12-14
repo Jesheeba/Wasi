@@ -97,7 +97,8 @@ async function runRule(db, clientId, chat, contact, rule, release) {
       // until both modules have already finished loading, which is safe.
       const flowEngine = require('./flowEngine');
       const flow = await automationFlowsRepo.findById(db, clientId, rule.flow_id);
-      if (flow && flow.status === 'active') {
+      // An Instagram flow (mc-6) never runs from a WhatsApp rule.
+      if (flow && flow.status === 'active' && (flow.channel || 'whatsapp') === 'whatsapp') {
         const started = await flowEngine.startFlow(db, clientId, contact, chat, flow);
         // 'already_active' means a concurrent trigger's flow already owns
         // this contact's conversation: still a flow handling it. A draft

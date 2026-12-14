@@ -16,7 +16,7 @@ const {
 const aiFlowBuilder = require('../services/aiFlowBuilder');
 const model = require('../services/aiAgent/model');
 const { isEdgeTypeLegalForNode } = require('../services/flowEngine');
-const { validateFlow } = require('../services/flowValidation');
+const { validateFlow, NOT_ON_INSTAGRAM } = require('../services/flowValidation');
 const { sealHeaders, maskNode } = require('../utils/flowHttp');
 const { requireRole } = require('../middleware/requireRole');
 
@@ -117,6 +117,7 @@ router.post('/:id/ai-change', asyncHandler(async (req, res) => {
   const { description } = flowGenerateSchema.parse(req.body);
   const flow = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
   if (!flow) return res.status(404).json({ error: 'Not found' });
+  if (flow.channel === 'instagram') return res.status(400).json({ error: 'Change with AI works on WhatsApp flows only. Edit this Instagram flow by hand.' });
   const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
   // Sequence actions (mc-5) are action steps the builder doesn't know either.
   const stepName = (n) => (n.type === 'action' && /_sequence$/.test(n.config?.kind || '') ? n.config.kind : n.type);
@@ -170,7 +171,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   if (!flow) return res.status(404).json({ error: 'Not found' });
   const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const edges = await flowEdgesRepo.listByFlowId(req.db, req.clientId, flow.id);
-  const issues = await validateFlow(req.db, req.clientId, nodes, edges);
+  const issues = await validateFlow(req.db, req.clientId, nodes, edges, flow.channel);
   res.json({ ...flow, nodes: nodes.map(maskNode), edges, issues });
 }));
 
@@ -185,9 +186,11 @@ router.patch('/:id', asyncHandler(async (req, res) => {
   // trusting the client's last-fetched copy, since node/edge state could
   // have changed since this modal was opened.
   if (data.status === 'active') {
+    const current = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
+    if (!current) return res.status(404).json({ error: 'Not found' });
     const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, req.params.id);
     const edges = await flowEdgesRepo.listByFlowId(req.db, req.clientId, req.params.id);
-    const issues = await validateFlow(req.db, req.clientId, nodes, edges);
+    const issues = await validateFlow(req.db, req.clientId, nodes, edges, current.channel);
     if (issues.length > 0) {
       return res.status(400).json({
         error: 'This flow has unresolved issues and cannot be activated.',
@@ -213,6 +216,9 @@ router.post('/:id/nodes', asyncHandler(async (req, res) => {
   const flow = await automationFlowsRepo.findById(req.db, req.clientId, req.params.id);
   if (!flow) return res.status(404).json({ error: 'Not found' });
   const data = flowNodeCreateSchema.parse(req.body);
+  if (flow.channel === 'instagram' && NOT_ON_INSTAGRAM[data.type]) {
+    return res.status(400).json({ error: `${NOT_ON_INSTAGRAM[data.type]} is a WhatsApp step and can't be added to an Instagram flow.` });
+  }
   if (data.type === 'http_request') data.config = { ...(data.config || {}), headers: sealHeaders(data.config?.headers) };
   const node = await flowNodesRepo.create(req.db, req.clientId, flow.id, data);
   // The first node created on a flow becomes its entry point automatically

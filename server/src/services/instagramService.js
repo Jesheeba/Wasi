@@ -45,6 +45,9 @@ const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention']);
 // Rich DMs (phase D; Meta docs read 2026-12-12). Quick replies and cards do not show on
 // Instagram on a computer, so a rule with cards also sends its text.
 const QUICK_REPLY = { max: 13, title: 20 };
+// A quick reply is a label, or { title, payload } when a flow needs the button id
+// back (mc-6); the payload arrives as message.quick_reply.payload on a tap.
+const qrTitle = (q) => (typeof q === 'string' ? q : q?.title);
 const CARDS = { max: 10, title: 80, subtitle: 80, buttons: 3, label: 20, value: 1000 };
 const SIGNED_LINK_FOR_META_S = 60 * 60; // Meta downloads it right away
 
@@ -265,7 +268,7 @@ async function refusal({ channel, body, event, conversation, file, heart, mediaS
   if (quickReplies?.length) {
     if (!text || rich) return 'Quick-reply buttons go with a text message.';
     if (quickReplies.length > QUICK_REPLY.max) return `Instagram allows at most ${QUICK_REPLY.max} quick-reply buttons.`;
-    if (quickReplies.some((q) => !q || q.length > QUICK_REPLY.title)) return `Each quick-reply button can be at most ${QUICK_REPLY.title} characters.`;
+    if (quickReplies.some((q) => !qrTitle(q) || qrTitle(q).length > QUICK_REPLY.title)) return `Each quick-reply button can be at most ${QUICK_REPLY.title} characters.`;
   }
   if (cards && cards.length > CARDS.max) return `Instagram allows at most ${CARDS.max} cards.`;
   if (BYTE_LIMITED.has(channel) && Buffer.byteLength(text, 'utf8') > LIMITS[channel]) {
@@ -292,7 +295,7 @@ async function refusal({ channel, body, event, conversation, file, heart, mediaS
 // What a send carried besides text and a file, for the thread view (no signed links).
 function richExtra(req) {
   const x = {};
-  if (req.quickReplies?.length) x.quickReplies = req.quickReplies;
+  if (req.quickReplies?.length) x.quickReplies = req.quickReplies.map(qrTitle);
   if (req.heart) x.heart = true;
   if (req.mediaShareId) x.mediaShareId = req.mediaShareId;
   if (req.cards?.length) x.cards = req.cards.map((c) => ({ title: c.title, subtitle: c.subtitle || null, buttons: (c.buttons || []).map((b) => b.label) }));
@@ -328,7 +331,9 @@ function dmMessage(req) {
     })) } } };
   }
   const message = { text: req.body };
-  if (req.quickReplies?.length) message.quick_replies = req.quickReplies.map((t) => ({ content_type: 'text', title: t, payload: t }));
+  if (req.quickReplies?.length) {
+    message.quick_replies = req.quickReplies.map((q) => ({ content_type: 'text', title: qrTitle(q), payload: typeof q === 'string' ? q : String(q.payload || q.title) }));
+  }
   return message;
 }
 
