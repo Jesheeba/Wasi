@@ -13,8 +13,21 @@ cd "$(dirname "$0")"
 echo "==> Building image"
 docker compose build wasi-crm
 
+# MIGRATION_DATABASE_URL (in server/.env.production) should be Supabase's
+# session-mode pooler (port 5432). Migrations take a session advisory lock;
+# over the transaction-mode pooler (6543, DATABASE_URL) a crashed or
+# interrupted run left that lock on a reused backend and blocked every
+# later deploy with "Another migration is already running". In session
+# mode the lock belongs to this run's own connection and ends with it.
+MIGRATE_DB_ARGS=()
+if grep -q '^MIGRATION_DATABASE_URL=' server/.env.production 2>/dev/null; then
+  MIGRATE_DB_ARGS=(-d MIGRATION_DATABASE_URL)
+else
+  echo "!! MIGRATION_DATABASE_URL not set - migrating over DATABASE_URL (transaction pooler, lock can stick)" >&2
+fi
+
 echo "==> Running migrations (gate: deploy aborts on failure, current container untouched)"
-if ! docker compose run --rm wasi-crm npx node-pg-migrate up -m src/db/migrations; then
+if ! docker compose run --rm wasi-crm npx node-pg-migrate up -m src/db/migrations ${MIGRATE_DB_ARGS[@]+"${MIGRATE_DB_ARGS[@]}"}; then
   echo "!! Migration failed - deploy aborted. Nothing was restarted." >&2
   exit 1
 fi

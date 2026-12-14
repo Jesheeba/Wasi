@@ -27,6 +27,12 @@ postgresql://postgres.<project-ref>:<url-encoded-password>@aws-0-<region>.pooler
   during this build). For the CLI (`node-pg-migrate`, which doesn't go
   through `pool.js`), set `PGSSLMODE=no-verify` in the environment instead —
   already wired into `server/.env.example` and `render.yaml`.
+- Set `MIGRATION_DATABASE_URL` too: the same string on the **session-mode**
+  pooler port `5432` instead of `6543`. `deploy.sh` runs migrations with it.
+  Over `6543` (transaction mode) the migration lock can stay on a reused
+  connection and block every later deploy ("Another migration is already
+  running"). The direct `db.<ref>.supabase.co` host is IPv6-only and not
+  reachable from the VPS.
 
 ## 2. Push to a git remote
 
