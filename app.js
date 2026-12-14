@@ -467,6 +467,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // CSV imports add 91 to numbers typed without a country code
   // (build-docs/features/phone-duplicates.md); say so, so a foreign number
   // typed without + can be spotted.
+  // Every import note (rejected rows, ignored columns) in one dialog, so a
+  // long list is readable instead of cut after the first three.
+  function appendImportNotes(status, errors) {
+    if (!errors || !errors.length) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link-btn';
+    btn.textContent = `See ${errors.length} note${errors.length === 1 ? '' : 's'}`;
+    btn.addEventListener('click', () => showErrorDialog({
+      title: 'Import notes',
+      details: errors.map((e) => `Row ${e.row}: ${e.reason}`),
+    }));
+    status.append(' ', btn);
+  }
+
   function codeAddedNote(n) {
     return n ? ` ${n} number${n === 1 ? '' : 's'} had 91 added (write + and the code for numbers outside India).` : '';
   }
@@ -3217,12 +3232,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getFilteredContacts() {
     const q = contactsView.q.trim().toLowerCase();
+    // Phones are stored as digits, so "73054 26819" or "+91-73054..." also
+    // matches once spaces, dashes, brackets and + are taken out.
+    const qDigits = q.replace(/[\s+\-().]/g, '');
+    const phoneQuery = /^\d{3,}$/.test(qDigits) ? qDigits : '';
     return state.contacts.filter((c) => {
       if (contactsView.consent && c.optInStatus !== contactsView.consent) return false;
       if (contactsView.tag && !c.tags.includes(contactsView.tag)) return false;
       if (q) {
         const hay = `${c.name} ${c.phone} ${c.tags.join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!hay.includes(q) && !(phoneQuery && String(c.phone).includes(phoneQuery))) return false;
       }
       return true;
     });
@@ -7569,10 +7588,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Imported ${report.imported} of ${report.rows_in_file} rows - ${report.rejected} rejected`
         : `Imported all ${report.imported} contacts into "${escapeHtml(name)}"`;
       setTone(status, (report.rejected > 0 || report.errors.length) ? 'warning' : 'success');
-      status.textContent = report.errors.length
-        ? `${summary}: ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
-        : `${summary}.`;
-      status.textContent += codeAddedNote(report.code_added);
+      status.textContent = `${summary}.` + codeAddedNote(report.code_added);
+      appendImportNotes(status, report.errors);
     } catch (err) {
       setTone(status, 'danger');
       status.textContent = `Import failed: ${err.message}`;
@@ -11131,9 +11148,8 @@ document.addEventListener('DOMContentLoaded', () => {
           (report.optIn.skippedOptedOut ? `, ${report.optIn.skippedOptedOut} skipped (opted out)` : '') + '.';
       }
       setTone(status, report.failedCount > 0 || report.errors.length ? 'warning' : 'success');
-      status.textContent = report.errors.length
-        ? `${summary} ${report.errors.slice(0, 3).map(e => `row ${e.row}: ${e.reason}`).join('; ')}${report.errors.length > 3 ? '…' : ''}`
-        : summary;
+      status.textContent = summary;
+      appendImportNotes(status, report.errors);
     } catch (err) {
       setTone(status, 'danger');
       status.textContent = `Import failed: ${err.message}`;

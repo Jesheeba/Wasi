@@ -9,8 +9,28 @@
 // Supports: comma-delimited, an optional header row (name/phone in either
 // order, case-insensitive), double-quoted fields containing commas, and
 // "" as an escaped quote inside a quoted field (the one RFC4180 escaping
-// rule contact exports actually use in practice). Does NOT support custom
-// delimiters or multi-line quoted fields - out of scope for this use case.
+// rule contact exports actually use in practice), and line breaks inside a
+// quoted field (an Excel cell with several lines stays one row). Does NOT
+// support custom delimiters.
+
+// Splits the file into records on line breaks outside quotes, so a quoted
+// multi-line cell (a message pasted into Excel) is not read as extra rows.
+function splitCsvRecords(text) {
+  const records = [];
+  let start = 0;
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && (ch === '\n' || ch === '\r')) {
+      records.push(text.slice(start, i));
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      start = i + 1;
+    }
+  }
+  records.push(text.slice(start));
+  return records;
+}
 
 function parseCsvLine(line) {
   const fields = [];
@@ -130,14 +150,14 @@ function parseOptInValue(raw) {
 
 // Returns { validRows: [{name, phone, tags?}], errors: [{row, reason}] } -
 // every row is accounted for in exactly one of the two arrays, never
-// silently dropped. `row` in an error is the 1-indexed line number as it
+// silently dropped. `row` in an error is the 1-indexed row number as it
 // appears in the uploaded file (including the header line, matching what a
 // person looking at the file in a spreadsheet app would call "row N"), so a
 // client can find and fix the actual bad line. `tags` is present on each
 // row only when `includeTags` is true; omitted entirely otherwise, so a
 // caller that doesn't want it never sees the field at all.
 function parseContactsCsv(text, { includeTags = false, includeOptIn = false } = {}) {
-  const lines = (text || '').split(/\r\n|\r|\n/).filter((line, i, arr) => !(i === arr.length - 1 && line === ''));
+  const lines = splitCsvRecords(text || '').filter((line, i, arr) => !(i === arr.length - 1 && line === ''));
   if (lines.length === 0) {
     return { validRows: [], errors: [{ row: 1, reason: 'File is empty.' }] };
   }

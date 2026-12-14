@@ -2671,6 +2671,7 @@ body {
 .contacts-actions .btn-primary, .contacts-actions .btn-secondary { height: 38px; }
 .contacts-import-status { font-size: var(--fs-label); margin: -8px 0 var(--sp-3); min-height: 0; }
 .contacts-import-status:empty { display: none; }
+.contacts-import-status .link-btn, #campaign-list-import-status .link-btn { color: var(--color-primary-700); text-decoration: underline; font-weight: 600; }
 
 .contacts-toolbar .search-box { width: auto; min-width: 0; flex: 1 1 260px; }
 .contacts-filter { width: auto; min-width: 150px; height: 38px; flex: 0 0 auto; padding-right: 28px; }

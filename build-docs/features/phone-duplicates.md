@@ -57,3 +57,13 @@
 - AC3: `919876543210` from any caller with a contact typed as `9876543210` reuses it (phone fixed, no second contact); a WhatsApp-created contact `6591234567` is never touched by `91...`.
 - AC4: Merge moves tags, fields, lists, consent, messages and notes into the 91 contact, keeps the saved name, deletes the short copy and its empty chat; opt-out wins.
 - AC5: Dry run writes nothing; re-run after apply finds nothing.
+
+## Follow-up fixes (2026-12-14, found on Fortune Innovatives' real import)
+- CSV rows with a quoted multi-line cell (a message pasted into Excel) were split into one
+  "row" per line: a 4-person file reported "44 rejected" (each extra line = "Missing phone").
+  `splitCsvRecords` now splits on line breaks outside quotes only; error row numbers count a
+  multi-line cell as one row, like a spreadsheet.
+- Contacts search now also matches a phone typed with spaces, dashes, brackets or `+`
+  ("73054 26819" finds 917305426819).
+- Import messages showed only the first 3 notes, cut off on one line. Both imports (Contacts,
+  Campaign list) now show the summary plus "See N notes", which opens the full list.

@@ -1681,3 +1681,15 @@ Four files failed on master. No app code changed; three tests were stale.
 - UI on port 4000: contactsDelete, settingsRedesign, firstTimeGuidance, leadAdsUI, woocommerceUI
   34/36; the 2 failures (settingsRedesign webhook text, firstTimeGuidance Agent invite redirect)
   fail identically on pre-session commit c8e5c8d, so they are already broken and unrelated.
+
+## Contacts CSV multi-line cells, phone search, import notes (2026-12-14)
+- `csvContacts.test.js` 22/22 (2 new): quoted multi-line cell stays one row (CRLF and LF,
+  escaped quotes); error row numbers count a multi-line cell as one row.
+- `contactsSearchImportNotes.test.js` 1/1 (new, UI): a multi-line message CSV imports with one
+  real rejection; "See 2 notes" opens the dialog listing Row 3 and the ignored column; search
+  finds the contact by "73054 26819" and "+91-73054-26819".
+- Real file check: Fortune Innovatives' `00_Test_List.csv` went from 4 imported / 44 rejected
+  to 4 imported / 0 rejected.
+- Regression: contactsCsvImport, contactLists, phoneDuplicates, contactsDelete,
+  broadcastPacing, contactsBulkTags pass; settingsRedesign webhook test still fails as before
+  (pre-existing, unrelated).

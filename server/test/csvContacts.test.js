@@ -170,3 +170,29 @@ test('parseContactsCsv: every input row is accounted for in exactly one of valid
   const { validRows, errors } = parseContactsCsv(csv);
   assert.equal(validRows.length + errors.length, 5, 'every one of the 5 data rows must appear exactly once across the two arrays');
 });
+
+// A message pasted into an Excel cell with several lines is saved as one
+// quoted field with line breaks; it must stay one row, not become extra
+// "Missing phone number" rows (Fortune Innovatives' 00_Test_List.csv, 2026-12-14).
+test('parseContactsCsv: a quoted multi-line cell stays one row (CRLF and LF)', () => {
+  for (const eol of ['\r\n', '\n']) {
+    const csv = [
+      'S.No,Name,Phone,Tags,Message',
+      `1,Aakash,7305426819,AI Textile,"Hi Aakash${eol}${eol}Offer: Rs 18,500 -> Rs 15,000${eol}""Valid"" till Dec 31"`,
+      `2,Riyaz,9789961631,Packaging,"Line one${eol}Line two"`,
+      '',
+    ].join(eol);
+    const { validRows, errors } = parseContactsCsv(csv, { includeTags: true });
+    assert.deepEqual(validRows.map((r) => [r.name, r.phone, r.tags]), [
+      ['Aakash', '917305426819', ['AI Textile']],
+      ['Riyaz', '919789961631', ['Packaging']],
+    ]);
+    assert.deepEqual(errors.filter((e) => e.type !== 'unrecognized_column'), []);
+  }
+});
+
+test('parseContactsCsv: row numbers count a multi-line cell as one row, like a spreadsheet', () => {
+  const csv = 'name,phone,note\nA,9876543210,"x\ny"\nB,abc,z';
+  const { errors } = parseContactsCsv(csv);
+  assert.deepEqual(errors.filter((e) => !e.type).map((e) => e.row), [3]);
+});

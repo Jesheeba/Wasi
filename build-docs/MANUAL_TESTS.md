@@ -863,3 +863,8 @@ rules limited to one test post / a test keyword, and delete them afterwards.
 2. Add Contact with `+65 9123 4567`: saved as 6591234567 (no 91 added).
 3. Merge script on production (owner OK first): see the dry-run output in the reply, then
    `--apply`; open a merged contact and check its chat shows the old campaign messages.
+
+## 61. CSV with a multi-line message column, phone search (after deploy)
+1. Fortune Innovatives > Contacts > Import CSV with `00_Test_List.csv`: "Imported 4 contacts."
+   with no rejected rows; "See 4 notes" lists only the ignored columns.
+2. Search `73054 26819` (with the space): Aakash kummar is found.

@@ -1,3 +1,11 @@
+## fix(phone-duplicates): multi-line CSV cells, phone search with spaces, all import notes
+- A CSV with a multi-line message column no longer reports each message line as a rejected
+  row (4 contacts were shown as "44 rejected").
+- Contacts search finds a number typed with spaces or dashes ("73054 26819").
+- "See N notes" after an import opens every rejected row and ignored column in a dialog.
+- Production: the 11 duplicate pairs left were merged with `merge-phone-duplicates.js --apply`
+  (the other 3 found earlier were deleted by the client in between); a re-run finds 0.
+
 ## feat(phone-duplicates): one contact per WhatsApp number
 - Numbers typed without the country code (CSV import, contact-list import, Add/Edit
   contact) get 91: `9876543210` and `09876543210` become `919876543210`. Numbers typed with
