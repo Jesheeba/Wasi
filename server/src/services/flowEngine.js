@@ -105,6 +105,9 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
   // mc-6b, Instagram only: waits for a number like capture_reply ('always'),
   // 'timeout' = no reply in time or a second answer that isn't a number.
   ask_whatsapp_number: new Set(['always', 'timeout']),
+  // mc-7a: classify uses 'path' per outcome + 'default' (none fits); extract and
+  // answer use 'always'; every mode has 'failure' (gate closed, model error, refusal).
+  ai_step: new Set(['path', 'default', 'always', 'failure']),
 };
 
 // A run of steps that never waits (sends, actions, conditions) is capped, so
@@ -394,7 +397,7 @@ async function executeNode(db, clientId, contact, chat, node) {
     await notifyTeam(db, clientId, contact, chat, node);
   } else if (node.type === 'action') {
     await executeAction(db, clientId, contact, node, chat);
-  } else if (node.type === 'delay' || node.type === 'end') {
+  } else if (node.type === 'delay' || node.type === 'end' || node.type === 'ai_step') {
     // no-op - delay has nothing to send, it just pauses (runToRest sets
     // due_at); 'end' is terminal, runToRest treats reaching it as completion
   } else {
@@ -614,6 +617,11 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     if (node.type === 'end') {
       return { nodeId: node.id, status: 'completed' };
     }
+    if (node.type === 'ai_step') {
+      // mc-7a: rests until flowRunner's next tick, which makes the model call
+      // (advanceDueNode -> aiFlowStep.run). The webhook never waits on a model.
+      return { nodeId: node.id, status: 'active', dueAt: new Date().toISOString() };
+    }
     if (node.type === 'delay') {
       // Always pauses unconditionally - never advances in this same pass,
       // unlike AUTO_ADVANCE_TYPES. flowRunner.js's tick is the only thing
@@ -720,6 +728,7 @@ async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge,
 async function advanceDueNode(db, clientId, contact, chat, flowState) {
   const node = await flowNodesRepo.findById(db, clientId, flowState.current_node_id);
   const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
+  if (node.type === 'ai_step') return runAiStep(db, clientId, contact, chat, flowState, node, edges);
   const edge = edges.find((e) => e.condition_type === dueEdgeType(node.type));
 
   if (!edge) {
@@ -742,6 +751,20 @@ async function advanceDueNode(db, clientId, contact, chat, flowState) {
   // fallbackNodeId = flowState.current_node_id - same reasoning as
   // continueFlow's call: if edge.to_node_id (or a node further along an
   // 'always' chain from it) doesn't exist, stay reported at the real node.
+  return runToRest(db, clientId, contact, chat, flowState.flow_id, edge.to_node_id, flowState.current_node_id);
+}
+
+// mc-7a: the AI step's model call, then the branch it chose. No branch for the
+// outcome ends the run (like a condition); 'path' with no branch falls back to
+// 'default' so a missing outcome branch still has somewhere to go.
+async function runAiStep(db, clientId, contact, chat, flowState, node, edges) {
+  const out = await require('./aiFlowStep').run(db, clientId, contact, chat, node);
+  await flowEventsRepo.record(db, {
+    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: node.id, eventType: 'ai_step_ran', detail: out.detail,
+  });
+  const edge = edges.find((e) => e.condition_type === out.edgeType && (out.edgeType !== 'path' || e.condition_value === out.edgeValue))
+    || (out.edgeType === 'path' ? edges.find((e) => e.condition_type === 'default') : null);
+  if (!edge) return { nodeId: node.id, status: 'completed' };
   return runToRest(db, clientId, contact, chat, flowState.flow_id, edge.to_node_id, flowState.current_node_id);
 }
 
@@ -880,6 +903,10 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
       await continueFlow(db, clientId, contact, chat, flowState, alwaysEdge, 'reply_received', { text: String(inboundEvent.text || '').slice(0, 200) });
       return { handled: true, how: 'flow_continued' };
     }
+  } else if (currentNode?.type === 'ai_step') {
+    // mc-7a: the AI is about to read the conversation (flowRunner's next tick);
+    // the new message is part of what it reads, so it is recorded as
+    // unmatched input below and never matched against the step's branches.
   } else if (currentNode?.type === 'send_form') {
     // Only a submission of THIS step's form continues the flow; anything
     // else (a text, another form) is unmatched input, the flow keeps waiting.

@@ -4565,11 +4565,16 @@ document.addEventListener('DOMContentLoaded', () => {
     go_to_flow: [],
     http_request: ['success', 'failure'],
     ask_whatsapp_number: ['always', 'timeout'],
+    ai_step: ['path', 'default', 'always', 'failure'],
   };
+  // mc-7a: an AI step's branches depend on its mode.
+  const flowEdgeTypesFor = (node) => (node?.type === 'ai_step'
+    ? (node.config?.mode === 'classify' ? ['path', 'default', 'failure'] : ['always', 'failure'])
+    : FLOW_EDGE_TYPES_BY_NODE_TYPE[node?.type] || []);
   // WhatsApp-only steps, not offered in an Instagram flow (mc-6; the server's
   // flowValidation NOT_ON_INSTAGRAM is the real check), and the Instagram-only
   // step, not offered in a WhatsApp flow (mc-6b).
-  const IG_HIDDEN_NODE_TYPES = new Set(['send_template', 'send_form', 'send_list']);
+  const IG_HIDDEN_NODE_TYPES = new Set(['send_template', 'send_form', 'send_list', 'ai_step']);
   const WA_HIDDEN_NODE_TYPES = new Set(['ask_whatsapp_number']);
   const FLOW_EDGE_TYPE_LABELS = {
     always: 'Always (continues automatically)',
@@ -4588,7 +4593,7 @@ document.addEventListener('DOMContentLoaded', () => {
     delay: 'Delay', action: 'Action', end: 'End', capture_reply: 'Capture Reply', send_form: 'Send Form',
     condition: 'Condition', send_media: 'Send Media', send_list: 'Send List', randomizer: 'Randomizer',
     go_to_flow: 'Go to Flow', notify_team: 'Notify Team', http_request: 'Webhook',
-    ask_whatsapp_number: 'Ask for WhatsApp number',
+    ask_whatsapp_number: 'Ask for WhatsApp number', ai_step: 'AI step',
   };
   // mc-3: repeatable rows for list options and randomizer paths.
   function stepRowHtml(kind, row = {}) {
@@ -4604,6 +4609,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <input class="form-input save-row-path" maxlength="200" placeholder="Answer path, e.g. order.status" aria-label="Answer path" />
         <select class="form-input save-row-attr" aria-label="Save into contact field">${options}</select>
         <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove"><i class="icon-14" data-lucide="x"></i></button></div>`;
+    }
+    if (kind === 'outcome') {
+      return `<div class="step-row outcome-row row-gap mb-2">
+        <input class="form-input outcome-row-label" maxlength="40" placeholder="Outcome, e.g. Fees question" aria-label="Outcome name" value="${escapeHtml(row.label || '')}" />
+        <button type="button" class="link-btn link-danger step-row-remove" aria-label="Remove outcome"><i class="icon-14" data-lucide="x"></i></button></div>`;
     }
     if (kind === 'list') {
       return `<div class="step-row list-row row-gap mb-2">
@@ -4698,6 +4708,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (nodeType === 'condition') return { true: 'Yes - the checks pass', false: 'No - the checks fail' }[t] || t;
     if (nodeType === 'send_list' && t === 'button_id') return 'A specific option is picked';
     if (nodeType === 'http_request') return { success: 'Succeeded (2xx answer)', failure: 'Failed (error, timeout or non-2xx)' }[t] || t;
+    if (nodeType === 'ai_step') return { path: 'The AI picks this outcome', default: 'No outcome fits', always: 'The AI step worked', failure: 'The AI could not run or answer' }[t] || t;
     return FLOW_EDGE_TYPE_LABELS[t] || t;
   }
   // Forms (WhatsApp Flows) a Send Form step can use; loaded on demand.
@@ -4841,6 +4852,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return `Form: ${escapeHtml(form?.name || (c.form_id ? 'a form' : 'no form selected'))}${c.body ? ` - ${escapeHtml(c.body)}` : ''}`;
     }
     if (node.type === 'ask_whatsapp_number') return `${escapeHtml(c.body || '')} - links the WhatsApp contact`;
+    if (node.type === 'ai_step') {
+      if (c.mode === 'classify') return `AI sorts the message: ${(c.paths || []).map(p => escapeHtml(p.label)).join(' / ')}`;
+      if (c.mode === 'extract') return `AI fills: ${(c.attribute_ids || []).map(id => escapeHtml(state.contactAttributes.find(a => a.id === id)?.name || 'a deleted field')).join(', ')}`;
+      return c.mode === 'answer' ? 'AI answers from the AI Assistant knowledge' : 'AI step (no mode chosen)';
+    }
     if (node.type === 'capture_reply') {
       const attr = state.contactAttributes.find(a => a.id === c.attribute_id);
       return `${escapeHtml(c.body || '')} - saves reply as: ${escapeHtml(attr?.name || 'no attribute selected')}`;
@@ -4968,7 +4984,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
       }).join('');
-      const canAddEdge = (FLOW_EDGE_TYPES_BY_NODE_TYPE[node.type] || []).length > 0;
+      const canAddEdge = flowEdgeTypesFor(node).length > 0;
       const issueRows = nodeIssues.length ? `
         <div class="issue-box">
           ${nodeIssues.map(i => `<div>${escapeHtml(i.message)}</div>`).join('')}
@@ -5197,6 +5213,37 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-notify-member">Notify</label>
           <select id="new-bot-flow-node-notify-member" class="form-input"><option value="">Account owner</option>${members}</select></div>
         <p class="fs-caption text-muted">Adds a note in the chat and sends an email. Nothing is sent to the customer.</p>`;
+    } else if (type === 'ai_step') {
+      const fieldBoxes = state.contactAttributes.map(a => `<label class="ai-step-field-row"><input type="checkbox" class="ai-step-field" value="${a.id}" /> ${escapeHtml(a.name)} <span class="text-muted">(${escapeHtml(a.type)})</span></label>`).join('');
+      container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-ai-mode">The AI should</label>
+          <select id="new-bot-flow-node-ai-mode" class="form-input">
+            <option value="classify">Sort the message into outcomes</option>
+            <option value="extract">Pick out details into contact fields</option>
+            <option value="answer">Answer from the AI Assistant's knowledge</option>
+          </select></div>
+        <div class="form-group" id="ai-step-instruction-group"><label class="form-label" for="new-bot-flow-node-ai-instruction">Instruction (optional)</label><textarea id="new-bot-flow-node-ai-instruction" class="form-input" rows="2" maxlength="500" placeholder="Is the customer asking about fees, timings or something else?"></textarea></div>
+        <div id="ai-step-classify">
+          <div class="step-rows" data-kind="outcome">${stepRowHtml('outcome', { label: '' })}${stepRowHtml('outcome', { label: '' })}</div>
+          <button type="button" class="btn-secondary btn-auto btn-xs step-row-add" data-kind="outcome"><i class="icon-12" data-lucide="plus"></i> Add outcome</button>
+          <p class="fs-caption text-muted mt-2">2 to 6 outcomes. Add a branch for each outcome, one for "No outcome fits", and one for "Failed" after saving.</p>
+        </div>
+        <div id="ai-step-extract" hidden>
+          ${fieldBoxes ? `<fieldset class="form-group"><legend class="form-label">Fill these contact fields (up to 5)</legend>${fieldBoxes}</fieldset>` : '<div class="form-hint">No contact fields yet - create one in Settings &gt; Contact Attributes first.</div>'}
+        </div>
+        <p class="fs-caption text-muted" id="ai-step-answer-note" hidden>Uses the same knowledge, rules and "hand over" behaviour as the AI Assistant. Add an "always" branch and a "Failed" branch after saving.</p>
+        <p class="fs-caption text-muted">Reads the customer's latest message. Runs only for numbers allowed in the AI pilot, after AI consent in Settings &gt; AI Assistant; each run counts toward the assistant's monthly limit. When the AI can't run or can't answer, the flow takes the "Failed" branch.</p>`;
+      wireStepRows(container, 'outcome', 6);
+      const modeSel = document.getElementById('new-bot-flow-node-ai-mode');
+      const syncMode = () => {
+        document.getElementById('ai-step-classify').hidden = modeSel.value !== 'classify';
+        document.getElementById('ai-step-extract').hidden = modeSel.value !== 'extract';
+        document.getElementById('ai-step-answer-note').hidden = modeSel.value !== 'answer';
+        document.getElementById('ai-step-instruction-group').hidden = modeSel.value === 'answer';
+      };
+      modeSel.addEventListener('change', syncMode);
+      syncMode();
+      refreshIcons();
     } else if (type === 'ask_whatsapp_number') {
       container.innerHTML = `
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Question</label><textarea id="new-bot-flow-node-body" class="form-input" rows="3" maxlength="900" required>What's your WhatsApp number? Please include the country code, for example +91 98765 43210.</textarea></div>
@@ -5419,6 +5466,20 @@ document.addEventListener('DOMContentLoaded', () => {
         cta: document.getElementById('new-bot-flow-node-cta')?.value.trim() || 'Open form',
         ...(timeoutVal ? { timeout_minutes: Number(timeoutVal) } : {}),
       };
+    }
+    if (type === 'ai_step') {
+      const mode = document.getElementById('new-bot-flow-node-ai-mode').value;
+      const instruction = document.getElementById('new-bot-flow-node-ai-instruction').value.trim();
+      if (mode === 'classify') {
+        return {
+          mode, ...(instruction ? { instruction } : {}),
+          paths: [...fields.querySelectorAll('.outcome-row')].map((r, i) => ({ id: `outcome_${i + 1}`, label: r.querySelector('.outcome-row-label').value.trim() })),
+        };
+      }
+      if (mode === 'extract') {
+        return { mode, ...(instruction ? { instruction } : {}), attribute_ids: [...fields.querySelectorAll('.ai-step-field:checked')].map(b => b.value).slice(0, 5) };
+      }
+      return { mode };
     }
     if (type === 'ask_whatsapp_number') {
       const timeoutVal = document.getElementById('new-bot-flow-node-timeout').value;
@@ -10645,7 +10706,7 @@ document.addEventListener('DOMContentLoaded', () => {
           showToast('Add another node first - a branch needs somewhere to go.');
           return;
         }
-        const legalTypes = FLOW_EDGE_TYPES_BY_NODE_TYPE[node.type] || [];
+        const legalTypes = flowEdgeTypesFor(node);
         document.getElementById('add-bot-flow-edge-form').dataset.fromNodeId = nodeId;
         document.getElementById('new-bot-flow-edge-condition-type').innerHTML = legalTypes.map(t => `<option value="${t}">${escapeHtml(flowEdgeTypeLabel(node.type, t))}</option>`).join('');
         document.getElementById('new-bot-flow-edge-to-node').innerHTML = otherNodes
@@ -10671,7 +10732,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label.textContent = fromType === 'send_list' ? 'Option (type the exact option title)' : 'Button (pick the exact button title from the source node)';
     } else if (type === 'path') {
       group.style.display = '';
-      label.textContent = 'Path (type the path name)';
+      label.textContent = fromType === 'ai_step' ? 'Outcome (type the outcome name)' : 'Path (type the path name)';
     } else if (type === 'keyword') {
       group.style.display = '';
       label.textContent = 'Keyword (exact match, not case-sensitive)';
@@ -10706,7 +10767,7 @@ document.addEventListener('DOMContentLoaded', () => {
       value = match.id;
     } else if (conditionType === 'path') {
       const match = (findNode(fromNodeId)?.config?.paths || []).find(p => p.label.toLowerCase() === conditionValue.toLowerCase());
-      if (!match) { showToast(`No path named "${conditionValue}" on this randomizer.`); return; }
+      if (!match) { showToast(`No ${findNode(fromNodeId)?.type === 'ai_step' ? 'outcome' : 'path'} named "${conditionValue}" on this step.`); return; }
       value = match.id;
     }
 
@@ -14571,6 +14632,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const AI_OUTCOME_LABEL = {
     sent: 'Answered', shadow: 'Practice reply (not sent)', refused_out_of_scope: 'Handed over: outside its knowledge',
     no_knowledge: 'Handed over: no knowledge yet', model_error: 'Handed over: AI error', send_failed: 'Could not send', rate_limited: 'Handed over: limit',
+    step_done: 'Bot flow AI step', step_failed: 'Bot flow AI step failed',
   };
   const AI_GATE_LABEL = {
     human_active: 'a team member was active', outside_schedule: 'inside staff hours', window_closed: 'the 24-hour window had closed',
@@ -14846,7 +14908,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ai-stat-tiles').innerHTML = [
       statTile('message-circle-reply', 'Answered', s.answered.toLocaleString('en-IN'), `${aiAgent.replies_used} of ${aiAgent.monthly_cap} this month`),
       statTile('users', 'Handed to your team', s.handed_over.toLocaleString('en-IN')),
-      statTile('indian-rupee', 'AI cost (30 days)', rupees(s.cost_paise), 'Billed to your API key'),
+      statTile('indian-rupee', 'AI cost (30 days)', rupees(s.cost_paise), s.flow_steps ? `Billed to your API key, ${s.flow_steps.toLocaleString('en-IN')} from bot flow AI steps` : 'Billed to your API key'),
       statTile('flask-conical', 'Practice replies', s.shadow.toLocaleString('en-IN'), 'Written, not sent'),
     ].join('');
     document.getElementById('ai-gate-summary').textContent = a.gates.length

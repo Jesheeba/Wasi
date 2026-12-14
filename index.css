@@ -3724,6 +3724,7 @@ a.ig-file { text-decoration: none; }
 .ig-form-title { margin: 0; font-size: var(--fs-body, 1rem); }
 .ig-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; }
 .ig-check { display: inline-flex; gap: 8px; align-items: center; }
+.ai-step-field-row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
 .ig-row-actions { white-space: nowrap; text-align: right; }
 .ig-try { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ig-try .form-input { width: auto; flex: 1 1 180px; }

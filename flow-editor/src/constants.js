@@ -21,6 +21,7 @@ export const FLOW_EDGE_TYPES_BY_NODE_TYPE = {
   go_to_flow: [],
   http_request: ['success', 'failure'],
   ask_whatsapp_number: ['always', 'timeout'],
+  ai_step: ['path', 'default', 'always', 'failure'],
 };
 
 export const FLOW_EDGE_TYPE_LABELS = {
@@ -70,6 +71,7 @@ export function edgeFromHandle(handleId) {
   if (h === 'cond-true') return { condition_type: 'true' };
   if (h === 'http-success') return { condition_type: 'success' };
   if (h === 'http-failure') return { condition_type: 'failure' };
+  if (h === 'default') return { condition_type: 'default' };
   if (h === 'cond-false') return { condition_type: 'false' };
   return { condition_type: 'always' };
 }
@@ -78,6 +80,7 @@ export function handleFromEdge(edge) {
   if (edge.condition_type === 'path') return `path-${edge.condition_value}`;
   if (edge.condition_type === 'true' || edge.condition_type === 'false') return `cond-${edge.condition_type}`;
   if (edge.condition_type === 'success' || edge.condition_type === 'failure') return `http-${edge.condition_type}`;
+  if (edge.condition_type === 'default') return 'default';
   return 'always';
 }
 
@@ -98,6 +101,7 @@ export const NODE_TYPE_LABELS = {
   notify_team: 'Notify Team',
   http_request: 'Webhook',
   ask_whatsapp_number: 'Ask for WhatsApp number',
+  ai_step: 'AI step',
 };
 
 // Palette entries - one per creatable node shape. 'action' nodes carry a
@@ -128,12 +132,13 @@ export const PALETTE_ITEMS = [
   { paletteId: 'go_to_flow', type: 'go_to_flow', label: 'Go to Flow', defaultConfig: { flow_id: '' } },
   { paletteId: 'notify_team', type: 'notify_team', label: 'Notify Team', defaultConfig: { message: '' } },
   { paletteId: 'http_request', type: 'http_request', label: 'Webhook', defaultConfig: { method: 'POST', url: '', headers: [], body: '', save: [] } },
+  { paletteId: 'ai_step', type: 'ai_step', label: 'AI step', defaultConfig: { mode: 'classify', paths: [{ id: 'outcome_1', label: '' }, { id: 'outcome_2', label: '' }] } },
   { paletteId: 'end', type: 'end', label: 'End', defaultConfig: {} },
 ];
 
 // Steps Instagram cannot send (mc-6), and the Instagram-only step (mc-6b); the
 // server refuses each on the other channel too.
-const NOT_ON_INSTAGRAM = new Set(['send_template', 'send_form', 'send_list', 'set_opt_in']);
+const NOT_ON_INSTAGRAM = new Set(['send_template', 'send_form', 'send_list', 'set_opt_in', 'ai_step']);
 const ONLY_ON_INSTAGRAM = new Set(['ask_whatsapp_number']);
 export function paletteFor(channel) {
   const hidden = channel === 'instagram' ? NOT_ON_INSTAGRAM : ONLY_ON_INSTAGRAM;

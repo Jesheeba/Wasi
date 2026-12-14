@@ -428,6 +428,11 @@ export default function FlowNodeCard({ id, data, selected }) {
           outgoingEdges={outgoingEdges} otherNodes={otherNodes} onDeleteEdge={onDeleteEdge} />
       )}
 
+      {node.type === 'ai_step' && (
+        <AiStepFields cfg={cfg} attributes={attributes} onConfigChange={onConfigChange} outgoingEdges={outgoingEdges}
+          otherNodes={otherNodes} onDeleteEdge={onDeleteEdge} targetLabel={(nid) => nodeLabel(findNode(nid))} />
+      )}
+
       {node.type === 'go_to_flow' && (
         <div className="wf-field nodrag">
           <div className="wf-field-label">Continue in flow</div>
@@ -662,23 +667,86 @@ function DebouncedTextarea({ value, onCommit }) {
     placeholder={'{"name": "{{customer_name}}"}'} />;
 }
 
+// AI step (mc-7a): what the AI does, then its branches. classify reuses the
+// randomizer's path rows (no shares) as outcomes; every mode has "Failed".
+const AI_MODES = [['classify', 'Sort the message into outcomes'], ['extract', 'Pick out details into contact fields'], ['answer', "Answer from the AI Assistant's knowledge"]];
+const AI_BRANCH_LABELS = { default: 'No outcome fits', always: 'Worked', failure: 'Failed' };
+function AiStepFields({ cfg, attributes, onConfigChange, outgoingEdges, otherNodes, onDeleteEdge, targetLabel }) {
+  const ids = cfg.attribute_ids || [];
+  const setMode = (mode) => onConfigChange(mode === 'classify' ? { mode, instruction: cfg.instruction, paths: [{ id: 'outcome_1', label: '' }, { id: 'outcome_2', label: '' }] }
+    : mode === 'extract' ? { mode, instruction: cfg.instruction, attribute_ids: [] } : { mode });
+  const branches = cfg.mode === 'classify' ? ['default', 'failure'] : ['always', 'failure'];
+  return (
+    <>
+      <div className="wf-field nodrag">
+        <div className="wf-field-label">The AI should</div>
+        <select className="wf-select" aria-label="What the AI step does" value={cfg.mode || ''} onChange={(e) => setMode(e.target.value)}>
+          {AI_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        {cfg.mode !== 'answer' && (
+          <>
+            <div className="wf-field-label">Instruction (optional)</div>
+            <DebouncedInput className="wf-input" aria-label="Instruction" maxLength={500} value={cfg.instruction} placeholder="Fees, timings or something else?"
+              onCommit={(v) => { const next = { ...cfg, instruction: v }; if (!v.trim()) delete next.instruction; onConfigChange(next); }} />
+          </>
+        )}
+        {cfg.mode === 'extract' && (
+          <>
+            <div className="wf-field-label">Fill these contact fields (up to 5)</div>
+            {attributes.map((a) => (
+              <label key={a.id} className="wf-check-row">
+                <input type="checkbox" checked={ids.includes(a.id)} disabled={!ids.includes(a.id) && ids.length >= 5}
+                  onChange={(e) => onConfigChange({ ...cfg, attribute_ids: e.target.checked ? [...ids, a.id] : ids.filter((x) => x !== a.id) })} />
+                {a.name} ({a.type})
+              </label>
+            ))}
+          </>
+        )}
+        {cfg.mode === 'answer' && <div className="wf-field-static">Same knowledge, rules and hand-over as the AI Assistant.</div>}
+        <div className="wf-field-static">Reads the latest message. Runs only for numbers in the AI pilot, after AI consent; counts toward the monthly AI limit.</div>
+      </div>
+      {cfg.mode === 'classify' && (
+        <PathsField paths={cfg.paths || []} onChange={(paths) => onConfigChange({ ...cfg, paths })} weights={false} max={6} title="Outcomes" idPrefix="outcome"
+          outgoingEdges={outgoingEdges} otherNodes={otherNodes} onDeleteEdge={onDeleteEdge} />
+      )}
+      <div className="wf-branches">
+        {branches.map((outcome) => {
+          const edge = outgoingEdges.find((e) => e.condition_type === outcome);
+          return (
+            <div key={outcome} className="wf-branch-row wf-cond-branch">
+              <span className="wf-branch-dot" style={{ background: CONDITION_COLORS[outcome] }} />
+              <span className="wf-branch-label">{AI_BRANCH_LABELS[outcome]} &rarr; {edge ? targetLabel(edge.to_node_id) : <span className="wf-branch-unrouted">drag from the dot</span>}</span>
+              {edge && <button type="button" className="wf-branch-delete" onClick={() => onDeleteEdge(edge.id)} title="Remove branch">&times;</button>}
+              <Handle type="source" position={Position.Right} id={outcome === 'failure' ? 'http-failure' : outcome}
+                style={{ position: 'absolute', right: -9, top: '50%', transform: 'translateY(-50%)', background: CONDITION_COLORS[outcome] }} />
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 // Randomizer paths (mc-3): name + share each, a draggable handle per path.
-function PathsField({ paths, onChange, outgoingEdges, otherNodes, onDeleteEdge }) {
+// The AI step's outcomes use it without shares (weights false).
+function PathsField({ paths, onChange, outgoingEdges, otherNodes, onDeleteEdge, weights = true, max = 5, title = 'Paths', idPrefix = 'path' }) {
   const total = paths.reduce((sum, p) => sum + (Number(p.weight) || 0), 0);
   const label = (nid) => { const n = otherNodes.find((x) => x.id === nid); return n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-'; };
   const update = (i, patch) => onChange(paths.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   return (
     <div className="wf-field nodrag">
-      <div className="wf-field-label">Paths ({total}% of 100%)</div>
+      <div className="wf-field-label">{weights ? `${title} (${total}% of 100%)` : title}</div>
       {paths.map((p, i) => {
         const edge = outgoingEdges.find((e) => e.condition_type === 'path' && e.condition_value === p.id);
         return (
           <div key={p.id} className="wf-button-row">
-            <DebouncedInput className="wf-input-sm" aria-label="Path name" maxLength={40} value={p.label} onCommit={(v) => update(i, { label: v })} />
-            <input className="wf-input-sm wf-input-pct" type="number" min="0" max="100" aria-label="Share (%)" value={p.weight ?? ''}
-              onChange={(e) => update(i, { weight: e.target.value === '' ? 0 : Math.round(Number(e.target.value)) })} />
+            <DebouncedInput className="wf-input-sm" aria-label={weights ? 'Path name' : 'Outcome name'} maxLength={40} value={p.label} onCommit={(v) => update(i, { label: v })} />
+            {weights && (
+              <input className="wf-input-sm wf-input-pct" type="number" min="0" max="100" aria-label="Share (%)" value={p.weight ?? ''}
+                onChange={(e) => update(i, { weight: e.target.value === '' ? 0 : Math.round(Number(e.target.value)) })} />
+            )}
             {paths.length > 2 && (
-              <button type="button" className="wf-btn-sm wf-btn-danger" aria-label="Remove path"
+              <button type="button" className="wf-btn-sm wf-btn-danger" aria-label={weights ? 'Remove path' : 'Remove outcome'}
                 onClick={() => { onChange(paths.filter((x) => x.id !== p.id)); if (edge) onDeleteEdge(edge.id); }}>&times;</button>
             )}
             <span className={`wf-branch-target ${edge ? '' : 'wf-branch-unrouted'}`}>{edge ? <>&rarr; {label(edge.to_node_id)}</> : 'drag from the dot'}</span>
@@ -687,8 +755,8 @@ function PathsField({ paths, onChange, outgoingEdges, otherNodes, onDeleteEdge }
           </div>
         );
       })}
-      {paths.length < 5 && (
-        <button type="button" className="wf-btn-sm" onClick={() => onChange([...paths, { id: `path_${Date.now()}`, label: '', weight: 0 }])}>+ Add path</button>
+      {paths.length < max && (
+        <button type="button" className="wf-btn-sm" onClick={() => onChange([...paths, weights ? { id: `${idPrefix}_${Date.now()}`, label: '', weight: 0 } : { id: `${idPrefix}_${Date.now()}`, label: '' }])}>+ Add {weights ? 'path' : 'outcome'}</button>
       )}
     </div>
   );

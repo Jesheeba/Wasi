@@ -284,18 +284,19 @@ router.post('/:id/edges', asyncHandler(async (req, res) => {
       error: `A "${data.condition_type}" edge cannot start from a "${fromNode.type}" node.`,
     });
   }
-  // A condition (mc-2) and a webhook (mc-3b) have exactly one branch per outcome.
-  if (fromNode.type === 'condition' || fromNode.type === 'http_request') {
+  // A condition (mc-2), a webhook (mc-3b) and an AI step (mc-7a; its outcome
+  // paths are checked below) have exactly one branch per outcome.
+  if (fromNode.type === 'condition' || fromNode.type === 'http_request' || (fromNode.type === 'ai_step' && data.condition_type !== 'path')) {
     const existing = await flowEdgesRepo.listForNode(req.db, req.clientId, fromNode.id);
     if (existing.some((e) => e.condition_type === data.condition_type)) {
-      const name = { true: 'Yes', false: 'No', success: 'Succeeded', failure: 'Failed' }[data.condition_type];
+      const name = { true: 'Yes', false: 'No', success: 'Succeeded', failure: 'Failed', always: 'Worked', default: 'No outcome fits' }[data.condition_type];
       return res.status(400).json({ error: `This step already has a "${name}" branch. Remove it first.` });
     }
   }
   // A randomizer path is one of its own paths, with one branch each (mc-3).
   if (data.condition_type === 'path') {
     const path = (fromNode.config?.paths || []).find((p) => p.id === data.condition_value);
-    if (!path) return res.status(400).json({ error: 'That path is not one of this randomizer\'s paths.' });
+    if (!path) return res.status(400).json({ error: fromNode.type === 'ai_step' ? 'That outcome is not one of this AI step\'s outcomes.' : 'That path is not one of this randomizer\'s paths.' });
     const existing = await flowEdgesRepo.listForNode(req.db, req.clientId, fromNode.id);
     if (existing.some((e) => e.condition_type === 'path' && e.condition_value === path.id)) {
       return res.status(400).json({ error: `Path "${path.label}" already has a branch. Remove it first.` });

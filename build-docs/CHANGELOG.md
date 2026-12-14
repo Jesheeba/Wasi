@@ -1,3 +1,14 @@
+## feat(mc-7a-flow-ai-step): AI step in bot flows
+- New WhatsApp bot flow step "AI step": sort the customer's latest message into 2-6
+  outcomes, pick details out into contact fields, or answer from the AI Assistant's
+  knowledge. Every mode has a "Failed" branch (AI not allowed, model error, "needs a
+  person", nothing sent in practice mode).
+- The model call runs in the flow runner, never in the webhook, behind the AI
+  assistant's gate (AI_LIVE_ALLOWLIST for the number, consent, API key, monthly cap).
+  Calls are logged in ai_replies and count toward the cap; AI Assistant activity shows
+  how many came from flow steps. Migration 139. Reverses the 2026-12-07 "no AI step in
+  live flows" decision for MC-7 (owner, 2026-12-14).
+
 ## feat(phone-duplicates): import fills names saved as numbers, optional replace
 - Contacts already in Wasi under only their number take the name from the imported file
   (Contacts and Campaign list import). "Replace existing names with the names in this file"

@@ -45,8 +45,17 @@
   already linked, is never relinked by the bot (a person links from the inbox). Typed
   numbers get no consent event (opt-in stays unknown). Instagram flows refuse a Delay
   over 23h (blocking, not a warning: validation has no warning level).
-- Still to decide before MC-7: AI step reverses the 2026-12-07 "no AI step in live
-  flows" decision; it will sit behind the AI legal gate.
+- MC-7 (2026-12-14): the owner answered "yes apply and continue" to "reverse the
+  2026-12-07 'no AI step in live flows' decision for MC-7, or stop at MC-6?". Read as yes:
+  the 2026-12-07 decision is reversed for MC-7 only. Every MC-7 model call sits behind
+  the AI assistant's legal gate (AI_LIVE_ALLOWLIST for the contact's number, recorded
+  consent, an API key, client in good standing, monthly cap), so it stays inert for real
+  clients until the legal gate (SPEC decision 24) clears. No separate path.
+- MC-7a AI step: the model call runs in flowRunner (the step rests with due_at = now),
+  never in the webhook. It needs consent but not the assistant's on/off switch (that
+  switch is for automatic replies; adding a step is its own choice). Calls count toward
+  the assistant's monthly cap and are logged in ai_replies (flow_node_id set), so the
+  AI Assistant activity cost includes them. WhatsApp flows only for now.
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)
 - Owner asked for "all the possible things" in Instagram DMs. Plan approved: order
   A (send files) -> C (files in automation) -> B (incoming media) -> D (buttons,

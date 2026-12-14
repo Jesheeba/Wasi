@@ -89,7 +89,7 @@ test('UI AC1: New Flow offers Instagram; the flow is badged and its Add Step lis
   await page.click('#bot-flow-editor-add-node-btn');
   await page.waitForSelector('#modal-add-bot-flow-node.open');
   const hidden = await page.$$eval('#new-bot-flow-node-type option', (os) => os.filter((o) => o.hidden && o.disabled).map((o) => o.value).sort());
-  assert.deepEqual(hidden, ['send_form', 'send_list', 'send_template']);
+  assert.deepEqual(hidden, ['ai_step', 'send_form', 'send_list', 'send_template']);
   await page.selectOption('#new-bot-flow-node-type', 'action');
   const kinds = await page.$$eval('#new-bot-flow-node-action-kind option', (os) => os.map((o) => o.value));
   assert.equal(kinds.includes('set_opt_in'), false);

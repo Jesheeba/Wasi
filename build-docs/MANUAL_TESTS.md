@@ -889,3 +889,18 @@ Instagram account as the customer, a test keyword only).
    919840989227 shows "Indu", not the number.
 2. Optional: import again with the box ticked: WhatsApp names (e.g. "Harini💖") become the
    file's names.
+
+## 63. Bot flow AI step (after migration 139 + deploy)
+Demo account, to 9092766740 only (owner-approved test number). The demo client must be in
+AI_LIVE_ALLOWLIST for 9092766740, with AI consent and an API key in Settings > AI
+Assistant. Sends one WhatsApp reply per run: ask the owner before running.
+1. WhatsApp flow "mc7atest": AI step "Sort the message", outcomes Fees / Timings, then a
+   Send Text per outcome ("FEES" / "TIMINGS"), "No outcome fits" -> Send Text "NONE",
+   Failed -> Send Text "FAILED". Activate; rule: keyword "mc7atest" -> Start this flow.
+2. From 9092766740 send "mc7atest how much is the fee": within ~10 seconds "FEES"
+   arrives. Run log shows "ai_step_ran" with the outcome; Settings > AI Assistant >
+   Activity lists a "Bot flow AI step" row with its cost.
+3. Change the step to "Answer from the AI Assistant's knowledge" (Worked -> Send Text
+   "Anything else?"): send "mc7atest fees?" -> the assistant's answer, then "Anything else?".
+4. Remove 9092766740 from AI_LIVE_ALLOWLIST (restart) and send again: "FAILED" arrives,
+   no AI cost row is added.

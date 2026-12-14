@@ -154,11 +154,11 @@ async function countRecentSentInChat(db, clientId, chatId) {
 async function insertReply(db, r) {
   const { rows } = await db.query(
     `insert into ai_replies (client_id, agent_id, conversation_id, inbound_message_id, outbound_message_id, mode,
-       customer_text, reply_text, outcome, source_ids, model, tokens_in, tokens_cached, tokens_out, cost_paise, latency_ms)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
+       customer_text, reply_text, outcome, source_ids, model, tokens_in, tokens_cached, tokens_out, cost_paise, latency_ms, flow_node_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) returning *`,
     [r.clientId, r.agentId, r.conversationId, r.inboundMessageId, r.outboundMessageId || null, r.mode,
       r.customerText, r.replyText || null, r.outcome, r.sourceIds || [], r.model,
-      r.tokensIn || 0, r.tokensCached || 0, r.tokensOut || 0, r.costPaise || 0, r.latencyMs || null]
+      r.tokensIn || 0, r.tokensCached || 0, r.tokensOut || 0, r.costPaise || 0, r.latencyMs || null, r.flowNodeId || null]
   );
   return rows[0];
 }
@@ -180,6 +180,7 @@ async function activitySummary(db, clientId, days) {
        count(*) filter (where outcome = 'shadow')::int as shadow,
        count(*) filter (where outcome in ('refused_out_of_scope', 'no_knowledge', 'model_error', 'rate_limited'))::int as handed_over,
        count(*) filter (where outcome = 'send_failed')::int as send_failed,
+       count(*) filter (where flow_node_id is not null)::int as flow_steps,
        coalesce(sum(cost_paise), 0)::int as cost_paise,
        coalesce(sum(tokens_in), 0)::int as tokens_in, coalesce(sum(tokens_out), 0)::int as tokens_out
      from ai_replies where client_id = $1 and created_at > now() - make_interval(days => $2)`,
@@ -194,7 +195,7 @@ async function recentReplies(db, clientId, { limit = 50, handoversOnly = false }
        coalesce((select array_agg(coalesce(s.title, s.question) order by s.sort_order)
                  from ai_knowledge_sources s where s.id = any(r.source_ids)), '{}') as source_titles
      from ai_replies r join chats c on c.id = r.conversation_id
-     where r.client_id = $1 and ($3::boolean is false or r.outcome <> all(array['sent', 'shadow']))
+     where r.client_id = $1 and ($3::boolean is false or r.outcome <> all(array['sent', 'shadow', 'step_done']))
      order by r.created_at desc limit $2`,
     [clientId, limit, handoversOnly]
   );

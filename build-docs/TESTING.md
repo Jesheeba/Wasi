@@ -1,5 +1,30 @@
 # Testing
 
+## mc-7a-flow-ai-step, 2026-12-14
+- mc7aFlowAiStep.test.js 12/12 (own embedded Postgres, migrations incl. 139; model and
+  WhatsApp send stubbed): AC1 classify follows the picked outcome, "none" -> No outcome
+  fits, model error -> Failed + step_failed row; extract saves a valid city, skips an
+  invalid date, continues; answer sends through the normal send path with the
+  assistant's knowledge, NEEDS_HUMAN and practice mode send nothing and take Failed;
+  AC2 zero model calls for a number not allowed, allowlist unset, no consent, no key,
+  cap reached, and none while the webhook starts the flow; AC3 replies_used +1, activity
+  counts flow steps and cost; AC4 activation refuses a missing Failed branch, an
+  unrouted outcome, no allowlist, no consent; Instagram flow refuses the step; a message
+  arriving while the step waits takes no branch (AI assistant stays silent).
+- mc7aFlowAiStepUI.test.js 2/2 (browser): List view builds classify and extract steps,
+  offers Outcome / No outcome fits / Failed branches and maps a typed outcome name to its
+  id, hides the step on Instagram; Visual Editor palette (WhatsApp only), outcome rows,
+  branches switch with the mode.
+- Bugs found by the tests and fixed in the feature: an outcome branch was refused with
+  "not one of this randomizer's paths" wording (message now names the AI step); an AI
+  step could get two "Failed" branches (now one per outcome, like a condition).
+- Regression, 53 files one at a time on the local Postgres (same 50 as MC-6b plus
+  mc6bInstagramContactLink{,UI} and openaiProvider): 459 pass, 2 fail = the pre-existing
+  admin axe pair (accessibility.test.js). mc6InstagramFlowsUI's expected list of steps
+  hidden on Instagram now includes ai_step (test updated: the step is WhatsApp-only by
+  design); on the rerun it once failed reading the new flow row before it was visible
+  (line 88, a timing flake in that test), then passed 3/3 twice.
+
 ## mc-6b-instagram-contact-link, 2026-12-14
 - mc6bInstagramContactLink.test.js 10/10 (own embedded Postgres, migrations incl. 138;
   Meta faked): number parsing (91 added, typed country code kept, Singapore +65 8

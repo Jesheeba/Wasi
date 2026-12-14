@@ -15,6 +15,8 @@ const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
 const sequencesRepo = require('../repositories/sequencesRepo');
 const { checkHttpConfig } = require('../utils/flowHttp');
+const aiAgentRepo = require('../repositories/aiAgentRepo');
+const aiConfig = require('./aiAgent/config');
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -74,7 +76,7 @@ async function actionIssues(db, clientId, node) {
 // go to each other could otherwise never be activated.
 // Steps a channel can't send (mc-6). Instagram has no templates, Forms or list
 // messages, and WhatsApp opt-in is a WhatsApp consent action.
-const NOT_ON_INSTAGRAM = { send_template: 'Send Template', send_form: 'Send Form', send_list: 'Send List' };
+const NOT_ON_INSTAGRAM = { send_template: 'Send Template', send_form: 'Send Form', send_list: 'Send List', ai_step: 'AI step' };
 // Instagram allows messages only within 24 hours of the person's last message,
 // so a longer wait means the next message can't be sent (mc-6b).
 const IG_MAX_DELAY_MINUTES = 23 * 60;
@@ -123,6 +125,49 @@ async function moreStepIssues(db, clientId, node, outgoing, flowId, channel = 'w
     if ((target.channel || 'whatsapp') !== channel) return [issue('go_to_flow_channel', `The flow "${target.name}" is for another channel.`)];
   }
   return [];
+}
+
+// AI step (mc-7a). Runtime failures take the 'failure' branch, so it is
+// required; the account must be inside the AI legal gate and have consented,
+// or every call would fail.
+const AI_STEP_MODES = new Set(['classify', 'extract', 'answer']);
+async function aiStepIssues(db, clientId, node, outgoing) {
+  const c = node.config || {};
+  const out = [];
+  const issue = (code, message) => out.push({ nodeId: node.id, edgeId: null, code, message });
+  if (!AI_STEP_MODES.has(c.mode)) issue('ai_step_mode_missing', 'Choose what the AI step does: sort, pick out details, or answer.');
+  if (String(c.instruction || '').length > 500) issue('ai_step_instruction_long', 'Keep the instruction to 500 characters.');
+  if (c.mode === 'classify') {
+    const paths = Array.isArray(c.paths) ? c.paths : [];
+    const labels = paths.map((p) => String(p?.label || '').trim().toLowerCase());
+    if (paths.length < 2 || paths.length > 6) issue('ai_step_outcomes_count', 'Give 2 to 6 outcomes to sort messages into.');
+    if (labels.some((l) => !l)) issue('ai_step_outcome_unnamed', 'Every outcome needs a name.');
+    else if (new Set(labels).size !== labels.length) issue('ai_step_outcome_duplicate', 'Two outcomes have the same name.');
+    for (const p of paths) {
+      if (p?.label && !outgoing.some((e) => e.condition_type === 'path' && e.condition_value === p.id)) {
+        issue('ai_step_outcome_unrouted', `Outcome "${p.label}" has no branch - messages sorted there would go to the "none fits" branch, or stop.`);
+      }
+    }
+  }
+  if (c.mode === 'extract') {
+    const ids = Array.isArray(c.attribute_ids) ? c.attribute_ids : [];
+    if (ids.length < 1 || ids.length > 5) issue('ai_step_fields_count', 'Choose 1 to 5 contact fields to fill.');
+    for (const id of ids) {
+      if (!(await contactAttributesRepo.findById(db, clientId, id))) issue('ai_step_field_not_found', 'A contact field this step fills no longer exists.');
+    }
+  }
+  if ((c.mode === 'extract' || c.mode === 'answer') && !outgoing.some((e) => e.condition_type === 'always')) {
+    issue('ai_step_dead_end', 'This AI step has no branch for when it works - the flow would stop there.');
+  }
+  if (!outgoing.some((e) => e.condition_type === 'failure')) {
+    issue('ai_step_failure_missing', 'Add a "Failed" branch: the AI step takes it when it cannot run or cannot answer.');
+  }
+  if (!aiConfig.pilotIncludesClient(clientId)) {
+    issue('ai_step_not_enabled', 'AI steps are not turned on for this account yet.');
+  } else if (!(await aiAgentRepo.findByClientId(db, clientId))?.ai_consent_at) {
+    issue('ai_step_no_consent', 'Give AI consent in Settings > AI Assistant first.');
+  }
+  return out;
 }
 
 // channel (mc-6): the flow's automation_flows.channel; defaults to WhatsApp.
@@ -217,6 +262,7 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
+    if (node.type === 'ai_step' && channel !== 'instagram') issues.push(...(await aiStepIssues(db, clientId, node, outgoing)));
     issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id, channel)));
     issues.push(...channelIssues(node, channel));
 
