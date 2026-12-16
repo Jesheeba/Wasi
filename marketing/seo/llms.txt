@@ -35,6 +35,8 @@ Meta bills its WhatsApp message charges separately; Wasi passes them through at 
 
 - [Home and pricing](https://wasi.sirahagents.com/): product overview, pricing and FAQ.
 - [API reference](https://wasi.sirahagents.com/developers): Hub API endpoints, webhooks, error codes.
+- [Blog](https://wasi.sirahagents.com/blog): guides on the WhatsApp Business API for Indian businesses: pricing, templates, campaigns, automation and error codes.
+- [WhatsApp template library](https://wasi.sirahagents.com/whatsapp-templates): ready-to-submit WhatsApp message templates by industry, with variables and category notes.
 - [Sign up](https://wasi.sirahagents.com/marketing/signup.html)
 - [Privacy policy](https://wasi.sirahagents.com/marketing/privacy.html)
 - [Terms of service](https://wasi.sirahagents.com/marketing/terms.html)

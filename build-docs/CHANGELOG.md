@@ -1,3 +1,9 @@
+## feat(blog-site): /blog with the first 10 reviewed posts and /whatsapp-templates
+- Public blog at `/blog` (topics, RSS, related posts) and 37 template pages at `/whatsapp-templates` from the Template Library, all in the sitemap; Blog and Template library links on the landing page and in `llms.txt`.
+- First 10 posts (coexistence, 24-hour window, API cost per month in India, 250 limit, template rejected, Utility moved to Marketing, error 131049, clinic reminders, coaching institutes, n8n). Each written by one agent from `build-docs/blog/facts.md` (Meta's official pages, checked 2026-12-16) and `product-notes.md` (Wasi code), then reviewed by a second agent. Reviewers fixed, among others: "five price changes" (six dates), an incoherent 250-limit timeline, unsourced claims about what counts toward the limit, costs that implied held-back 131049 messages are free, wrong INR billing scope, and a plan-allowance explanation the owner has not confirmed.
+- Template pages no longer say Utility messages in the window are free (charged since 1 Oct 2026).
+- Blog buttons say "Get started", not "Start Free Trial" (signup needs payment).
+
 ## feat(needs-person-alert): pop-up, sound and desktop alert when a chat needs a person
 - When a chat gets "Needs a person" (AI assistant handover, a flow's Hand off step, an
   Instagram handover), everyone logged in to Wasi gets a pop-up with Open, a short sound

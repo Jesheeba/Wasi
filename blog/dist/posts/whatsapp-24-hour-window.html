@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp 24-hour window explained, with a timeline example | Wasi</title>
+  <meta name="description" content="The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-24-hour-window" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-24-hour-window" />
+  <meta property="og:title" content="WhatsApp 24-hour window explained, with a timeline example | Wasi" />
+  <meta property="og:description" content="The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp 24-hour window explained, with a timeline example","description":"The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-24-hour-window","url":"https://wasi.sirahagents.com/blog/whatsapp-24-hour-window","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp 24 hour window","articleSection":"WhatsApp API basics","wordCount":1564,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"WhatsApp API basics","item":"https://wasi.sirahagents.com/blog/category/basics"},{"@type":"ListItem","position":3,"name":"WhatsApp 24-hour window explained, with a timeline example","item":"https://wasi.sirahagents.com/blog/whatsapp-24-hour-window"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does my reply reset the WhatsApp 24-hour window?","acceptedAnswer":{"@type":"Answer","text":"No. Only the customer's own message or call starts or resets the window. Your replies, however many, do not extend it."}},{"@type":"Question","name":"Can I message a customer on WhatsApp after 24 hours?","acceptedAnswer":{"@type":"Answer","text":"Yes, but only with an approved template message. Free-form text, media and interactive buttons or lists are refused once the window has closed, unless they are part of an approved template."}},{"@type":"Question","name":"Does sending a template open a new 24-hour window?","acceptedAnswer":{"@type":"Answer","text":"No. A template lets you reach the customer, but the window opens only when they reply or call. From that reply, you have a fresh 24 hours."}},{"@type":"Question","name":"Are replies inside the 24-hour window free?","acceptedAnswer":{"@type":"Answer","text":"Not entirely, since 1 October 2026. Each business number gets 1,000 free service messages a month, after which service replies are charged, and utility templates sent inside the window are charged too."}},{"@type":"Question","name":"How long is the free entry point window from a click-to-WhatsApp ad?","acceptedAnswer":{"@type":"Answer","text":"Meta's developer pricing page says it may remain open for up to 7 days. It opens when you reply, within the customer service window, to a customer who messaged you from an ad that clicks to WhatsApp, using the WhatsApp Android or iOS app."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/basics">WhatsApp API basics</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp 24-hour window explained, with a timeline example</h1>
+        <p class="blog-post-lede">The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 7 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-opens-resets-and-closes-the-window">What opens, resets and closes the window?</a></li><li><a href="#what-can-you-send-inside-and-outside-the-window">What can you send inside and outside the window?</a></li><li><a href="#how-does-the-window-play-out-over-a-few-days">How does the window play out over a few days?</a></li><li><a href="#what-does-the-window-cost-since-october-2026">What does the window cost since October 2026?</a></li><li><a href="#how-does-the-free-entry-point-window-from-ads-work">How does the free entry point window from ads work?</a></li><li><a href="#what-happens-if-you-send-after-the-window-closes">What happens if you send after the window closes?</a></li><li><a href="#how-should-your-team-work-with-the-window">How should your team work with the window?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>The WhatsApp 24-hour window, which Meta calls the customer service window, starts when a customer messages or calls your business, and every new message or call from them resets it to a full 24 hours. While it is open you can send anything: free-form text, photos, documents, buttons and templates. Once it closes, you can reach that customer only with an approved template message.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Only the customer opens or resets the window, by messaging or calling. Your replies and your templates never do.</li>
+<li>Outside the window, only approved templates go through. Free-form messages fail with error 131047.</li>
+<li>The window is not free territory any more. Since 1 October 2026, service replies are charged after 1,000 a month per number, and utility templates inside the window are charged too.</li>
+<li>A customer who writes from an ad that clicks to WhatsApp can open a separate free entry point window of up to 7 days, during which your marketing, utility, authentication and service messages to them are free.</li>
+</ul>
+</blockquote>
+<h2 id="what-opens-resets-and-closes-the-window">What opens, resets and closes the window?</h2>
+<p>The rule is simple once you see it as a timer that only the customer can wind. Meta&#39;s documentation lists two events that start or reset it: a message from the customer and a call from the customer.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Effect on the 24-hour window</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Customer sends you a message</td>
+<td>Opens it, or resets it to 24 hours</td>
+</tr>
+<tr>
+<td>Customer calls your WhatsApp number</td>
+<td>Opens it, or resets it to 24 hours</td>
+</tr>
+<tr>
+<td>You reply with a free-form message</td>
+<td>No effect</td>
+</tr>
+<tr>
+<td>You send an approved template</td>
+<td>No effect. The window opens only if the customer replies</td>
+</tr>
+<tr>
+<td>You reply from the WhatsApp Business app on a coexistence number</td>
+<td>No effect on the API&#39;s window</td>
+</tr>
+<tr>
+<td>Customer messages you from a click-to-WhatsApp ad</td>
+<td>Opens the normal window, and your reply can open a free entry point window (see below)</td>
+</tr>
+<tr>
+<td>24 hours pass with no message or call from the customer</td>
+<td>Window closes</td>
+</tr>
+</tbody></table></div>
+<p>Two points trip people up. First, ten quick replies from your side do not buy you extra time. Second, if you use the same number on the WhatsApp Business app and the API, replies sent from your phone do not touch the API&#39;s window either; our guide to <a href="/blog/whatsapp-business-app-and-api-same-number">using the WhatsApp Business app and API on the same number</a> covers the rest of that setup.</p>
+<p>One rule sits above the window: you may message only people who have opted in to hear from your business, whether the window is open or not.</p>
+<h2 id="what-can-you-send-inside-and-outside-the-window">What can you send inside and outside the window?</h2>
+<p>Inside the window you have the full toolkit. Outside it you have one tool: the template (a pre-approved message WhatsApp lets you send first).</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Message type</th>
+<th>Inside the window</th>
+<th>Outside the window</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Free-form text written by your team</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Photos, videos, documents</td>
+<td>Yes</td>
+<td>No, unless sent as part of an approved template</td>
+</tr>
+<tr>
+<td>Reply buttons (up to 3) and lists (up to 10 rows)</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Approved Utility template (order update, reminder)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Approved Marketing template (offer, greeting)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Approved Authentication template (OTP)</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody></table></div>
+<p>Buttons and lists are interactive messages, and Meta treats them as non-template messages. That is why a button menu that worked yesterday fails today: the customer&#39;s window closed overnight. Buttons built into an approved template are different; they go out with the template at any time.</p>
+<h2 id="how-does-the-window-play-out-over-a-few-days">How does the window play out over a few days?</h2>
+<p>Here is an illustrative conversation between a patient, Kavya, and a dental clinic in Coimbatore, hour by hour, in IST. Prices are Meta&#39;s India list rates at the time of writing (December 2026), before GST.</p>
+<p><strong>Monday 10:15 am.</strong> Kavya messages: &quot;Is there a slot with the doctor on Wednesday?&quot; The window opens. It will close on <strong>Tuesday 10:15 am</strong>.</p>
+<p><strong>Monday 10:40 am.</strong> The receptionist replies with three times as a free-form message. This is a service message. It does not move the closing time.</p>
+<p><strong>Monday 6:05 pm.</strong> Kavya replies: &quot;Wednesday 11 am please.&quot; The window resets and now closes on <strong>Tuesday 6:05 pm</strong>.</p>
+<p><strong>Monday 6:20 pm.</strong> The clinic confirms the booking and sends a location pin. Both are free-form and allowed.</p>
+<p><strong>Tuesday 6:05 pm.</strong> The window closes. Nobody has to do anything; it simply ends.</p>
+<p><strong>Wednesday 8:00 am.</strong> The clinic wants to remind Kavya of her 11 am appointment. A free-form &quot;See you at 11&quot; would now fail. It sends an approved Utility template instead, for example one based on the <a href="/whatsapp-templates/healthcare/appointment-reminder">appointment reminder template</a>. Cost: ₹0.115 if delivered. The template does not open a new window.</p>
+<p><strong>Wednesday 8:12 am.</strong> Kavya replies: &quot;Running 10 minutes late.&quot; A new window opens and closes on <strong>Thursday 8:12 am</strong>. The receptionist can reply freely again.</p>
+<p>What this clinic paid Meta for Kavya: nothing for her messages, nothing for its few service replies as long as the clinic is still within its 1,000 free service messages for the month, and ₹0.115 for one utility template. The lesson for the front desk: confirm everything you need while the patient is still talking to you, and have an approved reminder template ready for the days in between.</p>
+<h2 id="what-does-the-window-cost-since-october-2026">What does the window cost since October 2026?</h2>
+<p>Many pages still describe the window as a free zone. That stopped being true on 1 October 2026. Meta&#39;s developer pricing page now says:</p>
+<ul>
+<li><strong>Service messages</strong> (free-form replies) are charged again, with a free tier: each business phone number gets <strong>1,000 free delivered service messages a month</strong>. Unused messages do not roll over, and charging starts at the 1,001st.</li>
+<li><strong>Utility templates sent inside an open window</strong> are charged. They had been free from July 2025 to September 2026.</li>
+<li><strong>Customer messages to you</strong> are never charged.</li>
+</ul>
+<p>Meta&#39;s India list rates at the time of writing (December 2026), before GST, per delivered message:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Service reply (after the first 1,000 a month per number)</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Utility template</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Authentication template</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Marketing template</td>
+<td>₹0.8631</td>
+</tr>
+</tbody></table></div>
+<p>These are Meta&#39;s charges only. Your provider&#39;s subscription comes on top. For full monthly examples, see <a href="/blog/whatsapp-business-api-cost-per-month-india">what the WhatsApp Business API costs per month in India</a>.</p>
+<h2 id="how-does-the-free-entry-point-window-from-ads-work">How does the free entry point window from ads work?</h2>
+<p>The free entry point (FEP) window is a second, longer window that only applies to customers who reach you through an ad. Meta&#39;s developer pricing page describes it like this:</p>
+<ol>
+<li>A customer taps your <strong>ad that clicks to WhatsApp</strong> and messages you, on the WhatsApp Android or iOS app. Desktop and web do not count.</li>
+<li>You reply <strong>within the customer service window</strong>, with a marketing, utility, authentication or service message. That reply is free and opens the FEP window.</li>
+<li>The FEP window <strong>may remain open for up to 7 days</strong>. While it is open, marketing, utility, authentication and service messages to that customer are free. Messages from Meta&#39;s own Business Agent are still charged.</li>
+<li>The window belongs to your number and that customer, and every Messaging account sending on your number shares it.</li>
+</ol>
+<p>Some older pages give a shorter period for this window. Use the figure on Meta&#39;s developer pricing page.</p>
+<p>Keep one thing straight: the FEP window is about <strong>price</strong>, not permission. Free-form replies still need the normal 24-hour customer service window. After that closes, you send templates, and those templates are free while the FEP window lasts.</p>
+<h2 id="what-happens-if-you-send-after-the-window-closes">What happens if you send after the window closes?</h2>
+<p>Meta refuses the message. Through the API you get error <strong>131047</strong>: &quot;More than 24 hours have passed since the recipient last replied to the sender number.&quot; The fix is always the same: send an approved template, and wait for the customer to reply before going back to free-form.</p>
+<p>Many teams only find out after a message fails. In the Wasi inbox, a banner above the reply box shows the state before you type, for example &quot;Session window open - closes in 3h 12m. Free-form text and templates both work.&quot; When the window has closed, the Send button is disabled and typing &quot;/&quot; opens your approved templates, so nobody writes a long reply into a dead chat. If your own system sends through Wasi&#39;s API, Wasi refuses a free-form send outside the window with the code <code>session_window_closed</code> (HTTP 409) instead of passing it to Meta. You can <a href="/marketing/signup.html">sign up for Wasi</a> and connect your number from Settings &gt; WhatsApp.</p>
+<h2 id="how-should-your-team-work-with-the-window">How should your team work with the window?</h2>
+<p>A short checklist for anyone who replies to customers on WhatsApp:</p>
+<ul>
+<li><strong>Get the details while the customer is talking.</strong> Address, date, size, preferred time: ask now, not tomorrow.</li>
+<li><strong>Get your common follow-ups approved as templates in advance.</strong> Order updates, reminders, a <a href="/whatsapp-templates/general/payment-link">payment link template</a> and &quot;we have your answer&quot; messages. Approval can take up to 24 hours, so do it before you need it.</li>
+<li><strong>Keep utility templates purely transactional.</strong> Meta counts a template that mixes utility and promotional content as Marketing, so adding an offer to an order update can move it to the higher rate.</li>
+<li><strong>Reply quickly on ad leads.</strong> Your first reply has to land inside the customer service window to open the free entry point window.</li>
+<li><strong>Check opt-in before any template.</strong> The window does not replace consent.</li>
+</ul>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Does my reply reset the WhatsApp 24-hour window?</summary><p>No. Only the customer&#39;s own message or call starts or resets the window. Your replies, however many, do not extend it.</p></details>
+            <details class="faq-item"><summary>Can I message a customer on WhatsApp after 24 hours?</summary><p>Yes, but only with an approved template message. Free-form text, media and interactive buttons or lists are refused once the window has closed, unless they are part of an approved template.</p></details>
+            <details class="faq-item"><summary>Does sending a template open a new 24-hour window?</summary><p>No. A template lets you reach the customer, but the window opens only when they reply or call. From that reply, you have a fresh 24 hours.</p></details>
+            <details class="faq-item"><summary>Are replies inside the 24-hour window free?</summary><p>Not entirely, since 1 October 2026. Each business number gets 1,000 free service messages a month, after which service replies are charged, and utility templates sent inside the window are charged too.</p></details>
+            <details class="faq-item"><summary>How long is the free entry point window from a click-to-WhatsApp ad?</summary><p>Meta&#39;s developer pricing page says it may remain open for up to 7 days. It opens when you reply, within the customer service window, to a customer who messaged you from an ad that clicks to WhatsApp, using the WhatsApp Android or iOS app.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing (incl. free entry point window)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes" rel="noopener" target="_blank">Meta: Cloud API error codes</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-reply-buttons-messages" rel="noopener" target="_blank">Meta: Interactive reply buttons messages</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-list-messages" rel="noopener" target="_blank">Meta: Interactive list messages</a></li><li><a href="https://developers.facebook.com/documentation/ads-commerce/marketing-api/ad-creative/messaging-ads/click-to-whatsapp" rel="noopener" target="_blank">Meta: Click-to-WhatsApp ads</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (coexistence)</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform rate calculator (India rates)</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

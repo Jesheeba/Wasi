@@ -1,0 +1,164 @@
+id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
+1,basics,What is the WhatsApp Business API? A plain guide for Indian small businesses,whatsapp business api for small business india,learn,owner,Embedded Signup onboarding,2,planned
+2,basics,WhatsApp Business app vs API: when an Indian SMB should switch,when to switch from whatsapp business app to api,compare,owner,Coexistence onboarding,2,planned
+3,basics,"How to get the WhatsApp Business API in India, step by step",how to get whatsapp business api in india,buy,owner,Embedded Signup onboarding,2,planned
+4,basics,WhatsApp coexistence: keep your phone app and add the API on the same number,whatsapp business app and api same number,learn,owner,"Coexistence onboarding, shared inbox",1,published
+5,basics,Can you get the WhatsApp Business API without a website?,whatsapp business api without website,learn,owner,Embedded Signup onboarding,3,planned
+6,basics,Documents accepted for Meta business verification in India,meta business verification documents india,learn,owner,Onboarding guide,2,planned
+7,basics,Meta business verification rejected: what to check and resubmit,meta business verification rejected,fix,owner,Onboarding guide,2,planned
+8,basics,"The WhatsApp 24-hour customer service window, explained with examples",whatsapp 24 hour window,learn,ops,Inbox reply window indicator,2,published
+9,basics,Why you cannot reply to a customer after 24 hours (and what to send instead),cannot reply whatsapp after 24 hours,fix,ops,Send template from inbox,2,planned
+10,basics,"One WhatsApp number, five staff: how a shared team inbox works",whatsapp shared inbox multiple agents,buy,owner,"Shared Team Inbox, assignment, notes",2,planned
+11,basics,WhatsApp display name rejected: Meta's naming rules and how to fix it,whatsapp display name rejected,fix,owner,Display name change in Settings,2,planned
+12,basics,Green tick vs Meta Verified: which one can an Indian SMB actually get?,whatsapp green tick vs meta verified,compare,owner,Green tick (OBA) application,2,planned
+13,basics,WhatsApp green tick application refused: common reasons and next steps,whatsapp green tick rejected,fix,owner,Green tick (OBA) application,3,planned
+14,basics,Phone number already on WhatsApp: how to bring it to the API,phone number already registered whatsapp business api,fix,owner,Coexistence onboarding,2,planned
+15,basics,How to move your WhatsApp API number from another provider,migrate whatsapp business api number to another provider,buy,owner,Embedded Signup onboarding,2,planned
+16,basics,WhatsApp Cloud API vs the old on-premises API: what changed,whatsapp cloud api vs on premise api,learn,developer,Built on Meta Cloud API,3,planned
+17,basics,How to set up your WhatsApp Business profile on the API,whatsapp business profile setup api,learn,owner,Business profile in Settings,3,planned
+18,basics,Can customers call your WhatsApp Business number? Calling explained,whatsapp business calling api,learn,owner,WhatsApp calling in the browser,2,planned
+19,basics,How to call customers on WhatsApp from your CRM (call permission explained),whatsapp business api outbound call permission,learn,ops,WhatsApp calling phase 2,3,planned
+20,basics,WhatsApp QR codes and short links for your shop or clinic,whatsapp business qr code link,learn,marketer,QR codes and short links,3,planned
+21,basics,Read receipts and typing indicator on the WhatsApp Business API,whatsapp api read receipts,learn,ops,Read ticks and typing indicator,3,planned
+22,basics,How to block a customer on the WhatsApp Business API,block contact whatsapp business api,learn,ops,Block and unblock contact,3,planned
+23,pricing,WhatsApp Business API cost per month in India: three worked bills,whatsapp business api cost per month india,buy,owner,"Home message costs, Meta cost analytics",1,published
+24,pricing,WhatsApp marketing message price in India (rate and date checked),whatsapp marketing message price india,buy,marketer,Meta cost analytics,2,planned
+25,pricing,"Service message charges after 1,000 free: what changed in October 2026",whatsapp service message charges after 1000,learn,owner,Home message costs,2,planned
+26,pricing,Are utility messages inside the 24-hour window charged now?,whatsapp utility message charge inside 24 hour window,learn,owner,Meta cost analytics,2,planned
+27,pricing,WhatsApp vs SMS marketing cost in India,whatsapp vs sms marketing cost india,compare,marketer,Campaign engine,2,planned
+28,pricing,WhatsApp OTP price in India vs SMS OTP,whatsapp otp price india vs sms,compare,developer,"Authentication templates, Hub API",2,planned
+29,pricing,Provider markup vs Meta fee: what you really pay a WhatsApp provider,whatsapp bsp markup,compare,owner,Transparent per-message costs,2,planned
+30,pricing,Is the WhatsApp Business API free? What costs nothing and what does,is whatsapp business api free,learn,owner,Home message costs,2,planned
+31,pricing,GST on WhatsApp Business API charges in India,gst on whatsapp business api,learn,owner,Billing and wallet,3,planned
+32,pricing,The 72-hour free window after a click-to-WhatsApp ad,click to whatsapp free entry point 72 hours,learn,marketer,Ad Leads page (coming soon),3,planned
+33,pricing,Are WhatsApp business calls charged? Calling price explained,whatsapp business calling price,learn,owner,WhatsApp calling,3,planned
+34,pricing,What an AI assistant on WhatsApp costs per reply,whatsapp ai chatbot cost per reply,buy,owner,AI assistant usage screen,3,planned
+35,pricing,Paying for WhatsApp in rupees: Meta's INR billing for India,whatsapp api inr billing,learn,owner,Billing and wallet,3,planned
+36,templates,Why was my WhatsApp template rejected? Every reason with a fix,whatsapp template rejected,fix,marketer,Live template check while typing,1,published
+37,templates,Template rejected for INCORRECT_CATEGORY: what it means and the fix,whatsapp template incorrect category,fix,marketer,Category mismatch warning,2,planned
+38,templates,Meta moved my Utility template to Marketing: how to rewrite it,whatsapp utility template changed to marketing,fix,marketer,Template category changed flag,1,published
+39,templates,"Marketing vs utility vs authentication templates, with examples",whatsapp marketing vs utility template,learn,marketer,Template library,2,planned
+40,templates,WhatsApp template variable rules: named vs numbered parameters,whatsapp template variables rules,learn,developer,Template validation,2,planned
+41,templates,Template rejected for too many variables for its length,whatsapp template too many variables,fix,marketer,Words-to-variables warning,2,planned
+42,templates,Why a variable cannot start or end a WhatsApp template,whatsapp template variable at start,fix,marketer,Template validation,3,planned
+43,templates,How to edit an approved WhatsApp template without deleting it,edit approved whatsapp template,learn,marketer,Template edit in place,2,planned
+44,templates,"How long WhatsApp template approval takes, and what slows it",whatsapp template approval time,learn,marketer,Template status sync,2,planned
+45,templates,"WhatsApp templates with an image, video or PDF header",whatsapp template with image header,learn,marketer,Media header templates,2,planned
+46,templates,"WhatsApp template buttons: quick reply, website and call buttons",whatsapp template buttons,learn,marketer,Template builder,3,planned
+47,templates,Setting up an OTP template with a copy-code button,whatsapp otp template copy code,learn,developer,Authentication templates,2,planned
+48,templates,Meta's template library: pre-approved utility templates you can use today,whatsapp template library meta,learn,marketer,Meta template library,3,planned
+49,templates,Template paused for low quality: what to do next,whatsapp template paused,fix,marketer,Template quality status,2,planned
+50,templates,Template rejected as duplicate content: how to fix it,whatsapp template duplicate content,fix,marketer,Template builder,3,planned
+51,templates,How to preview a WhatsApp template as the customer will see it,whatsapp template preview,learn,marketer,Chat-bubble template preview,3,planned
+52,templates,15 WhatsApp welcome message templates for new leads,whatsapp welcome message template,learn,marketer,Template library,3,planned
+53,templates,Order confirmation WhatsApp templates that stay Utility,whatsapp order confirmation template,learn,marketer,Template library,3,planned
+54,templates,Diwali and Pongal offer templates that Meta approves,diwali whatsapp marketing template,learn,marketer,"Template library, campaigns",2,planned
+55,templates,WhatsApp templates in Tamil and Hindi: language rules,whatsapp template hindi language,learn,marketer,Template builder,3,planned
+56,campaigns,WhatsApp error 131049: why part of your campaign was held back,whatsapp error 131049,fix,marketer,"Campaign recipient review, recently engaged audience",1,published
+57,campaigns,Stuck at 250 messages a day? How the WhatsApp limit really works,whatsapp business api limit 250 per day,fix,marketer,Daily sending limit card,1,published
+58,campaigns,"How to send a WhatsApp broadcast to 5,000 contacts the right way",send whatsapp broadcast to 5000 contacts,buy,marketer,"Campaign engine, pacing",2,planned
+59,campaigns,Quality rating turned red: a 7-day recovery plan,whatsapp quality rating low,fix,marketer,Failed sends summary,2,planned
+60,campaigns,Why WhatsApp broadcast messages fail: error codes explained,whatsapp broadcast failed error codes,fix,ops,"Campaign detail, plain-language errors",2,planned
+61,campaigns,Bulk sender extensions vs the official API: the ban risk,whatsapp bulk sender ban,compare,owner,Campaign engine,2,planned
+62,campaigns,Send campaigns only to people who replied recently,whatsapp campaign engaged audience,learn,marketer,Recently engaged segment,2,planned
+63,campaigns,Personalise WhatsApp campaigns with contact fields,personalised whatsapp broadcast variables,learn,marketer,Campaign variable mapping,2,planned
+64,campaigns,Wrong name or number in a WhatsApp campaign: variable mistakes to avoid,whatsapp broadcast wrong variable,fix,marketer,Campaign variable check,3,planned
+65,campaigns,How to schedule a WhatsApp broadcast,schedule whatsapp broadcast,learn,marketer,Scheduled campaigns,3,planned
+66,campaigns,"Reading a WhatsApp campaign report: sent, delivered, read, failed",whatsapp campaign report delivered read,learn,marketer,Campaign detail view,2,planned
+67,campaigns,Import contacts from Excel or CSV into a WhatsApp CRM,import contacts csv whatsapp,learn,ops,CSV import window,2,planned
+68,campaigns,Segment WhatsApp contacts by tags and custom fields,whatsapp contact segmentation,learn,marketer,Segment builder,3,planned
+69,campaigns,WhatsApp drip sequences that stop when the customer replies,whatsapp drip campaign,learn,marketer,Sequences,2,planned
+70,campaigns,How many WhatsApp marketing messages a week is too many?,whatsapp marketing message frequency,learn,marketer,Campaign recipient review,3,planned
+71,campaigns,Pacing a large WhatsApp campaign: messages per minute,whatsapp campaign throttling,learn,developer,Campaign pacing,3,planned
+72,campaigns,WhatsApp messaging limits are now per business portfolio,whatsapp messaging limit business portfolio,learn,owner,Daily sending limit card,3,planned
+73,campaigns,Click-to-WhatsApp ads: see which ad brought each lead,click to whatsapp ads lead tracking,buy,marketer,Ad Leads page (coming soon),2,planned
+74,campaigns,Send sales from WhatsApp chats back to Meta (Conversions API),whatsapp conversions api ctwa,learn,marketer,Ad lead feedback to Meta,3,planned
+75,campaigns,Click-to-WhatsApp ads cost per lead in India: how to measure it,click to whatsapp ads cost per lead india,learn,marketer,Ad spend and cost per lead,3,planned
+76,automation,Build a WhatsApp chatbot without code: visual flow builder guide,whatsapp chatbot builder no code,buy,owner,Visual flow builder,2,planned
+77,automation,Keyword auto reply on the WhatsApp Business API,whatsapp keyword auto reply,learn,ops,Automation rules,2,planned
+78,automation,Automatic welcome message for first-time customers,whatsapp welcome message automation,learn,marketer,New chat trigger,3,planned
+79,automation,Away message outside business hours on the API,whatsapp business api away message,learn,ops,"Catch-all rule, AI schedule",2,planned
+80,automation,AI assistant vs button chatbot: which should your business use?,whatsapp ai assistant vs chatbot,compare,owner,"AI assistant, flow builder",2,planned
+81,automation,Meta's free Business AI vs an API AI assistant,meta business ai whatsapp india,compare,owner,AI assistant,2,planned
+82,automation,When a WhatsApp bot should hand the chat to a person,whatsapp chatbot human handover,learn,ops,"Needs-a-person alert, handover",2,planned
+83,automation,Collect a lead's name and requirement inside a WhatsApp chatbot,whatsapp chatbot lead capture,learn,marketer,Capture Reply step,3,planned
+84,automation,WhatsApp interactive buttons and list messages explained,whatsapp interactive list message,learn,developer,Send list and button steps,3,planned
+85,automation,WhatsApp Flows forms: build a lead form without code,whatsapp flows lead form,learn,marketer,WhatsApp Flows forms,2,planned
+86,automation,Appointment booking form on WhatsApp with live free slots,whatsapp appointment booking form,buy,owner,Live booking forms,2,planned
+87,automation,Start a WhatsApp conversation flow from a QR code,whatsapp qr code automation,learn,marketer,QR code trigger,3,planned
+88,automation,"Ice breakers, commands and welcome screen on WhatsApp",whatsapp ice breakers,learn,marketer,WhatsApp quick wins,3,planned
+89,automation,Describe a chatbot in plain words and let AI build it,ai whatsapp flow builder,learn,owner,AI flow builder,3,planned
+90,automation,Call your own API from a WhatsApp chatbot (webhook step),whatsapp chatbot webhook api call,learn,developer,Webhook step,3,planned
+91,automation,A/B test WhatsApp messages with a randomiser step,whatsapp chatbot ab test,learn,marketer,Randomizer step,3,planned
+92,automation,Tag contacts automatically from their WhatsApp replies,auto tag contacts whatsapp,learn,ops,Add Tag step,3,planned
+93,industry,WhatsApp for coaching institutes: from admission enquiry to fee reminder,whatsapp for coaching institutes,buy,owner,"Flows, campaigns, templates, AI assistant",1,published
+94,industry,Fee reminder WhatsApp messages for schools and tuition centres,fee reminder whatsapp message,learn,owner,"Utility templates, sequences",2,planned
+95,industry,Book demo classes on WhatsApp,demo class booking whatsapp,learn,owner,Live booking forms,3,planned
+96,industry,Parent communication on WhatsApp for schools,whatsapp for schools parent communication,learn,owner,"Campaigns, contact lists",3,planned
+97,industry,WhatsApp appointment reminders for clinics: templates and timing,whatsapp appointment reminder for clinic,buy,owner,"Utility templates, booking forms",1,published
+98,industry,What a clinic should never send on WhatsApp,patient data on whatsapp clinic india,learn,owner,Compliance settings,3,planned
+99,industry,WhatsApp marketing for dental clinics,dental clinic whatsapp marketing,buy,owner,"Campaigns, templates",3,planned
+100,industry,WhatsApp for real estate: answer portal leads in under a minute,whatsapp for real estate leads,buy,owner,"Hub API, n8n, flows",2,planned
+101,industry,Site visit reminder WhatsApp templates for builders and brokers,site visit reminder whatsapp,learn,ops,Utility templates,3,planned
+102,industry,WhatsApp for D2C ecommerce brands in India,whatsapp for ecommerce india,buy,owner,"WooCommerce messages, catalog",2,planned
+103,industry,COD order confirmation on WhatsApp to cut returns,cod confirmation whatsapp,buy,owner,WooCommerce order messages,2,planned
+104,industry,Abandoned cart recovery on WhatsApp: what works and what it costs,whatsapp abandoned cart recovery,buy,marketer,"Campaigns, Hub API",3,planned
+105,industry,"WhatsApp for travel agencies: enquiries, itineraries and reminders",whatsapp for travel agency,buy,owner,"Flows, forms, templates",2,planned
+106,industry,Collect visa and ID documents on WhatsApp safely,collect documents on whatsapp,learn,ops,"Inbox media, forms",3,planned
+107,industry,WhatsApp for event organisers: registrations and reminders,whatsapp for event registration,buy,owner,"Forms, campaigns",2,planned
+108,industry,Webinar reminder WhatsApp templates that cut no-shows,webinar reminder whatsapp,learn,marketer,"Utility templates, sequences",3,planned
+109,industry,WhatsApp for car dealerships: service reminders and test drives,whatsapp for car dealership,buy,owner,"Sequences, booking forms",2,planned
+110,industry,EMI reminders on WhatsApp for NBFCs and lenders,emi reminder whatsapp,buy,owner,"Utility templates, Hub API",2,planned
+111,industry,Policy renewal reminders on WhatsApp for insurance agents,insurance renewal reminder whatsapp,buy,owner,Sequences,3,planned
+112,industry,WhatsApp for restaurants: orders and table reservations,whatsapp for restaurants india,buy,owner,"Catalog, booking forms",3,planned
+113,industry,WhatsApp for gyms and fitness studios,whatsapp for gym,buy,owner,"Sequences, campaigns",3,planned
+114,industry,WhatsApp booking reminders for salons and spas,whatsapp for salon,buy,owner,"Booking forms, templates",3,planned
+115,industry,WhatsApp for hospitals: OPD updates and report-ready alerts,whatsapp for hospitals,buy,owner,"Utility templates, shared inbox",3,planned
+116,industry,WhatsApp for distributors and manufacturers: B2B orders,whatsapp for distributors b2b,buy,owner,"Catalog messages, contact lists",3,planned
+117,industry,WhatsApp for CA firms: document reminders and due-date alerts,whatsapp for chartered accountants,buy,owner,"Sequences, templates",3,planned
+118,integrations,"WooCommerce order updates on WhatsApp, step by step (official API)",woocommerce whatsapp order notification,buy,owner,WooCommerce integration,1,planned
+119,integrations,n8n + WhatsApp: send templates and receive replies,n8n whatsapp integration,learn,developer,"n8n node, Hub API, webhooks",1,published
+120,integrations,n8n WhatsApp node says success but no message arrives,n8n whatsapp message not received,fix,developer,Hub API delivery status,2,planned
+121,integrations,Zapier and WhatsApp: trigger a Zap on every new message,zapier whatsapp integration,learn,developer,Zapier app,2,planned
+122,integrations,WhatsApp webhooks: receive customer messages in your own CRM,whatsapp webhook receive messages,learn,developer,Webhook forwarding,2,planned
+123,integrations,"How to verify a WhatsApp webhook signature in Node, Python and PHP",verify whatsapp webhook signature,fix,developer,Webhook signing,3,planned
+124,integrations,Send a WhatsApp message with one API call (curl example),send whatsapp message api curl,learn,developer,Hub API,2,planned
+125,integrations,Connect WhatsApp to Claude and other AI assistants with MCP,whatsapp mcp server,learn,developer,MCP server,2,planned
+126,integrations,Send WhatsApp messages from Google Sheets,google sheets to whatsapp,learn,marketer,"Zapier, n8n",2,planned
+127,integrations,Send a WhatsApp message when someone fills your website form,website form to whatsapp,learn,marketer,"Hub API, Zapier",3,planned
+128,integrations,"Product catalog messages on WhatsApp: single, list and full catalog",whatsapp catalog message api,learn,owner,Catalog product messages,3,planned
+129,integrations,Send a Razorpay payment link on WhatsApp,razorpay payment link whatsapp,learn,owner,Payment links,3,planned
+130,integrations,Send images and PDFs through the WhatsApp API,send pdf whatsapp api,learn,developer,Hub API media messages,3,planned
+131,integrations,Zoho CRM WhatsApp add-on vs a WhatsApp-first CRM,zoho crm whatsapp integration,compare,owner,"Shared inbox, contacts",3,planned
+132,integrations,Shopify vs WooCommerce for WhatsApp order notifications,shopify whatsapp order notification,compare,owner,WooCommerce integration,3,planned
+133,compliance,WhatsApp opt-in rules in India: Meta's policy and the DPDP Act,whatsapp opt in india,learn,owner,"Consent records, opt-in",2,planned
+134,compliance,The DPDP Act and WhatsApp marketing: what changes for SMBs,dpdp act whatsapp marketing,learn,owner,Marketing consent attestation,2,planned
+135,compliance,Handling STOP and unsubscribe requests on WhatsApp,whatsapp stop unsubscribe,learn,ops,Automatic opt-out on STOP,2,planned
+136,compliance,Importing an old contact list without breaking opt-in rules,import contacts whatsapp opt in proof,learn,owner,CSV import with opt-in,3,planned
+137,compliance,WhatsApp Business account restricted or banned: what to do,whatsapp business api account banned,fix,owner,Account health monitoring,2,planned
+138,compliance,WhatsApp Commerce Policy: what you cannot sell or promote,whatsapp commerce policy prohibited items,learn,owner,Template validation,3,planned
+139,compliance,Is bulk WhatsApp messaging legal in India? TRAI and Meta rules,is whatsapp bulk messaging legal in india,learn,owner,Official API campaigns,2,planned
+140,compliance,WhatsApp opt-in checkbox wording for website and checkout forms,whatsapp opt in checkbox wording,learn,marketer,Consent records,3,planned
+141,compliance,Should you tell customers they are talking to an AI on WhatsApp?,whatsapp ai chatbot disclosure,learn,owner,AI assistant,3,planned
+142,compliance,How long to keep WhatsApp chat data in your CRM,whatsapp chat data retention,learn,owner,Data deletion requests,3,planned
+143,instagram,Instagram comment to DM automation for Indian businesses,instagram comment auto reply dm,buy,marketer,Instagram DM automation (pending Meta review),2,planned
+144,instagram,Instagram DM auto reply for business accounts,instagram dm auto reply,buy,marketer,Instagram DM rules,2,planned
+145,instagram,Auto reply when someone mentions you in their Instagram story,instagram story mention auto reply,learn,marketer,Story-mention rules,3,planned
+146,instagram,Move an Instagram lead to WhatsApp without losing them,instagram to whatsapp lead,learn,marketer,Ask for WhatsApp number step,2,planned
+147,instagram,Instagram and WhatsApp chats in one inbox,instagram whatsapp unified inbox,buy,owner,"Shared inbox, Instagram inbox",2,planned
+148,instagram,Instagram private reply rules: one reply per comment within 7 days,instagram private reply limit,learn,developer,Instagram comment rules,3,planned
+149,instagram,Instagram conversation starters and menu for your DMs,instagram ice breakers,learn,marketer,Instagram starters and menu,3,planned
+150,instagram,Send PDFs and images in Instagram DMs automatically,instagram dm send file automation,learn,marketer,Instagram DM files,3,planned
+151,instagram,Quick reply buttons in Instagram DMs,instagram dm quick replies,learn,marketer,Instagram quick replies,3,planned
+152,comparisons,"Switching from AiSensy: move your number, templates and contacts",switch from aisensy,buy,owner,"Embedded Signup, CSV import",2,planned
+153,comparisons,Wati alternative for Indian SMBs: an honest comparison,wati alternative india,compare,owner,"Shared inbox, AI assistant on own servers",2,planned
+154,comparisons,Interakt alternative for businesses that do not use Shopify,interakt alternative,compare,owner,"WooCommerce, flows, forms",2,planned
+155,comparisons,AiSensy vs Wati vs Interakt: a neutral feature and cost table,aisensy vs wati vs interakt,compare,owner,Feature inventory,2,planned
+156,comparisons,Gallabox alternative: what to compare before you switch,gallabox alternative,compare,owner,"Shared inbox, flows",3,planned
+157,comparisons,Cheapest WhatsApp Business API provider in India: what cheap hides,cheapest whatsapp business api provider india,buy,owner,Transparent per-message costs,2,planned
+158,comparisons,WhatsApp CRM buyer's checklist: 15 questions to ask any vendor,whatsapp crm buyer checklist,buy,owner,Feature inventory,2,planned
+159,comparisons,Meta Cloud API directly vs a WhatsApp provider,whatsapp cloud api direct vs bsp,compare,developer,Hub API on Cloud API,2,planned
+160,comparisons,ManyChat alternative for WhatsApp in India,manychat alternative whatsapp,compare,marketer,"Flow builder, sequences, Instagram",3,planned
+161,comparisons,DoubleTick alternative: team inbox features compared,doubletick alternative,compare,owner,Shared inbox,3,planned
+162,comparisons,Twilio WhatsApp vs an Indian provider: cost and support,twilio whatsapp india pricing,compare,developer,Hub API,3,planned
+163,comparisons,respond.io alternative for Indian businesses,respond.io alternative india,compare,owner,"Shared inbox, AI assistant",3,planned

@@ -96,3 +96,11 @@ support on WhatsApp; developers for the integration cluster.
 B0 owner: verify Search Console, answer D1-D2 -> B1 groundwork (2 days) ->
 B2 blog site (2-3 days) -> B3 drafting + checks (1 day) -> B4 pilot + ramp (3 weeks) ->
 B5 steady pace -> B6 data pages (2 days) -> B7 optional Tamil, daily IndexNow ping.
+
+## Status (2026-12-16)
+- B1 groundwork done: style guide, competitor analysis, SERP analysis, topic map (163 rows),
+  facts sheet (`build-docs/blog/facts.md`), product-truth sheet (`product-notes.md`).
+- B2 blog site and B3 checks built and tested; B6 template pages built (error-code pages not yet).
+- First 10 posts published: writer agent + separate reviewer agent each (owner chose agent review).
+- D2 answered: byline "Wasi Team", review by agents. D4: yes (`marked`, loaded lazily).
+- Next: grow the topic map toward 1,000, daily batches on the ramp, Search Console tracking.

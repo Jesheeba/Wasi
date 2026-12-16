@@ -942,3 +942,11 @@ Account support@sirahdigital.in, your phone 9092766740.
    background), and a count on the Chat menu item.
 4. Click Open: the chat opens. Reply from the inbox: the count drops on the next poll.
 5. Reload the page while a chat is still waiting: no pop-up again, the count stays.
+
+## 67. Blog and template pages (after deploy, no migration)
+1. Open https://wasi.sirahagents.com/blog: 10 posts, topic chips only for topics with posts.
+2. Open two posts on a phone: no sideways scrolling, contents box above the article, FAQ opens.
+3. Open https://wasi.sirahagents.com/whatsapp-templates and one template page.
+4. https://wasi.sirahagents.com/sitemap.xml lists /blog, the 10 posts and the template pages.
+5. Landing page nav and footer show Blog; Template library is in the footer.
+6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.

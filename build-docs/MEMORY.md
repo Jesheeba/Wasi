@@ -644,3 +644,19 @@ further since the account was confirmed working.
   Needs about 2 reviewers and a 1,000+ row topic map. See features/blog-program.md.
 - Blog output lives in `blog/dist` (outside `marketing/`) so unreleased posts can't
   be served by the /marketing static mount; Dockerfile needs its own COPY line.
+
+## 2026-12-16 - Blog: agent review, honest byline, facts sheet beats older notes
+- Owner: review by 2-10 agents and publish (no human reviewer). Each post gets a
+  writer agent and a separate reviewer agent (fact vs Meta's pages, product vs code,
+  SEO vs current top results). Risk: agents can still miss things; owner spot-checks
+  (MANUAL_TESTS #67). This replaces "every post human-reviewed" above.
+- Byline "Wasi Team" (organisation, not a made-up person); `reviewed_by` is internal.
+- Meta India rates are quoted from `build-docs/blog/facts.md` (WhatsApp rate
+  calculator, 2026-12-16), dated "at the time of writing". This supersedes SPEC
+  decision 27's "unverified" for blog use; GST stays unconfirmed.
+- Owner asked for 30 a day: challenged (scaled-content risk, review quality), no
+  answer yet. Pace stays 10 a day after the ramp until the owner decides.
+- Open owner questions: what "3,000 conversations / month" means in the plan (code
+  counts outbound messages); landing page says "Start Free Trial" but signup needs
+  payment; the words-per-variable template rule warns in the editor but the server
+  refuses it (400 "Invalid template body").

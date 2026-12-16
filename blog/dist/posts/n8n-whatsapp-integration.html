@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>n8n WhatsApp integration: send templates and receive replies | Wasi</title>
+  <meta name="description" content="An n8n WhatsApp integration guide: install the Wasi node, send approved templates, receive replies in a Webhook node and verify every signature." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/n8n-whatsapp-integration" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/n8n-whatsapp-integration" />
+  <meta property="og:title" content="n8n WhatsApp integration: send templates and receive replies | Wasi" />
+  <meta property="og:description" content="An n8n WhatsApp integration guide: install the Wasi node, send approved templates, receive replies in a Webhook node and verify every signature." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"n8n WhatsApp integration: send templates and receive replies","description":"An n8n WhatsApp integration guide: install the Wasi node, send approved templates, receive replies in a Webhook node and verify every signature.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/n8n-whatsapp-integration","url":"https://wasi.sirahagents.com/blog/n8n-whatsapp-integration","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"n8n whatsapp integration","articleSection":"Integrations","wordCount":1910,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"n8n WhatsApp integration: send templates and receive replies","item":"https://wasi.sirahagents.com/blog/n8n-whatsapp-integration"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does n8n have a native WhatsApp node?","acceptedAnswer":{"@type":"Answer","text":"Yes. n8n ships a WhatsApp Business Cloud node and a WhatsApp Trigger that talk to Meta's Cloud API directly, using an access token from your own Meta app. Provider nodes such as Wasi's community node sit on top of a provider account instead."}},{"@type":"Question","name":"Why does my n8n WhatsApp node say success but no message arrives?","acceptedAnswer":{"@type":"Answer","text":"Success usually means the request was accepted, not delivered. Delivery is reported later through status events, and a message can still fail with codes such as 131049 or 131047, or go nowhere because the number lacks a country code."}},{"@type":"Question","name":"Can I use the Wasi community node on n8n Cloud?","acceptedAnswer":{"@type":"Answer","text":"No. Unverified community nodes need a self-hosted n8n. On n8n Cloud, call Wasi's Hub API with n8n's built-in HTTP Request node instead."}},{"@type":"Question","name":"How do I receive WhatsApp replies in n8n?","acceptedAnswer":{"@type":"Answer","text":"Create a Webhook node, paste its Production URL into Wasi under Settings > Webhook with message.received ticked, and publish the workflow. Verify the x-wasi-signature-256 header before acting on any event."}},{"@type":"Question","name":"Can n8n send a WhatsApp message to someone who has not messaged me?","acceptedAnswer":{"@type":"Answer","text":"Only with a Meta-approved template, and only to someone who opted in. Free-form text works only within 24 hours of the customer's last message."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>n8n WhatsApp integration: send templates and receive replies</h1>
+        <p class="blog-post-lede">An n8n WhatsApp integration guide: install the Wasi node, send approved templates, receive replies in a Webhook node and verify every signature.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-do-you-need-before-you-start">What do you need before you start?</a></li><li><a href="#how-do-you-install-the-wasi-node-in-n8n">How do you install the Wasi node in n8n?</a></li><li><a href="#how-do-you-send-a-whatsapp-template-from-n8n">How do you send a WhatsApp template from n8n?</a></li><li><a href="#how-do-you-receive-whatsapp-replies-in-n8n">How do you receive WhatsApp replies in n8n?</a></li><li><a href="#how-do-you-verify-the-wasi-signature-in-n8n">How do you verify the Wasi signature in n8n?</a></li><li><a href="#what-does-a-complete-workflow-look-like">What does a complete workflow look like?</a></li><li><a href="#should-you-use-the-wasi-node-or-metas-cloud-api-directly-in-n8n">Should you use the Wasi node or Meta&#39;s Cloud API directly in n8n?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>To connect n8n to WhatsApp through Wasi, install the <code>@sirahdigital/n8n-nodes-wasi</code> community node on a self-hosted n8n, add a Wasi API credential, and use the <strong>Wasi</strong> node&#39;s Message &gt; Send operation with Message Type set to Template. To receive replies, point Wasi&#39;s webhook at an n8n Webhook node and check the <code>x-wasi-signature-256</code> header before trusting the event.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Outside the 24-hour customer service window, only an approved template can reach a customer; n8n cannot work around that.</li>
+<li>The Wasi package has no trigger node. Replies come in through n8n&#39;s own Webhook node.</li>
+<li>Turn on the Webhook node&#39;s Raw Body option: the signature is computed over the exact bytes Wasi sent.</li>
+<li>Indian numbers need <code>91</code> in front; a bare 10-digit number is not corrected for you.</li>
+</ul>
+</blockquote>
+<h2 id="what-do-you-need-before-you-start">What do you need before you start?</h2>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>You need</th>
+<th>Why</th>
+<th>Where to get it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Self-hosted n8n, logged in as Owner or Admin</td>
+<td>Unverified community nodes are not available on n8n Cloud, and only Owners and Admins can install them</td>
+<td>Your n8n server or Docker host</td>
+</tr>
+<tr>
+<td>A Wasi account with your number connected</td>
+<td>Wasi sends through Meta&#39;s WhatsApp Cloud API on your own number</td>
+<td>Settings &gt; WhatsApp &gt; Connect WhatsApp</td>
+</tr>
+<tr>
+<td>One approved template</td>
+<td>It is the only message you can send to someone who has not written in 24 hours</td>
+<td>Templates in Wasi, then Meta&#39;s review</td>
+</tr>
+<tr>
+<td>A Wasi API key and your client ID</td>
+<td>The node authenticates with a bearer key; Send also checks the client ID</td>
+<td>Settings &gt; Developer / API</td>
+</tr>
+</tbody></table></div>
+<p>On n8n Cloud you can still integrate by calling the same Hub API endpoints with n8n&#39;s built-in HTTP Request node and a bearer header; every request is documented with examples.</p>
+<h2 id="how-do-you-install-the-wasi-node-in-n8n">How do you install the Wasi node in n8n?</h2>
+<h3 id="step-1-install-the-package">Step 1: install the package</h3>
+<p>In n8n, go to <strong>Instance settings &gt; Community nodes</strong> and select <strong>Install</strong>. In <strong>Enter npm package name</strong>, type:</p>
+<pre tabindex="0"><code>@sirahdigital/n8n-nodes-wasi</code></pre>
+<p>Accept <strong>I understand the risks of installing unverified code from a public source</strong>, then select <strong>Install</strong>. A node called <strong>Wasi</strong> appears in the node panel. It is a community node, not one n8n has verified.</p>
+<h3 id="step-2-create-an-api-key-in-wasi">Step 2: create an API key in Wasi</h3>
+<p>In Wasi, open <strong>Settings &gt; Developer / API</strong>, stay on the <strong>API Keys</strong> tab and select <strong>New API Key</strong>. Name it <code>n8n</code> in the &quot;Create an API key&quot; dialog so you can tell it apart from other integrations later, then copy the key immediately: it is shown once. One key per integration means you can revoke n8n&#39;s access without breaking anything else, and messages sent with this key are labelled &quot;via n8n&quot; in Wasi&#39;s Chat view.</p>
+<h3 id="step-3-add-the-credential-in-n8n">Step 3: add the credential in n8n</h3>
+<p>Create a <strong>Wasi API</strong> credential with three fields:</p>
+<ul>
+<li><strong>Base URL</strong>: <code>https://wasi.sirahagents.com</code>, no trailing slash.</li>
+<li><strong>API Key</strong>: the key from step 2.</li>
+<li><strong>Client ID</strong>: your account&#39;s <code>client_id</code>. It appears in the example request on the same Developer / API page, and the node&#39;s <strong>Account &gt; Get Status</strong> operation returns it.</li>
+</ul>
+<p>Save it. The credential test calls <code>GET /api/v1/account</code>, so a green test means the key works.</p>
+<h2 id="how-do-you-send-a-whatsapp-template-from-n8n">How do you send a WhatsApp template from n8n?</h2>
+<p>Add a <strong>Wasi</strong> node and set:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Resource</td>
+<td>Message</td>
+</tr>
+<tr>
+<td>Operation</td>
+<td>Send</td>
+</tr>
+<tr>
+<td>To (Phone with Country Code)</td>
+<td><code>919876543210</code></td>
+</tr>
+<tr>
+<td>Message Type</td>
+<td>Template</td>
+</tr>
+<tr>
+<td>Template Name or ID</td>
+<td>Pick from the list (only Meta-approved templates appear)</td>
+</tr>
+<tr>
+<td>Template Params (JSON)</td>
+<td><code>{&quot;customer_name&quot;: &quot;Priya&quot;, &quot;order_id&quot;: &quot;4821&quot;}</code></td>
+</tr>
+</tbody></table></div>
+<p>Template Params maps each <strong>named parameter</strong> in your template (for example <code>{{customer_name}}</code>) to a value. Wasi supports named parameters only. Under the hood the node makes the same request as this <code>curl</code> call, which is handy for testing from a terminal:</p>
+<pre tabindex="0"><code>curl -X POST https://wasi.sirahagents.com/api/v1/messages \
+  -H &quot;Authorization: Bearer wasi_YOUR_API_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#39;{
+    &quot;to&quot;: &quot;919876543210&quot;,
+    &quot;type&quot;: &quot;template&quot;,
+    &quot;template&quot;: &quot;order_confirmation&quot;,
+    &quot;params&quot;: { &quot;customer_name&quot;: &quot;Priya&quot;, &quot;order_id&quot;: &quot;4821&quot; }
+  }&#39;</code></pre>
+<p>A <code>201</code> response means Meta accepted the message. Delivered and read come later as <code>message.status</code> events. The response holds two ids: <code>id</code> (Wasi&#39;s, for Message &gt; Get Status) and <code>meta_message_id</code> (WhatsApp&#39;s <code>wamid...</code>, which status events refer to). Store both.</p>
+<p>If Meta cannot accept the send right then, Wasi answers <code>202</code> with <code>&quot;queued&quot;: true</code> and retries for about 70 minutes. Do not resend it from n8n, or the customer may get two copies.</p>
+<h3 id="why-did-it-fail">Why did it fail?</h3>
+<p>Wasi refuses a bad send before it reaches Meta, with a stable <code>error.code</code> you can branch on in an IF node:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>What happened</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>invalid_phone</code></td>
+<td>400</td>
+<td>Not 10-15 digits, often an empty field or the text &quot;undefined&quot;</td>
+<td>Check the expression feeding To</td>
+</tr>
+<tr>
+<td><code>params_mismatch</code></td>
+<td>400</td>
+<td>Params do not match the template&#39;s variables</td>
+<td>The message names what is missing or extra</td>
+</tr>
+<tr>
+<td><code>template_not_found</code></td>
+<td>404</td>
+<td>Template made in Meta&#39;s tools, not yet synced</td>
+<td>Open Templates in Wasi once</td>
+</tr>
+<tr>
+<td><code>session_window_closed</code></td>
+<td>409</td>
+<td>Text, media or buttons to someone silent for 24 hours</td>
+<td>Send a template instead</td>
+</tr>
+<tr>
+<td><code>template_not_approved</code></td>
+<td>409</td>
+<td>Meta has not approved it</td>
+<td>Wait, or pick an approved one</td>
+</tr>
+<tr>
+<td><code>consent_required</code></td>
+<td>409</td>
+<td>Marketing template, no recorded opt-in</td>
+<td>Record the opt-in, or confirm consent collection in Wasi</td>
+</tr>
+<tr>
+<td><code>contact_opted_out</code></td>
+<td>409</td>
+<td>The contact opted out</td>
+<td>Do not retry</td>
+</tr>
+<tr>
+<td><code>plan_limit_reached</code></td>
+<td>409</td>
+<td>Your Wasi plan&#39;s monthly message allowance is used up</td>
+<td>Upgrade in Wasi</td>
+</tr>
+<tr>
+<td><code>rate_limited</code></td>
+<td>429</td>
+<td>Over 300 requests a minute, counted per source IP address</td>
+<td>Wait for <code>X-RateLimit-Reset</code></td>
+</tr>
+</tbody></table></div>
+<p>A message can also be accepted and still not arrive. Meta holds back some marketing messages with error 131049; our guide to <a href="/blog/whatsapp-error-131049">WhatsApp error 131049</a> explains why. Text sent after the window closes would fail at Meta with 131047, which is why Wasi stops it earlier. The <a href="/blog/whatsapp-24-hour-window">WhatsApp 24-hour window</a> post covers the rules in full. Templates that keep failing review are covered in <a href="/blog/whatsapp-template-rejected">why a WhatsApp template gets rejected</a>.</p>
+<h2 id="how-do-you-receive-whatsapp-replies-in-n8n">How do you receive WhatsApp replies in n8n?</h2>
+<h3 id="step-1-add-a-webhook-node">Step 1: add a Webhook node</h3>
+<p>Create a new workflow starting with a <strong>Webhook</strong> node. Set HTTP Method to <code>POST</code>, Respond to <strong>Immediately</strong>, and under Options turn on <strong>Raw Body</strong>. Wasi expects a <code>2xx</code> within 10 seconds, so answer first and do slow work later in the workflow.</p>
+<p>n8n gives the node two addresses. The Test URL only listens while you have the editor waiting for a test event; the Production URL works once the workflow is published. Use the Test URL to see a real payload, then switch Wasi to the Production URL.</p>
+<h3 id="step-2-point-wasi-at-it">Step 2: point Wasi at it</h3>
+<p>In Wasi, open <strong>Settings &gt; Webhook</strong>. Paste the n8n URL into <strong>Webhook URL</strong>, tick <code>message.received</code> (customer messages) and <code>message.status</code> (sent, delivered, read, failed) under <strong>Events to send</strong>, and select <strong>Save Webhook</strong>. Copy the <strong>Signing secret</strong> that appears and keep it with your API key.</p>
+<p>Alternatively, run the Wasi node&#39;s <strong>Webhook Subscription &gt; Subscribe</strong> operation with your Webhook URL as Target URL. It supports <code>message.received</code> only and returns its own secret once, in the response.</p>
+<p>Every delivery is a JSON <code>POST</code>:</p>
+<pre tabindex="0"><code>{
+  &quot;event&quot;: &quot;message.received&quot;,
+  &quot;data&quot;: {
+    &quot;chat_id&quot;: &quot;0b9d6a51-8f4e-4c63-a1d2-7e0f5c3b9a12&quot;,
+    &quot;message_id&quot;: &quot;wamid.HBgMOTE5ODc2NTQzMjEwFQIAEhgU...&quot;,
+    &quot;message_type&quot;: &quot;text&quot;,
+    &quot;contact&quot;: { &quot;wa_id&quot;: &quot;919876543210&quot;, &quot;name&quot;: &quot;Priya&quot; },
+    &quot;message&quot;: {
+      &quot;body&quot;: &quot;Is the evening batch still open?&quot;,
+      &quot;sent_at&quot;: &quot;2026-12-04T09:31:12.000Z&quot;,
+      &quot;interactive&quot;: null
+    },
+    &quot;waba_id&quot;: &quot;987654321098765&quot;,
+    &quot;enqueued_at&quot;: &quot;2026-12-04T09:31:13.204Z&quot;
+  }
+}</code></pre>
+<p>A failed delivery is retried after 1 minute, 5 minutes, 30 minutes and 2 hours, up to 5 attempts in all, then dropped. Delivery is at least once and order is not guaranteed, so de-duplicate on <code>data.message_id</code> plus <code>event</code> (plus <code>data.status</code> for status events) before writing anything to your CRM.</p>
+<h2 id="how-do-you-verify-the-wasi-signature-in-n8n">How do you verify the Wasi signature in n8n?</h2>
+<p>The <code>x-wasi-signature-256</code> header is <code>sha256=</code> followed by the hex HMAC-SHA256 of the raw request body, keyed with your signing secret. Compute it over the exact bytes received. If you hash n8n&#39;s parsed and re-serialised JSON instead, differences in spacing or escaping can make valid requests fail, which is why Raw Body matters.</p>
+<p>Add a <strong>Code</strong> node (JavaScript) after the Webhook node. Set two environment variables on your n8n server first: <code>NODE_FUNCTION_ALLOW_BUILTIN=crypto</code>, because n8n blocks module imports in the Code node by default, and <code>N8N_BLOCK_ENV_ACCESS_IN_NODE=false</code> (the exact string <code>false</code>), so the node can read the secret from <code>WASI_WEBHOOK_SECRET</code>. If you run n8n&#39;s task runners in external mode, the allow-list goes on the runners container instead, under the JavaScript runner&#39;s <code>env-overrides</code> in <code>n8n-task-runners.json</code>.</p>
+<pre tabindex="0"><code>const crypto = require(&#39;crypto&#39;);
+
+const item = $input.first();
+// With Raw Body on, the Webhook node stores the exact request bytes in the binary property &quot;data&quot;.
+const raw = await this.helpers.getBinaryDataBuffer(0, &#39;data&#39;);
+
+const expected = Buffer.from(&#39;sha256=&#39; + crypto
+  .createHmac(&#39;sha256&#39;, $env.WASI_WEBHOOK_SECRET)
+  .update(raw)
+  .digest(&#39;hex&#39;));
+const received = Buffer.from(String(item.json.headers[&#39;x-wasi-signature-256&#39;] || &#39;&#39;));
+
+if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
+  throw new Error(&#39;Wasi signature did not match&#39;);
+}
+
+const { event, data } = JSON.parse(raw.toString(&#39;utf8&#39;));
+return [{ json: { event, data } }];</code></pre>
+<p>A request with a wrong signature stops the workflow at this node. Because the Webhook node already answered, Wasi does not retry it, which is what you want for a forged request.</p>
+<p>If you would rather not change environment variables, use the <strong>Crypto</strong> node instead: action Hmac, Binary File on, Binary Property Name <code>data</code>, Type SHA256, Encoding HEX, Property Name <code>hmac</code>. Its secret comes from the Hmac Secret in a Crypto credential. Then an <strong>IF</strong> node checks that <code>{{ &#39;sha256=&#39; + $json.hmac }}</code> equals <code>{{ $json.headers[&#39;x-wasi-signature-256&#39;] }}</code>. It works without code, though an IF comparison is not constant-time.</p>
+<h2 id="what-does-a-complete-workflow-look-like">What does a complete workflow look like?</h2>
+<p>A common first workflow: a prospect fills in a form, and within seconds gets a WhatsApp template confirming the request. It takes three nodes.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Key settings</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>n8n Form Trigger</td>
+<td>Fields with Field Names <code>name</code>, <code>phone</code> and <code>course</code>, plus a Radio Buttons field <code>whatsapp_ok</code> labelled &quot;Send me updates on WhatsApp from [your business]&quot; with the options Yes and No</td>
+</tr>
+<tr>
+<td>IF</td>
+<td>Continue only when <code>{{ $json.whatsapp_ok }}</code> is equal to <code>Yes</code></td>
+</tr>
+<tr>
+<td>Wasi (Message &gt; Send)</td>
+<td>To: the expression below; Message Type: Template; Template Params as the expression below</td>
+</tr>
+</tbody></table></div>
+<p>People type numbers in every format. For Indian numbers only, this expression in <strong>To (Phone with Country Code)</strong> strips spaces and dashes and adds the country code:</p>
+<pre tabindex="0"><code>{{ &#39;91&#39; + $json.phone.replace(/\D/g, &#39;&#39;).slice(-10) }}</code></pre>
+<p>For <strong>Template Params (JSON)</strong>, switch the field to Expression and build the object in code, so a name containing a quote mark cannot break the JSON:</p>
+<pre tabindex="0"><code>{{ JSON.stringify({ student_name: $json.name, course_name: $json.course }) }}</code></pre>
+<p>If the template is Marketing, turn on <strong>Record Opt-In Before Sending</strong> and choose <strong>Website Form</strong> under How Was Opt-In Collected, so Wasi stores how this person agreed. Add an Opt-In Note naming the form. Do this only when the form really asked for permission in your business&#39;s name. Then build the reply workflow from the previous sections to catch their answer.</p>
+<h2 id="should-you-use-the-wasi-node-or-metas-cloud-api-directly-in-n8n">Should you use the Wasi node or Meta&#39;s Cloud API directly in n8n?</h2>
+<p>n8n has its own WhatsApp Business Cloud node and WhatsApp Trigger, which talk to Meta directly. Both routes are legitimate; they suit different teams.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>n8n&#39;s WhatsApp nodes (Meta direct)</th>
+<th>Wasi node plus Webhook node</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Set-up</td>
+<td>Meta developer account, business portfolio, Meta app, access token and Business Account ID</td>
+<td>Connect your number in Wasi, then one API key</td>
+</tr>
+<tr>
+<td>Runs on n8n Cloud</td>
+<td>Yes, built in</td>
+<td>No; self-hosted only (HTTP Request node works on Cloud)</td>
+</tr>
+<tr>
+<td>Receiving messages</td>
+<td>WhatsApp Trigger; one webhook per Meta app, so test and production URLs overwrite each other</td>
+<td>Wasi webhook to any n8n Webhook node, signed with HMAC</td>
+</tr>
+<tr>
+<td>24-hour window</td>
+<td>The send fails at Meta with 131047</td>
+<td>Refused before Meta with <code>session_window_closed</code></td>
+</tr>
+<tr>
+<td>Waiting for a reply in-flow</td>
+<td>Send and Wait for Response operation</td>
+<td>Separate reply workflow</td>
+</tr>
+<tr>
+<td>Team inbox</td>
+<td>No inbox of its own; messages live in n8n executions</td>
+<td>Every send and reply also appears in Wasi&#39;s shared inbox</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Meta&#39;s per-message charges</td>
+<td>Meta&#39;s charges plus Wasi&#39;s Growth plan at ₹2,999 a month</td>
+</tr>
+</tbody></table></div>
+<p>Choose Meta direct if n8n is the only place messages will ever live and you are comfortable owning a Meta app. Choose a provider when people also need to read and answer the same conversations. If that is you, the full Hub API reference, including every endpoint the node wraps, is at <a href="/developers">Wasi&#39;s developer docs</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Does n8n have a native WhatsApp node?</summary><p>Yes. n8n ships a WhatsApp Business Cloud node and a WhatsApp Trigger that talk to Meta&#39;s Cloud API directly, using an access token from your own Meta app. Provider nodes such as Wasi&#39;s community node sit on top of a provider account instead.</p></details>
+            <details class="faq-item"><summary>Why does my n8n WhatsApp node say success but no message arrives?</summary><p>Success usually means the request was accepted, not delivered. Delivery is reported later through status events, and a message can still fail with codes such as 131049 or 131047, or go nowhere because the number lacks a country code.</p></details>
+            <details class="faq-item"><summary>Can I use the Wasi community node on n8n Cloud?</summary><p>No. Unverified community nodes need a self-hosted n8n. On n8n Cloud, call Wasi&#39;s Hub API with n8n&#39;s built-in HTTP Request node instead.</p></details>
+            <details class="faq-item"><summary>How do I receive WhatsApp replies in n8n?</summary><p>Create a Webhook node, paste its Production URL into Wasi under Settings &gt; Webhook with message.received ticked, and publish the workflow. Verify the x-wasi-signature-256 header before acting on any event.</p></details>
+            <details class="faq-item"><summary>Can n8n send a WhatsApp message to someone who has not messaged me?</summary><p>Only with a Meta-approved template, and only to someone who opted in. Free-form text works only within 24 hours of the customer&#39;s last message.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://www.npmjs.com/package/@sirahdigital/n8n-nodes-wasi" rel="noopener" target="_blank">npm: @sirahdigital/n8n-nodes-wasi</a></li><li><a href="https://docs.n8n.io/integrations/community-nodes/installation/" rel="noopener" target="_blank">n8n docs: Install verified and unverified community nodes</a></li><li><a href="https://docs.n8n.io/integrations/community-nodes/installation/gui-install/" rel="noopener" target="_blank">n8n docs: Install community nodes from the GUI</a></li><li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/" rel="noopener" target="_blank">n8n docs: Webhook node</a></li><li><a href="https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/nodes/Webhook/Webhook.node.ts" rel="noopener" target="_blank">n8n source: Webhook node (Raw Body is stored in the binary property data)</a></li><li><a href="https://docs.n8n.io/build/code-in-n8n/cookbook/code-node/get-the-binary-data-buffer" rel="noopener" target="_blank">n8n docs: Get the binary data buffer (Code node)</a></li><li><a href="https://docs.n8n.io/hosting/configuration/environment-variables/nodes/" rel="noopener" target="_blank">n8n docs: Node environment variables</a></li><li><a href="https://docs.n8n.io/hosting/configuration/environment-variables/security/" rel="noopener" target="_blank">n8n docs: Security environment variables</a></li><li><a href="https://docs.n8n.io/hosting/configuration/task-runners/" rel="noopener" target="_blank">n8n docs: Task runners</a></li><li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.crypto/" rel="noopener" target="_blank">n8n docs: Crypto node</a></li><li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.formtrigger/" rel="noopener" target="_blank">n8n docs: n8n Form Trigger node</a></li><li><a href="https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.whatsapp/" rel="noopener" target="_blank">n8n docs: WhatsApp Business Cloud node</a></li><li><a href="https://docs.n8n.io/integrations/builtin/trigger-nodes/n8n-nodes-base.whatsapptrigger/" rel="noopener" target="_blank">n8n docs: WhatsApp Trigger node</a></li><li><a href="https://docs.n8n.io/integrations/builtin/credentials/whatsapp/" rel="noopener" target="_blank">n8n docs: WhatsApp Business Cloud credentials</a></li><li><a href="https://wasi.sirahagents.com/developers" rel="noopener" target="_blank">Wasi Hub API reference (endpoints, errors, webhooks, signatures)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows, opt-in)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes" rel="noopener" target="_blank">Meta: Cloud API error codes</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

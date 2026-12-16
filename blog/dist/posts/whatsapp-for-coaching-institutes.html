@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp for coaching institutes: from enquiry to fee reminder | Wasi</title>
+  <meta name="description" content="WhatsApp for coaching institutes, step by step: enquiry flows, fee reminder and result templates, Meta&#39;s message categories and a monthly cost example." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-for-coaching-institutes" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-for-coaching-institutes" />
+  <meta property="og:title" content="WhatsApp for coaching institutes: from enquiry to fee reminder | Wasi" />
+  <meta property="og:description" content="WhatsApp for coaching institutes, step by step: enquiry flows, fee reminder and result templates, Meta&#39;s message categories and a monthly cost example." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp for coaching institutes: from enquiry to fee reminder","description":"WhatsApp for coaching institutes, step by step: enquiry flows, fee reminder and result templates, Meta's message categories and a monthly cost example.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-for-coaching-institutes","url":"https://wasi.sirahagents.com/blog/whatsapp-for-coaching-institutes","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp for coaching institutes","articleSection":"Industry playbooks","wordCount":1880,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Industry playbooks","item":"https://wasi.sirahagents.com/blog/category/industry"},{"@type":"ListItem","position":3,"name":"WhatsApp for coaching institutes: from enquiry to fee reminder","item":"https://wasi.sirahagents.com/blog/whatsapp-for-coaching-institutes"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is a fee reminder on WhatsApp a Utility or a Marketing message?","acceptedAnswer":{"@type":"Answer","text":"A reminder that only tells a parent what is due for their own child, with no offer in it, fits Meta's Utility definition. Add a discount or a new-batch pitch and Meta treats it as Marketing, which costs more."}},{"@type":"Question","name":"How much does WhatsApp cost a coaching institute with 300 students?","acceptedAnswer":{"@type":"Answer","text":"In our illustrative month of 2,240 messages, Meta's charges come to about ₹413 at India list rates at the time of writing (December 2026), before GST. The software you send through, such as Wasi's Growth plan at ₹2,999 a month, is a separate cost."}},{"@type":"Question","name":"Can a coaching institute send WhatsApp messages to students who are minors?","acceptedAnswer":{"@type":"Answer","text":"India's DPDP Act treats anyone under 18 as a child and requires verifiable consent from a parent before a child's personal data is processed. Collect the parent's number and opt-in on the admission form, send fee and result messages to the parent, and take legal advice on how the Act applies to you."}},{"@type":"Question","name":"Why did my fee reminder broadcast stop at 250 parents?","acceptedAnswer":{"@type":"Answer","text":"A new business portfolio can reach only 250 unique people outside a customer service window in any moving 24 hours. Split the send across two days, or complete business verification, one of the paths to the 2,000 tier."}},{"@type":"Question","name":"Do I need the WhatsApp Business API, or is the free app enough for a coaching centre?","acceptedAnswer":{"@type":"Answer","text":"The free app works for a handful of chats on one phone. Once several counsellors answer enquiries and you send fee reminders to hundreds of parents, you need the API for approved templates, plus a provider's shared inbox and automation."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/industry">Industry playbooks</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp for coaching institutes: from enquiry to fee reminder</h1>
+        <p class="blog-post-lede">WhatsApp for coaching institutes, step by step: enquiry flows, fee reminder and result templates, Meta&#39;s message categories and a monthly cost example.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-does-the-student-journey-look-like-on-whatsapp">What does the student journey look like on WhatsApp?</a></li><li><a href="#how-do-you-answer-enquiries-when-no-counsellor-is-online">How do you answer enquiries when no counsellor is online?</a></li><li><a href="#which-templates-does-an-institute-need">Which templates does an institute need?</a></li><li><a href="#how-do-you-send-fee-reminders-and-results-to-the-right-people">How do you send fee reminders and results to the right people?</a></li><li><a href="#what-will-whatsapp-cost-a-300-student-institute">What will WhatsApp cost a 300-student institute?</a></li><li><a href="#how-do-you-handle-consent-when-students-are-under-18">How do you handle consent when students are under 18?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A coaching institute should use WhatsApp at every stage of the student journey: answer enquiries while the 24-hour customer service window is open, follow up later only with an approved template, and send admission, timetable, fee and result messages as Utility templates that contain no offers. In our worked example, a 300-student institute&#39;s Meta charges come to about ₹413 a month at December 2026 India rates, before GST.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Replies to a student or parent who wrote to you in the last 24 hours are Service messages; anything you start after that must be an approved template.</li>
+<li>Fee, timetable and result messages stay Utility only while they contain nothing promotional.</li>
+<li>One promotional send to 300 people costs more than a month of Utility messages to the same families.</li>
+<li>India&#39;s DPDP Act treats anyone under 18 as a child, so get the parent&#39;s consent and send money and marks messages to the parent.</li>
+</ul>
+</blockquote>
+<h2 id="what-does-the-student-journey-look-like-on-whatsapp">What does the student journey look like on WhatsApp?</h2>
+<p>A counsellor&#39;s personal phone breaks in the first admission rush. The fix is to treat each stage as a different kind of message. Meta puts every business message in a <strong>category</strong>, which decides both when you may send it and what it costs. Template messages (pre-approved messages WhatsApp lets you send first) are Marketing, Utility or Authentication. Free-form replies inside an open customer service window are Service messages. Here is the journey for a NEET and JEE centre.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Who writes first</th>
+<th>Meta category</th>
+<th>Where it lives in Wasi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Enquiry (&quot;what are the fees?&quot;)</td>
+<td>Student or parent</td>
+<td>Service, inside the 24-hour window</td>
+<td>Automation &gt; Rules starting a flow with Send Buttons and Capture Reply</td>
+</tr>
+<tr>
+<td>Counselling and demo class</td>
+<td>Student, then you</td>
+<td>Service while the window is open; a Marketing template after it closes</td>
+<td>Forms (a booking form with live slots), a Notify Team step, chat assignment</td>
+</tr>
+<tr>
+<td>Admission confirmed</td>
+<td>You</td>
+<td>Utility template</td>
+<td>Send from Chat; an Add Tag action marks the batch</td>
+</tr>
+<tr>
+<td>Timetable, exam schedule and batch changes</td>
+<td>You</td>
+<td>Utility template</td>
+<td>Campaigns to the batch tag</td>
+</tr>
+<tr>
+<td>Attendance and absence alerts</td>
+<td>You</td>
+<td>Utility template</td>
+<td>The Hub API from your attendance software, or a campaign from an exported list</td>
+</tr>
+<tr>
+<td>Fee reminders</td>
+<td>You</td>
+<td>Utility template</td>
+<td>Campaigns to a &quot;fee due&quot; tag, or the Hub API</td>
+</tr>
+<tr>
+<td>Test results</td>
+<td>You</td>
+<td>Utility template</td>
+<td>Contacts &gt; Import CSV with the marks, then a campaign</td>
+</tr>
+<tr>
+<td>New batch or crash-course offers</td>
+<td>You</td>
+<td>Marketing template</td>
+<td>Campaigns to &quot;Replied in last 30 days&quot;; Sequences for a series</td>
+</tr>
+</tbody></table></div>
+<p>Two rules sit under this table. The <strong>24-hour customer service window</strong> opens when the student or parent messages you, and each new message restarts it; once it closes, only an approved template goes through (the <a href="/blog/whatsapp-24-hour-window">24-hour window timeline</a> covers the edge cases). And you may message only people who opted in, window or not.</p>
+<h2 id="how-do-you-answer-enquiries-when-no-counsellor-is-online">How do you answer enquiries when no counsellor is online?</h2>
+<p>Because the student writes first, everything you send back is a Service reply, so you can use reply buttons and lists, which work only while the window is open.</p>
+<h3 id="step-1-catch-the-first-message">Step 1: catch the first message</h3>
+<p>Open <strong>Automation &gt; Rules &gt; New Rule</strong>. A rule can start on a keyword (matched as a whole word, exactly, or anywhere in the message), on a new chat, or on the prefilled text of a QR code printed on your pamphlet.</p>
+<h3 id="step-2-ask-what-they-want">Step 2: ask what they want</h3>
+<p>In <strong>Automation &gt; Flows &gt; New Flow</strong>, begin with a Send Buttons step: NEET, JEE, Foundation (Class 9-10). Meta allows up to 3 reply buttons per message, each label up to 20 characters. For more courses, use a Send List step, which holds up to 10 rows.</p>
+<h3 id="step-3-capture-the-details">Step 3: capture the details</h3>
+<p>Add a <strong>Capture Reply</strong> step for each question, such as &quot;Which class are you in?&quot; and &quot;Which area of Coimbatore do you live in?&quot;. Each answer is saved to a contact field you create under Settings &gt; Attributes. A reply that does not fit the field&#39;s type, such as text typed into a number field, is skipped and the flow carries on, so nobody gets stuck. Capture Reply stores text only, not photos of mark sheets.</p>
+<h3 id="step-4-hand-over-to-a-person">Step 4: hand over to a person</h3>
+<p>Finish with a Notify Team step. In the morning a counsellor takes the chat in the shared inbox and finds the course, class and area already filled in. For messages no keyword matches, a catch-all <code>*</code> rule can send a short holding reply; Wasi sends it at most once per conversation every 24 hours.</p>
+<p>Enquiries from ads that click to WhatsApp carry a bonus: replying within the window to someone who came from such an ad on Android or iOS opens a free entry point window that may stay open for up to 7 days, in which Marketing, Utility, Authentication and Service messages are free.</p>
+<h2 id="which-templates-does-an-institute-need">Which templates does an institute need?</h2>
+<p>Meta defines Utility strictly: non-promotional, and either specific to the person (their admission, their fee, their child&#39;s result) or something they asked for. Mix in an offer and it counts as Marketing. Since 9 April 2025, Meta approves a misfiled Utility template as Marketing instead of rejecting it, and it re-checks approved templates later, so &quot;pay before the 5th and get 10% off&quot; belongs in a template of its own. If it has already happened, see <a href="/blog/whatsapp-utility-template-changed-to-marketing">why a Utility template gets changed to Marketing</a>.</p>
+<p>The examples use <strong>named parameters</strong> such as <code>{{student_name}}</code>: lowercase letters and underscores, each needing a sample value when you submit. None starts or ends with a variable, and the rupee sign sits outside the braces, because both mistakes are on Meta&#39;s list of rejection reasons. Sunrise Academy is a made-up name.</p>
+<p>Admission confirmation, to the parent (Utility):</p>
+<pre tabindex="0"><code>Dear parent, {{student_name}} has been admitted to the {{course_name}} batch at Sunrise Academy. Classes begin on {{start_date}} at our Gandhipuram centre. Reply to this message if you have any questions about the timetable or the study material.</code></pre>
+<p>Fee reminder, to the parent (Utility):</p>
+<pre tabindex="0"><code>Dear parent, this is a reminder that the {{month_name}} fee of ₹{{amount}} for {{student_name}} is due on {{due_date}}. You can pay at the front office or using the link your counsellor shared. Please ignore this message if you have already paid.</code></pre>
+<p>Test result, to the parent (Utility):</p>
+<pre tabindex="0"><code>Dear parent, the marks for {{student_name}} in the {{test_name}} mock test are ready: {{score}} out of {{max_score}}. The faculty has added notes on the questions that were missed, and the answer sheet can be collected from the centre this week.</code></pre>
+<p>Demo class follow-up after the window has closed (Marketing):</p>
+<pre tabindex="0"><code>Hello {{contact_name}}, thank you for asking about our {{course_name}} course last week. A free demo class runs this Saturday at 10 am at our Gandhipuram centre. Reply YES and we will hold a seat for you.</code></pre>
+<p>Wasi&#39;s Create Template dialog checks these formatting rules as you type, but it cannot predict Meta&#39;s category decision, so check the category after review.</p>
+<h2 id="how-do-you-send-fee-reminders-and-results-to-the-right-people">How do you send fee reminders and results to the right people?</h2>
+<p>Wasi does not connect to fee, attendance or LMS software, so there are two routes.</p>
+<p><strong>From a spreadsheet.</strong> Export the parents with dues from your fee register. In <strong>Contacts &gt; Import CSV</strong>, choose which column fills which contact field (student name, amount, due date) and add a tag such as <code>fee-due-feb</code> to everyone in the file. Then create a campaign with the fee reminder template for that tag. The campaign wizard maps each <code>{{variable}}</code> to a source, starting with a contact field of the same name, and warns you when a source does not fit the variable&#39;s name, so a reminder reading &quot;fee for 9190...&quot; shows up in the Review step instead of on 300 phones. Results work the same way.</p>
+<p><strong>From your own software.</strong> If your fee or attendance system can make an HTTP call, it can send the same approved template through Wasi&#39;s Hub API, described in the <a href="/developers">API reference</a>, either directly or through an automation tool such as n8n.</p>
+<p>One Meta limit catches institutes in their first month. A new business portfolio can reach only <strong>250 unique people</strong> outside a customer service window in any moving 24 hours, so reminders to 300 parents on the 1st will not all go through. Split them across two days, or complete business verification, one of three paths to the 2,000 tier. The <a href="/blog/whatsapp-business-api-limit-250-per-day">explainer on the 250-a-day limit</a> covers the other two.</p>
+<p>Sequences (<strong>Automation &gt; Sequences</strong>) suit promotions instead: up to 20 approved templates with waits between them, inside an India-time send window, stopping as soon as a contact opts out. They run from when someone joins, not on a due date.</p>
+<h2 id="what-will-whatsapp-cost-a-300-student-institute">What will WhatsApp cost a 300-student institute?</h2>
+<p>An illustration, not a quote. The rates are Meta&#39;s India list rates from WhatsApp&#39;s own rate tool at the time of writing (December 2026), before GST: ₹0.8631 per delivered Marketing message and ₹0.115 per Utility message. Service messages are also ₹0.115, but the first 1,000 delivered Service messages each month are free for every business phone number. Meta charges per delivered message, and messages students and parents send you are never charged.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Per month</th>
+<th>Category</th>
+<th>Rate (₹)</th>
+<th>Monthly (₹)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Replies to about 150 enquiries</td>
+<td>600</td>
+<td>Service</td>
+<td>inside the 1,000 free</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>Admission confirmations</td>
+<td>40</td>
+<td>Utility</td>
+<td>0.115</td>
+<td>4.60</td>
+</tr>
+<tr>
+<td>Batch updates, 2 per student</td>
+<td>600</td>
+<td>Utility</td>
+<td>0.115</td>
+<td>69.00</td>
+</tr>
+<tr>
+<td>Fee reminders, plus 100 second reminders</td>
+<td>400</td>
+<td>Utility</td>
+<td>0.115</td>
+<td>46.00</td>
+</tr>
+<tr>
+<td>One mock test result per student</td>
+<td>300</td>
+<td>Utility</td>
+<td>0.115</td>
+<td>34.50</td>
+</tr>
+<tr>
+<td>New-batch announcement to past enquirers</td>
+<td>300</td>
+<td>Marketing</td>
+<td>0.8631</td>
+<td>258.93</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>2,240</strong></td>
+<td></td>
+<td></td>
+<td><strong>413.03</strong></td>
+</tr>
+</tbody></table></div>
+<p>Utility messages sent inside an open window have been charged again since 1 October 2026, so every one counts here. We have not confirmed how GST applies. The single Marketing send costs ₹258.93, more than the ₹154.10 for all four Utility lines together: the clearest money argument for keeping reminders free of offers.</p>
+<p>Software is a separate line. Wasi&#39;s Growth plan is ₹2,999 a month, and Meta bills its message charges to your own WhatsApp account, with no markup from Wasi. For a larger institute, the <a href="/blog/whatsapp-business-api-cost-per-month-india">worked monthly bills for Indian businesses</a> show how the total moves.</p>
+<h2 id="how-do-you-handle-consent-when-students-are-under-18">How do you handle consent when students are under 18?</h2>
+<p>WhatsApp&#39;s rule comes first: message only people who gave you their number and agreed to hear from your institute, and stop whenever someone asks, on WhatsApp or off it. The opt-in must name your institute and say clearly that the person is agreeing to messages.</p>
+<p>India&#39;s Digital Personal Data Protection Act, 2023 adds rules that weigh more heavily on coaching centres than on most businesses:</p>
+<ul>
+<li>Anyone who has not turned 18 is a &quot;child&quot; (section 2(f)).</li>
+<li>Before processing a child&#39;s personal data, you must get verifiable consent from a parent or lawful guardian (section 9(1)). How that consent is verified is left to the Rules.</li>
+<li>You may not track, behaviourally monitor or target advertising at children (section 9(3)), though the Rules can exempt some classes of business and purposes.</li>
+<li>Breaching these duties can attract a penalty of up to ₹200 crore under the Act&#39;s Schedule.</li>
+</ul>
+<p>The DPDP Rules, 2025 come into force in phases, so take legal advice on what applies to you and from when; this is general information, not legal advice. Sensible practice meanwhile:</p>
+<ul>
+<li>Put the WhatsApp opt-in on the admission form as its own unticked line, signed by the parent and naming your institute.</li>
+<li>Send fees, marks and attendance to the parent&#39;s number, and ask the parent before adding a student&#39;s own number, even for timetable updates.</li>
+<li>Send promotions to the parent too, and keep marks and fee amounts out of groups.</li>
+<li>Record when and how each opt-in was given. Wasi keeps a marketing-consent status on every contact and never sends a Marketing template to a contact marked opted out.</li>
+</ul>
+<p>When your admission form and templates are ready, <a href="/marketing/signup.html">sign up for Wasi</a>, connect your institute&#39;s number through Meta&#39;s Embedded Signup, and build the enquiry flow before the next admission season.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Is a fee reminder on WhatsApp a Utility or a Marketing message?</summary><p>A reminder that only tells a parent what is due for their own child, with no offer in it, fits Meta&#39;s Utility definition. Add a discount or a new-batch pitch and Meta treats it as Marketing, which costs more.</p></details>
+            <details class="faq-item"><summary>How much does WhatsApp cost a coaching institute with 300 students?</summary><p>In our illustrative month of 2,240 messages, Meta&#39;s charges come to about ₹413 at India list rates at the time of writing (December 2026), before GST. The software you send through, such as Wasi&#39;s Growth plan at ₹2,999 a month, is a separate cost.</p></details>
+            <details class="faq-item"><summary>Can a coaching institute send WhatsApp messages to students who are minors?</summary><p>India&#39;s DPDP Act treats anyone under 18 as a child and requires verifiable consent from a parent before a child&#39;s personal data is processed. Collect the parent&#39;s number and opt-in on the admission form, send fee and result messages to the parent, and take legal advice on how the Act applies to you.</p></details>
+            <details class="faq-item"><summary>Why did my fee reminder broadcast stop at 250 parents?</summary><p>A new business portfolio can reach only 250 unique people outside a customer service window in any moving 24 hours. Split the send across two days, or complete business verification, one of the paths to the 2,000 tier.</p></details>
+            <details class="faq-item"><summary>Do I need the WhatsApp Business API, or is the free app enough for a coaching centre?</summary><p>The free app works for a handful of chats on one phone. Once several counsellors answer enquiries and you send fee reminders to hundreds of parents, you need the API for approved templates, plus a provider&#39;s shared inbox and automation.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: Pricing on the WhatsApp Business Platform</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform pricing and rate calculator</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorization</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview (parameter formats)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review (rejection reasons)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-reply-buttons-messages" rel="noopener" target="_blank">Meta: Interactive reply buttons messages</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-list-messages" rel="noopener" target="_blank">Meta: Interactive list messages</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" rel="noopener" target="_blank">Meta: Messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" rel="noopener" target="_blank">Meta: Getting opt-in for WhatsApp</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li><li><a href="https://developers.facebook.com/documentation/ads-commerce/marketing-api/ad-creative/messaging-ads/click-to-whatsapp" rel="noopener" target="_blank">Meta: Click-to-WhatsApp ads</a></li><li><a href="https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf" rel="noopener" target="_blank">Digital Personal Data Protection Act, 2023 (Gazette of India), sections 2(f) and 9 and the Schedule</a></li><li><a href="https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf" rel="noopener" target="_blank">PIB backgrounder on the DPDP Rules, 2025 (phased compliance)</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

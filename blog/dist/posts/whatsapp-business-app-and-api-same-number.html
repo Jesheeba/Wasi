@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Business app and API on the same number: coexistence | Wasi</title>
+  <meta name="description" content="You can run the WhatsApp Business app and API on the same number. See what syncs, what stops working and how to set it up for an Indian business." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-business-app-and-api-same-number" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-business-app-and-api-same-number" />
+  <meta property="og:title" content="WhatsApp Business app and API on the same number: coexistence | Wasi" />
+  <meta property="og:description" content="You can run the WhatsApp Business app and API on the same number. See what syncs, what stops working and how to set it up for an Indian business." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Business app and API on the same number: coexistence","description":"You can run the WhatsApp Business app and API on the same number. See what syncs, what stops working and how to set it up for an Indian business.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-business-app-and-api-same-number","url":"https://wasi.sirahagents.com/blog/whatsapp-business-app-and-api-same-number","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp business app and api same number","articleSection":"WhatsApp API basics","wordCount":1905,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"WhatsApp API basics","item":"https://wasi.sirahagents.com/blog/category/basics"},{"@type":"ListItem","position":3,"name":"WhatsApp Business app and API on the same number: coexistence","item":"https://wasi.sirahagents.com/blog/whatsapp-business-app-and-api-same-number"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I use the same number on the WhatsApp Business app and the API?","acceptedAnswer":{"@type":"Answer","text":"Yes. Meta's coexistence option lets you connect a number that is already on the WhatsApp Business app to the Cloud API through a provider, and keep using the app on your phone. You need app version 2.24.17 or higher."}},{"@type":"Question","name":"Will I lose my WhatsApp chats if I connect my number to the API?","acceptedAnswer":{"@type":"Answer","text":"No. Your chats stay in the Business app on your phone. Meta lets a provider sync up to 6 months of past one-to-one chats, but only within 24 hours of onboarding, and not every provider imports them, so ask before you connect."}},{"@type":"Question","name":"Are messages I send from the WhatsApp Business app charged after coexistence?","acceptedAnswer":{"@type":"Answer","text":"No. Meta says messages sent from the Business app continue to be free. Messages sent through the API are charged at Cloud API rates."}},{"@type":"Question","name":"What happens to my broadcast lists after coexistence?","acceptedAnswer":{"@type":"Answer","text":"Existing lists become read-only and you cannot create new ones in the app. Send bulk messages through the API with approved templates instead."}},{"@type":"Question","name":"Can a coexistence number get the WhatsApp blue tick?","acceptedAnswer":{"@type":"Answer","text":"Meta does not grant the blue tick (Official Business Account) to WhatsApp Business app numbers, and its documentation does not say how that rule treats a coexistence number. Meta Verified, a paid subscription, is the other route where it is available."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/basics">WhatsApp API basics</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp Business app and API on the same number: coexistence</h1>
+        <p class="blog-post-lede">You can run the WhatsApp Business app and API on the same number. See what syncs, what stops working and how to set it up for an Indian business.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-is-whatsapp-coexistence-in-plain-words">What is WhatsApp coexistence, in plain words?</a></li><li><a href="#what-do-you-need-before-you-connect">What do you need before you connect?</a></li><li><a href="#what-changes-in-the-app-after-you-connect">What changes in the app after you connect?</a></li><li><a href="#what-does-coexistence-cost">What does coexistence cost?</a></li><li><a href="#what-does-a-month-look-like-for-a-small-shop">What does a month look like for a small shop?</a></li><li><a href="#how-do-you-connect-your-number-in-wasi">How do you connect your number in Wasi?</a></li><li><a href="#should-you-use-coexistence-or-a-new-number">Should you use coexistence, or a new number?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>Yes, one phone number can run the WhatsApp Business app and the WhatsApp Business API at the same time. Meta calls this <strong>coexistence</strong>: you connect the number you already use on the app to the Cloud API through a provider, keep chatting from your phone, and add a team inbox, templates and campaigns on top. A few app features switch off when you connect, and what reaches your provider&#39;s inbox depends on the provider, so read the limits below first.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Coexistence connects an existing WhatsApp Business app number to the Cloud API without giving up the app. You need app version 2.24.17 or higher and a provider that is a Meta Solution Partner or Tech Provider.</li>
+<li>Broadcast lists become read-only, linked devices are logged out, and disappearing messages, view-once and live location stop working in one-to-one chats.</li>
+<li>Messages from the app stay free. Messages sent through the API are charged at Meta&#39;s rates, and app messages never open or extend the API&#39;s 24-hour window.</li>
+<li>Agree who replies from where. A reply sent from the phone may not show in your provider&#39;s inbox, so two people can answer the same customer.</li>
+</ul>
+</blockquote>
+<h2 id="what-is-whatsapp-coexistence-in-plain-words">What is WhatsApp coexistence, in plain words?</h2>
+<p>Before coexistence you had to choose. Either your number lived in the WhatsApp Business app (free, made for replying by hand), or it moved to the WhatsApp Business Platform, the official API that most businesses reach through a provider, and the app stopped working on it.</p>
+<p>Coexistence removes that choice. According to Meta&#39;s onboarding documentation, a business can connect its existing app number to the <strong>WhatsApp Cloud API</strong> through a provider&#39;s Embedded Signup (the &quot;Connect WhatsApp&quot; pop-up inside a provider&#39;s dashboard). The owner keeps chatting one to one in the app, while the business sends high volumes through the API. Meta says it keeps message history between the app and the API in sync.</p>
+<p>For an Indian small business this is usually the right move. Your customers already know the number. It is printed on your shop board, your Google listing and years of old bills. Changing it to get a team inbox costs you enquiries; coexistence lets you keep it.</p>
+<h2 id="what-do-you-need-before-you-connect">What do you need before you connect?</h2>
+<p>Use this as a checklist. Each item comes from Meta&#39;s requirements or from Wasi&#39;s own before-you-start list.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WhatsApp Business app is version 2.24.17 or newer</td>
+<td>Meta&#39;s minimum for coexistence. Update from the Play Store or App Store first.</td>
+</tr>
+<tr>
+<td>The number is on the <strong>Business</strong> app, not personal WhatsApp</td>
+<td>Coexistence is for WhatsApp Business app numbers.</td>
+</tr>
+<tr>
+<td>Your provider is a Solution Partner or Tech Provider</td>
+<td>Meta allows coexistence onboarding only through these partners.</td>
+</tr>
+<tr>
+<td>No other provider manages the number</td>
+<td>If another provider already has it, release it there first.</td>
+</tr>
+<tr>
+<td>Admin access to your Meta business account</td>
+<td>The signup window asks you to pick a business and number and grant access.</td>
+</tr>
+<tr>
+<td>The phone with the number is in your hand</td>
+<td>Meta sends a message to the Business app on that phone, and you finish the connection there.</td>
+</tr>
+<tr>
+<td>You know which broadcast lists you still use</td>
+<td>They become read-only once connected.</td>
+</tr>
+<tr>
+<td>You have noted your linked devices</td>
+<td>Laptops and tablets are logged out and must be linked again.</td>
+</tr>
+</tbody></table></div>
+<h2 id="what-changes-in-the-app-after-you-connect">What changes in the app after you connect?</h2>
+<p>This is where most guides go quiet. Here is the full list from Meta&#39;s documentation, grouped by how much it affects a typical shop or clinic.</p>
+<h3 id="things-that-stop-or-change">Things that stop or change</h3>
+<ul>
+<li><strong>Broadcast lists</strong> become read-only. You cannot create new ones. Bulk messages now go through the API using approved templates (pre-approved messages WhatsApp lets you send first), such as a <a href="/whatsapp-templates/general/seasonal-greeting">festive greeting template</a>.</li>
+<li><strong>Disappearing messages, view-once and live location</strong> are turned off for one-to-one chats.</li>
+<li><strong>Linked devices</strong> (companion devices such as WhatsApp Web on the shop laptop) are unlinked. You can link them again, but WhatsApp for Windows and WearOS are not supported.</li>
+<li><strong>Throughput</strong> for the number is fixed at 20 messages per second. That is enough for most small businesses; it only matters for very large campaigns.</li>
+</ul>
+<h3 id="things-that-keep-working-but-only-in-the-app">Things that keep working, but only in the app</h3>
+<ul>
+<li><strong>Calls</strong>, the <strong>catalog</strong>, <strong>labels</strong>, <strong>quick replies</strong>, and <strong>greeting and away messages</strong> keep working on your phone. Meta does not support them through the API, so a provider&#39;s dashboard will not show your labels or send your away message.</li>
+<li><strong>Group chats</strong> stay in the app and are not synced to the API.</li>
+</ul>
+<h3 id="what-happens-to-old-chats">What happens to old chats</h3>
+<p>Your chats stay on your phone. During signup Meta asks whether you want to share your chat history, and a provider can then sync up to the last 6 months of one-to-one chats, but only once and only within 24 hours of onboarding. Miss that window and the only way back is to disconnect the number and go through signup again. Ask your provider what it imports before you connect, not after.</p>
+<h2 id="what-does-coexistence-cost">What does coexistence cost?</h2>
+<p>You pay Meta for API messages and nothing extra for app messages. Meta&#39;s rules, at the time of writing (December 2026):</p>
+<ul>
+<li>Messages you send from the <strong>WhatsApp Business app stay free</strong>.</li>
+<li>Messages sent through the <strong>API</strong> are charged at Cloud API prices, per delivered message.</li>
+<li>App messages <strong>do not open, extend or affect</strong> the API&#39;s customer service window. Only the customer&#39;s own message or call does that (our guide to the <a href="/blog/whatsapp-24-hour-window">WhatsApp 24-hour window</a> walks through the window hour by hour).</li>
+</ul>
+<p>Meta&#39;s India list rates at the time of writing (December 2026), before GST:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you send through the API</th>
+<th>Rate per delivered message</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Marketing template (offers, festive greetings)</td>
+<td>₹0.8631</td>
+</tr>
+<tr>
+<td>Utility template (order updates, reminders)</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Service reply (free-form, inside the 24-hour window)</td>
+<td>First 1,000 a month per number free, then ₹0.115</td>
+</tr>
+</tbody></table></div>
+<p>Your provider&#39;s subscription is separate, so add it to these Meta charges when you budget. Our guide to <a href="/blog/whatsapp-business-api-cost-per-month-india">WhatsApp Business API cost per month in India</a> works through three full monthly bills.</p>
+<h2 id="what-does-a-month-look-like-for-a-small-shop">What does a month look like for a small shop?</h2>
+<p>Here is an illustrative example. Say you run a saree shop in Madurai. You answer customers yourself on the Business app, and two staff members help during the festive season. You connect the shop number with coexistence and add a team inbox.</p>
+<p><strong>Monday, 10 am IST.</strong> You send a Deepavali offer to 800 customers who opted in, as a Marketing template through the API. If all 800 are delivered, Meta charges 800 x ₹0.8631 = <strong>₹690.48</strong>, before GST. Two things to know: the broadcast list on your phone is no longer an option, and a new business portfolio can message only <a href="/blog/whatsapp-business-api-limit-250-per-day">250 people a day</a> outside the 24-hour window, so this send assumes your limit has already grown to 2,000. Verifying your business is one of the ways to reach 2,000.</p>
+<p><strong>Monday, 11 am to 9 pm.</strong> About 150 customers reply with questions about colours and stock. Each reply opens a 24-hour window for that customer.</p>
+<ul>
+<li>Your staff answer from the team inbox. These are service messages. Across the month, the shop sends 1,200 of them; the first 1,000 are free and the other 200 cost 200 x ₹0.115 = <strong>₹23</strong>.</li>
+<li>You also answer a few regulars from your phone on the way home. Those messages cost nothing.</li>
+</ul>
+<p><strong>The catch.</strong> Your phone replies may not appear in the team inbox. A staff member opens the same chat the next morning, sees an unanswered question and replies again. The customer gets two answers, sometimes with two different prices.</p>
+<p><strong>The fix is a rule, not software.</strong> Write it down for the team:</p>
+<ol>
+<li>Regulars and VIP customers: owner answers from the phone.</li>
+<li>Everyone else: staff answer from the team inbox only.</li>
+<li>If the owner replies to anyone else from the phone, add a note in the inbox so staff do not reply twice.</li>
+</ol>
+<p>This works with any provider. It matters most with providers that do not show phone replies in the inbox.</p>
+<h2 id="how-do-you-connect-your-number-in-wasi">How do you connect your number in Wasi?</h2>
+<p>Wasi is a WhatsApp CRM built on Meta&#39;s official Cloud API, and its connect flow supports numbers that are already on the Business app.</p>
+<h3 id="step-1-create-your-account">Step 1: Create your account</h3>
+<p><a href="/marketing/signup.html">Sign up for Wasi</a>, choose the Growth plan and complete payment.</p>
+<h3 id="step-2-open-the-connect-window">Step 2: Open the connect window</h3>
+<p>Go to <strong>Settings &gt; WhatsApp &gt; Connect WhatsApp</strong>. The guide on that screen says: &quot;Pick your business and number. Use a number already on the WhatsApp Business app, or a new one that can receive an SMS or call.&quot;</p>
+<h3 id="step-3-finish-on-your-phone">Step 3: Finish on your phone</h3>
+<p>Log in with the Facebook account that manages your business, then pick the business and the number. Meta sends a message to the WhatsApp Business app on your phone; open it, tap Connect and follow the steps there. Keep the pop-up open until it finishes, because closing it halfway leaves the connection unfinished.</p>
+<h3 id="step-4-check-the-inbox">Step 4: Check the inbox</h3>
+<p>New customer messages now arrive in <strong>Chat</strong>, where your team can assign, tag and reply.</p>
+<p>Be clear on what Wasi does not do with a coexistence number, at the time of writing (December 2026):</p>
+<ul>
+<li><strong>Replies you send from your phone do not appear in Wasi&#39;s inbox.</strong> Customer messages do; your own phone replies do not yet. Use the rule from the example above.</li>
+<li><strong>Past chats are not imported</strong>, even if you agree to share history during signup. They stay on your phone.</li>
+<li><strong>WhatsApp calling through Wasi is not available</strong> on a coexistence number. Meta refused it when tried. Customers can still call you in the Business app.</li>
+<li><strong>Your display name</strong> is changed in the Business app, not in Wasi. Settings &gt; WhatsApp shows the steps.</li>
+</ul>
+<h2 id="should-you-use-coexistence-or-a-new-number">Should you use coexistence, or a new number?</h2>
+<p>Pick by what you need most.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Your situation</th>
+<th>Best option</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One person answers everything, a handful of chats a day, no campaigns</td>
+<td>Stay on the WhatsApp Business app alone</td>
+</tr>
+<tr>
+<td>Customers know your number, and you want a team inbox, templates and campaigns</td>
+<td>Coexistence on your existing number</td>
+</tr>
+<tr>
+<td>The owner wants to keep answering from the phone</td>
+<td>Coexistence, with a written rule on who replies where</td>
+</tr>
+<tr>
+<td>You want the blue tick (Official Business Account)</td>
+<td>A new number on the API only. Meta does not grant it to Business app numbers, its documentation is silent on coexistence numbers, and you still need a verified business, 30 days on the platform, two-step verification and an approved display name</td>
+</tr>
+<tr>
+<td>You need WhatsApp calling inside your CRM</td>
+<td>A new number on the API only, since Meta does not support calls through the API on a coexistence number</td>
+</tr>
+</tbody></table></div>
+<p>Two points apply to every option on the API. First, Meta limits how many different people you can message outside the 24-hour window in a moving 24 hours, starting at 250 for a new business portfolio. Second, you may message only people who have opted in to hear from you.</p>
+<p>Where a verified badge matters for trust, Meta Verified is a paid subscription whose plans include one, though subscribing does not guarantee the badge. Meta says it may not be available to every business yet, so check in the Business app under Settings or Business Tools before you count on it.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can I use the same number on the WhatsApp Business app and the API?</summary><p>Yes. Meta&#39;s coexistence option lets you connect a number that is already on the WhatsApp Business app to the Cloud API through a provider, and keep using the app on your phone. You need app version 2.24.17 or higher.</p></details>
+            <details class="faq-item"><summary>Will I lose my WhatsApp chats if I connect my number to the API?</summary><p>No. Your chats stay in the Business app on your phone. Meta lets a provider sync up to 6 months of past one-to-one chats, but only within 24 hours of onboarding, and not every provider imports them, so ask before you connect.</p></details>
+            <details class="faq-item"><summary>Are messages I send from the WhatsApp Business app charged after coexistence?</summary><p>No. Meta says messages sent from the Business app continue to be free. Messages sent through the API are charged at Cloud API rates.</p></details>
+            <details class="faq-item"><summary>What happens to my broadcast lists after coexistence?</summary><p>Existing lists become read-only and you cannot create new ones in the app. Send bulk messages through the API with approved templates instead.</p></details>
+            <details class="faq-item"><summary>Can a coexistence number get the WhatsApp blue tick?</summary><p>Meta does not grant the blue tick (Official Business Account) to WhatsApp Business app numbers, and its documentation does not say how that rule treats a coexistence number. Meta Verified, a paid subscription, is the other route where it is available.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (coexistence)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/official-business-accounts" rel="noopener" target="_blank">Meta: Official Business Accounts</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" rel="noopener" target="_blank">Meta: Messaging limits</a></li><li><a href="https://faq.whatsapp.com/3872729742954601" rel="noopener" target="_blank">WhatsApp Help Centre: Meta Verified for Business</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform rate calculator (India rates)</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

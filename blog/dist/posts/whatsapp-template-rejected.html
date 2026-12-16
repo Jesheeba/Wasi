@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why was my WhatsApp template rejected? Every reason with a fix | Wasi</title>
+  <meta name="description" content="WhatsApp template rejected? See where Meta shows the reason, every reason it lists with a fix and a before/after rewrite, and the OTP category trap." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-template-rejected" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-template-rejected" />
+  <meta property="og:title" content="Why was my WhatsApp template rejected? Every reason with a fix | Wasi" />
+  <meta property="og:description" content="WhatsApp template rejected? See where Meta shows the reason, every reason it lists with a fix and a before/after rewrite, and the OTP category trap." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Why was my WhatsApp template rejected? Every reason with a fix","description":"WhatsApp template rejected? See where Meta shows the reason, every reason it lists with a fix and a before/after rewrite, and the OTP category trap.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-template-rejected","url":"https://wasi.sirahagents.com/blog/whatsapp-template-rejected","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp template rejected","articleSection":"Templates","wordCount":1753,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Templates","item":"https://wasi.sirahagents.com/blog/category/templates"},{"@type":"ListItem","position":3,"name":"Why was my WhatsApp template rejected? Every reason with a fix","item":"https://wasi.sirahagents.com/blog/whatsapp-template-rejected"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long does WhatsApp template approval take?","acceptedAnswer":{"@type":"Answer","text":"Meta reviews templates with automated systems and manual review, and says a decision can take up to 24 hours."}},{"@type":"Question","name":"Where can I see why my WhatsApp template was rejected?","acceptedAnswer":{"@type":"Answer","text":"Meta posts a rejection notification with the reason in Business Support Home, notifies you in WhatsApp Manager and sends the details by email. If you use a provider, its dashboard usually shows the reason on the template too."}},{"@type":"Question","name":"Can I edit a rejected WhatsApp template and submit it again?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can edit a rejected template and resubmit it, or appeal the decision. Appeals must include a sample, and Meta says it decides them within 24 hours."}},{"@type":"Question","name":"Why was my OTP template rejected?","acceptedAnswer":{"@type":"Answer","text":"One-time passcodes can only be sent with an Authentication template. An OTP submitted as Utility or Marketing can be rejected as INCORRECT_CATEGORY, and since 1 December 2026 Meta sets such templates to rejected one day after its notice, with no review possible."}},{"@type":"Question","name":"Can a WhatsApp template start or end with a variable?","acceptedAnswer":{"@type":"Answer","text":"No. Meta lists a template that starts or ends with a variable as a common rejection reason. Put fixed words before the first variable and after the last one."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/templates">Templates</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>Why was my WhatsApp template rejected? Every reason with a fix</h1>
+        <p class="blog-post-lede">WhatsApp template rejected? See where Meta shows the reason, every reason it lists with a fix and a before/after rewrite, and the OTP category trap.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#where-do-you-see-the-rejection-reason">Where do you see the rejection reason?</a></li><li><a href="#every-rejection-reason-meta-lists-with-a-fix">Every rejection reason Meta lists, with a fix</a></li><li><a href="#formatting-rejections-before-and-after">Formatting rejections: before and after</a></li><li><a href="#category-rejections-and-the-otp-trap">Category rejections and the OTP trap</a></li><li><a href="#should-you-edit-and-resubmit-or-appeal">Should you edit and resubmit, or appeal?</a></li><li><a href="#a-checklist-before-you-press-submit">A checklist before you press Submit</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>Meta rejects a WhatsApp template for one of a short, published list of reasons: broken or badly placed variables, too many variables for the text, a policy problem, a length limit, duplicate wording, or the wrong category. Most of them are fixed by rewriting the text and resubmitting, not by appealing. Below is where to find the reason, each reason with its fix, and a before/after you can copy.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Meta shows the rejection reason in Business Support Home, flags the decision in WhatsApp Manager and emails it. Read it before you change anything.</li>
+<li>Most rejections are formatting problems you can see in the text: mismatched braces, symbols inside a variable, or a variable at the very start or end.</li>
+<li>Review takes up to 24 hours. You can edit and resubmit, or appeal with a sample.</li>
+<li>An OTP sent as Utility or Marketing is the costliest mistake: since 1 December 2026 Meta rejects such templates one day after notice, and you cannot ask for a review.</li>
+</ul>
+</blockquote>
+<h2 id="where-do-you-see-the-rejection-reason">Where do you see the rejection reason?</h2>
+<p>A <strong>template message</strong> is a pre-approved message WhatsApp lets a business send first, or send after the <a href="/blog/whatsapp-24-hour-window">24-hour customer service window</a> has closed. Every template goes through Meta&#39;s review, which uses automated systems plus manual review and can take up to 24 hours.</p>
+<p>When a template is rejected, Meta tells you in three places:</p>
+<ul>
+<li><strong>WhatsApp Manager</strong> shows a notification once the decision is made.</li>
+<li><strong>Business Support Home</strong> shows a rejection notification that includes the reason. You can find it under Account Overview &gt; View my accounts, then your business, your WhatsApp Business account and Rejected message templates. For a duplicate, the notification names the existing template it matched.</li>
+<li><strong>Email</strong>: Meta also sends the rejection details by email.</li>
+</ul>
+<p>If you manage templates through a provider, the reason usually appears on the template in its dashboard as well, because Meta sends providers a status update with a reason code. A category rejection arrives as <code>INCORRECT_CATEGORY</code>.</p>
+<p>Read the reason first. A category rejection needs a different fix from a formatting one, and guessing usually means a second rejection.</p>
+<h2 id="every-rejection-reason-meta-lists-with-a-fix">Every rejection reason Meta lists, with a fix</h2>
+<p>At the time of writing (December 2026), Meta&#39;s template review page lists these common reasons. The last row comes from Meta&#39;s categorisation rules.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Rejection reason</th>
+<th>What it means</th>
+<th>Fix</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Missing variable or mismatched braces</td>
+<td>A variable is not closed properly</td>
+<td>Use two braces on each side of every variable</td>
+<td><code>Hi {{customer_name}, ...</code></td>
+<td><code>Hi {{customer_name}}, ...</code></td>
+</tr>
+<tr>
+<td>Special characters in a variable</td>
+<td><code>#</code>, <code>$</code> or <code>%</code> inside the braces</td>
+<td>Keep symbols outside the braces</td>
+<td><code>Your total of {{$amount}} is due today</code></td>
+<td><code>Your total of ₹{{amount}} is due today</code></td>
+</tr>
+<tr>
+<td>Variables out of sequence</td>
+<td>Numbered variables skip or repeat a number</td>
+<td>Number them in order, or use named variables</td>
+<td><code>{{1}} ... {{3}}</code></td>
+<td><code>{{1}} ... {{2}}</code></td>
+</tr>
+<tr>
+<td>Too many variables for the length</td>
+<td>Mostly variables, little fixed text</td>
+<td>Add real words around each variable, or drop some</td>
+<td><code>{{name}}: {{item}} {{status}} {{date}}</code></td>
+<td>A full sentence per detail (see below)</td>
+</tr>
+<tr>
+<td>Starts or ends with a variable</td>
+<td>The first or last word is a variable</td>
+<td>Add fixed text before and after</td>
+<td><code>{{name}}, your order shipped.</code></td>
+<td><code>Hi {{name}}, your order has shipped.</code></td>
+</tr>
+<tr>
+<td>Breaks the Commerce Policy</td>
+<td>The product or service is not allowed</td>
+<td>Check the offer against the policy</td>
+<td>Depends on the product</td>
+<td>Not fixable by rewording</td>
+</tr>
+<tr>
+<td>Asks for sensitive identifiers</td>
+<td>Full card, bank account or national ID numbers, or documents likely to contain them</td>
+<td>Ask only for a partial value, or use a secure channel</td>
+<td><code>Reply with your Aadhaar number</code></td>
+<td><code>Bring your ID card to the branch for verification</code></td>
+</tr>
+<tr>
+<td>Abusive or threatening</td>
+<td>Pressure, legal threats or public shaming</td>
+<td>State facts and next steps only</td>
+<td><code>Pay today or face legal action</code></td>
+<td><code>Your payment of ₹{{amount}} was due on {{due_date}}. You can pay online or at our office.</code></td>
+</tr>
+<tr>
+<td>Character limits</td>
+<td>A part is longer than allowed</td>
+<td>Text header and footer up to 60 characters, body up to 1,024</td>
+<td>A 70-character header</td>
+<td>A header under 60 characters</td>
+</tr>
+<tr>
+<td>Duplicate wording</td>
+<td>Same body and footer as an existing template</td>
+<td>Reword, or reuse the existing template</td>
+<td>A copy of <code>order_update</code></td>
+<td>Reworded body, or the original template</td>
+</tr>
+<tr>
+<td><code>INCORRECT_CATEGORY</code></td>
+<td>Meta disagrees with the category you chose</td>
+<td>Pick the category that matches the content</td>
+<td>An OTP sent as Utility</td>
+<td>The same code as Authentication</td>
+</tr>
+</tbody></table></div>
+<p>Two details from Meta&#39;s page that many guides skip. Asking for a <strong>partial</strong> identifier, such as the last four digits of a number, is allowed. And the duplicate check does not apply to Authentication templates. Meta also notes that body limits can vary with the template&#39;s format, and that the number of emojis in a body may be limited.</p>
+<h2 id="formatting-rejections-before-and-after">Formatting rejections: before and after</h2>
+<p>These cause most first-time rejections, and each takes a couple of minutes to fix.</p>
+<h3 id="broken-or-misnamed-variables">Broken or misnamed variables</h3>
+<p>Templates can use <strong>named variables</strong> such as <code>{{first_name}}</code> (lowercase letters and underscores) or <strong>positional variables</strong> such as <code>{{1}}</code> and <code>{{2}}</code>. Positional is Meta&#39;s default. Named variables are easier to read and cannot fall out of sequence.</p>
+<p>Before:</p>
+<pre tabindex="0"><code>Hi {{Customer Name}}, your bill of {{$amount}} is ready. Order ref {{order#}}.</code></pre>
+<p>After:</p>
+<pre tabindex="0"><code>Hi {{customer_name}}, your bill of ₹{{amount}} is ready. Your order reference is {{order_id}}, and you can pay at the counter or online today.</code></pre>
+<p>Capital letters, spaces and symbols are gone from inside the braces, the rupee sign sits outside the variable, and the message no longer ends on a variable.</p>
+<h3 id="a-variable-at-the-start-or-the-end">A variable at the start or the end</h3>
+<p>Before:</p>
+<pre tabindex="0"><code>{{customer_name}}, your parcel has shipped. Track it here: {{tracking_link}}</code></pre>
+<p>After:</p>
+<pre tabindex="0"><code>Hi {{customer_name}}, your parcel has shipped from our Surat warehouse. You can track it at {{tracking_link}} at any time. Thank you for shopping with us.</code></pre>
+<h3 id="too-many-variables-too-few-words">Too many variables, too few words</h3>
+<p>Meta does not publish an exact ratio, only that a template can have too many variables &quot;relative to the message length&quot;. Treat a body that is mostly variables as a likely rejection.</p>
+<p>Before:</p>
+<pre tabindex="0"><code>Hi {{name}}, {{item}} {{status}} on {{date}}.</code></pre>
+<p>After:</p>
+<pre tabindex="0"><code>Hi {{name}}, your order for {{item}} is now {{status}}. We updated it on {{date}}, and you will get another message when it is out for delivery. Reply to this message if anything looks wrong.</code></pre>
+<p>The same details are there, but each variable now sits inside a sentence that tells the customer why the message matters.</p>
+<h3 id="missing-sample-values">Missing sample values</h3>
+<p>Meta needs an <strong>example value for every variable</strong> when you submit. Without a sample for <code>{{tracking_link}}</code>, the reviewer cannot tell what the customer will see. Give realistic samples: a real-looking name, a plausible amount in rupees, a link on your own domain.</p>
+<h2 id="category-rejections-and-the-otp-trap">Category rejections and the OTP trap</h2>
+<p>Every template must be Marketing, Utility or Authentication, and the category sets the price. If Meta disagrees with your choice, the template can be rejected as <code>INCORRECT_CATEGORY</code>.</p>
+<p>One case is not a rejection at all: since 9 April 2025, a template submitted as Utility that Meta judges to be Marketing is <strong>approved as Marketing</strong>. You get a different category and a higher price, not a rejection notice. That case, and how to rewrite for Utility, is covered in <a href="/blog/whatsapp-utility-template-changed-to-marketing">what to do when your Utility template is changed to Marketing</a>.</p>
+<p>The case that does end in rejection is the one-time passcode. Only Authentication templates may carry OTPs, and since <strong>1 December 2026</strong> Meta sets a Marketing or Utility template that should be Authentication to rejected one day after notice. Meta&#39;s page says you cannot request a review for these, so the only fix is a new Authentication template.</p>
+<p>Authentication templates work differently from the other two. You do not write the body. Meta&#39;s text is fixed:</p>
+<pre tabindex="0"><code>123456 is your verification code.</code></pre>
+<p>You can add an optional security disclaimer (&quot;For your security, do not share this code.&quot;) and an optional expiry warning of 1 to 90 minutes. The template uses a copy-code or one-tap autofill button, or no button for zero-tap. URLs, media and emojis are not allowed, and parameters are limited to 15 characters.</p>
+<p>Before (submitted as Utility, likely to be rejected):</p>
+<pre tabindex="0"><code>Your login code for Sharma Electronics is {{code}}. It is valid for 10 minutes. Do not share it with anyone.</code></pre>
+<p>After: create the template under <strong>Authentication</strong>, turn on the security disclaimer and a 10-minute expiry, and add a copy-code button. You can see how one looks in the <a href="/whatsapp-templates/general/account-verification-otp">account verification OTP template</a>.</p>
+<h2 id="should-you-edit-and-resubmit-or-appeal">Should you edit and resubmit, or appeal?</h2>
+<p>You can do either. Appeals are made from the template in WhatsApp Manager, must include a sample, and Meta says it decides them within 24 hours. Category decisions have their own review: Meta lets you request one in WhatsApp Manager within 60 days, counted from the template&#39;s creation date or from the date Meta changed its category.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Better move</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A formatting reason (braces, symbols, start or end variable, length)</td>
+<td>Edit and resubmit; an appeal will not change the text</td>
+</tr>
+<tr>
+<td>Duplicate wording</td>
+<td>Reword it, or use the template you already have</td>
+</tr>
+<tr>
+<td>Sensitive identifiers or a threatening tone</td>
+<td>Rewrite; these are policy problems</td>
+</tr>
+<tr>
+<td>Commerce Policy</td>
+<td>Neither helps if the product itself is not allowed</td>
+</tr>
+<tr>
+<td>An OTP rejected for not being Authentication</td>
+<td>Create a new Authentication template; no review is possible</td>
+</tr>
+<tr>
+<td>You are sure the category or policy reading was wrong</td>
+<td>Appeal, or request a category review, with a realistic sample</td>
+</tr>
+</tbody></table></div>
+<h2 id="a-checklist-before-you-press-submit">A checklist before you press Submit</h2>
+<p>Run through this for every new template:</p>
+<ol>
+<li>One purpose per template. No offer inside an order, appointment or payment message.</li>
+<li>Category matches content. Any code for logging in or verifying goes under Authentication.</li>
+<li>Every variable has two braces on each side, a clean name (<code>order_id</code>, not <code>Order #</code>) and no symbols inside.</li>
+<li>Fixed text before the first variable and after the last one.</li>
+<li>Several real words around each variable, not a string of placeholders.</li>
+<li>A realistic sample value for every variable.</li>
+<li>Text header and footer under 60 characters, body under 1,024.</li>
+<li>No request for full card, bank account or Aadhaar numbers.</li>
+<li>Not a copy of an existing template&#39;s body and footer.</li>
+</ol>
+<p>If you manage templates in Wasi, much of this list runs while you type in the Create Template dialog, using the same rules Wasi&#39;s server applies. It flags a malformed variable name, a numbered variable such as <code>{{1}}</code> (Wasi uses named variables only), a variable at the start or end, and a missing sample value, and keeps <strong>Submit</strong> disabled until each is fixed. It also flags a body with too few words for its variables (Wasi asks for at least seven per variable, plus two), blocks a button that links to wa.me or whatsapp.com, and warns when a Utility or Marketing body reads like an OTP. That last warning was added after a real <code>INCORRECT_CATEGORY</code> rejection. If Meta still rejects a template, its card shows Meta&#39;s reason as Meta sent it, and you can fix the text with the edit (pencil) icon and resubmit. These checks catch formatting problems only; they cannot predict a policy or quality decision, and Meta still makes the final call. You can <a href="/marketing/signup.html">create a Wasi account</a> and submit your first template from the Templates screen.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>How long does WhatsApp template approval take?</summary><p>Meta reviews templates with automated systems and manual review, and says a decision can take up to 24 hours.</p></details>
+            <details class="faq-item"><summary>Where can I see why my WhatsApp template was rejected?</summary><p>Meta posts a rejection notification with the reason in Business Support Home, notifies you in WhatsApp Manager and sends the details by email. If you use a provider, its dashboard usually shows the reason on the template too.</p></details>
+            <details class="faq-item"><summary>Can I edit a rejected WhatsApp template and submit it again?</summary><p>Yes. You can edit a rejected template and resubmit it, or appeal the decision. Appeals must include a sample, and Meta says it decides them within 24 hours.</p></details>
+            <details class="faq-item"><summary>Why was my OTP template rejected?</summary><p>One-time passcodes can only be sent with an Authentication template. An OTP submitted as Utility or Marketing can be rejected as INCORRECT_CATEGORY, and since 1 December 2026 Meta sets such templates to rejected one day after its notice, with no review possible.</p></details>
+            <details class="faq-item"><summary>Can a WhatsApp template start or end with a variable?</summary><p>No. Meta lists a template that starts or ends with a variable as a common rejection reason. Put fixed words before the first variable and after the last one.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review (WhatsApp Business Platform)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorization</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview (parameter formats)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components" rel="noopener" target="_blank">Meta: Template components (character limits)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/authentication-templates/authentication-templates" rel="noopener" target="_blank">Meta: Authentication templates</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

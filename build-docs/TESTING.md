@@ -1,5 +1,12 @@
 # Testing
 
+## blog-site + first 10 posts, 2026-12-16
+- blogChecks 8/8, blogSite 16/16, blogDraft 6/6 (Claude API stubbed), seoAeo and marketingBrand green (46 total). No database.
+- New: AC7b axe A/AA on every real post + `/blog`, light 1360px and dark 390px, plus a horizontal-overflow check; AC5b empty topic is 404 and has no chip; AC12 the routes run with `marked` made unloadable (production is `npm ci --omit=dev`).
+- Bugs the tests found and fixed: `.blog-layout` overrode the 900px stacking rule, so every post scrolled sideways on phones; Markdown checklists rendered unlabelled checkbox inputs (now drawn boxes); a long inline code word overflowed at 390px (inline code now wraps); `require('marked')` at module top would have crashed the production server; a relative `distDir` broke `res.sendFile`; build crashed with EPERM on Windows when `blog/dist` was open (now empties the folder).
+- Landing page (nav Blog link): axe clean light/dark/390px by a direct run. `accessibility.test.js` not run: it needs a TEST_DATABASE_URL.
+- Content: 10 posts each fact-checked against Meta's pages, product-checked against the code, SEO-checked against current top results by a separate reviewer agent; corrections listed in CHANGELOG.
+
 ## csv-import-mapping follow-up (unreadable names), 2026-12-14
 - csvContacts.test.js +1 (all-"?" name -> number, "Ravi ????" -> "Ravi", "What?" kept),
   csvImportMapping.test.js 10/10 (+AC9 existing name kept / new contact gets its number /

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Utility template changed to Marketing? How to rewrite it | Wasi</title>
+  <meta name="description" content="WhatsApp Utility template changed to Marketing by Meta? See why it happens, what it costs in India, how to ask for a review and three rewrites that work." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-utility-template-changed-to-marketing" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-utility-template-changed-to-marketing" />
+  <meta property="og:title" content="WhatsApp Utility template changed to Marketing? How to rewrite it | Wasi" />
+  <meta property="og:description" content="WhatsApp Utility template changed to Marketing by Meta? See why it happens, what it costs in India, how to ask for a review and three rewrites that work." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Utility template changed to Marketing? How to rewrite it","description":"WhatsApp Utility template changed to Marketing by Meta? See why it happens, what it costs in India, how to ask for a review and three rewrites that work.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-utility-template-changed-to-marketing","url":"https://wasi.sirahagents.com/blog/whatsapp-utility-template-changed-to-marketing","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp utility template changed to marketing","articleSection":"Templates","wordCount":1543,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Templates","item":"https://wasi.sirahagents.com/blog/category/templates"},{"@type":"ListItem","position":3,"name":"WhatsApp Utility template changed to Marketing? How to rewrite it","item":"https://wasi.sirahagents.com/blog/whatsapp-utility-template-changed-to-marketing"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why did Meta change my utility template to marketing?","acceptedAnswer":{"@type":"Answer","text":"Meta's rules say a Utility template must be non-promotional and about the user's own order, account or transaction, or essential to them. Any promotional line, or content too vague to judge, makes the whole template Marketing."}},{"@type":"Question","name":"Can I appeal a WhatsApp template category change?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can request a review in WhatsApp Manager within 60 days of the date Meta changed the category. If the template really did contain promotional content, rewriting it is usually the faster fix."}},{"@type":"Question","name":"Does Meta warn before moving a template to Marketing?","acceptedAnswer":{"@type":"Answer","text":"Meta normally gives one day's notice before moving an approved Utility template to Marketing. Businesses that have been warned for misusing categories get no notice."}},{"@type":"Question","name":"How much more does a marketing template cost in India?","acceptedAnswer":{"@type":"Answer","text":"At the time of writing (December 2026), Meta's India list rate is ₹0.8631 per delivered Marketing message against ₹0.115 for Utility, about 7.5 times more, before GST."}},{"@type":"Question","name":"Can a utility template include a discount code?","acceptedAnswer":{"@type":"Answer","text":"No. A discount code, offer or new-product mention is promotional, and Meta counts any template that mixes Utility and promotional content as Marketing."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/templates">Templates</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp Utility template changed to Marketing? How to rewrite it</h1>
+        <p class="blog-post-lede">WhatsApp Utility template changed to Marketing by Meta? See why it happens, what it costs in India, how to ask for a review and three rewrites that work.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 7 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#why-did-meta-move-my-template-to-marketing">Why did Meta move my template to Marketing?</a></li><li><a href="#what-does-the-change-cost-you">What does the change cost you?</a></li><li><a href="#what-keeps-a-template-in-utility">What keeps a template in Utility?</a></li><li><a href="#three-rewrites-that-stay-utility">Three rewrites that stay Utility</a></li><li><a href="#should-you-request-a-review-or-rewrite">Should you request a review, or rewrite?</a></li><li><a href="#how-do-you-spot-a-template-meta-has-moved">How do you spot a template Meta has moved?</a></li><li><a href="#a-checklist-for-every-utility-template">A checklist for every Utility template</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>Meta moves a Utility template to Marketing when any part of it promotes something, or when the text is too vague to show it is about the customer&#39;s own order, account or transaction. The usual fix is to rewrite it as a new template with one transactional job and nothing promotional, and to send any offer separately. If you are sure Meta got it wrong, you can request a review within 60 days. Below is why it happens, what it costs in India, and three rewrites you can copy.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Since 9 April 2025, a template you submit as Utility that Meta judges to be Marketing is approved as Marketing, not rejected. You may not notice until the bill arrives.</li>
+<li>Meta also re-checks approved templates and can move them, normally with one day&#39;s notice.</li>
+<li>At India&#39;s list rates, the same message costs about 7.5 times more as Marketing (₹0.8631 against ₹0.115).</li>
+<li>One purpose per template, no offers, no vague greetings: that is what keeps a message Utility.</li>
+</ul>
+</blockquote>
+<h2 id="why-did-meta-move-my-template-to-marketing">Why did Meta move my template to Marketing?</h2>
+<p>There are two ways a template ends up in Marketing.</p>
+<p><strong>At submission.</strong> Since 9 April 2025, when you submit a template as Utility and Meta decides it is Marketing, Meta approves it as Marketing instead of rejecting it. The template works, but it is billed and treated as Marketing from the start.</p>
+<p><strong>After approval.</strong> Meta runs a recurring check on approved templates and can move a Utility template to Marketing. It normally gives one day&#39;s notice. Businesses that have already been warned for misusing categories get no notice.</p>
+<p>Either way, the cause is in the text. Meta&#39;s Utility rule has two parts, and a template must meet both:</p>
+<ol>
+<li>It is <strong>non-promotional</strong>, with no promotional or persuasive intent.</li>
+<li>It is either specific to or requested by the user (their order, account or transaction), or essential to them, such as a safety alert.</li>
+</ol>
+<p>Three patterns break that rule more often than anything else:</p>
+<ul>
+<li><strong>Mixed content.</strong> An order update with a discount code, or a payment receipt with a referral offer. Meta counts any mix of Utility and promotion as Marketing.</li>
+<li><strong>Vague content.</strong> A body that is only <code>{{1}}</code>, or a lone &quot;Congratulations&quot;, gives the reviewer nothing to show it is transactional, so it counts as Marketing.</li>
+<li><strong>Generic surveys.</strong> &quot;How was your experience with us?&quot; is Marketing. A survey is Utility only when it refers to a specific order or interaction.</li>
+</ul>
+<p>If Meta rejected your template outright rather than moving it, the reasons and fixes are different; see <a href="/blog/whatsapp-template-rejected">why WhatsApp templates get rejected</a>.</p>
+<h2 id="what-does-the-change-cost-you">What does the change cost you?</h2>
+<p>Meta charges per delivered message, and the rate depends on the category and the recipient&#39;s country. At the time of writing (December 2026), these are Meta&#39;s India list rates from WhatsApp&#39;s own rate tool, before GST:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Messages to Indian numbers</th>
+<th>As Utility (₹0.115 each)</th>
+<th>As Marketing (₹0.8631 each)</th>
+<th>Extra cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>₹0.115</td>
+<td>₹0.8631</td>
+<td>₹0.7481</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td>₹115</td>
+<td>₹863.10</td>
+<td>₹748.10</td>
+</tr>
+<tr>
+<td>6,000</td>
+<td>₹690</td>
+<td>₹5,178.60</td>
+<td>₹4,488.60</td>
+</tr>
+<tr>
+<td>20,000</td>
+<td>₹2,300</td>
+<td>₹17,262</td>
+<td>₹14,962</td>
+</tr>
+</tbody></table></div>
+<p>Take a D2C brand in Jaipur that sends 6,000 order confirmations a month. If that one template is moved to Marketing because it carries a &quot;10% off your next order&quot; line, the same messages cost about ₹4,489 more each month. The discount line is rarely worth that.</p>
+<p>Utility is not free either: since 1 October 2026 Meta charges for Utility messages even inside an open customer service window. But the gap between the two rates is what hurts.</p>
+<p>The price is not the only change. A template in Marketing also:</p>
+<ul>
+<li>falls under <strong>per-user marketing limits</strong>: WhatsApp limits how many marketing templates one person receives from businesses, based on how they engage. Messages held back this way fail with <a href="/blog/whatsapp-error-131049">error 131049</a>;</li>
+<li>is <strong>not delivered to US (+1) numbers</strong>, which WhatsApp currently excludes for marketing templates;</li>
+<li>loses Utility&#39;s <strong>volume-tier discounts</strong>, although in India those start only above 25 million Utility messages a month, so most businesses never reach them;</li>
+<li>is tied to Meta&#39;s <strong>move of marketing off the Cloud API</strong>: accounts created on or after 13 April 2027 cannot send marketing messages through it, and from 13 October 2027 it stops supporting them. Utility messages stay on the Cloud API.</li>
+</ul>
+<h2 id="what-keeps-a-template-in-utility">What keeps a template in Utility?</h2>
+<p>Before you rewrite, check the draft against this list:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Keep in a Utility template</th>
+<th>Move to a separate Marketing template</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Order, booking, payment or account details</td>
+<td>Discount codes, coupons, &quot;limited time&quot; offers</td>
+</tr>
+<tr>
+<td>Delivery dates, tracking, receipts, due dates</td>
+<td>New products, collections or courses</td>
+</tr>
+<tr>
+<td>What the customer must do next (pay, renew, confirm)</td>
+<td>Referral rewards and loyalty pitches</td>
+</tr>
+<tr>
+<td>A button that does the job: Track order, Pay now, Renew</td>
+<td>Buttons like Shop now or See offers</td>
+</tr>
+<tr>
+<td>A survey about one specific order or visit</td>
+<td>General &quot;rate us&quot; messages or festival greetings</td>
+</tr>
+</tbody></table></div>
+<p>Always name the transaction. &quot;Your order {{order_id}}&quot; tells the reviewer this message belongs to one customer and one purchase. &quot;Hi there, we have news for you&quot; tells them nothing.</p>
+<h2 id="three-rewrites-that-stay-utility">Three rewrites that stay Utility</h2>
+<p>Each example below follows a pattern that commonly gets moved, rewritten to meet Meta&#39;s Utility rules. Meta makes the final decision, but these versions give it nothing promotional to object to.</p>
+<h3 id="1-order-confirmation-with-a-discount-code">1. Order confirmation with a discount code</h3>
+<p>Before (approved as Marketing):</p>
+<pre tabindex="0"><code>Hi {{customer_name}}, thank you for your order {{order_id}} of ₹{{amount}}. It will be delivered by {{delivery_date}}. Use code WELCOME10 to get 10% off your next order. Shop our new Diwali collection now.</code></pre>
+<p>After (Utility):</p>
+<pre tabindex="0"><code>Hi {{customer_name}}, thank you for your order {{order_id}} of ₹{{amount}}. We will deliver it by {{delivery_date}}. You can track your order using the button below, and reply here if you need to change the delivery address.
+Button: Track order</code></pre>
+<p>What changed: the coupon and the collection are gone, and the new sentence tells the customer what they can do about this order. Send the Diwali offer as its own Marketing template, to people who opted in.</p>
+<h3 id="2-plan-renewal-reminder-with-an-upgrade-pitch">2. Plan renewal reminder with an upgrade pitch</h3>
+<p>Before (approved as Marketing):</p>
+<pre tabindex="0"><code>Hi {{customer_name}}, your {{plan_name}} broadband plan expires on {{expiry_date}}. Upgrade to our 300 Mbps plan this week and get one month free.</code></pre>
+<p>After (Utility):</p>
+<pre tabindex="0"><code>Hi {{customer_name}}, your {{plan_name}} broadband plan for account {{account_id}} expires on {{expiry_date}}. To avoid a break in service, please renew before that date using the button below. Reply here if you have already paid.
+Button: Renew now</code></pre>
+<p>What changed: the upgrade offer is out, and the account number and renewal step make the message about this customer&#39;s own account. A Pune internet provider can pitch the faster plan in a separate Marketing campaign. The <a href="/whatsapp-templates/general/subscription-renewal-reminder">subscription renewal reminder template</a> follows the same pattern.</p>
+<h3 id="3-fee-receipt-with-a-referral-offer">3. Fee receipt with a referral offer</h3>
+<p>Before (approved as Marketing):</p>
+<pre tabindex="0"><code>Hi {{student_name}}, we have received your fee payment of ₹{{amount}} for the {{batch_name}} batch. Refer a friend and both of you get ₹500 off next term. Thank you for choosing us.</code></pre>
+<p>After (Utility):</p>
+<pre tabindex="0"><code>Hi {{student_name}}, we have received your fee payment of ₹{{amount}} for the {{batch_name}} batch on {{payment_date}}. Your receipt number is {{receipt_number}}. Keep this message for your records, and please contact the office if any detail is wrong.</code></pre>
+<p>What changed: the referral offer is removed, and a payment date and receipt number make the message clearly about one transaction. A coaching institute can run its referral drive as a separate Marketing campaign.</p>
+<p>For a ready-made starting point, look at the <a href="/whatsapp-templates/e-commerce/order-confirmation">order confirmation template</a>, which is written as Utility.</p>
+<h2 id="should-you-request-a-review-or-rewrite">Should you request a review, or rewrite?</h2>
+<p>Meta lets you request a review of a category decision, but only in WhatsApp Manager and only within a time limit:</p>
+<ul>
+<li>For a template that was approved as Marketing when you created it, within <strong>60 days of the creation date</strong>.</li>
+<li>For a Utility template that Meta later moved, within <strong>60 days of the date the category was changed</strong>.</li>
+</ul>
+<p>To request one, open Message Templates in WhatsApp Manager, go to <strong>Template Category Updates</strong>, select the templates and click <strong>Request Review</strong>. If the review is approved, the category changes back; if not, it stays Marketing.</p>
+<p>A review makes sense only when the template genuinely has no promotional content and you think Meta misread it. If it did contain an offer, a referral line or a vague greeting, rewrite it instead:</p>
+<ol>
+<li>Create the rewrite as a new template under Utility, with a clear name such as <code>order_confirmation_v2</code>.</li>
+<li>Submit it and wait for approval (Meta says review can take up to 24 hours).</li>
+<li>Switch your automations, campaigns and integrations to the new template.</li>
+<li>Keep the old Marketing template only if you still want that promotional message, and send it only to contacts who opted in.</li>
+</ol>
+<h2 id="how-do-you-spot-a-template-meta-has-moved">How do you spot a template Meta has moved?</h2>
+<p>Meta&#39;s notice is easy to miss, and the first sign is often a higher bill. Check your template list for anything you created as Utility that now shows Marketing, and check it again every few weeks, because Meta&#39;s re-checks are recurring.</p>
+<p>Wasi keeps the original category instead of overwriting it. On the Templates page, the category filter has a <strong>Changed by Meta</strong> option, and an affected card is labelled &quot;Marketing (was Utility)&quot; with a note giving the date Meta changed it. When Meta announces a change in advance, the card notes &quot;Meta will change the category to Marketing on&quot; followed by the date. If Meta assigns a different category when you create a template, Wasi tells you straight away. Later changes appear when Wasi next syncs your templates, not the moment Meta makes them, and Wasi cannot prevent, reverse or appeal Meta&#39;s decision. From then on, Wasi treats the template as Marketing when it sends. You can <a href="/marketing/signup.html">sign up for Wasi</a> to see your own templates this way.</p>
+<h2 id="a-checklist-for-every-utility-template">A checklist for every Utility template</h2>
+<ul>
+<li>One transaction per template, named in the text (order ID, account number, receipt number).</li>
+<li>No discount codes, offers, new products, referral rewards or festival greetings.</li>
+<li>Buttons that complete the task, not ones that sell.</li>
+<li>Surveys only about one specific order or visit.</li>
+<li>Enough fixed text that the message makes sense without its variables.</li>
+<li>A regular check of your template list for anything moved to Marketing.</li>
+<li>Promotions sent as their own Marketing templates, to opted-in contacts only.</li>
+</ul>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Why did Meta change my utility template to marketing?</summary><p>Meta&#39;s rules say a Utility template must be non-promotional and about the user&#39;s own order, account or transaction, or essential to them. Any promotional line, or content too vague to judge, makes the whole template Marketing.</p></details>
+            <details class="faq-item"><summary>Can I appeal a WhatsApp template category change?</summary><p>Yes. You can request a review in WhatsApp Manager within 60 days of the date Meta changed the category. If the template really did contain promotional content, rewriting it is usually the faster fix.</p></details>
+            <details class="faq-item"><summary>Does Meta warn before moving a template to Marketing?</summary><p>Meta normally gives one day&#39;s notice before moving an approved Utility template to Marketing. Businesses that have been warned for misusing categories get no notice.</p></details>
+            <details class="faq-item"><summary>How much more does a marketing template cost in India?</summary><p>At the time of writing (December 2026), Meta&#39;s India list rate is ₹0.8631 per delivered Marketing message against ₹0.115 for Utility, about 7.5 times more, before GST.</p></details>
+            <details class="faq-item"><summary>Can a utility template include a discount code?</summary><p>No. A discount code, offer or new-product mention is promotional, and Meta counts any template that mixes Utility and promotional content as Marketing.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorization</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: Pricing on the WhatsApp Business Platform</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform pricing rate tool (India rates)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/per-user-limits" rel="noopener" target="_blank">Meta: Per-user marketing template limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/marketing-messages/overview" rel="noopener" target="_blank">Meta: Marketing Messages API for WhatsApp overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

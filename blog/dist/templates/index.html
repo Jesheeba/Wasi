@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp template library: ready-to-use message templates | Wasi</title>
+  <meta name="description" content="36 WhatsApp Business message templates for e-commerce, healthcare and any business, with previews, variables and approval tips." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/whatsapp-templates" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/whatsapp-templates" />
+  <meta property="og:title" content="WhatsApp template library: ready-to-use message templates | Wasi" />
+  <meta property="og:description" content="36 WhatsApp Business message templates for e-commerce, healthcare and any business, with previews, variables and approval tips." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"WhatsApp template library: ready-to-use message templates","description":"36 WhatsApp Business message templates for e-commerce, healthcare and any business, with previews, variables and approval tips.","url":"https://wasi.sirahagents.com/whatsapp-templates"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#tpl-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <main id="tpl-main" tabindex="-1">
+    <section class="section-tight">
+      <div class="container">
+        <header class="blog-index-head">
+          <p class="hero-kicker">Template library</p>
+          <h1>WhatsApp templates you can <span class="accent">use today</span></h1>
+          <p class="blog-post-lede">36 WhatsApp Business message templates for e-commerce, healthcare and any business, with previews, variables and approval tips. Each one is written to pass Meta's review and can be opened prefilled in Wasi.</p>
+        </header>
+        <section class="tpl-group" aria-labelledby="e-commerce">
+          <h2 id="e-commerce">E-commerce</h2>
+          <div class="blog-grid"><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/abandoned-cart">Abandoned Cart Reminder</a></h3>
+            <p class="blog-card-desc">Hi Priya, you left Wireless Earbuds in your cart. Complete your purchase now before it sells out.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/order-confirmation">Order Confirmation</a></h3>
+            <p class="blog-card-desc">Hi Priya, thanks so much for shopping with us! Your order #4821 for Wireless Earbuds has been confirmed and our team is getting it ready for you now.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/shipping-update">Shipping Update</a></h3>
+            <p class="blog-card-desc">Good news, Priya! Your order #4821 has just shipped and is now on its way to you. Expected delivery date: August 30 - we hope you love it.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/delivery-confirmation">Delivery Confirmation</a></h3>
+            <p class="blog-card-desc">Hi Priya, your order #4821 was delivered today. We hope you love it! Let us know if anything is missing or damaged.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/review-request">Product Review Request</a></h3>
+            <p class="blog-card-desc">Hi Priya, we would love to hear your thoughts on Wireless Earbuds. Your feedback helps other shoppers and takes less than a minute.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/restock-alert">Back in Stock Alert</a></h3>
+            <p class="blog-card-desc">Hi Priya, good news - Wireless Earbuds is back in stock! Order now before it runs out again.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/promotional-offer">Seasonal Promotional Offer</a></h3>
+            <p class="blog-card-desc">Hi Priya, as a thank you for being our customer, enjoy 15 percent off your very next order when you use code SAVE15 at checkout. This offer is valid through August 31, so don&#39;t wait too long.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/cod-confirmation">Cash on Delivery Confirmation</a></h3>
+            <p class="blog-card-desc">Hi Priya, we just need a quick confirmation for your cash-on-delivery order #4821, totaling ₹1,299. Reply YES to confirm it&#39;s on its way, or NO to cancel.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/refund-processed">Refund Processed</a></h3>
+            <p class="blog-card-desc">Hi Priya, your refund of ₹1,299 for order #4821 has been processed and should appear in your account within 5 to 7 business days.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/order-cancelled">Order Cancellation Notice</a></h3>
+            <p class="blog-card-desc">Hi Priya, your order #4821 has been cancelled as requested. Any payment made will be refunded within 5 to 7 business days.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/price-drop-alert">Price Drop Alert</a></h3>
+            <p class="blog-card-desc">Hi Priya, good news - the price of Wireless Earbuds you were looking at just dropped to ₹2,499. Grab it soon before the price changes again.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/e-commerce/welcome-new-customer">Welcome New Customer</a></h3>
+            <p class="blog-card-desc">Hi Priya, welcome to Wasi Store! Your account is now active and ready to use. Reach out anytime if you need help getting started.</p>
+          </article></div>
+        </section>
+        <section class="tpl-group" aria-labelledby="healthcare">
+          <h2 id="healthcare">Healthcare</h2>
+          <div class="blog-grid"><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/appointment-reminder">Appointment Reminder</a></h3>
+            <p class="blog-card-desc">Hi Arjun, this is a friendly reminder about your upcoming appointment with Dr. Mehta, scheduled for August 30 at 4:00 PM. We look forward to seeing you then, and please let us know if anything changes.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/appointment-confirmation">Appointment Confirmation</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your appointment with Dr. Mehta has been confirmed for August 30 at 4:00 PM. Please try to arrive about 10 minutes early so our front desk team can get you checked in smoothly.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/appointment-rescheduled">Appointment Rescheduled</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your appointment with Dr. Mehta has been moved and is now scheduled for September 2 at 5:30 PM. Please let us know as soon as possible if this new time does not work for you.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/appointment-cancelled">Appointment Cancellation Notice</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your appointment with Dr. Mehta on August 30 has been cancelled as requested. Please reach out and contact us whenever you&#39;re ready to schedule a new time.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/lab-results-ready">Lab Results Ready</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your lab results from August 25 are now ready. Please log in to your patient portal or contact us to review them.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/prescription-ready">Prescription Ready for Pickup</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your prescription for Amoxicillin is now ready and waiting for pickup at City Pharmacy. Please remember to bring a valid photo ID with you.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/checkup-due-reminder">Annual Checkup Due Reminder</a></h3>
+            <p class="blog-card-desc">Hi Arjun, our records show your annual checkup is due. Book a convenient time with Dr. Mehta to stay on top of your health.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/vaccination-reminder">Vaccination Reminder</a></h3>
+            <p class="blog-card-desc">Hi Arjun, this is a friendly reminder that your Flu Vaccine dose is due on September 5. Please book an appointment at your earliest convenience to stay protected.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/billing-payment-due">Billing Payment Due</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your outstanding balance of ₹850 for your recent visit is due by September 10. Please feel free to contact our billing office if you have any questions.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/telehealth-appointment-link">Telehealth Appointment Link</a></h3>
+            <p class="blog-card-desc">Hi Arjun, your video consultation with Dr. Mehta is scheduled to start at 4:00 PM. Please join using the link below a few minutes early to test your connection.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/feedback-request">Visit Feedback Request</a></h3>
+            <p class="blog-card-desc">Hi Arjun, thank you for visiting us on August 25. We would appreciate a moment of your time to share feedback on your experience.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/healthcare/health-tips-newsletter">Monthly Health Tips</a></h3>
+            <p class="blog-card-desc">Hi Arjun, here are this month’s health tips from Wasi Family Clinic to help you stay well. Reply STOP anytime to opt out of these updates.</p>
+          </article></div>
+        </section>
+        <section class="tpl-group" aria-labelledby="general">
+          <h2 id="general">Any business</h2>
+          <div class="blog-grid"><article class="blog-card">
+            <p class="blog-card-cluster">Authentication</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/account-verification-otp">Account Verification Code</a></h3>
+            <p class="blog-card-desc">Your verification code is 482913. For your security, do not share this code with anyone.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Authentication</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/login-verification-otp">Login Verification Code</a></h3>
+            <p class="blog-card-desc">Use code 731045 to log in to your account. This code will expire shortly, so please use it right away.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/payment-link">Payment Link</a></h3>
+            <p class="blog-card-desc">Hi Ravi, please complete your payment of ₹2,500 using the secure link below whenever you&#39;re ready. Note that this link expires on August 31.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/payment-received-confirmation">Payment Received Confirmation</a></h3>
+            <p class="blog-card-desc">Hi Ravi, we have received your payment of ₹2,500. Thank you! A receipt has been sent to your registered email address.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/event-registration-confirmation">Event Registration Confirmation</a></h3>
+            <p class="blog-card-desc">Hi Ravi, you&#39;re all set - you are confirmed for Product Launch Meetup, happening on September 12. We look forward to seeing you there in person.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/event-reminder">Event Reminder</a></h3>
+            <p class="blog-card-desc">Hi Ravi, this is just a quick reminder that Product Launch Meetup is coming up soon - it starts on September 12 at 6:00 PM. We can&#39;t wait to see you there in person!</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/webinar-invite">Webinar Invitation</a></h3>
+            <p class="blog-card-desc">Hi Ravi, we&#39;d love for you to join our upcoming webinar on Growing Your Business on WhatsApp, happening on September 15. Seats are limited, so reserve yours today before they fill up.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/customer-support-followup">Support Ticket Follow-Up</a></h3>
+            <p class="blog-card-desc">Hi Ravi, we are following up on your support request #7734. Please let us know if the issue has been resolved to your satisfaction.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/subscription-renewal-reminder">Subscription Renewal Reminder</a></h3>
+            <p class="blog-card-desc">Hi Ravi, just a heads up that your Pro subscription is set to renew on September 1 for ₹999. No action is needed on your end if you&#39;d like it to continue as normal.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Utility</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/subscription-expired">Subscription Expired Notice</a></h3>
+            <p class="blog-card-desc">Hi Ravi, your Pro subscription has expired. Renew now to continue enjoying uninterrupted access to your account.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/seasonal-greeting">Seasonal Greeting</a></h3>
+            <p class="blog-card-desc">Hi Ravi, wishing you a very wonderful New Year from all of us here at Wasi. Thank you so much for being a valued customer this year.</p>
+          </article><article class="blog-card">
+            <p class="blog-card-cluster">Marketing</p>
+            <h3 class="blog-card-title"><a href="/whatsapp-templates/general/survey-request">Customer Survey Request</a></h3>
+            <p class="blog-card-desc">Hi Ravi, we would love your feedback in a short survey about your recent experience with Wasi. It takes about two minutes.</p>
+          </article></div>
+        </section>
+        <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+</body>
+</html>

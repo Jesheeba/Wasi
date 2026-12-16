@@ -32,6 +32,7 @@ const sequencesRouter = require('./routes/sequences');
 const aiAgentRouter = require('./routes/aiAgent');
 const setupAgentRouter = require('./routes/setupAgent');
 const marketingConsentRouter = require('./routes/marketingConsent');
+const { createBlog } = require('./routes/blog');
 const automationFlowsRouter = require('./routes/automationFlows');
 const templatesRouter = require('./routes/templates');
 const supportTicketsRouter = require('./routes/supportTickets');
@@ -277,7 +278,11 @@ function createApp() {
   // proof, not a secret.
   const SEO_DIR = path.join(REPO_ROOT, 'marketing', 'seo');
   app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'robots.txt')));
-  app.get('/sitemap.xml', (req, res) => res.type('application/xml').sendFile(path.join(SEO_DIR, 'sitemap.xml')));
+  // Blog + template pages (build-docs/features/blog-site.md). The sitemap is the
+  // static marketing/seo/sitemap.xml plus every released post and template page.
+  const blog = createBlog({ distDir: path.join(REPO_ROOT, 'blog', 'dist'), staticSitemapFile: path.join(SEO_DIR, 'sitemap.xml') });
+  app.get('/sitemap.xml', blog.sitemap);
+  app.use(blog.router);
   app.get('/llms.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'llms.txt')));
   app.get('/dc70f954122d4687b16109d54191de3a.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'indexnow-key.txt')));
   // Public API reference (build-docs/features/public-api-docs.md) - no auth.

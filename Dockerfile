@@ -49,6 +49,8 @@ COPY server ./server
 COPY index.html index.css breakpoints.css design-system.css app.js charts.js help-content.js embeddedSignup.js ./
 COPY img ./img
 COPY marketing ./marketing
+# Built blog (blog/dist, committed; build-docs/features/blog-site.md).
+COPY blog/dist ./blog/dist
 COPY admin ./admin
 COPY design ./design
 COPY --from=flow-editor-build /build/dist ./flow-editor/dist

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Business API limit of 250 a day: how it really works | Wasi</title>
+  <meta name="description" content="The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day" />
+  <meta property="og:title" content="WhatsApp Business API limit of 250 a day: how it really works | Wasi" />
+  <meta property="og:description" content="The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Business API limit of 250 a day: how it really works","description":"The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day","url":"https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp business api limit 250 per day","articleSection":"Campaigns","wordCount":1769,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Campaigns","item":"https://wasi.sirahagents.com/blog/category/campaigns"},{"@type":"ListItem","position":3,"name":"WhatsApp Business API limit of 250 a day: how it really works","item":"https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the WhatsApp 250 limit per message or per person?","acceptedAnswer":{"@type":"Answer","text":"Per person. Meta defines the limit as the number of unique WhatsApp phone numbers you can deliver messages to outside a customer service window in a moving 24 hours, not as a count of messages."}},{"@type":"Question","name":"Do replies to customers count toward the 250 limit?","acceptedAnswer":{"@type":"Answer","text":"Meta's definition counts only messages delivered outside a customer service window. When a customer messages you, a 24-hour window opens, so your replies inside it fall outside that count."}},{"@type":"Question","name":"How do I increase my WhatsApp limit from 250 to 2,000?","acceptedAnswer":{"@type":"Answer","text":"Complete one of Meta's three scaling paths: verify your business, have your partner verify it, or deliver 2,000 template messages outside customer service windows to unique users within 30 days using high-quality templates. Meta then reviews your message quality before approving."}},{"@type":"Question","name":"How long does it take to go from 2,000 to 10,000?","acceptedAnswer":{"@type":"Answer","text":"Once your messages are high quality across all numbers and templates and you have used at least half of your current limit in the last 7 days, Meta raises the limit by one level within 6 hours."}},{"@type":"Question","name":"Is the WhatsApp messaging limit per phone number?","acceptedAnswer":{"@type":"Answer","text":"No. Since 7 October 2025 the limit is set per business portfolio and shared by all of its phone numbers, so one busy number can use up the allowance for the rest."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/campaigns">Campaigns</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp Business API limit of 250 a day: how it really works</h1>
+        <p class="blog-post-lede">The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-does-the-250-limit-actually-count">What does the 250 limit actually count?</a></li><li><a href="#why-is-the-limit-set-per-business-portfolio">Why is the limit set per business portfolio?</a></li><li><a href="#how-do-you-get-from-250-to-2-000">How do you get from 250 to 2,000?</a></li><li><a href="#how-do-you-get-from-2-000-to-10-000-and-beyond">How do you get from 2,000 to 10,000 and beyond?</a></li><li><a href="#a-worked-timeline-planning-a-3-000-contact-campaign">A worked timeline: planning a 3,000-contact campaign</a></li><li><a href="#why-are-you-stuck-at-250-or-2-000">Why are you stuck at 250 (or 2,000)?</a></li><li><a href="#is-the-250-limit-the-same-as-error-131049-or-a-rate-limit">Is the 250 limit the same as error 131049 or a rate limit?</a></li><li><a href="#how-do-you-see-how-many-people-you-have-left-today">How do you see how many people you have left today?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>The WhatsApp Business API limit of 250 a day is not 250 messages: it is 250 unique people you can deliver messages to, outside an open customer service window, in any moving 24 hours. Replies to customers who messaged you in the last 24 hours do not count, and the limit is shared by every number in your business portfolio. You leave 250 by verifying your business or by sending 2,000 good-quality templates to unique people within 30 days, and once Meta approves the move to 2,000, later increases come automatically.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>The limit counts people, not messages, and only people you message outside an open 24-hour window.</li>
+<li>It is set per business portfolio, not per phone number, since 7 October 2025.</li>
+<li>From 250, there are three ways to reach 2,000. Above 2,000, Meta upgrades you within 6 hours once you meet two conditions.</li>
+<li>&quot;Stuck at 250&quot; often means no scaling path is complete yet, or your message quality is holding you back.</li>
+</ul>
+</blockquote>
+<h2 id="what-does-the-250-limit-actually-count">What does the 250 limit actually count?</h2>
+<p>Meta defines the messaging limit as the maximum number of <strong>unique WhatsApp user phone numbers</strong> your business can deliver messages to, outside of a customer service window, within a moving 24-hour period.</p>
+<p>Three words in that definition do most of the work:</p>
+<ul>
+<li><strong>Unique.</strong> The definition counts phone numbers, not messages. Meta does not give an example, but read as written, a reminder and a follow-up to the same patient are one phone number, not two.</li>
+<li><strong>Outside.</strong> A customer service window opens for 24 hours whenever a customer messages or calls you, and resets with each new message or call. Meta&#39;s definition counts only what you deliver outside an open window.</li>
+<li><strong>Moving.</strong> There is no reset at midnight IST. The 24 hours roll continuously, so a person you messaged at 4 pm yesterday drops out of the count around 4 pm today.</li>
+</ul>
+<p>Here is how common sends line up with what Meta&#39;s documentation says:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you send</th>
+<th>Counts toward the limit?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A template to someone who has not messaged you in the last 24 hours</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>A second template to the same person within the same 24 hours</td>
+<td>Meta counts unique phone numbers, so it is still one number</td>
+</tr>
+<tr>
+<td>A reply to a customer who messaged you two hours ago</td>
+<td>No, it is delivered inside their open window</td>
+</tr>
+<tr>
+<td>A template sent to a customer whose window is still open</td>
+<td>Not addressed directly; the definition counts only messages outside a window</td>
+</tr>
+<tr>
+<td>A template sent from another number in the same business portfolio</td>
+<td>Yes, the limit is shared</td>
+</tr>
+<tr>
+<td>A send of a paused template</td>
+<td>No, Meta rejects it, and says it is neither charged nor counted</td>
+</tr>
+</tbody></table></div>
+<p>Meta&#39;s limits page does not say what happens to a send once you reach the limit, and its error-code list has no code for it, so plan campaigns to stay inside the limit rather than finding out halfway through a send. The practical consequence is encouraging: when a customer starts the conversation, from a QR code, a website button or an ad, your replies inside the window they opened fall outside Meta&#39;s count. Our guide to the <a href="/blog/whatsapp-24-hour-window">24-hour customer service window</a> explains exactly when that window opens and closes.</p>
+<h2 id="why-is-the-limit-set-per-business-portfolio">Why is the limit set per business portfolio?</h2>
+<p>Until 7 October 2025, every phone number had its own limit. Since then, Meta sets one limit per <strong>business portfolio</strong> (your business in Meta Business Suite), shared by all of its numbers. Existing portfolios were given the highest limit any of their numbers held at the time.</p>
+<p>This matters if you run more than one number. A clinic chain with a separate number for each branch, all in one business portfolio, does not get 250 per branch. If the main branch sends a 250-person campaign, the other branches have no first messages left for that 24 hours.</p>
+<p>The same change made three other improvements, and any article that still describes the old rules is out of date:</p>
+<ul>
+<li>upgrades now happen within 6 hours, not 24;</li>
+<li>the first step up is to 2,000, not 1,000;</li>
+<li>a drop in a number&#39;s quality rating no longer lowers its limit, and the &quot;Flagged&quot; state no longer exists.</li>
+</ul>
+<h2 id="how-do-you-get-from-250-to-2-000">How do you get from 250 to 2,000?</h2>
+<p>Complete any one of Meta&#39;s three scaling paths:</p>
+<h3 id="1-verify-your-business">1. Verify your business</h3>
+<p>Business verification in Meta Business Suite is the most direct path. It is also one of the requirements for the blue-tick Official Business Account and for the larger 6,000-template allowance, so it is worth doing early.</p>
+<h3 id="2-have-your-partner-verify-your-business">2. Have your partner verify your business</h3>
+<p>If a Meta partner onboarded you, they can complete verification on your behalf.</p>
+<h3 id="3-send-2-000-good-quality-messages">3. Send 2,000 good-quality messages</h3>
+<p>Deliver 2,000 template messages outside customer service windows to <strong>unique</strong> people within a moving 30-day period, using templates with a high quality rating.</p>
+<p>Whichever path you take, Meta then reviews your message quality and approves or denies the move to 2,000. Meta&#39;s documentation does not give a timeframe for that review, so do not plan a launch around a specific date.</p>
+<h2 id="how-do-you-get-from-2-000-to-10-000-and-beyond">How do you get from 2,000 to 10,000 and beyond?</h2>
+<p>Above 2,000, there is no form to fill in and no request button. Meta scales you automatically through 10,000, 100,000 and Unlimited when two conditions are both true:</p>
+<ol>
+<li>Your messages are <strong>high quality</strong> across all of your phone numbers and templates.</li>
+<li>In the last 7 days, you have used <strong>at least half</strong> of your current limit.</li>
+</ol>
+<p>When both are met, the limit increases by one level within 6 hours. The second condition is the one people miss: a business with a 2,000 limit that only ever messages 300 new people a week will stay at 2,000 indefinitely, however good its templates are.</p>
+<h2 id="a-worked-timeline-planning-a-3-000-contact-campaign">A worked timeline: planning a 3,000-contact campaign</h2>
+<p>Say an institute in Chennai has just moved to the API and wants to send an admissions template to 3,000 past enquiries. It has not verified its business yet. This is an illustrative plan, worked from Meta&#39;s rules:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Limit</th>
+<th>What to do</th>
+<th>Earliest progress</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Start</td>
+<td>250</td>
+<td>Send to 250 enquiries each 24 hours, most recent and best-engaged first</td>
+<td>2,000 unique people reached after at least 8 moving 24-hour periods (the third scaling path)</td>
+</tr>
+<tr>
+<td>Path complete</td>
+<td>250</td>
+<td>Wait for Meta&#39;s quality review, or verify the business in parallel</td>
+<td>No published timeframe</td>
+</tr>
+<tr>
+<td>Approved</td>
+<td>2,000</td>
+<td>Send to the remaining 1,000 enquiries within one 24 hours</td>
+<td>Campaign done; 1,000 is also half the new limit, one of the two conditions for the next step</td>
+</tr>
+<tr>
+<td>Next step</td>
+<td>10,000</td>
+<td>Keep message quality high across every number and template</td>
+<td>If both conditions hold, Meta raises the limit within 6 hours</td>
+</tr>
+</tbody></table></div>
+<p>Two lessons come out of this. First, verifying the business early can save the eight-day climb, because verification completes a scaling path on its own; Meta publishes no timeframe for either route, so start both on day one. Second, ordering your list by engagement is not just good manners. People who enquired recently are the likeliest to read rather than block, and Meta&#39;s quality review looks at how users received your messages.</p>
+<h2 id="why-are-you-stuck-at-250-or-2-000">Why are you stuck at 250 (or 2,000)?</h2>
+<p>Work through this checklist in order:</p>
+<ol>
+<li><strong>No scaling path is complete.</strong> Your business is not verified and you have not yet delivered 2,000 templates to unique people within 30 days.</li>
+<li><strong>Meta reviewed and said no.</strong> Meta can deny eligibility after reviewing quality. Improve your templates and audience, then keep sending.</li>
+<li><strong>Your template quality is low.</strong> Template ratings are GREEN, YELLOW, RED or UNKNOWN (new templates start at UNKNOWN). A template that reaches RED is paused for 3 hours, then 6 hours, then disabled, and automatic scaling needs high-quality messages across all your templates.</li>
+<li><strong>You are not using half your limit.</strong> At 2,000 or above, a week of light sending means no upgrade.</li>
+<li><strong>Another number is using the allowance.</strong> Check every number in the business portfolio, not just the one you are looking at.</li>
+<li><strong>You are reading an old field.</strong> Check WhatsApp Manager &gt; Account tools &gt; Messaging limits. If your developer reads the API, the old <code>messaging_limit_tier</code> field is deprecated; the current one is <code>whatsapp_business_manager_messaging_limit</code>.</li>
+</ol>
+<h2 id="is-the-250-limit-the-same-as-error-131049-or-a-rate-limit">Is the 250 limit the same as error 131049 or a rate limit?</h2>
+<p>No. Three different limits get mixed up, and each has a different fix:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>What it caps</th>
+<th>How it shows up</th>
+<th>What helps</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Messaging limit (250, 2,000 ...)</td>
+<td>Unique people you message outside a customer service window, per business portfolio, per moving 24 hours</td>
+<td>Meta lists no specific error code for it</td>
+<td>Verify the business, keep quality high, use half your limit</td>
+</tr>
+<tr>
+<td>Per-user marketing limit</td>
+<td>How many marketing templates one person receives from any business</td>
+<td>Error 131049</td>
+<td>Target engaged people, wait at least 24 hours before resending</td>
+</tr>
+<tr>
+<td>Throughput</td>
+<td>Messages per second from a number (fixed at 20 for numbers also on the WhatsApp Business app)</td>
+<td>Error 130429</td>
+<td>Send more slowly or retry later</td>
+</tr>
+</tbody></table></div>
+<p>If your campaign report is full of 131049 failures, raising your messaging limit will not help: that is the <a href="/blog/whatsapp-error-131049">per-user marketing limit behind error 131049</a>, so send to people who engaged recently and wait at least 24 hours before resending.</p>
+<h2 id="how-do-you-see-how-many-people-you-have-left-today">How do you see how many people you have left today?</h2>
+<p>WhatsApp Manager shows your limit. To see what is left of it, Wasi adds a <strong>Daily sending limit</strong> card on Home, Campaigns and Settings &gt; WhatsApp that reads &quot;~142 of 250 people left today&quot;, with your quality rating next to it. Wasi reads the limit from Meta every hour and leaves out replies to customers who wrote to you in the last 24 hours, because Meta&#39;s definition leaves them out. It is labelled as Wasi&#39;s estimate from messages sent through Wasi, so it will not see messages sent from elsewhere, and it shows the figure for your connected number, while Meta&#39;s limit is shared across the whole portfolio. The new-campaign dialog shows the same estimate, and if a campaign is larger than what is left, Wasi warns you (it does not stop the send), so you can split it across two days instead of finding out from a failed-sends report. You can <a href="/marketing/signup.html">sign up for Wasi</a> and see the card as soon as your number is connected.</p>
+<p>Bigger limits also mean bigger Meta bills, so before you plan a 10,000-person campaign, check what it will cost in our <a href="/blog/whatsapp-business-api-cost-per-month-india">three worked monthly bills for India</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Is the WhatsApp 250 limit per message or per person?</summary><p>Per person. Meta defines the limit as the number of unique WhatsApp phone numbers you can deliver messages to outside a customer service window in a moving 24 hours, not as a count of messages.</p></details>
+            <details class="faq-item"><summary>Do replies to customers count toward the 250 limit?</summary><p>Meta&#39;s definition counts only messages delivered outside a customer service window. When a customer messages you, a 24-hour window opens, so your replies inside it fall outside that count.</p></details>
+            <details class="faq-item"><summary>How do I increase my WhatsApp limit from 250 to 2,000?</summary><p>Complete one of Meta&#39;s three scaling paths: verify your business, have your partner verify it, or deliver 2,000 template messages outside customer service windows to unique users within 30 days using high-quality templates. Meta then reviews your message quality before approving.</p></details>
+            <details class="faq-item"><summary>How long does it take to go from 2,000 to 10,000?</summary><p>Once your messages are high quality across all numbers and templates and you have used at least half of your current limit in the last 7 days, Meta raises the limit by one level within 6 hours.</p></details>
+            <details class="faq-item"><summary>Is the WhatsApp messaging limit per phone number?</summary><p>No. Since 7 October 2025 the limit is set per business portfolio and shared by all of its phone numbers, so one busy number can use up the allowance for the rest.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" rel="noopener" target="_blank">Meta for Developers: Messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/upcoming-messaging-limits-changes" rel="noopener" target="_blank">Meta for Developers: Upcoming changes to messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta for Developers: Send messages (customer service windows, message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-quality" rel="noopener" target="_blank">Meta for Developers: Template quality</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-pausing" rel="noopener" target="_blank">Meta for Developers: Template pausing</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/per-user-limits" rel="noopener" target="_blank">Meta for Developers: Per-user marketing limits</a></li><li><a href="https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes" rel="noopener" target="_blank">Meta for Developers: Cloud API error codes</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

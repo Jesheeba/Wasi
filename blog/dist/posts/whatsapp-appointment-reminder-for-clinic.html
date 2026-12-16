@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp appointment reminders for clinics: templates and timing | Wasi</title>
+  <meta name="description" content="WhatsApp appointment reminders for clinics: four Utility templates, a timing schedule, the cost per reminder in India and what to keep out of messages." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-appointment-reminder-for-clinic" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-appointment-reminder-for-clinic" />
+  <meta property="og:title" content="WhatsApp appointment reminders for clinics: templates and timing | Wasi" />
+  <meta property="og:description" content="WhatsApp appointment reminders for clinics: four Utility templates, a timing schedule, the cost per reminder in India and what to keep out of messages." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp appointment reminders for clinics: templates and timing","description":"WhatsApp appointment reminders for clinics: four Utility templates, a timing schedule, the cost per reminder in India and what to keep out of messages.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-appointment-reminder-for-clinic","url":"https://wasi.sirahagents.com/blog/whatsapp-appointment-reminder-for-clinic","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp appointment reminder for clinic","articleSection":"Industry playbooks","wordCount":1845,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Industry playbooks","item":"https://wasi.sirahagents.com/blog/category/industry"},{"@type":"ListItem","position":3,"name":"WhatsApp appointment reminders for clinics: templates and timing","item":"https://wasi.sirahagents.com/blog/whatsapp-appointment-reminder-for-clinic"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is a WhatsApp appointment reminder a Utility or Marketing template?","acceptedAnswer":{"@type":"Answer","text":"A reminder about a patient's own booked appointment fits Meta's Utility category, as long as it stays non-promotional. Adding an offer or a health camp promotion makes it Marketing."}},{"@type":"Question","name":"How much does a WhatsApp appointment reminder cost in India?","acceptedAnswer":{"@type":"Answer","text":"At the time of writing (December 2026), Meta's India list rate for a delivered Utility message is ₹0.115, before GST. Your WhatsApp provider's subscription is separate."}},{"@type":"Question","name":"When should a clinic send appointment reminders on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"A common schedule is a confirmation at booking, a reminder the evening before, and a short same-day reminder about two hours ahead. Meta sets no timing rule, so avoid late-night sends and adjust to your no-show pattern."}},{"@type":"Question","name":"Can a clinic send lab reports on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"We suggest sending only a notice that results are ready, with a link to a secure portal or a request to contact the clinic. Keep test names and results out of the message, since phones are often shared."}},{"@type":"Question","name":"Do patients need to opt in to WhatsApp reminders?","acceptedAnswer":{"@type":"Answer","text":"Yes. WhatsApp's policy allows businesses to message only people who gave their number and opted in to messages from that business, and India's DPDP Act sets its own consent rules."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/industry">Industry playbooks</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp appointment reminders for clinics: templates and timing</h1>
+        <p class="blog-post-lede">WhatsApp appointment reminders for clinics: four Utility templates, a timing schedule, the cost per reminder in India and what to keep out of messages.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#which-template-category-should-a-clinic-use-for-reminders">Which template category should a clinic use for reminders?</a></li><li><a href="#what-should-the-reminder-templates-say">What should the reminder templates say?</a></li><li><a href="#when-should-each-reminder-go-out">When should each reminder go out?</a></li><li><a href="#how-much-do-whatsapp-reminders-cost-a-clinic-each-month">How much do WhatsApp reminders cost a clinic each month?</a></li><li><a href="#what-should-a-clinic-never-put-in-a-whatsapp-reminder">What should a clinic never put in a WhatsApp reminder?</a></li><li><a href="#what-consent-does-a-clinic-need">What consent does a clinic need?</a></li><li><a href="#how-do-you-set-up-clinic-reminders-in-wasi">How do you set up clinic reminders in Wasi?</a></li><li><a href="#clinic-reminder-checklist">Clinic reminder checklist</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A clinic&#39;s WhatsApp appointment reminders work best as three short Utility template messages: a confirmation when the appointment is booked, a reminder the evening before, and a same-day reminder about two hours ahead. Each names the patient, doctor, date and time, offers an easy way to confirm or reschedule, and says nothing about the reason for the visit. At the time of writing (December 2026), each delivered Utility message to an Indian number costs ₹0.115 at Meta&#39;s list rate, before GST.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Reminders about a patient&#39;s own appointment are Utility templates; any offer or promotion turns them into Marketing, which costs more.</li>
+<li>Use named variables such as {{patient_name}} and {{appointment_time}}, give each a sample value, and allow up to 24 hours for Meta&#39;s review.</li>
+<li>Three reminders per appointment cost about ₹0.35 at Meta&#39;s list rate; in our example, one health-tips broadcast costs more than a month of reminders.</li>
+<li>Keep diagnoses, test names and results out of messages, and collect clear opt-in.</li>
+</ul>
+</blockquote>
+<h2 id="which-template-category-should-a-clinic-use-for-reminders">Which template category should a clinic use for reminders?</h2>
+<p>A template message is a pre-approved message WhatsApp lets you send at any time, including outside the 24-hour window that opens when a patient writes to you. Every template is Marketing, Utility or Authentication, and the category sets the price.</p>
+<p>Meta&#39;s rule for <strong>Utility</strong> is that a message must be non-promotional and either specific to or requested by the user (their appointment, order or account) or essential to them. A reminder about a patient&#39;s own booked visit fits. Three things push a clinic message into <strong>Marketing</strong>:</p>
+<ul>
+<li>An offer or promotion anywhere in the text, even one line about a health-check package. Meta treats mixed content as Marketing.</li>
+<li>Content too vague to tell what it is about.</li>
+<li>A generic feedback request. Meta says a survey must refer to a specific order or interaction to count as Utility.</li>
+</ul>
+<p>Meta also re-checks approved templates and can move a Utility template to Marketing, normally with a day&#39;s notice. Our guide on <a href="/blog/whatsapp-utility-template-changed-to-marketing">Utility templates changed to Marketing</a> shows a clinic reminder rewritten to stay Utility and what to do if yours is moved.</p>
+<h2 id="what-should-the-reminder-templates-say">What should the reminder templates say?</h2>
+<p>Here are four templates a clinic can submit. They use <strong>named variables</strong> (lowercase letters and underscores), which Meta supports, and none starts or ends with a variable. Every variable needs a sample value when you submit, for example <code>patient_name</code> = Priya, <code>doctor_name</code> = Dr. Ramesh, <code>appointment_date</code> = Tue, 16 Dec, <code>appointment_time</code> = 5:30 pm.</p>
+<h3 id="1-booking-confirmation-utility">1. Booking confirmation (Utility)</h3>
+<pre tabindex="0"><code>Header: Appointment booked
+
+Hello {{patient_name}}, thank you for booking with {{clinic_name}}. Your appointment with {{doctor_name}} is on {{appointment_date}} at {{appointment_time}}. If you have reports or prescriptions from an earlier visit, please carry them with you. To change or cancel this booking, reply to this message.</code></pre>
+<h3 id="2-evening-before-reminder-utility-with-buttons">2. Evening-before reminder (Utility, with buttons)</h3>
+<pre tabindex="0"><code>Header: Appointment tomorrow
+
+Hello {{patient_name}}, this is a reminder of your appointment with {{doctor_name}} tomorrow, {{appointment_date}}, at {{appointment_time}}. Please tap Confirm if you are coming, or tap Reschedule and our front desk will help you choose another time.
+
+Quick-reply buttons: Confirm | Reschedule</code></pre>
+<h3 id="3-same-day-reminder-utility">3. Same-day reminder (Utility)</h3>
+<pre tabindex="0"><code>Hello {{patient_name}}, your appointment with {{doctor_name}} is today at {{appointment_time}}. Our clinic is at {{clinic_address}}. If you are running late, please reply to this message so our team can adjust the queue for you.</code></pre>
+<h3 id="4-follow-up-visit-due-utility">4. Follow-up visit due (Utility)</h3>
+<pre tabindex="0"><code>Hello {{patient_name}}, {{doctor_name}} asked us to remind you that your follow-up visit is due on {{followup_date}}. Please reply with a time that suits you, or call the clinic, and our team will book it for you.</code></pre>
+<p>Notice what is missing: the specialty, the procedure, the test, the reason for the visit. &quot;Your appointment with Dr. Ramesh&quot; is enough. Meta&#39;s review can take up to 24 hours, so submit templates a few days before you plan to switch reminders on.</p>
+<h2 id="when-should-each-reminder-go-out">When should each reminder go out?</h2>
+<p>Meta sets no rule on timing. The schedule below is a sensible starting point for an Indian outpatient clinic; adjust it to your own no-show pattern.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>When to send (IST)</th>
+<th>Category</th>
+<th>Meta list rate per delivered message*</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Booking confirmation</td>
+<td>Right after the booking is made</td>
+<td>Utility</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Evening-before reminder</td>
+<td>About 24 hours ahead; for morning slots, by 7 pm the previous evening</td>
+<td>Utility</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Same-day reminder</td>
+<td>About 2 hours before the slot</td>
+<td>Utility</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Follow-up visit due</td>
+<td>On the date the doctor set, between 10 am and 6 pm</td>
+<td>Utility</td>
+<td>₹0.115</td>
+</tr>
+<tr>
+<td>Feedback request</td>
+<td>The day after the visit</td>
+<td>Marketing if generic; Utility only if it asks about that visit</td>
+<td>₹0.8631 (Marketing)</td>
+</tr>
+<tr>
+<td>Monthly health tips</td>
+<td>Once a month, to patients who opted in to updates</td>
+<td>Marketing</td>
+<td>₹0.8631</td>
+</tr>
+</tbody></table></div>
+<p>*At the time of writing (December 2026), messages to Indian numbers, before GST.</p>
+<p>Three practical rules sit on top of the table:</p>
+<ul>
+<li><strong>Stop the ladder once a patient confirms.</strong> If they tapped Confirm last night, the same-day message can still help with directions, but do not ask them to confirm again.</li>
+<li><strong>Cancel reminders for cancelled appointments.</strong> A reminder for a slot the patient already cancelled is worse than no reminder.</li>
+<li><strong>Track confirmations, not just deliveries.</strong> A delivered reminder is not a confirmed patient. Have the front desk act on every Reschedule tap the same day.</li>
+</ul>
+<h2 id="how-much-do-whatsapp-reminders-cost-a-clinic-each-month">How much do WhatsApp reminders cost a clinic each month?</h2>
+<p>Meta has charged per message since 1 July 2025, and Meta charges only for delivered messages from your business to the patient; messages patients send you are never charged. Since 1 October 2026, Utility templates are charged even when sent inside an open 24-hour window. Your front desk&#39;s free-form replies are service messages: the first 1,000 a month per number are free, and each one after that costs ₹0.115.</p>
+<p>An illustrative example for a two-doctor clinic in Salem:</p>
+<ul>
+<li>30 appointments a day, 26 working days: <strong>780 appointments a month</strong>.</li>
+<li>Three Utility reminders each: 780 × 3 = <strong>2,340 messages</strong>.</li>
+<li>At ₹0.115 each (list rate, December 2026): 2,340 × ₹0.115 = <strong>₹269.10 a month</strong>, or about ₹0.35 per appointment.</li>
+</ul>
+<p>Now compare one Marketing broadcast. A monthly health-tips message to 1,500 opted-in patients at ₹0.8631 costs 1,500 × ₹0.8631 = <strong>₹1,294.65</strong>, nearly five times a full month of reminders. Reminders are cheap; promotions are where the bill grows.</p>
+<p>These are Meta&#39;s charges only, before GST. Your WhatsApp software subscription is separate; our breakdown of <a href="/blog/whatsapp-business-api-cost-per-month-india">WhatsApp Business API cost per month in India</a> puts both together for a clinic.</p>
+<h2 id="what-should-a-clinic-never-put-in-a-whatsapp-reminder">What should a clinic never put in a WhatsApp reminder?</h2>
+<p>Family phones are shared, lock screens show message previews, and chats get forwarded. Our advice is to keep every automated message to the minimum a patient needs to turn up on time.</p>
+<ul>
+<li><strong>Leave out</strong> diagnoses, procedure names, test names and results, medicine names, and the doctor&#39;s specialty when it reveals the condition.</li>
+<li><strong>Point, do not paste.</strong> For lab results, send &quot;Your results are ready&quot; with a link to a secure portal or a request to contact the clinic, never the report itself.</li>
+<li><strong>Never ask for sensitive identifiers.</strong> WhatsApp&#39;s policy says businesses must not ask people to share full payment card numbers, personal ID card numbers or other sensitive identifiers.</li>
+<li><strong>Offer a person.</strong> WhatsApp&#39;s Business Messaging Policy requires automated messaging to have prompt, clear and direct escalation paths, such as transfer to a staff member, a phone number or a clinic visit.</li>
+</ul>
+<h2 id="what-consent-does-a-clinic-need">What consent does a clinic need?</h2>
+<p>Two sets of rules apply.</p>
+<p><strong>WhatsApp&#39;s policy:</strong> you may message a patient only if they gave you their number and opted in to receive messages from your clinic. The opt-in must say clearly that they are agreeing to messages and name your business. Since November 2024 it can be general rather than WhatsApp-specific, as long as you comply with local law. A line on your registration form works: &quot;I agree to receive appointment updates from [clinic name] on WhatsApp and SMS.&quot; You must honour every request to stop, whether it arrives on WhatsApp, at the front desk or by phone.</p>
+<p><strong>India&#39;s DPDP Act, 2023 (Act No. 22 of 2023):</strong> under section 6(1), consent must be free, specific, informed, unconditional and unambiguous, given by a clear affirmative action, and limited to the data needed for the purpose. Section 5 says the request must be accompanied or preceded by a notice explaining the data, the purpose and how to exercise rights. Section 6(3) requires clear, plain language, with the option to read the request in English or a language of the Eighth Schedule, such as Tamil or Hindi. Under section 6(4), withdrawing consent must be as easy as giving it. According to the government&#39;s press note, the DPDP Rules, 2025 were notified on 14 November 2025 with an eighteen-month period for phased compliance.</p>
+<p>Because consent has to be specific to a purpose, ask for reminder consent and marketing consent as separate choices, and note when and how each patient agreed. This is general information, not legal advice. Health information is sensitive, so take your own legal advice on how the DPDP Act and any other rules apply to your clinic&#39;s patient data.</p>
+<h2 id="how-do-you-set-up-clinic-reminders-in-wasi">How do you set up clinic reminders in Wasi?</h2>
+<p>Here is what is automatic in Wasi and what is not, so you can plan the setup honestly.</p>
+<h3 id="step-1-create-the-templates">Step 1: Create the templates</h3>
+<p>Open <strong>Template Library &gt; Healthcare</strong>. It has 12 templates, 10 of them Utility, including an <a href="/whatsapp-templates/healthcare/appointment-reminder">appointment reminder template</a> with Confirm and Reschedule buttons, an <a href="/whatsapp-templates/healthcare/appointment-confirmation">appointment confirmation template</a> and Lab Results Ready. <strong>Use This Template</strong> opens the Create Template dialog prefilled. The dialog checks variable format and missing sample values while you type, and the template still goes to Meta for approval.</p>
+<h3 id="step-2-decide-what-triggers-each-reminder">Step 2: Decide what triggers each reminder</h3>
+<p>Wasi does <strong>not</strong> schedule reminders against each appointment time, and it has no calendar sync. Timed reminders come from the system that holds your appointments (clinic software, a booking sheet) calling Wasi&#39;s Hub API, <code>POST /api/v1/messages</code>, with the approved template and its variables. In n8n, the Wasi node&#39;s Message resource does the same with the Send operation and Template as the message type; our <a href="/blog/n8n-whatsapp-integration">n8n WhatsApp integration guide</a> walks through that setup. The <a href="/developers">Wasi developer docs</a> list every endpoint and error code. The API refuses a template Meta has not approved (<code>template_not_approved</code>) or variables that do not match the template (<code>params_mismatch</code>) before anything reaches the patient.</p>
+<h3 id="step-3-handle-replies">Step 3: Handle replies</h3>
+<p>When patients reply or tap Reschedule, the reply arrives in <strong>Chat</strong>, where your front desk answers. A reply also opens a 24-hour window, so staff can respond in ordinary text. Wasi never sends Marketing templates to contacts marked as opted out.</p>
+<h3 id="optional-booking-inside-whatsapp">Optional: booking inside WhatsApp</h3>
+<p><strong>Forms &gt; New form</strong> includes a &quot;Booking with live slots&quot; form: you set the days, hours and slot length, patients see only free times, and bookings start from the next day (India time). Bookings are listed in the form&#39;s Responses drawer, but the form sends <strong>no reminders</strong>, and cancelling a booking there frees the slot without telling the patient, so your reminder system still needs the booking data. This form has so far been tested only against a simulated Meta connection; a live check is pending.</p>
+<p>To try this setup on your own number, you can <a href="/marketing/signup.html">sign up for Wasi</a>.</p>
+<h2 id="clinic-reminder-checklist">Clinic reminder checklist</h2>
+<ul>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Add a WhatsApp opt-in line to registration forms, separate from marketing consent.</li>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Submit the confirmation, evening-before and same-day templates as Utility, with sample values.</li>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Remove the reason for the visit from every template.</li>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Decide which system triggers each reminder and test it with a staff number.</li>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Stop reminders when an appointment is cancelled or confirmed.</li>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Give patients a human route: front desk replies or a phone number.</li>
+<li><span class="task-box" aria-hidden="true">&#9744;</span>  Review your Meta charges after the first month.</li>
+</ul>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Is a WhatsApp appointment reminder a Utility or Marketing template?</summary><p>A reminder about a patient&#39;s own booked appointment fits Meta&#39;s Utility category, as long as it stays non-promotional. Adding an offer or a health camp promotion makes it Marketing.</p></details>
+            <details class="faq-item"><summary>How much does a WhatsApp appointment reminder cost in India?</summary><p>At the time of writing (December 2026), Meta&#39;s India list rate for a delivered Utility message is ₹0.115, before GST. Your WhatsApp provider&#39;s subscription is separate.</p></details>
+            <details class="faq-item"><summary>When should a clinic send appointment reminders on WhatsApp?</summary><p>A common schedule is a confirmation at booking, a reminder the evening before, and a short same-day reminder about two hours ahead. Meta sets no timing rule, so avoid late-night sends and adjust to your no-show pattern.</p></details>
+            <details class="faq-item"><summary>Can a clinic send lab reports on WhatsApp?</summary><p>We suggest sending only a notice that results are ready, with a link to a secure portal or a request to contact the clinic. Keep test names and results out of the message, since phones are often shared.</p></details>
+            <details class="faq-item"><summary>Do patients need to opt in to WhatsApp reminders?</summary><p>Yes. WhatsApp&#39;s policy allows businesses to message only people who gave their number and opted in to messages from that business, and India&#39;s DPDP Act sets its own consent rules.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorisation guidelines</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview (parameter formats)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business: platform pricing and rate calculator</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Sending messages and customer service windows</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" rel="noopener" target="_blank">Meta: Get opt-in for WhatsApp</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li><li><a href="https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf" rel="noopener" target="_blank">Digital Personal Data Protection Act, 2023 (Gazette copy, MeitY)</a></li><li><a href="https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf" rel="noopener" target="_blank">PIB backgrounder on the DPDP Rules, 2025</a></li></ul>
+            <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>
