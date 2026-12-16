@@ -633,3 +633,14 @@ further since the account was confirmed working.
   notification. Polling every 15 s (no push channel), like calls.
 - Owner thinks the 2-hour post-handover pause can be changed by an admin; it can't, it is
   fixed in `aiAgent/agentService.js`. Left as is (owner: "leave it").
+
+## 2026-12-16 - Blog program: 10 reviewed posts a day, not 100
+- Owner asked for 100 unique blog posts a day (1,000+). Challenged: Google's
+  scaled-content-abuse policy targets the whole domain (app, signup, docs share
+  wasi.sirahagents.com), 100 a day cannot be reviewed, and repeats Meta figures we
+  have not verified. Owner chose the paced plan, then set at least 10 a day.
+- Decision: 10 a day after a 3-week ramp; every post human-reviewed with sources;
+  build refuses near-duplicates; pause at day 60 if under half are indexed.
+  Needs about 2 reviewers and a 1,000+ row topic map. See features/blog-program.md.
+- Blog output lives in `blog/dist` (outside `marketing/`) so unreleased posts can't
+  be served by the /marketing static mount; Dockerfile needs its own COPY line.

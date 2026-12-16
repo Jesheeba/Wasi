@@ -4,6 +4,22 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2026-12-16 - Blog program, 10 posts a day (awaiting approval)
+- Goal: 1,000+ unique, reviewed blog posts on wasi.sirahagents.com, at least 10 a
+  day (owner). Readers: Indian SMB owners/marketers; developers for integrations.
+- Not 100 a day: Google's scaled-content-abuse policy would hit the whole domain;
+  no review possible. Owner agreed to the paced plan 2026-12-16.
+- Overview, pace, quality bar, owner decisions D1-D6: `features/blog-program.md`.
+- Build order (each = design doc -> tests -> commit + push):
+  0. Owner: verify Google Search Console; name byline + about 2 reviewers (D2).
+  1. Groundwork (docs): topic map (300 rows, then 1,000+), style guide, facts sheet.
+  2. `features/blog-site.md` - /blog pages, date-gated release, sitemap merge.
+  3. `features/blog-drafting.md` - Claude draft script + publish checks
+     (reviewer, sources, near-duplicate, links).
+  4. Pilot + ramp: 2/day week 1, 5/day weeks 2-3, 10/day from week 4.
+  5. `features/blog-data-pages.md` - 24 Meta error-code pages, 36 template pages.
+- Gate: day 60, under half indexed -> pause and fix weak posts.
+
 ## Approved 2026-12-14 - ManyChat parity, "from tag to AI flow" (building; MC-1 to MC-6, MC-7a and MC-7b built)
 - Goal: Wasi clients build the same automations ManyChat offers (tags, fields,
   conditions, full step palette, source triggers, drip sequences, Instagram flows, AI
