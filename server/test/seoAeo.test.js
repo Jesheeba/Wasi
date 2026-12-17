@@ -64,6 +64,12 @@ test('AC4: IndexNow key file is served and matches its file name', async () => {
   assert.equal((await res.text()).trim(), key);
 });
 
+test('AC4b: Google Search Console ownership file is served with the exact text Google checks', async () => {
+  const res = await fetch(`${base}/googleaf8086af7d959fad.html`);
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), 'google-site-verification: googleaf8086af7d959fad.html');
+});
+
 test('AC5: landing page has canonical, Open Graph, Twitter card and a served OG image', async () => {
   const html = read('marketing/index.html');
   assert.match(html, new RegExp(`<link rel="canonical" href="${SITE}/" />`));
