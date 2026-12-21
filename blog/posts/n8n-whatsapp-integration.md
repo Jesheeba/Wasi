@@ -130,7 +130,7 @@ Wasi refuses a bad send before it reaches Meta, with a stable `error.code` you c
 | `consent_required` | 409 | Marketing template, no recorded opt-in | Record the opt-in, or confirm consent collection in Wasi |
 | `contact_opted_out` | 409 | The contact opted out | Do not retry |
 | `plan_limit_reached` | 409 | Your Wasi plan's monthly message allowance is used up | Upgrade in Wasi |
-| `rate_limited` | 429 | Over 300 requests a minute, counted per source IP address | Wait for `X-RateLimit-Reset` |
+| `rate_limited` | 429 | Over 300 requests a minute for your API key | Wait for `X-RateLimit-Reset` |
 
 A message can also be accepted and still not arrive. Meta holds back some marketing messages with error 131049; our guide to [WhatsApp error 131049](/blog/whatsapp-error-131049) explains why. Text sent after the window closes would fail at Meta with 131047, which is why Wasi stops it earlier. The [WhatsApp 24-hour window](/blog/whatsapp-24-hour-window) post covers the rules in full. Templates that keep failing review are covered in [why a WhatsApp template gets rejected](/blog/whatsapp-template-rejected).
 
