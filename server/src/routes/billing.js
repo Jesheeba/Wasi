@@ -75,9 +75,20 @@ router.post('/coupon', asyncHandler(async (req, res) => {
   res.json({ couponApplied, amountInr, originalAmountInr: planRow.price_inr });
 }));
 
+// Public plans, plus the partner plan this client is on (so it can renew it).
 router.get('/plans', asyncHandler(async (req, res) => {
-  res.json(await plansRepo.list());
+  const [plans, latest] = await Promise.all([plansRepo.listPublic(), subscriptionsRepo.findByClientId(req.db, req.clientId)]);
+  const own = latest && !plans.some((p) => p.id === latest.plan) ? await plansRepo.findById(latest.plan) : null;
+  res.json(own?.partner_app_id ? [own, ...plans] : plans);
 }));
+
+// A partner plan is sold only through its partner's connect page (which sends
+// `partner`) or as a renewal by a client already on it.
+async function partnerPlanAllowed(req, planRow, partner) {
+  if (!planRow.partner_app_id || partner === planRow.partner_app_id) return true;
+  const latest = await subscriptionsRepo.findByClientId(req.db, req.clientId);
+  return latest?.plan === planRow.id;
+}
 
 router.get('/subscription', asyncHandler(async (req, res) => {
   const subscription = await subscriptionsRepo.findByClientId(req.db, req.clientId);
@@ -89,9 +100,12 @@ router.get('/invoices', asyncHandler(async (req, res) => {
 }));
 
 router.post('/checkout', asyncHandler(async (req, res) => {
-  const { plan, couponCode } = checkoutSchema.parse(req.body);
+  const { plan, couponCode, partner } = checkoutSchema.parse(req.body);
   const planRow = await plansRepo.findById(plan);
   if (!planRow) return res.status(400).json({ error: `Unknown plan: ${plan}` });
+  if (!(await partnerPlanAllowed(req, planRow, partner))) {
+    return res.status(400).json({ error: `The ${plan} plan is only available through its partner app.` });
+  }
 
   const { amountInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
   if (couponCode && !couponApplied) {

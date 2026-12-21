@@ -12,8 +12,15 @@ const { withTenantContext } = require('../middleware/tenantContext');
 const { authLimiter, sessionCheckLimiter } = require('../middleware/rateLimit');
 const { z } = require('zod');
 const { verifyGoogleIdToken, GoogleTokenError } = require('../utils/googleIdToken');
+const partnerPlan = require('../services/partnerPlan');
 
 const router = Router();
+
+// apiOnly/partnerName tell the app to show its API-only page (build-docs/features/partner-plan.md).
+async function withPlanFlags(client) {
+  const plan = await partnerPlan.activePlan(client.id);
+  return { ...client, apiOnly: Boolean(plan?.api_only), partnerName: plan?.api_only ? plan.partner_name : null };
+}
 
 const APP_URL = process.env.APP_URL || 'http://localhost:3000';
 
@@ -65,13 +72,13 @@ router.post('/login', authLimiter, asyncHandler(async (req, res) => {
   await clientsRepo.touchLastLogin(pool, client.id);
   const token = signClientToken(client);
   const { password_hash: _omit, ...safeClient } = client;
-  res.json({ token, client: safeClient });
+  res.json({ token, client: await withPlanFlags(safeClient) });
 }));
 
 router.get('/me', sessionCheckLimiter, requireClientAuth, withTenantContext, asyncHandler(async (req, res) => {
   const client = await clientsRepo.findById(req.db, req.clientId);
   if (!client) return res.status(404).json({ error: 'Not found' });
-  res.json(client);
+  res.json(await withPlanFlags(client));
 }));
 
 // Always 200 regardless of whether the email exists - a differing response
@@ -174,7 +181,7 @@ router.post('/google', authLimiter, asyncHandler(async (req, res) => {
 
   if (client) {
     await clientsRepo.touchLastLogin(pool, client.id);
-    return res.json({ token: signClientToken(client), client: await clientsRepo.findById(pool, client.id), created: false });
+    return res.json({ token: signClientToken(client), client: await withPlanFlags(await clientsRepo.findById(pool, client.id)), created: false });
   }
 
   if (intent !== 'signup') {

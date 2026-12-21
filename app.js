@@ -148,6 +148,18 @@ document.addEventListener('DOMContentLoaded', () => {
       authErr.isAuthError = true;
       throw authErr;
     }
+    if (res.status === 403) {
+      // API-only partner plan (build-docs/features/partner-plan.md): this
+      // screen is not part of the plan - show the API-only page instead.
+      const body403 = await res.clone().json().catch(() => ({}));
+      if (body403.code === 'plan_api_only') {
+        stopPolling();
+        showApiOnlyScreen();
+        const apiOnlyErr = new Error(body403.error);
+        apiOnlyErr.isApiOnlyError = true;
+        throw apiOnlyErr;
+      }
+    }
     if (res.status === 402) {
       // Account is unpaid or was suspended mid-session (e.g. the auto-suspend
       // runner fired while this tab was open) - tear down to the block screen
@@ -395,6 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (location.hash) location.hash = '';
     appShell.style.display = 'none';
     suspendedView.style.display = 'none';
+    apiOnlyView.style.display = 'none';
     authView.style.display = 'flex';
     stopSendabilityBannerPolling();
     stopCallPolling();
@@ -412,6 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (location.hash) location.hash = '';
     appShell.style.display = 'none';
     authView.style.display = 'none';
+    apiOnlyView.style.display = 'none';
     suspendedView.style.display = 'flex';
     stopSendabilityBannerPolling();
 
@@ -449,6 +463,51 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       reportError(err);
     }
+  });
+
+  // API-only partner plan page (build-docs/features/partner-plan.md). Only
+  // calls routes that stay open for that plan: onboarding status, lead-ads,
+  // billing.
+  async function showApiOnlyScreen(partnerName) {
+    if (location.hash) location.hash = '';
+    appShell.style.display = 'none';
+    authView.style.display = 'none';
+    suspendedView.style.display = 'none';
+    apiOnlyView.style.display = 'flex';
+    stopSendabilityBannerPolling();
+    stopCallPolling();
+    const name = partnerName || state.user?.partnerName;
+    if (name) document.getElementById('api-only-title').textContent = `Your WhatsApp runs through ${name}`;
+    const isOwner = state.actorType !== 'team_member';
+    document.getElementById('api-only-billing-btn').style.display = isOwner ? '' : 'none';
+    const waEl = document.getElementById('api-only-whatsapp');
+    const pagesEl = document.getElementById('api-only-pages');
+    try {
+      const wa = await authFetch('/api/onboarding/whatsapp/status');
+      waEl.textContent = wa?.connected
+        ? `Connected${wa.waba?.display_phone_number ? ` (${wa.waba.display_phone_number})` : ''}`
+        : 'Not connected yet. Connect it from your partner app.';
+    } catch { waEl.textContent = 'Could not check right now.'; }
+    try {
+      const st = await authFetch('/api/lead-ads/status');
+      const pages = st?.pages || [];
+      pagesEl.textContent = !st?.enabled || !st?.configured ? 'Not available yet.'
+        : pages.length ? pages.map((p) => p.pageName || p.pageId).join(', ') : 'None connected.';
+      document.getElementById('api-only-pages-btn').style.display = st?.enabled && st?.configured ? '' : 'none';
+    } catch { pagesEl.textContent = 'Could not check right now.'; }
+  }
+  document.getElementById('api-only-pages-btn')?.addEventListener('click', () => connectLeadAdsPage());
+  document.getElementById('api-only-billing-btn')?.addEventListener('click', async () => {
+    try {
+      const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
+      openChoosePlanModal(plans, subscription?.plan);
+    } catch (err) { reportError(err); }
+  });
+  document.getElementById('api-only-logout-btn')?.addEventListener('click', () => {
+    stopPolling();
+    localStorage.removeItem('client_token');
+    localStorage.removeItem('actor_type');
+    showAuthView();
   });
 
   document.getElementById('suspended-view-logout-btn')?.addEventListener('click', () => {
@@ -558,6 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const authView = document.getElementById('auth-view');
   const appShell = document.getElementById('app-shell');
   const suspendedView = document.getElementById('suspended-view');
+  const apiOnlyView = document.getElementById('api-only-view');
   const loginForm = document.getElementById('login-form');
   const togglePwdBtn = document.getElementById('toggle-pwd-btn');
   const loginPwdInput = document.getElementById('login-password');
@@ -762,9 +822,14 @@ document.addEventListener('DOMContentLoaded', () => {
       showSuspendedScreen(client.status === 'pending_setup' ? 'unpaid' : 'suspended');
       return;
     }
+    if (client?.apiOnly) {
+      showApiOnlyScreen(client.partnerName);
+      return;
+    }
 
     authView.style.display = 'none';
     suspendedView.style.display = 'none';
+    apiOnlyView.style.display = 'none';
     appShell.style.display = 'flex';
 
     // The sidebar account indicator was a hardcoded "Mohamed" left over from
@@ -9972,7 +10037,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Only Growth is offered for new purchases (owner, 2026-12-14). The server
   // still lists every plan, so a client on Starter/Scale keeps its own summary.
   const OFFERED_PLAN_IDS = ['Growth'];
-  const offeredPlans = (plans) => plans.filter((p) => OFFERED_PLAN_IDS.includes(p.id));
+  // A partner plan (e.g. Zeedra) only reaches the app for the client already on
+  // it, so it can renew (GET /api/billing/plans, build-docs/features/partner-plan.md).
+  const offeredPlans = (plans) => plans.filter((p) => OFFERED_PLAN_IDS.includes(p.id) || p.partner_app_id);
 
   function openChoosePlanModal(plans, currentPlanId) {
     if (IS_ANDROID_APP) return;

@@ -10,12 +10,12 @@ const { pool } = require('../db/pool');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { requireApiKey } = require('../middleware/requireApiKey');
 const { toApi } = require('../services/leadAdsService');
-const socialMeta = require('../utils/socialMeta');
+const partnerPlan = require('../services/partnerPlan');
 
 const router = Router();
 router.use(requireApiKey);
-router.use((req, res, next) => (socialMeta.clientAllowed(req.clientId) ? next()
-  : res.status(403).json({ error: 'Lead Ads is not switched on for this account yet.', code: 'social_not_enabled' })));
+router.use(asyncHandler(async (req, res, next) => ((await partnerPlan.leadAdsAllowed(req.clientId)) ? next()
+  : res.status(403).json({ error: 'Lead Ads is not switched on for this account yet.', code: 'social_not_enabled' }))));
 
 const query = z.object({
   since: z.string().datetime({ offset: true }).optional(),

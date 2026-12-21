@@ -1,5 +1,12 @@
 # Testing
 
+## partner-plan, 2026-12-21
+- partnerPlan.test.js 6/6 (AC1-AC6) and partnerPlanUI.test.js 2/2 (API-only page on login, and the 403 fallback when login lacks the flag), private embedded Postgres :5546 with migration 142 (applied, rolled back and re-applied).
+- Regression 114/118 across clientSuspensionPaywall, ctwaAdsPage, googleLogin, instagramPage, leadAds, leadAdsUI, socialAccess, teamMemberAuth, unpaidSignupBlock, api, settingsRedesign, accessibility, hubApiTemplateEditDelete. The 4 failures are not this change:
+  - googleLogin "coupon (UI)": fails identically with this change's code set aside. `server/.env` holds real Razorpay keys, so checkout succeeds and the "no keys" warning it waits for never shows. It also creates a real ₹1 Razorpay order (unpaid, harmless). The test should delete the Razorpay env like partnerPlan.test.js does.
+  - settingsRedesign webhook: expects "Sending 4 events"; there are 5 since `lead.received` was added. Stale test.
+  - accessibility admin pages (light, dark): `scrollable-region-focusable` on the admin Health monitor table. Admin was not touched here (admin/index.html has another session's uncommitted change).
+
 ## hub-api-template-edit-delete, 2026-12-21
 - hubApiTemplateEditDelete.test.js 8/8 (private embedded Postgres :5546, all 141 migrations, Meta faked): AC1-AC6 plus orphaned and disconnected cases.
 - Regression 60/60: publicApiDocs (new endpoints and codes documented), templateEdit, templateDelete, apiV1TemplateMediaAndMessagingLimit, apiV1, templateApprovalGuard.

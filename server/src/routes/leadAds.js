@@ -15,6 +15,7 @@ const { encrypt, decrypt } = require('../utils/encryption');
 const { toCsv } = require('../utils/csvExport');
 const socialMeta = require('../utils/socialMeta');
 const leadAdsService = require('../services/leadAdsService');
+const partnerPlan = require('../services/partnerPlan');
 const { signState, readState } = require('./ads');
 
 const SCOPES = 'pages_show_list,pages_manage_metadata,pages_read_engagement,leads_retrieval,business_management,pages_manage_ads';
@@ -30,7 +31,13 @@ const pageView = (p) => ({
 
 const router = Router();
 router.use(requireRole('Admin', 'Manager'));
-router.use(socialMeta.requireSocialClient);
+// Same answers as socialMeta.requireSocialClient, but a partner plan (Zeedra)
+// also switches Lead Ads on (build-docs/features/partner-plan.md).
+router.use(asyncHandler(async (req, res, next) => {
+  if (await partnerPlan.leadAdsAllowed(req.clientId)) return next();
+  if (req.method === 'GET' && req.path === '/status') return res.json({ enabled: false });
+  return res.status(403).json({ error: 'Lead Ads and Instagram are not switched on for this account yet.', code: 'social_not_enabled' });
+}));
 
 router.get('/status', asyncHandler(async (req, res) => {
   const { rows } = await req.db.query('select * from meta_lead_pages where client_id = $1 order by connected_at', [req.clientId]);
@@ -146,7 +153,7 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
   const back = (result, n) => res.redirect(`${baseUrl()}/app?leadads=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#ctwa`);
   const clientId = readState(req.query.state);
   if (!clientId) return back('expired');
-  if (!socialMeta.clientAllowed(clientId)) return back('not_enabled');
+  if (!(await partnerPlan.leadAdsAllowed(clientId))) return back('not_enabled');
   if (req.query.error || !req.query.code) return back('cancelled');
   if (!socialMeta.isConfigured()) return back('failed');
   try {

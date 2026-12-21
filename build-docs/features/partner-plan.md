@@ -37,6 +37,14 @@ leads.
   "Your WhatsApp runs through Zeedra" page with connection, Facebook Pages,
   billing and the disconnect button. Hub API (`/api/v1/*`) is unaffected.
 
+## As built (2026-12-21)
+- Migration 142 also creates `partner_apps` (id, name, secret_hash, redirect_uris, webhook_hosts) and seeds `zeedra`; step 2 fills the secret and URLs.
+- The API-only check lives in `requireActiveSubscription` (allow-list `API_ONLY_OPEN`: onboarding, lead-ads, client-webhook, api-keys, marketing-consent, support-tickets), not a second middleware. Auth and billing are mounted without it.
+- `GET /api/billing/plans` = public plans, plus the client's own partner plan when its latest subscription is on one (so it can renew).
+- Checkout guard is a plain `partner: 'zeedra'` field for now. Weak on purpose until step 2 replaces it with the signed connect ticket; a client who sends it only buys a cheaper, API-only plan.
+- Instagram keeps `SOCIAL_CLIENTS`; only Lead Ads (`partnerPlan.leadAdsAllowed`) opens for partner plans.
+- Login, Google login and `/me` return `apiOnly` and `partnerName`; the CRM also switches on the first 403 `plan_api_only`.
+
 ## Impact map
 - `plans` table, `plansRepo`, `routes/billing.js` (list + checkout guard).
 - `utils/socialMeta.js` `clientAllowed` (now needs the plan: one query, cached

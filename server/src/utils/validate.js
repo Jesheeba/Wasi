@@ -121,13 +121,17 @@ const resetPasswordSchema = z.object({
   password: z.string().min(8),
 });
 
+// plan is checked against the plans table by the route (partner plans such as
+// 'Zeedra' are rows there too, build-docs/features/partner-plan.md). `partner`
+// is set by the partner connect page when buying that partner's plan.
 const checkoutSchema = z.object({
-  plan: z.enum(['Starter', 'Growth', 'Scale']),
+  plan: z.string().trim().min(1).max(40),
   couponCode: z.string().trim().min(1).max(40).optional(),
+  partner: z.string().trim().min(1).max(40).optional(),
 });
 
 const couponCheckSchema = z.object({
-  plan: z.enum(['Starter', 'Growth', 'Scale']),
+  plan: z.string().trim().min(1).max(40),
   couponCode: z.string().trim().min(1).max(40),
 });
 

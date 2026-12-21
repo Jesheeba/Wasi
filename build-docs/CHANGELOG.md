@@ -1,3 +1,8 @@
+## feat(partner-plan): Zeedra plan, ₹2,500 a month, API only
+- New plan for Zeedra tenants: Wasi collects ₹2,500/month by Razorpay, no Wasi conversation limit, Facebook lead pull included.
+- The plan is API only: the CRM shows a short page (WhatsApp status, Facebook Pages, billing) and its other screens answer 403 `plan_api_only`. The Hub API is unchanged.
+- Not offered on the public pricing or the CRM plan picker; only Zeedra's connect flow (next step) offers it.
+
 ## feat(hub-api-template-edit-delete): edit and delete templates through the Hub API
 - `PUT /api/v1/templates/{id}` edits a template on Meta and in Wasi (same rules as the CRM edit); `DELETE /api/v1/templates/{id}` deletes on Meta, then locally.
 - Needed for Zeedra (partner product) tenants, who manage templates from Zeedra. Documented on `/developers` and in `crm-integration-guide.md`.

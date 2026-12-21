@@ -185,6 +185,27 @@
     </div>
   </div>
 
+  <!-- API-only partner plan (build-docs/features/partner-plan.md): the account
+       uses Wasi through a partner app (Zeedra) and its Hub API key, so the
+       CRM screens are not included. Shown by enterApp when /api/auth/me says
+       apiOnly, or when any call answers 403 plan_api_only. -->
+  <div id="api-only-view" class="auth-container" style="display: none;">
+    <div class="auth-card-container">
+      <div class="auth-card">
+        <h1 class="auth-title" id="api-only-title">Your WhatsApp runs through your partner app</h1>
+        <p class="settings-muted mb-4" id="api-only-message">Send messages, create templates and see your leads in your partner app. Here you can pay, connect Facebook Pages for leads, and log out.</p>
+        <dl class="api-only-status mb-4">
+          <dt>WhatsApp</dt><dd id="api-only-whatsapp">Checking...</dd>
+          <dt>Facebook Pages for leads</dt><dd id="api-only-pages">Checking...</dd>
+        </dl>
+        <button type="button" class="btn-primary btn-auto btn-block mb-3" id="api-only-pages-btn">Connect Facebook Pages</button>
+        <button type="button" class="btn-secondary btn-auto btn-block mb-3" id="api-only-billing-btn">Billing and plan</button>
+        <button type="button" class="btn-secondary btn-auto btn-block" id="api-only-logout-btn">Log out</button>
+        <p class="settings-muted mt-4 fs-label">Want the full Wasi app (inbox, campaigns, flows)? Choose the Growth plan under Billing and plan. Need help? Email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Persistent "why can't I send" banner (app.js's renderSendabilityBanner)
        - shown whenever the connected WABA's sendable/health_status/
        messaging_tier data (GET /api/onboarding/whatsapp/status, already

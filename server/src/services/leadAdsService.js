@@ -3,6 +3,7 @@
 // past leads". Uses the privileged pool: there is no client session here.
 const { pool } = require('../db/pool');
 const socialMeta = require('../utils/socialMeta');
+const partnerPlan = require('./partnerPlan');
 const { decrypt } = require('../utils/encryption');
 const { normalizePhone, isValidPhone } = require('../utils/csvContacts');
 const contactsRepo = require('../repositories/contactsRepo');
@@ -128,7 +129,7 @@ async function handlePageEntry(entry) {
     if (change.field !== 'leadgen') continue;
     const value = change.value || {};
     const page = await findPage(String(value.page_id || entry.id));
-    if (!page || !page.is_enabled || !value.leadgen_id || !socialMeta.clientAllowed(page.client_id)) continue;
+    if (!page || !page.is_enabled || !value.leadgen_id || !(await partnerPlan.leadAdsAllowed(page.client_id))) continue;
     const exists = await pool.query('select 1 from leads where leadgen_id = $1', [String(value.leadgen_id)]);
     if (exists.rowCount) continue;
     const token = decrypt(page.access_token_encrypted);

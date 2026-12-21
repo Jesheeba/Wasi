@@ -951,6 +951,13 @@ Account support@sirahdigital.in, your phone 9092766740.
 5. Landing page nav and footer show Blog; Template library is in the footer.
 6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.
 
+## 69. Zeedra partner plan (migration 142 first, then deploy)
+1. Apply migration 142 on production, deploy.
+2. `GET /api/billing/plans` for the demo account: no Zeedra plan. The CRM Billing plan picker: Growth only.
+3. A test client on the Zeedra plan (set by SQL on a disposable client, not a real one): logging in shows "Your WhatsApp runs through Zeedra", not the inbox; Billing opens with the Zeedra plan.
+4. Same client: `GET /api/v1/leads` with its API key answers 200, not 403.
+5. Demo account: the CRM works as before.
+
 ## 68. Hub API template edit and delete (after deploy, no migration)
 1. With a demo account API key, `GET /api/v1/templates` and pick a test template (not one a client uses).
 2. `PUT /api/v1/templates/{id}` with a changed body and its sample values: 200, status `pending`; in WhatsApp Manager the template shows "In review".
