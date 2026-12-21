@@ -7,13 +7,16 @@
 // Also blocks the CRM app's own screens for an API-only plan (the Zeedra
 // partner plan, build-docs/features/partner-plan.md): those accounts use
 // Wasi through the Hub API only. What they still need from the app (connect
-// WhatsApp and Facebook Pages, API keys, webhook, marketing consent, support)
-// stays open. Billing is mounted without this middleware, so it is open too.
+// WhatsApp and Facebook Pages, webhook, marketing consent, support) stays open.
+// API keys are NOT open (owner, 2026-12-21): the partner gets its key through
+// Connect with Wasi, and a self-made key would give unlimited API use outside
+// the partner at the partner price. Disconnect lives in /api/partner, which
+// does not use this middleware. Billing is mounted without this middleware, so it is open too.
 const { serviceBlockReason } = require('../services/serviceAccess');
 const partnerPlan = require('../services/partnerPlan');
 
 const API_ONLY_OPEN = new Set([
-  '/api/onboarding', '/api/lead-ads', '/api/client-webhook', '/api/api-keys',
+  '/api/onboarding', '/api/lead-ads', '/api/client-webhook',
   '/api/marketing-consent', '/api/support-tickets',
 ]);
 

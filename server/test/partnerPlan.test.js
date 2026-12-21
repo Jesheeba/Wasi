@@ -99,18 +99,22 @@ test('AC3: the Zeedra plan has no conversation limit', async () => {
 });
 
 test('AC4: an API-only client is refused the CRM screens and keeps the open ones', async () => {
-  for (const path of ['/api/chats', '/api/contacts', '/api/broadcasts', '/api/templates', '/api/automation-flows', '/api/analytics/setup']) {
+  for (const path of ['/api/chats', '/api/contacts', '/api/broadcasts', '/api/templates', '/api/automation-flows', '/api/analytics/setup', '/api/api-keys']) {
     const res = await get(clients.zeedra, path);
     assert.equal(res.status, 403, path);
     assert.equal((await res.json()).code, 'plan_api_only', path);
   }
-  for (const path of ['/api/onboarding/whatsapp/status', '/api/lead-ads/status', '/api/api-keys', '/api/client-webhook', '/api/marketing-consent', '/api/billing/subscription']) {
+  for (const path of ['/api/onboarding/whatsapp/status', '/api/lead-ads/status', '/api/client-webhook', '/api/marketing-consent', '/api/billing/subscription']) {
     assert.equal((await get(clients.zeedra, path)).status, 200, path);
   }
   const me = await (await get(clients.zeedra, '/api/auth/me')).json();
   assert.equal(me.apiOnly, true);
   assert.equal(me.partnerName, 'Zeedra');
   assert.ok(API_ONLY_OPEN.has('/api/support-tickets'));
+  // No self-made API keys on a partner plan: creating one is refused too.
+  const created = await post(clients.zeedra, '/api/api-keys', { app_name: 'mine' });
+  assert.equal(created.status, 403);
+  assert.equal((await created.json()).code, 'plan_api_only');
 });
 
 test('AC5: the Zeedra plan switches Lead Ads on without SOCIAL_CLIENTS; Growth does not', async () => {

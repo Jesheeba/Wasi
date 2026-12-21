@@ -39,7 +39,8 @@ leads.
 
 ## As built (2026-12-21)
 - Migration 142 also creates `partner_apps` (id, name, secret_hash, redirect_uris, webhook_hosts) and seeds `zeedra`; step 2 fills the secret and URLs.
-- The API-only check lives in `requireActiveSubscription` (allow-list `API_ONLY_OPEN`: onboarding, lead-ads, client-webhook, api-keys, marketing-consent, support-tickets), not a second middleware. Auth and billing are mounted without it.
+- The API-only check lives in `requireActiveSubscription` (allow-list `API_ONLY_OPEN`: onboarding, lead-ads, client-webhook, marketing-consent, support-tickets), not a second middleware.
+- No self-made API keys (owner, 2026-12-21): `/api/api-keys` is not on the allow-list, so an API-only account's only key is the one its partner gets through Connect. Otherwise anyone could buy the partner plan for unlimited API use outside the partner. Auth and billing are mounted without it.
 - `GET /api/billing/plans` = public plans, plus the client's own partner plan when its latest subscription is on one (so it can renew).
 - Checkout guard is a plain `partner: 'zeedra'` field for now. Weak on purpose until step 2 replaces it with the signed connect ticket; a client who sends it only buys a cheaper, API-only plan.
 - Instagram keeps `SOCIAL_CLIENTS`; only Lead Ads (`partnerPlan.leadAdsAllowed`) opens for partner plans.

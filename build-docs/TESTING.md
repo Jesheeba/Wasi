@@ -1,5 +1,8 @@
 # Testing
 
+## partner-plan fix (no self-made keys), 2026-12-21
+- partnerPlan AC4 now expects 403 `plan_api_only` on `GET`/`POST /api/api-keys` for an API-only account. 39/40 across partnerPlan{,UI}, partnerConnect{,UI}, apiKeysSelfServe, settingsRedesign; the 1 failure is the known stale "Sending 4 events" test.
+
 ## partner-connect, 2026-12-21
 - partnerConnect.test.js 8/8 (AC1 exact redirect, AC2 code -> key + webhook + Lead Ads on, deny, AC3 replay revokes, bad secret/expired/mismatched/webhook host, payment/WhatsApp/webhook-replace checks, AC5 disconnect, AC6 nothing logged) and partnerConnectUI.test.js 4/4 (bad link page, log in -> Allow -> back with a code that exchanges, new account sees only the Zeedra plan and checkout sends the connect request, Settings > Developer Disconnect). Private embedded Postgres :5546; migration 143 rolled back and re-applied.
 - partnerPlan AC2 updated: the partner name alone no longer passes the checkout guard (deliberate tightening).

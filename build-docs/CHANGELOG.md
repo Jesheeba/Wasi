@@ -1,3 +1,6 @@
+## fix(partner-plan): no self-made API keys on the Zeedra plan
+- A Zeedra-plan account can no longer create its own API key, so the ₹2,500 plan only works through Zeedra. Zeedra still gets its key through Connect with Wasi; Disconnect still works.
+
 ## feat(partner-connect): Connect with Wasi for partner apps (Zeedra)
 - A Zeedra tenant clicks Connect in Zeedra, signs up or logs in to Wasi, pays, connects WhatsApp and allows Zeedra; Zeedra's server then gets a Wasi API key and webhook secret once. No key copying.
 - Wasi checks the return address exactly, codes work once for 10 minutes, a reused code cancels its key, and the client can disconnect Zeedra in Settings > Developer.

@@ -19,8 +19,9 @@
 - The partner plan checkout needs `partner` + a registered `partnerRedirectUri`.
   Anyone can still open a Zeedra connect link and buy the plan; they get an
   API-only account that can create its own API keys (Settings > Developer is
-  open). Open question for the owner: is ₹2,500 unlimited API use outside
-  Zeedra acceptable, or should API-only accounts lose self-serve keys?
+  open). Owner decided (2026-12-21): API-only accounts cannot make their own
+  API keys (`/api/api-keys` answers 403 `plan_api_only`); their only key is the
+  one the partner receives through Connect. Admin can still issue one.
 - Docs: PLAN.md 2026-12-21, `features/partner-plan.md`, `features/partner-connect.md`,
   `features/hub-api-template-edit-delete.md`.
 ## 2026-12-14 - ManyChat parity ("from tag to AI flow")
