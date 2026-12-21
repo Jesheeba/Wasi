@@ -1,3 +1,7 @@
+## fix(consent-answer-words): "yes" no longer opts in, "cancel" no longer opts out
+- A one-word "yes"/"aam"/"ஆம்"/"resume" (typed or a button tap) opted contacts in to marketing; "cancel" opted them out. Removed from the keyword lists.
+- `scripts/revert-answer-word-optins.js` restores contacts whose latest consent came only from such a word; `consentRepo.resetOptInToUnknown`.
+
 ## feat(blog-posts): 10 more reviewed posts (2026-12-21)
 - New: get-whatsapp-business-api-india, whatsapp-shared-inbox-multiple-agents, woocommerce-whatsapp-order-notification, import-contacts-csv-whatsapp, whatsapp-template-with-image-header, edit-approved-whatsapp-template, whatsapp-keyword-auto-reply, whatsapp-flows-lead-form, send-whatsapp-message-api-curl, whatsapp-stop-unsubscribe (topic-map rows marked published).
 - Each: writer agent checked Wasi claims against code; separate reviewer agent re-read every official source and the code. Notes with every claim and URL in `build-docs/blog/review-notes/2026-12-21/`.

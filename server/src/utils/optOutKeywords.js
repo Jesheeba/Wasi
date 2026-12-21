@@ -9,6 +9,12 @@
 // negative is a compliance gap - both are real costs, so precision is the
 // deliberate choice over recall.
 //
+// Only words whose sole everyday meaning is "stop messaging me". Ordinary
+// answers are excluded even when they can mean no (2026-12-21): "cancel" was
+// on this list, so a customer tapping a template's Cancel button (a button tap
+// arrives as its label) lost marketing too. A one-word reply is still matched
+// whatever the business asked, so keep this list to opt-out words only.
+//
 // The Tamil/Tanglish entries are a best-effort list for Indian SMBs'
 // customer base, NOT verified by a native speaker - extend or correct this
 // as real inbound messages surface gaps, rather than treating it as
@@ -16,7 +22,7 @@
 // by writer, so this covers the most commonly seen spellings, not all of them.
 const OPT_OUT_KEYWORDS = [
   // English
-  'stop', 'unsubscribe', 'cancel', 'optout', 'opt out', 'stop all', 'remove me', 'quit',
+  'stop', 'unsubscribe', 'optout', 'opt out', 'stop all', 'remove me', 'quit',
   // Tamil script
   'நிறுத்து', 'நிறுத்துங்கள்', 'வேண்டாம்',
   // Tanglish (best-effort, see comment above)
@@ -29,14 +35,23 @@ const OPT_OUT_KEYWORDS = [
 // rules as OPT_OUT_KEYWORDS above, for the same reasons (precision over
 // recall - a false positive here silently re-enables marketing to someone
 // who never asked for it back).
+//
+// Never an ordinary answer (2026-12-21): "yes", "ஆம்"/"aam" (yes) and "resume"
+// were on this list, so a customer answering any question with "yes" was
+// opted in to marketing - 31 contacts in production, one of them after a STOP.
+// A one-word reply is matched whatever the business asked; only words that
+// mean "send me messages again" belong here.
 const OPT_IN_KEYWORDS = [
   // English
-  'start', 'subscribe', 'optin', 'opt in', 'yes', 'resume',
+  'start', 'subscribe', 'optin', 'opt in',
   // Tamil script
-  'தொடங்கு', 'ஆம்',
+  'தொடங்கு',
   // Tanglish (best-effort, same caveat as OPT_OUT_KEYWORDS above)
-  'thodangu', 'aam',
+  'thodangu',
 ];
+// Words removed from OPT_IN_KEYWORDS above. Kept only for
+// scripts/revert-answer-word-optins.js, which undoes their past effect.
+const RETIRED_OPT_IN_WORDS = ['yes', 'ஆம்', 'aam', 'resume'];
 
 function normalize(text) {
   return (text || '').trim().toLowerCase().replace(/[.!?,]+$/, '');
@@ -54,4 +69,4 @@ function isOptInMessage(body) {
   return OPT_IN_KEYWORDS.includes(normalized);
 }
 
-module.exports = { isOptOutMessage, OPT_OUT_KEYWORDS, isOptInMessage, OPT_IN_KEYWORDS };
+module.exports = { isOptOutMessage, OPT_OUT_KEYWORDS, isOptInMessage, OPT_IN_KEYWORDS, RETIRED_OPT_IN_WORDS, normalize };

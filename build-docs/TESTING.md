@@ -1,5 +1,11 @@
 # Testing
 
+## consent-answer-words, 2026-12-21
+- `consentAnswerWords.test.js` AC1-AC5: 5/5. Mutation check: against the old word lists 3 of 5 fail.
+- Regression on a local embedded Postgres (npm test's activate helper): optInKeywordPhase4, consentHardeningPhase1/2, consentTracking, marketingConsentAttestation, consentAnswerWords: 40/40. `optInKeywordPhase4` test 1 changed: it asserted "yes" opts in, which was the bug.
+- Revert script on the local DB with 4 seeded contacts: yes-only -> unknown (+audit_log), STOP+yes -> opted_out, earlier CSV opt-in and later START unchanged; second run finds nothing.
+- Production dry run: 1 back to opted out, 19 back to no recorded choice; 11 kept (earlier CSV/Hub API opt-in).
+
 ## partner-action-links, 2026-12-21
 - New `partnerActionLinks.test.js`, 10 tests AC1-AC10 (feature doc): link from a 402 account, rest of the API still 402; bad purpose 400, `no_plan` 409, no key 401; `social_not_enabled` 403; link info + no-store, bad/expired/wrong-purpose token 404; checkout order for 2500 INR with pending subscription + invoice, bad signature 400 keeps the link, valid one activates and uses it up; another account's order 404; Facebook link state carries account + link, cancel keeps the link, connect returns `#fb=connected&n=1`; CRM Lead Ads callback unchanged. Razorpay and Meta faked. 10/10.
 - Docs drift check (`publicApiDocs`) failed first on the new endpoint and its 3 error codes; documented, 7/7.

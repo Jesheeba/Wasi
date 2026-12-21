@@ -79,7 +79,9 @@ test('1. isOptInMessage: matches whole-message START/equivalents, not a substrin
   assert.equal(isOptInMessage('start'), true);
   assert.equal(isOptInMessage('  Start.  '), true);
   assert.equal(isOptInMessage('subscribe'), true);
-  assert.equal(isOptInMessage('yes'), true);
+  // 'yes' was asserted true here; that was the bug fixed 2026-12-21 (an ordinary
+  // answer opted people in). test/consentAnswerWords.test.js covers it now.
+  assert.equal(isOptInMessage('yes'), false);
   // Must not match a message that merely CONTAINS the word.
   assert.equal(isOptInMessage('please start sending me offers'), false);
   assert.equal(isOptInMessage('hello'), false);

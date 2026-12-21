@@ -270,4 +270,34 @@ async function listEventsForContact(db, clientId, contactId) {
   return rows;
 }
 
-module.exports = { recordEvent, recordOptOutDurable, recordOptInDurable, listEventsForContact, ConsentBlockedError };
+// Undoes an opt-in that only an ordinary answer word recorded ("yes", see
+// utils/optOutKeywords.js RETIRED_OPT_IN_WORDS; scripts/revert-answer-word-optins.js).
+// consent_events can only say opted_in or opted_out, so going back to "no
+// recorded choice" is a direct status change plus an audit_log row; the wrong
+// opted_in event stays as history. Changes nothing unless still opted_in.
+async function resetOptInToUnknown(clientId, contactId, note) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `update contacts set opt_in_status = 'unknown', opt_in_source = null, opt_in_at = null
+       where client_id = $1 and id = $2 and opt_in_status = 'opted_in' returning id`,
+      [clientId, contactId]
+    );
+    if (rows[0]) {
+      await client.query(
+        `insert into audit_log (actor_type, action, target) values ('system', 'consent_reset_to_unknown', $1)`,
+        [`${contactId}: ${note}`]
+      );
+    }
+    await client.query('COMMIT');
+    return Boolean(rows[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+module.exports = { recordEvent, recordOptOutDurable, recordOptInDurable, resetOptInToUnknown, listEventsForContact, ConsentBlockedError };
