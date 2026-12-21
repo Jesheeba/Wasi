@@ -261,3 +261,18 @@ focus, or poll it while the popup is open.
 6. After Wasi's next deploy: send `Idempotency-Key` on every send, and offer "Pay now" and "Connect Facebook Pages" through `POST /api/v1/account/links`.
 5. Replace `build-docs/wasi-handover.md` with Wasi's updated
    `build-docs/handover/zeedra-wasi-integration.md`.
+
+## 4. Media downloads and redirects (Zeedra's question, 2026-12-21)
+
+1. `GET /api/v1/messages/{message_id}/media` always answers with the file's
+   bytes itself (`200`), or a JSON error (`404`, `410`, `502`). It never
+   redirects: Wasi fetches the file from WhatsApp with the tenant's token and
+   passes it on. No change to this is planned; if it ever changes, it will be
+   announced with notice. Keep `redirect: "error"`.
+2. Not applicable: there is no redirect.
+3. Yes. Every `200` carries `Content-Length` (the whole file is read before it
+   is sent) and `Content-Type` (the type WhatsApp reported for the file, else
+   `application/octet-stream`), plus `Content-Disposition: attachment;
+   filename="..."` and `Cache-Control: private, no-store`. WhatsApp's own
+   limits: documents up to 100 MB, video 16 MB, images 5 MB, so check
+   `Content-Length` against your 10 MB cap before reading the body.
