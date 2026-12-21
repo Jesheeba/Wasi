@@ -174,7 +174,7 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   `X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset`
   headers so a well-behaved integration can self-throttle before hitting a
   429, rather than discovering the ceiling by trial and error. The limit is
-  300 requests/minute, currently scoped per source IP (also available as a
+  300 requests/minute per API key (also available as a
   static reference via `GET /api/v1/account/rate-limit`). A 429 response
   uses the same error shape as above: `{ "error": { "code": "rate_limited", "message": "Too many requests." } }`.
 

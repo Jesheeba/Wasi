@@ -1,3 +1,6 @@
+## fix(partner-api-fixes): Hub API rate limit counted per API key
+- 300 requests a minute now apply to each API key, not to the whole server address, so one Zeedra tenant's burst cannot block the others.
+
 ## fix(partner-plan): no self-made API keys on the Zeedra plan
 - A Zeedra-plan account can no longer create its own API key, so the ₹2,500 plan only works through Zeedra. Zeedra still gets its key through Connect with Wasi; Disconnect still works.
 

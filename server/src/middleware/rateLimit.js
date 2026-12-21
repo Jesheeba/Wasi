@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 
 // Brute-force protection on login/register. Keyed by IP; generous enough for
@@ -32,17 +33,41 @@ const webhookLimiter = rateLimit({
 // not custom Wasi logic, and it fires on both allowed and 429 responses for
 // free. standardHeaders (the draft RateLimit-* headers) stays on too -
 // additive, already present before this change, no reason to remove it.
-const apiLimiter = rateLimit({
+// Counted per API key (2026-12-21, partner-api-fixes.md): a partner app such as
+// Zeedra calls for all its tenants from one server IP, so a per-IP bucket let
+// one tenant's burst block every other tenant. The bucket is the sha256 of the
+// bearer token; a request with no bearer token is counted by IP.
+function apiKeyBucket(req) {
+  const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') || '');
+  return match ? `key:${crypto.createHash('sha256').update(match[1]).digest('hex')}` : `ip:${req.ip}`;
+}
+
+const apiKeyLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 300,
   standardHeaders: true,
   legacyHeaders: true,
+  keyGenerator: apiKeyBucket,
   // Hub API v1's own {error: {code, message}} shape (utils/apiError.js),
   // not the plain {error: 'string'} authLimiter/webhookLimiter above use -
   // a 429 from this limiter is still a /api/v1/* response and must match
   // every other error this API returns.
   message: { error: { code: 'rate_limited', message: 'Too many requests.' } },
 });
+
+// Per-key buckets alone would let someone sending a fresh random token on
+// every request skip limiting entirely, so a much higher per-IP ceiling runs
+// first. It sets no headers: the X-RateLimit-* headers are the key's own.
+const API_IP_CEILING_PER_MINUTE = 3000;
+const apiIpCeiling = rateLimit({
+  windowMs: 60 * 1000,
+  limit: API_IP_CEILING_PER_MINUTE,
+  standardHeaders: false,
+  legacyHeaders: false,
+  message: { error: { code: 'rate_limited', message: 'Too many requests from this address.' } },
+});
+
+const apiLimiter = [apiIpCeiling, apiKeyLimiter];
 
 // Client self-serve API key creation (build plan Phase 4, routes/apiKeys.js
 // POST /) - mints a live Bearer credential on every call, the one

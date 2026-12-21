@@ -175,19 +175,24 @@ test('every /api/v1/* response carries live X-RateLimit-* headers, including on 
   assert.ok(Number(ok.headers.get('x-ratelimit-remaining')) < 300);
   assert.ok(Number(ok.headers.get('x-ratelimit-reset')) > Math.floor(Date.now() / 1000));
 
-  const remainingBefore = Number(ok.headers.get('x-ratelimit-remaining'));
-  const unauthorized = await fetch(`${baseUrl}/api/v1/templates`, { headers: apiAuthed('not-a-real-key') });
-  assert.equal(unauthorized.status, 401);
-  const remainingAfter = Number(unauthorized.headers.get('x-ratelimit-remaining'));
-  assert.ok(remainingAfter <= remainingBefore, 'the limiter runs before auth, so even a rejected request consumes the bucket and the header reflects it');
+  // Counted per API key since 2026-12-21: an unknown key has its own bucket,
+  // still counted before auth, so a rejected request still uses it up.
+  const bad = { headers: apiAuthed(`not-a-real-key-${Date.now()}`) };
+  const first = await fetch(`${baseUrl}/api/v1/templates`, bad);
+  assert.equal(first.status, 401);
+  assert.equal(Number(first.headers.get('x-ratelimit-remaining')), 299, 'a fresh key starts with its own full allowance');
+  const second = await fetch(`${baseUrl}/api/v1/templates`, bad);
+  assert.equal(Number(second.headers.get('x-ratelimit-remaining')), 298, 'the limiter runs before auth, so a rejected request still uses up its bucket');
+  const okAgain = await fetch(`${baseUrl}/api/v1/templates`, { headers: apiAuthed(apiKey) });
+  assert.equal(Number(okAgain.headers.get('x-ratelimit-remaining')), Number(ok.headers.get('x-ratelimit-remaining')) - 1,
+    'another key\'s requests from the same IP do not touch this key\'s bucket');
 });
 
-test('GET /api/v1/account/rate-limit\'s static body is honest about being IP-scoped, not per-key', async () => {
+test('GET /api/v1/account/rate-limit\'s static body says the limit is per API key', async () => {
   const res = await fetch(`${baseUrl}/api/v1/account/rate-limit`, { headers: apiAuthed(apiKey) });
   assert.equal(res.status, 200);
   const data = await res.json();
-  assert.match(data.scope, /source IP/i);
-  assert.doesNotMatch(data.scope, /^per API key/i);
+  assert.match(data.scope, /^per API key/i);
 });
 
 test('GET /api/v1/conversations/:id/messages for a real chat still 200s with the unchanged success shape (regression guard)', async () => {

@@ -1,5 +1,8 @@
 # Testing
 
+## partner-api-fixes 1 (rate limit per key), 2026-12-21
+- apiV1ErrorShape (rate-limit tests rewritten: the old one asserted the per-IP bucket this change replaces), apiV1, publicApiDocs: 35/35.
+
 ## partner-plan fix (no self-made keys), 2026-12-21
 - partnerPlan AC4 now expects 403 `plan_api_only` on `GET`/`POST /api/api-keys` for an API-only account. 39/40 across partnerPlan{,UI}, partnerConnect{,UI}, apiKeysSelfServe, settingsRedesign; the 1 failure is the known stale "Sending 4 events" test.
 

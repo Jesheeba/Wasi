@@ -243,7 +243,7 @@
 
         <section id="rate-limits" class="docs-section">
           <h2>Rate limits</h2>
-          <p>The API allows <strong>300 requests per minute</strong>, counted per source IP address across all <code>/api/v1</code> endpoints. Every response carries the live count:</p>
+          <p>The API allows <strong>300 requests per minute per API key</strong>, across all <code>/api/v1</code> endpoints. Every response carries the live count:</p>
 <pre class="docs-code"><code>X-RateLimit-Limit: 300
 X-RateLimit-Remaining: 287
 X-RateLimit-Reset: 41</code></pre>
