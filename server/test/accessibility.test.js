@@ -23,7 +23,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const BASE = `http://localhost:${PORT}`;
 const PASSWORD = 'test-suite-password-12345';
 const json = { 'Content-Type': 'application/json' };
-const SITE = ['index', 'signup', 'developers', 'privacy', 'terms', 'delete-account', 'reset-password', 'verify-email', 'accept-team-invite'];
+const SITE = ['index', 'signup', 'developers', 'privacy', 'terms', 'delete-account', 'reset-password', 'verify-email', 'accept-team-invite', 'partner-action'];
 const views = (f) => [...new Set([...read(f).matchAll(/class="nav-item[^"]*"[^>]*data-view="([a-z-]+)"/g)].map((m) => m[1]))];
 let server, browser, owner, adminLogin;
 

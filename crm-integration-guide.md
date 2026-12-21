@@ -177,6 +177,10 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   does not send again; another body with the same key is 422
   `idempotency_key_reused`, a request still running is 409
   `idempotency_key_in_progress`. 5xx answers are not stored.
+- **One-time links**: `POST /api/v1/account/links` with `{"purpose": "pay"}`
+  or `{"purpose": "facebook_pages"}` returns a URL your user opens to pay the
+  plan or connect Facebook Pages without a Wasi login. It works even when the
+  account answers 402; a link works once, for 30 minutes.
 - **Rate limits**: every `/api/v1/*` response carries live
   `X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset`
   headers so a well-behaved integration can self-throttle before hitting a

@@ -582,6 +582,16 @@ X-RateLimit-Reset: 41</code></pre>
 
           <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/account/rate-limit</p>
           <p>The API's request limit as a fixed reference (<code>limit_per_minute</code>, <code>window_seconds</code>). Prefer the <code>X-RateLimit-*</code> headers, which are live.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-post">POST</span> /api/v1/account/links</p>
+<pre class="docs-code"><code>{ "purpose": "pay" }</code></pre>
+          <p>A one-time link you can show your user, so they can do something in Wasi without a Wasi login. <code>purpose</code> is <code>"pay"</code> (pay for the account's plan with Razorpay) or <code>"facebook_pages"</code> (connect the Facebook Pages whose lead forms should reach <code>GET /api/v1/leads</code>). <code>201 Created</code> returns <code>{ "url", "purpose", "expires_at" }</code>.</p>
+          <ul>
+            <li>This is the one call that still works when the account answers <code>402</code> (unpaid or suspended), so your app can offer "Pay now" instead of a dead end.</li>
+            <li>A link works once and for 30 minutes. Open it in a new tab or window; when the user is done the page says so and they close it. Make a new link each time the user clicks.</li>
+            <li>After a payment, calls stop answering <code>402</code> within a few seconds. After connecting Pages, new leads arrive at <code>GET /api/v1/leads</code>.</li>
+            <li>Errors: <code>409 no_plan</code> (the account never chose a plan), <code>403 social_not_enabled</code> (lead forms are not switched on for this account), <code>409 lead_ads_unavailable</code> (connecting Pages is not available right now).</li>
+          </ul>
         </section>
 
         <section id="subscriptions" class="docs-section">
@@ -772,6 +782,7 @@ http_response_code(200);</code></pre>
               <tr><td>402</td><td><code>payment_required</code>, <code>subscription_suspended</code></td><td>The Wasi account is unpaid or suspended.</td></tr>
               <tr><td>403</td><td><code>client_id_mismatch</code></td><td>The <code>client_id</code> you sent is not this key's account. Remove it.</td></tr>
               <tr><td>403</td><td><code>feature_not_enabled</code></td><td>This feature is not turned on for your account.</td></tr>
+              <tr><td>403</td><td><code>social_not_enabled</code></td><td>Lead forms (Facebook Lead Ads) are not switched on for this account.</td></tr>
               <tr><td>404</td><td><code>not_found</code>, <code>template_not_found</code>, <code>message_not_found</code>, <code>conversation_not_found</code>, <code>contact_not_found</code>, <code>subscription_not_found</code>, <code>media_not_found</code></td><td>Wrong id or name, or it belongs to another account. For a template made directly in Meta's tools, open Templates in Wasi and sync first.</td></tr>
               <tr><td>409</td><td><code>idempotency_key_in_progress</code></td><td>A request with this <code>Idempotency-Key</code> is still running. Retry in a few seconds.</td></tr>
               <tr><td>409</td><td><code>session_window_closed</code></td><td>More than 24 hours since the customer last wrote. Send a template instead.</td></tr>
@@ -783,6 +794,7 @@ http_response_code(200);</code></pre>
               <tr><td>409</td><td><code>media_resolution_failed</code></td><td>The header file could not be fetched or uploaded. Check that <code>headerMediaUrl</code> is public and within the size limits.</td></tr>
               <tr><td>409</td><td><code>plan_limit_reached</code></td><td>Your plan's message allowance is used up. Upgrade in Wasi.</td></tr>
               <tr><td>409</td><td><code>waba_not_connected</code>, <code>whatsapp_not_connected</code></td><td>Connect your WhatsApp number in Wasi first.</td></tr>
+              <tr><td>409</td><td><code>no_plan</code>, <code>lead_ads_unavailable</code></td><td>One-time links: the account has no plan to pay for yet, or connecting Facebook Pages is not available right now.</td></tr>
               <tr><td>409</td><td><code>template_name_taken</code>, <code>conflict</code>, <code>template_not_on_meta</code></td><td>Something with that name already exists (use another name), or the template is no longer on Meta (delete and create it again).</td></tr>
               <tr><td>410</td><td><code>media_expired</code></td><td>WhatsApp keeps customer files about 30 days; this one is gone.</td></tr>
               <tr><td>422</td><td><code>idempotency_key_reused</code></td><td>This <code>Idempotency-Key</code> was used with a different request. Use a new key.</td></tr>

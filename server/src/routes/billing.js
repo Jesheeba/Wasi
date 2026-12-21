@@ -1,9 +1,8 @@
 const { Router } = require('express');
-const crypto = require('crypto');
 const { z } = require('zod');
 const { pool } = require('../db/pool');
 const clientsRepo = require('../repositories/clientsRepo');
-const { confirmSubscriptionPayment } = require('../services/subscriptionPayment');
+const { confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
 const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const invoicesRepo = require('../repositories/invoicesRepo');
 const plansRepo = require('../repositories/plansRepo');
@@ -40,14 +39,6 @@ const verifyPaymentSchema = z.object({
   razorpay_payment_id: z.string().min(1).max(100),
   razorpay_signature: z.string().min(1).max(200),
 }).passthrough();
-
-function validPaymentSignature(orderId, paymentId, signature) {
-  const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!secret) return false;
-  const expected = Buffer.from(crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex'));
-  const actual = Buffer.from(signature);
-  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-}
 
 router.post('/verify-payment', asyncHandler(async (req, res) => {
   const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = verifyPaymentSchema.parse(req.body);

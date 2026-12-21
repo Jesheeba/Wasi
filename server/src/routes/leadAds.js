@@ -16,7 +16,7 @@ const { toCsv } = require('../utils/csvExport');
 const socialMeta = require('../utils/socialMeta');
 const leadAdsService = require('../services/leadAdsService');
 const partnerPlan = require('../services/partnerPlan');
-const { signState, readState } = require('./ads');
+const { signState, readStateData } = require('./ads');
 
 const SCOPES = 'pages_show_list,pages_manage_metadata,pages_read_engagement,leads_retrieval,business_management,pages_manage_ads';
 const PAGE_LIMIT = 50;
@@ -46,15 +46,21 @@ router.get('/status', asyncHandler(async (req, res) => {
 
 router.post('/connect', asyncHandler(async (req, res) => {
   if (!isConfigured()) return res.status(409).json({ error: 'Lead Ads is not set up on this Wasi server yet (Meta app configuration needed).' });
+  res.json({ url: oauthUrl(req.clientId) });
+}));
+
+// Meta's Login dialog for Pages. linkId: a partner one-time link
+// (partner-action-links.md); the callback then returns to that link's page.
+function oauthUrl(clientId, linkId) {
   const url = new URL(`https://www.facebook.com/${socialMeta.config().graphVersion}/dialog/oauth`);
   url.searchParams.set('client_id', socialMeta.config().appId);
   url.searchParams.set('redirect_uri', redirectUri());
   url.searchParams.set('scope', SCOPES);
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('auth_type', 'rerequest');
-  url.searchParams.set('state', signState(req.clientId));
-  res.json({ url: url.toString() });
-}));
+  url.searchParams.set('state', signState(clientId, linkId ? { l: linkId } : {}));
+  return url.toString();
+}
 
 async function ownPage(req) {
   const { rows } = await req.db.query('select * from meta_lead_pages where client_id = $1 and page_id = $2', [req.clientId, req.params.pageId]);
@@ -150,8 +156,16 @@ router.get('/leads/export', asyncHandler(async (req, res) => {
 // Ads page with a short result code the page turns into a message.
 const callbackRouter = Router();
 callbackRouter.get('/', asyncHandler(async (req, res) => {
-  const back = (result, n) => res.redirect(`${baseUrl()}/app?leadads=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#ctwa`);
-  const clientId = readState(req.query.state);
+  const state = readStateData(req.query.state);
+  const clientId = state?.c || null;
+  const linkId = typeof state?.l === 'string' ? state.l : null;
+  const back = async (result, n) => {
+    if (!linkId) return res.redirect(`${baseUrl()}/app?leadads=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#ctwa`);
+    if (result === 'connected') {
+      await pool.query('update partner_action_links set used_at = coalesce(used_at, now()) where id = $1 and client_id = $2', [linkId, clientId]);
+    }
+    return res.redirect(`${baseUrl()}/marketing/partner-action.html#fb=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}`);
+  };
   if (!clientId) return back('expired');
   if (!(await partnerPlan.leadAdsAllowed(clientId))) return back('not_enabled');
   if (req.query.error || !req.query.code) return back('cancelled');
@@ -192,4 +206,4 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
   }
 }));
 
-module.exports = { router, callbackRouter, SCOPES };
+module.exports = { router, callbackRouter, SCOPES, oauthUrl, isConfigured };

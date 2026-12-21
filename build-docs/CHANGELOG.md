@@ -3,6 +3,11 @@
 - Each: writer agent checked Wasi claims against code; separate reviewer agent re-read every official source and the code. Notes with every claim and URL in `build-docs/blog/review-notes/2026-12-21/`.
 - facts.md: Flows example list corrected; pointer to the new facts.
 
+## feat(partner-action-links): pay or connect Facebook Pages from a partner app, no Wasi login
+- `POST /api/v1/account/links` gives a partner (Zeedra) a one-time link for its tenant: pay the plan with Razorpay, or connect the Facebook Pages whose lead forms feed `GET /api/v1/leads`. Works even when the account is unpaid or suspended (the API's 402), so Zeedra can show "Pay now".
+- A link lasts 30 minutes and works once; only its hash is stored. Page: `/marketing/partner-action.html`. Migration 146.
+- Razorpay's signature check is now one shared function for billing and these links.
+
 ## feat(hub-api-idempotency): safe retries for Hub API sends
 - `POST /api/v1/messages` accepts an `Idempotency-Key` header: a retry with the same key and body within 24 hours gets the first answer (`Idempotent-Replayed: true`) instead of sending the message again. Asked for by Zeedra. Migration 145.
 

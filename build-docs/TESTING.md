@@ -1,5 +1,12 @@
 # Testing
 
+## partner-action-links, 2026-12-21
+- New `partnerActionLinks.test.js`, 10 tests AC1-AC10 (feature doc): link from a 402 account, rest of the API still 402; bad purpose 400, `no_plan` 409, no key 401; `social_not_enabled` 403; link info + no-store, bad/expired/wrong-purpose token 404; checkout order for 2500 INR with pending subscription + invoice, bad signature 400 keeps the link, valid one activates and uses it up; another account's order 404; Facebook link state carries account + link, cancel keeps the link, connect returns `#fb=connected&n=1`; CRM Lead Ads callback unchanged. Razorpay and Meta faked. 10/10.
+- Docs drift check (`publicApiDocs`) failed first on the new endpoint and its 3 error codes; documented, 7/7.
+- Regression (apiV1, clientSuspensionPaywall, ctwaAdMetrics, hubApiIdempotency, instagram, instagramFiles, instagramRich, leadAds, marketingBrand, partnerApiFixes, partnerConnect, partnerPlan, seoAeo, socialAccess, unpaidSignupBlock): all pass.
+- UI: accessibility (new page passes axe light + dark; admin Health `scrollable-region-focusable` failure is the known pre-existing one), leadAdsUI, partnerPlanUI, partnerConnectUI, unpaidSignupBlock: pass after the payment-service tidy (28/28).
+- Migration 146 up/down/up on the local DB.
+
 ## hub-api-idempotency, 2026-12-21
 - New `hubApiIdempotency.test.js`, 8 tests mapped to the feature doc's ACs: same key+body sends once and replays; other body 422; in flight 409; 4xx replayed, 5xx frees the key (Meta called twice); another API key unaffected; no header unchanged, bad header 400; expired key reusable; 3 concurrent identical requests send once. 8/8.
 - Migration 145 up/down/up on the local DB.

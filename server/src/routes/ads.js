@@ -24,21 +24,24 @@ const baseUrl = () => String(process.env.APP_URL || '').replace(/\/+$/, '');
 const redirectUri = () => `${baseUrl()}/api/ads/callback`;
 const isConfigured = () => Boolean(process.env.META_ADS_CONFIG_ID && process.env.META_APP_ID && baseUrl().startsWith('https://'));
 
-function signState(clientId) {
-  const payload = Buffer.from(JSON.stringify({ c: clientId, e: Date.now() + STATE_TTL_MS, n: crypto.randomBytes(8).toString('hex') })).toString('base64url');
+// extra: more signed fields, e.g. { l: <partner link id> } (partner-action-links.md).
+function signState(clientId, extra = {}) {
+  const payload = Buffer.from(JSON.stringify({ ...extra, c: clientId, e: Date.now() + STATE_TTL_MS, n: crypto.randomBytes(8).toString('hex') })).toString('base64url');
   const sig = crypto.createHmac('sha256', process.env.JWT_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
-function readState(state) {
+// The whole signed payload, or null when the signature or expiry fails.
+function readStateData(state) {
   const [payload, sig] = String(state || '').split('.');
   if (!payload || !sig) return null;
   const expected = crypto.createHmac('sha256', process.env.JWT_SECRET).update(payload).digest('base64url');
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.e > Date.now() && typeof data.c === 'string' ? data.c : null;
+    return data.e > Date.now() && typeof data.c === 'string' ? data : null;
   } catch { return null; }
 }
+const readState = (state) => readStateData(state)?.c || null;
 
 async function connectionFor(db, clientId) {
   const { rows } = await db.query('select * from ads_connections where client_id = $1', [clientId]);
@@ -150,4 +153,4 @@ async function insightsByAd(db, clientId, { since, until }) {
   }
 }
 
-module.exports = { router, callbackRouter, insightsByAd, signState, readState };
+module.exports = { router, callbackRouter, insightsByAd, signState, readState, readStateData };

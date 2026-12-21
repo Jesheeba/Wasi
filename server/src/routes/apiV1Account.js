@@ -18,9 +18,32 @@ const { pool } = require('../db/pool');
 const wabasRepo = require('../repositories/wabasRepo');
 const { getMessagingLimitStatus } = require('../services/messagingLimitService');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { requireApiKey } = require('../middleware/requireApiKey');
+const { z } = require('zod');
+const { requireApiKey, requireApiKeyAllowBlocked } = require('../middleware/requireApiKey');
+const { sendApiError } = require('../utils/apiError');
+const partnerActionLinks = require('../services/partnerActionLinks');
+const subscriptionsRepo = require('../repositories/subscriptionsRepo');
+const partnerPlan = require('../services/partnerPlan');
+const leadAds = require('./leadAds');
 
 const router = Router();
+
+// One-time link for the tenant to pay or connect Facebook Pages without a
+// Wasi login (partner-action-links.md). Defined before router.use(requireApiKey):
+// it is the one Hub API call an unpaid or suspended account can make, so a
+// 402 can be fixed.
+router.post('/links', requireApiKeyAllowBlocked, asyncHandler(async (req, res) => {
+  const { purpose } = z.object({ purpose: z.enum(partnerActionLinks.PURPOSES) }).parse(req.body || {});
+  if (purpose === 'pay' && !(await subscriptionsRepo.findByClientId(pool, req.clientId))) {
+    return sendApiError(res, 409, 'no_plan', 'This account has no plan to pay for yet. Finish signup first.');
+  }
+  if (purpose === 'facebook_pages') {
+    if (!(await partnerPlan.leadAdsAllowed(req.clientId))) return sendApiError(res, 403, 'social_not_enabled', 'Lead Ads is not switched on for this account yet.');
+    if (!leadAds.isConfigured()) return sendApiError(res, 409, 'lead_ads_unavailable', 'Connecting Facebook Pages is not available on this Wasi server right now.');
+  }
+  res.status(201).json(await partnerActionLinks.create(req.clientId, req.apiKeyId, purpose));
+}));
+
 router.use(requireApiKey);
 
 async function messagingLimitForApi(clientId) {

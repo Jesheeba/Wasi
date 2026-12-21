@@ -112,7 +112,7 @@ test('AC8: public pages carry a canonical URL; private pages, the app and admin 
     assert.match(html, new RegExp(`<link rel="canonical" href="${SITE}/`), f);
     assert.doesNotMatch(html, /name="robots" content="noindex/, f);
   }
-  for (const f of ['index.html', 'admin/index.html', 'marketing/reset-password.html', 'marketing/verify-email.html', 'marketing/accept-team-invite.html', 'marketing/landing.html']) {
+  for (const f of ['index.html', 'admin/index.html', 'marketing/reset-password.html', 'marketing/verify-email.html', 'marketing/accept-team-invite.html', 'marketing/partner-action.html', 'marketing/landing.html']) {
     assert.match(read(f), /<meta name="robots" content="noindex/, f);
   }
 });

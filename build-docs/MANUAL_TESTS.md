@@ -951,6 +951,12 @@ Account support@sirahdigital.in, your phone 9092766740.
 5. Landing page nav and footer show Blog; Template library is in the footer.
 6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.
 
+## 73. Partner one-time links (migration 146 first, then deploy)
+1. Apply migration 146 on production (after 145), then deploy.
+2. With a Zeedra tenant's API key: `POST /api/v1/account/links` `{"purpose":"pay"}` gives a URL; open it: the business name and ₹2,500 show, Pay opens Razorpay (stop before paying unless a real renewal is due).
+3. Open the same link after 30 minutes: "Link not valid".
+4. `{"purpose":"facebook_pages"}`, open the link, Continue with Facebook, pick a Page: the page says "Facebook Pages connected"; the Page shows under that account's Lead forms in Wasi.
+
 ## 72. Hub API Idempotency-Key (migration 145 first, then deploy)
 1. Apply migration 145 on production, then deploy.
 2. With the demo account's API key, send a text to 9092766740 (within 24 h of its last message) with header `Idempotency-Key: test-<today>`: 201, one message on the phone.

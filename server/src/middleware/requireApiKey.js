@@ -18,7 +18,9 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { sendApiError } = require('../utils/apiError');
 const { serviceBlockReason } = require('../services/serviceAccess');
 
-const requireApiKey = asyncHandler(async (req, res, next) => {
+// allowBlocked: only for POST /api/v1/account/links, the one call an unpaid
+// or suspended account needs so it can pay (partner-action-links.md).
+const apiKeyAuth = ({ allowBlocked = false } = {}) => asyncHandler(async (req, res, next) => {
   const header = req.get('authorization') || '';
   const [scheme, token] = header.split(' ');
   if (scheme !== 'Bearer' || !token) {
@@ -32,7 +34,7 @@ const requireApiKey = asyncHandler(async (req, res, next) => {
 
   // An unpaid or suspended account's keys stop working too, not just the app.
   const blocked = serviceBlockReason(record.client_status);
-  if (blocked) {
+  if (blocked && !allowBlocked) {
     return sendApiError(res, 402, blocked, blocked === 'payment_required'
       ? 'This Wasi account has not been paid for yet. Complete payment in Wasi to use the API.'
       : 'This Wasi account is suspended. Renew the subscription in Wasi to use the API.');
@@ -50,4 +52,7 @@ const requireApiKey = asyncHandler(async (req, res, next) => {
   next();
 });
 
-module.exports = { requireApiKey };
+const requireApiKey = apiKeyAuth();
+const requireApiKeyAllowBlocked = apiKeyAuth({ allowBlocked: true });
+
+module.exports = { requireApiKey, requireApiKeyAllowBlocked };

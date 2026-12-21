@@ -137,7 +137,8 @@ signing. Full field lists: https://wasi.sirahagents.com/developers
 | Create template | `POST /api/v1/templates` (JSON, or multipart `data` + `file` for an image/video/document header) |
 | Edit template | `PUT /api/v1/templates/{id}` (goes back to Meta review; old text keeps sending meanwhile) |
 | Delete template | `DELETE /api/v1/templates/{id}` → 204 |
-| Send | `POST /api/v1/messages` |
+| Send | `POST /api/v1/messages` (send `Idempotency-Key: <Zeedra's message id>` so a retry never sends twice) |
+| One-time link for the tenant (pay, connect Facebook Pages) | `POST /api/v1/account/links` `{ "purpose": "pay" \| "facebook_pages" }` → `{ url, purpose, expires_at }`; open `url` in a popup; works once, 30 minutes |
 | A message's status | `GET /api/v1/messages/{id}/status` (`id` = Wasi's `id` from the send) |
 | A customer's photo / video / voice note / document | `GET /api/v1/messages/{message_id}/media` (returns the file, not JSON) |
 | Leads | `GET /api/v1/leads?since=<next_since>` (first call without `since`; `next_since: null` = caught up) |
@@ -189,7 +190,7 @@ Handle at least:
 | Status | Meaning | Zeedra should |
 |---|---|---|
 | 401 | Key cancelled (tenant disconnected in Wasi, or reconnected) | set `reconnect_needed`, show "Reconnect WhatsApp" |
-| 402 | Wasi plan unpaid or suspended | set `payment_needed`, link to `https://wasi.sirahagents.com/app` (Billing) |
+| 402 | Wasi plan unpaid or suspended | set `payment_needed`; "Pay now" calls `POST /api/v1/account/links` `{ "purpose": "pay" }` (allowed while 402) and opens `url` in a popup; no Wasi login |
 | 409 / 400 | Request problem (template not approved, window closed, params mismatch...) | show `error.message` to the user |
 | 429 | Rate limited | retry after `X-RateLimit-Reset` |
 | 502 | Meta refused | show `error.message`; do not retry blindly |
@@ -217,17 +218,19 @@ Body: `{ "event": "...", "data": { ... } }`. Events:
 |---|---|
 | `message.received` | incoming customer message (`data.contact.wa_id`, `data.message.body`). A photo, video, voice note, sticker or document also has `data.message.media` = `{kind, mime_type, filename, caption}`: download it with `GET /api/v1/messages/{data.message_id}/media` and store it in Zeedra, since WhatsApp keeps it only about 30 days |
 | `message.status` | sent / delivered / read / failed for a message you sent (`data.message_id` = WhatsApp's id, `data.wasi_message_id` = the `id` from the send, `data.error`) |
-| `message_template_status_update` | template APPROVED / REJECTED (`data.reason`) |
+| `message_template_status_update` | template APPROVED / REJECTED (`data.reason`); `data.wasi_template_id` = Wasi's template `id`, or `null` (then match `data.message_template_id` to `meta_template_id`) |
 | `account_update` | account-level news from Meta about the tenant's WhatsApp account (e.g. restrictions, limit changes): show it, do not act on it automatically |
 | `lead.received` | a new Facebook lead form submission |
 
 ## 8. Facebook leads
 
 Leads come from the tenant's own Facebook Pages, connected in Wasi (Wasi
-holds Meta's Lead Ads permission). In Zeedra, add a link "Connect Facebook
-Pages" to `https://wasi.sirahagents.com/app`: the tenant logs in and sees the
-page "Your WhatsApp runs through Zeedra" with a **Connect Facebook Pages**
-button. New leads then arrive as `lead.received` webhooks; use
+holds Meta's Lead Ads permission). In Zeedra, a "Connect Facebook Pages"
+button calls `POST /api/v1/account/links` `{ "purpose": "facebook_pages" }` and
+opens the returned `url` in a popup: the tenant logs in to Facebook and picks
+Pages, with no Wasi login. (They can also do it in Wasi at
+`https://wasi.sirahagents.com/app`, page "Your WhatsApp runs through Zeedra".)
+New leads then arrive as `lead.received` webhooks; use
 `GET /api/v1/leads` to backfill or catch up.
 
 ## 9. Disconnect

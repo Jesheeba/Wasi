@@ -19,6 +19,13 @@ const { WEBHOOK_EVENT_TYPES } = require('../utils/webhookEvents');
 const { serviceBlockReason } = require('../services/serviceAccess');
 const { requireRole } = require('../middleware/requireRole');
 const { asyncHandler } = require('../utils/asyncHandler');
+const partnerActionLinks = require('../services/partnerActionLinks');
+const partnerPlan = require('../services/partnerPlan');
+const plansRepo = require('../repositories/plansRepo');
+const subscriptionsRepo = require('../repositories/subscriptionsRepo');
+const invoicesRepo = require('../repositories/invoicesRepo');
+const razorpayClient = require('../utils/razorpayClient');
+const { confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
@@ -205,6 +212,101 @@ publicRouter.post('/revoke', tokenLimiter, asyncHandler(async (req, res) => {
       .catch((err) => console.error('[partner] audit write failed:', err.message));
   }
   res.json({ ok: true });
+}));
+
+// ------------------------------------------------- one-time links (public)
+// partner-action-links.md: a tenant pays or connects Facebook Pages from a
+// link the partner created with its API key. The token is the only
+// credential; it arrives in POST bodies, never in a URL Wasi logs.
+const linkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'too_many_requests' },
+});
+const LINK_INVALID = 'This link has expired or was already used. Ask for a new one in the app you came from.';
+
+async function liveLink(req, res, purpose) {
+  const link = await partnerActionLinks.findLive(req.body?.token);
+  if (!link || (purpose && link.purpose !== purpose)) {
+    res.status(404).json({ error: 'link_invalid', message: LINK_INVALID });
+    return null;
+  }
+  return link;
+}
+
+async function planFor(clientId) {
+  const subscription = await subscriptionsRepo.findByClientId(pool, clientId);
+  return subscription ? plansRepo.findById(subscription.plan) : null;
+}
+
+publicRouter.post('/link', linkLimiter, asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const link = await liveLink(req, res);
+  if (!link) return;
+  const plan = link.purpose === 'pay' ? await planFor(link.client_id) : null;
+  res.json({
+    purpose: link.purpose,
+    business_name: link.client_name,
+    plan: plan ? { id: plan.id, price_inr: plan.price_inr } : null,
+    expires_at: link.expires_at,
+  });
+}));
+
+publicRouter.post('/link/checkout', linkLimiter, asyncHandler(async (req, res) => {
+  const link = await liveLink(req, res, 'pay');
+  if (!link) return;
+  const plan = await planFor(link.client_id);
+  if (!plan) return res.status(409).json({ error: 'no_plan', message: 'This account has no plan to pay for.' });
+  let order;
+  try {
+    order = await razorpayClient.createOrder({
+      amountInPaise: plan.price_inr * 100,
+      receipt: `client_${link.client_id}_${plan.id}`,
+      notes: { client_id: link.client_id, plan: plan.id, partner_link: link.id },
+    });
+  } catch (err) {
+    console.error('[partner] link checkout failed:', err.message);
+    return res.status(502).json({ error: 'checkout_failed', message: 'Payment is not available right now. Please try again later.' });
+  }
+  const subscription = await subscriptionsRepo.create(pool, { client_id: link.client_id, plan: plan.id, status: 'pending_payment', payment_provider_ref: order.id });
+  await invoicesRepo.create(pool, { client_id: link.client_id, subscription_id: subscription.id, plan: plan.id, amount_inr: plan.price_inr, razorpay_order_id: order.id });
+  res.json({ razorpayOrderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID || null, businessName: link.client_name, plan: plan.id });
+}));
+
+const linkPaymentSchema = z.object({
+  token: z.string().min(1).max(200),
+  razorpay_order_id: z.string().min(1).max(100),
+  razorpay_payment_id: z.string().min(1).max(100),
+  razorpay_signature: z.string().min(1).max(200),
+});
+
+publicRouter.post('/link/verify-payment', linkLimiter, asyncHandler(async (req, res) => {
+  const parsed = linkPaymentSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'invalid_request' });
+  const link = await liveLink(req, res, 'pay');
+  if (!link) return;
+  const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = parsed.data;
+  if (!validPaymentSignature(orderId, paymentId, signature)) return res.status(400).json({ error: 'payment_not_verified', message: 'Payment could not be verified.' });
+  const { rows } = await pool.query('select id from subscriptions where client_id = $1 and payment_provider_ref = $2', [link.client_id, orderId]);
+  if (!rows[0]) return res.status(404).json({ error: 'order_not_found', message: 'No checkout found for this payment.' });
+  await confirmSubscriptionPayment(orderId, paymentId, { actorType: 'client', action: 'payment_verified_partner_link' });
+  await partnerActionLinks.markUsed(link.id);
+  const { rows: [client] } = await pool.query('select status from clients where id = $1', [link.client_id]);
+  res.json({ ok: true, status: client.status });
+}));
+
+publicRouter.post('/link/facebook-pages', linkLimiter, asyncHandler(async (req, res) => {
+  const link = await liveLink(req, res, 'facebook_pages');
+  if (!link) return;
+  // Lazy require: leadAds.js loads the social Meta app config.
+  // eslint-disable-next-line global-require
+  const leadAds = require('./leadAds');
+  if (!(await partnerPlan.leadAdsAllowed(link.client_id)) || !leadAds.isConfigured()) {
+    return res.status(409).json({ error: 'lead_ads_unavailable', message: 'Connecting Facebook Pages is not available for this account right now.' });
+  }
+  res.json({ url: leadAds.oauthUrl(link.client_id, link.id) });
 }));
 
 // ---------------------------------------------------------------- client

@@ -114,9 +114,11 @@ here.
   - `event`: `APPROVED`, `REJECTED`, `PAUSED`, `DISABLED`, ...
   - `reason`: `"NONE"` unless rejected.
   - `message_template_language`: `en_US`.
-- Wasi's template `id` is **not** in it today. Match `message_template_id` to the
-  template's `meta_template_id` from `GET /api/v1/templates` (compare as
-  strings), and fall back to name + language.
+- After Wasi's next deploy, `data.wasi_template_id` is Wasi's template `id`
+  (the one `GET /api/v1/templates` returns), or `null` when Wasi could not tell
+  which template it was. Match on it first. Until then, and when it is `null`,
+  match `message_template_id` to the template's `meta_template_id` (compare as
+  strings), then name + language.
 
 ### 2.6 Leads
 
@@ -222,9 +224,9 @@ documentation:
 | 4 | Revoke | **Live.** `POST /api/partner/revoke` with `{ "partner": "zeedra", "secret": WASI_PARTNER_SECRET, "api_key": <tenant key> }`. It takes the tenant's key, not a client id (Zeedra always has the key). Answers `200 {"ok": true}`, also when already revoked, and `401` on a wrong secret. The key stops working, and Zeedra's webhook is removed from that account. Call it in Zeedra's disconnect before clearing the stored values. |
 | 5 | Per-key rate limits | **Live** (see 2.2). |
 | 6 | Media download | **Live.** `message.received` for a photo, video, voice note, sticker or document has `data.message.media = { kind, mime_type, filename, caption }`. `GET /api/v1/messages/{data.message_id}/media` with the tenant key returns the file itself. Errors: 404 `media_not_found`, 410 `media_expired` (WhatsApp keeps files about 30 days), 502 `media_download_failed` (try again). Download and store it when the webhook arrives. |
-| 7 | Idempotency key | Not built yet. Wasi agrees it is worth adding; waiting on the Wasi owner. |
-| 3 | Facebook Pages without leaving Zeedra | Not built yet; waiting on the Wasi owner. |
-| 1 | Partner billing / pay without a Wasi login | Business decision for the owners; see below. |
+| 7 | Idempotency key | **Built; live after Wasi's next deploy.** Send `Idempotency-Key: <your id>` (1-255 printable characters, no spaces) on `POST /api/v1/messages`. The same key and body within 24 hours returns the first answer with `Idempotent-Replayed: true` and sends nothing. Same key, other body: 422 `idempotency_key_reused`. First request still running: 409 `idempotency_key_in_progress` (retry in a few seconds). 5xx answers are not stored, so a retry after a 5xx really retries. Keys are per API key. Use your outbound message's own id as the key. |
+| 3 | Facebook Pages without leaving Zeedra | **Built; live after Wasi's next deploy.** `POST /api/v1/account/links` `{ "purpose": "facebook_pages" }` with the tenant key returns `{ url, purpose, expires_at }`. Open `url` in a popup: the tenant logs in to Facebook and picks Pages; the page then says they can close it, and leads arrive through `lead.received` and `GET /api/v1/leads`. The link works once, for 30 minutes; make a new one per click. Errors: 403 `social_not_enabled`, 409 `lead_ads_unavailable`. |
+| 1 | Partner billing / pay without a Wasi login | **Pay link built; live after Wasi's next deploy.** Billing stays per tenant. On a `402` (`payment_required` or `subscription_suspended`), call `POST /api/v1/account/links` `{ "purpose": "pay" }` with the tenant key (it works while the account is 402) and open `url` in a popup: Razorpay checkout for the plan (₹2,500), no Wasi login. Within seconds of paying, the key stops answering 402. 409 `no_plan` if the account never chose a plan. Billing Zeedra as the partner instead remains an owners' decision. |
 | 2 | Embedded Signup on Zeedra's domain | Wasi recommends against it; see below. |
 
 **1. Billing.**
@@ -233,8 +235,8 @@ documentation:
 - The open case is a later `402` (an unpaid month). Billing Zeedra as the
   partner, instead of each tenant, changes who pays Wasi. That is for the two
   owners to agree.
-- Without that change, Wasi could return a one-time pay link in the 402, which
-  Zeedra opens in a popup with no Wasi login.
+- Without that change, the one-time pay link above covers it: Zeedra opens it
+  in a popup with no Wasi login.
 
 **2. Embedded Signup on Zeedra's domain.**
 - The Meta signup belongs to Wasi's Meta app (Wasi is the Tech Provider).
@@ -255,6 +257,7 @@ focus, or poll it while the popup is open.
 1. Disconnect: call `/api/partner/revoke` first.
 2. Store `id` from every send, and match `message.status` on `wasi_message_id`.
 3. Download `message.media` files.
-4. Match template status on `meta_template_id` before name + language.
+4. Match template status on `wasi_template_id`, then `meta_template_id`, then name + language.
+6. After Wasi's next deploy: send `Idempotency-Key` on every send, and offer "Pay now" and "Connect Facebook Pages" through `POST /api/v1/account/links`.
 5. Replace `build-docs/wasi-handover.md` with Wasi's updated
    `build-docs/handover/zeedra-wasi-integration.md`.

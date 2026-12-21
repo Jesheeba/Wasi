@@ -3,6 +3,7 @@
 // after checkout), so the two can never disagree. Idempotent: whichever
 // arrives second repeats the same writes. See
 // build-docs/features/unpaid-signup-block.md.
+const crypto = require('crypto');
 const { pool } = require('../db/pool');
 const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const invoicesRepo = require('../repositories/invoicesRepo');
@@ -35,4 +36,14 @@ async function confirmSubscriptionPayment(orderId, paymentId, { actorType, actio
   return subscription;
 }
 
-module.exports = { confirmSubscriptionPayment, RENEWAL_PERIOD_DAYS };
+// Razorpay's documented check after Checkout succeeds in the browser:
+// HMAC-SHA256 of "order_id|payment_id" with the key secret.
+function validPaymentSignature(orderId, paymentId, signature) {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) return false;
+  const expected = Buffer.from(crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex'));
+  const actual = Buffer.from(String(signature));
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+module.exports = { confirmSubscriptionPayment, validPaymentSignature, RENEWAL_PERIOD_DAYS };

@@ -1,0 +1,209 @@
+// One-time partner links: pay or connect Facebook Pages without a Wasi login
+// (build-docs/features/partner-action-links.md). Test names carry the
+// acceptance criterion. Real app and local DB; Razorpay and Meta are faked.
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+
+const crypto = require('crypto');
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+
+const RZP_SECRET = 'test-razorpay-secret';
+Object.assign(process.env, {
+  APP_URL: 'https://wasi.test',
+  RAZORPAY_KEY_ID: 'rzp_test_key', RAZORPAY_KEY_SECRET: RZP_SECRET,
+  SOCIAL_META_APP_ID: '1671800907458020', SOCIAL_META_APP_SECRET: 'test-social-secret', SOCIAL_CLIENTS: '',
+});
+
+const { createApp } = require('../src/app');
+const { pool } = require('../src/db/pool');
+const apiKeysRepo = require('../src/repositories/apiKeysRepo');
+const { readStateData } = require('../src/routes/ads');
+
+const SUITE = '__test_suite__partner_links_';
+const realFetch = global.fetch;
+const rzpOrders = [];
+let server, base;
+const c = {}; // unpaid (Zeedra, pending payment), fb (Zeedra, active), plain (no plan)
+
+function fakeGraph(u) {
+  const p = new URL(u).pathname.replace(/^\/v[\d.]+/, '');
+  const json = (status, body) => ({ ok: status < 300, status, json: async () => body });
+  if (p === '/oauth/access_token') return json(200, { access_token: 'user-token' });
+  if (p === '/me') return json(200, { id: 'FBUSER_LINKS' });
+  if (p === '/me/accounts') return json(200, { data: [{ id: `${SUITE}PAGE`, name: 'Solar Page', access_token: 'page-token' }] });
+  if (p === `/${SUITE}PAGE/subscribed_apps`) return json(200, { success: true });
+  return json(404, { error: { message: `unknown ${p}` } });
+}
+
+async function makeClient(label, { status, plan, subStatus }) {
+  const reg = await realFetch(`${base}/api/auth/register`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessName: `${SUITE}${label}`, email: `test-suite-links-${label}-${Date.now()}@wasi.local`, password: 'test-suite-password-12345' }),
+  }).then((r) => r.json());
+  const id = reg.client.id;
+  await pool.query('update clients set status = $2 where id = $1', [id, status]);
+  if (plan) await pool.query('insert into subscriptions (client_id, plan, status) values ($1, $2, $3)', [id, plan, subStatus]);
+  const key = (await apiKeysRepo.create(pool, id, `${SUITE}key`)).rawKey;
+  return { id, key };
+}
+
+before(async () => {
+  global.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u === 'https://api.razorpay.com/v1/orders') {
+      const body = JSON.parse(opts.body);
+      const order = { id: `order_${SUITE}${rzpOrders.length}_${Date.now()}`, amount: body.amount, currency: body.currency };
+      rzpOrders.push({ ...body, id: order.id });
+      return new Response(JSON.stringify(order), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (u.includes('graph.facebook.com')) return fakeGraph(u);
+    return realFetch(url, opts);
+  };
+  server = createApp().listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://localhost:${server.address().port}`;
+  c.unpaid = await makeClient('unpaid', { status: 'pending_setup', plan: 'Zeedra', subStatus: 'pending_payment' });
+  c.fb = await makeClient('fb', { status: 'active', plan: 'Zeedra', subStatus: 'active' });
+  c.plain = await makeClient('plain', { status: 'active' });
+});
+
+after(async () => {
+  global.fetch = realFetch;
+  const ids = Object.values(c).map((x) => x.id);
+  await pool.query('delete from meta_lead_pages where client_id = any($1)', [ids]);
+  await pool.query('delete from clients where id = any($1)', [ids]);
+  await new Promise((r) => server.close(r));
+  await pool.end();
+});
+
+const makeLink = (client, purpose) => realFetch(`${base}/api/v1/account/links`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${client.key}` },
+  body: JSON.stringify({ purpose }),
+});
+const tokenOf = (url) => new URL(url).hash.slice('#t='.length);
+const pub = (path, body) => realFetch(`${base}/api/partner${path}`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+});
+const sig = (orderId, paymentId) => crypto.createHmac('sha256', RZP_SECRET).update(`${orderId}|${paymentId}`).digest('hex');
+
+test('AC1 an unpaid account can create a pay link with its API key; only the token hash is stored', async () => {
+  const res = await makeLink(c.unpaid, 'pay');
+  assert.equal(res.status, 201);
+  const body = await res.json();
+  assert.match(body.url, /^https:\/\/wasi\.test\/marketing\/partner-action\.html#t=[\w-]{40,}$/);
+  assert.equal(body.purpose, 'pay');
+  const minutes = (new Date(body.expires_at) - Date.now()) / 60000;
+  assert.ok(minutes > 28 && minutes <= 30, `expires in about 30 minutes (${minutes})`);
+  const token = tokenOf(body.url);
+  const { rows } = await pool.query('select token_hash from partner_action_links where client_id = $1', [c.unpaid.id]);
+  assert.ok(rows.every((r) => r.token_hash !== token));
+  assert.ok(rows.some((r) => r.token_hash === crypto.createHash('sha256').update(token).digest('hex')));
+});
+
+test('AC2 the unpaid account is still blocked everywhere else in the Hub API', async () => {
+  const res = await realFetch(`${base}/api/v1/account`, { headers: { Authorization: `Bearer ${c.unpaid.key}` } });
+  assert.equal(res.status, 402);
+});
+
+test('AC3 bad requests: unknown purpose 400, pay without a plan 409 no_plan, no key 401', async () => {
+  assert.equal((await makeLink(c.unpaid, 'refund')).status, 400);
+  const noPlan = await makeLink(c.plain, 'pay');
+  assert.equal(noPlan.status, 409);
+  assert.equal((await noPlan.json()).error.code, 'no_plan');
+  const noKey = await realFetch(`${base}/api/v1/account/links`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"purpose":"pay"}' });
+  assert.equal(noKey.status, 401);
+});
+
+test('AC4 facebook_pages: refused for an account without Lead Ads (403 social_not_enabled), allowed on a partner plan', async () => {
+  const refused = await makeLink(c.plain, 'facebook_pages');
+  assert.equal(refused.status, 403);
+  assert.equal((await refused.json()).error.code, 'social_not_enabled');
+  assert.equal((await makeLink(c.fb, 'facebook_pages')).status, 201);
+});
+
+test('AC5 the page reads a live link (business, plan, price, no-store); a bad token is 404 link_invalid', async () => {
+  const token = tokenOf((await (await makeLink(c.unpaid, 'pay')).json()).url);
+  const res = await pub('/link', { token });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const body = await res.json();
+  assert.equal(body.purpose, 'pay');
+  assert.equal(body.business_name, `${SUITE}unpaid`);
+  assert.deepEqual(body.plan, { id: 'Zeedra', price_inr: 2500 });
+  for (const bad of ['x'.repeat(43), '', null]) {
+    const r = await pub('/link', { token: bad });
+    assert.equal(r.status, 404);
+    assert.equal((await r.json()).error, 'link_invalid');
+  }
+});
+
+test('AC6 an expired link and a link used for the wrong purpose are refused', async () => {
+  const token = tokenOf((await (await makeLink(c.unpaid, 'pay')).json()).url);
+  await pool.query("update partner_action_links set expires_at = now() - interval '1 second' where token_hash = $1",
+    [crypto.createHash('sha256').update(token).digest('hex')]);
+  assert.equal((await pub('/link', { token })).status, 404);
+  const fbToken = tokenOf((await (await makeLink(c.fb, 'facebook_pages')).json()).url);
+  assert.equal((await pub('/link/checkout', { token: fbToken })).status, 404, 'a Pages link cannot start a payment');
+});
+
+test('AC7 pay: checkout makes a Razorpay order for the plan price; verify activates the account and uses up the link', async () => {
+  const token = tokenOf((await (await makeLink(c.unpaid, 'pay')).json()).url);
+  const order = await (await pub('/link/checkout', { token })).json();
+  assert.equal(order.amount, 250000);
+  assert.equal(order.keyId, 'rzp_test_key');
+  assert.equal(rzpOrders.at(-1).notes.client_id, c.unpaid.id);
+  const { rows: [sub] } = await pool.query('select status from subscriptions where payment_provider_ref = $1', [order.razorpayOrderId]);
+  assert.equal(sub.status, 'pending_payment');
+  const { rows: [inv] } = await pool.query('select amount_inr from invoices where razorpay_order_id = $1', [order.razorpayOrderId]);
+  assert.equal(Number(inv.amount_inr), 2500);
+
+  const bad = await pub('/link/verify-payment', { token, razorpay_order_id: order.razorpayOrderId, razorpay_payment_id: 'pay_1', razorpay_signature: 'f'.repeat(64) });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error, 'payment_not_verified');
+  assert.equal((await pub('/link', { token })).status, 200, 'a failed verify leaves the link usable');
+
+  const ok = await pub('/link/verify-payment', { token, razorpay_order_id: order.razorpayOrderId, razorpay_payment_id: 'pay_1', razorpay_signature: sig(order.razorpayOrderId, 'pay_1') });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true, status: 'payment_confirmed' });
+  const { rows: [after] } = await pool.query('select status from subscriptions where payment_provider_ref = $1', [order.razorpayOrderId]);
+  assert.equal(after.status, 'active');
+  assert.equal((await pub('/link', { token })).status, 404, 'the link is used up');
+  assert.equal((await realFetch(`${base}/api/v1/account`, { headers: { Authorization: `Bearer ${c.unpaid.key}` } })).status, 200, 'the API works again');
+});
+
+test('AC8 verify refuses an order that belongs to another account', async () => {
+  await pool.query("update clients set status = 'pending_setup' where id = $1", [c.unpaid.id]);
+  const token = tokenOf((await (await makeLink(c.unpaid, 'pay')).json()).url);
+  const res = await pub('/link/verify-payment', { token, razorpay_order_id: 'order_someone_else', razorpay_payment_id: 'pay_2', razorpay_signature: sig('order_someone_else', 'pay_2') });
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).error, 'order_not_found');
+});
+
+test('AC9 facebook_pages: the link opens Facebook with a signed state naming the account and link; a connect returns to the page and uses up the link', async () => {
+  const token = tokenOf((await (await makeLink(c.fb, 'facebook_pages')).json()).url);
+  const res = await pub('/link/facebook-pages', { token });
+  assert.equal(res.status, 200);
+  const fbUrl = new URL((await res.json()).url);
+  assert.equal(fbUrl.hostname, 'www.facebook.com');
+  assert.equal(fbUrl.searchParams.get('redirect_uri'), 'https://wasi.test/api/lead-ads/callback');
+  const state = readStateData(fbUrl.searchParams.get('state'));
+  assert.equal(state.c, c.fb.id);
+  const { rows: [link] } = await pool.query('select id from partner_action_links where token_hash = $1', [crypto.createHash('sha256').update(token).digest('hex')]);
+  assert.equal(state.l, link.id);
+
+  const cancelled = await realFetch(`${base}/api/lead-ads/callback?error=access_denied&state=${encodeURIComponent(fbUrl.searchParams.get('state'))}`, { redirect: 'manual' });
+  assert.equal(cancelled.headers.get('location'), 'https://wasi.test/marketing/partner-action.html#fb=cancelled');
+  assert.equal((await pub('/link', { token })).status, 200, 'a cancelled connect leaves the link usable');
+
+  const done = await realFetch(`${base}/api/lead-ads/callback?code=abc&state=${encodeURIComponent(fbUrl.searchParams.get('state'))}`, { redirect: 'manual' });
+  assert.equal(done.headers.get('location'), 'https://wasi.test/marketing/partner-action.html#fb=connected&n=1');
+  assert.equal((await pub('/link', { token })).status, 404, 'the link is used up');
+  const { rows: pages } = await pool.query('select client_id from meta_lead_pages where page_id = $1', [`${SUITE}PAGE`]);
+  assert.equal(pages[0].client_id, c.fb.id);
+});
+
+test('AC10 the CRM Lead Ads connect (no link) still returns to the app as before', async () => {
+  const { signState } = require('../src/routes/ads');
+  const res = await realFetch(`${base}/api/lead-ads/callback?error=access_denied&state=${encodeURIComponent(signState(c.fb.id))}`, { redirect: 'manual' });
+  assert.equal(res.headers.get('location'), 'https://wasi.test/app?leadads=cancelled#ctwa');
+});
