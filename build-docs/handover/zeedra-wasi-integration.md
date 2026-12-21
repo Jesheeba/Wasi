@@ -2,7 +2,9 @@
 
 For: whoever builds the Zeedra side (the Zeedra Claude session or a developer),
 plus the steps only the owner can do. Written 2026-12-21. Wasi side is live at
-`https://wasi.sirahagents.com` (commit 3f86940).
+`https://wasi.sirahagents.com` (commit 3f86940). Updated the same day with the
+Wasi fixes from Zeedra's review (rate limit per key, `wasi_message_id`,
+partner revoke, customer files); those need the next Wasi deploy.
 
 ## 1. What Zeedra gets and what it must not build
 
@@ -35,7 +37,13 @@ the old gateway idea and are not used by Wasi):
 ```
 WASI_URL=https://wasi.sirahagents.com
 WASI_PARTNER_SECRET=wps_...        # given once by Wasi; server only, never logged
+WASI_ENCRYPTION_KEY=...            # Zeedra's own key for encrypting each tenant's
+                                   # Wasi API key and webhook secret at rest
 ```
+
+`WASI_ENCRYPTION_KEY` is Zeedra's, not something Wasi issues: generate it once
+(e.g. 32 random bytes, base64), keep it in the server env only. Without it
+the per-tenant key and secret cannot be stored safely.
 
 Per-tenant values live in the database, not in env (section 5).
 
@@ -130,6 +138,8 @@ signing. Full field lists: https://wasi.sirahagents.com/developers
 | Edit template | `PUT /api/v1/templates/{id}` (goes back to Meta review; old text keeps sending meanwhile) |
 | Delete template | `DELETE /api/v1/templates/{id}` → 204 |
 | Send | `POST /api/v1/messages` |
+| A message's status | `GET /api/v1/messages/{id}/status` (`id` = Wasi's `id` from the send) |
+| A customer's photo / video / voice note / document | `GET /api/v1/messages/{message_id}/media` (returns the file, not JSON) |
 | Leads | `GET /api/v1/leads?since=<next_since>` (first call without `since`; `next_since: null` = caught up) |
 
 Create a template:
@@ -163,6 +173,16 @@ Send free text (only within 24 hours of the customer's last message):
 
 Phone numbers: digits with country code, e.g. `919876543210`.
 
+A send answers `201` with `id` (Wasi's) and `meta_message_id` (WhatsApp's
+`wamid...`), or `202` with `"queued": true` and no `meta_message_id` yet when
+Wasi could not reach Meta; Wasi retries it for about 70 minutes, so do not
+resend. Store `id` on every send: `message.status` webhooks carry it as
+`wasi_message_id`, which also matches a queued send.
+
+Rate limit: 300 requests a minute per tenant API key (one tenant's burst
+does not slow the others), plus a ceiling of 3,000 a minute from one server
+address across all keys. Spread bulk work over time.
+
 Error shape on `/api/v1/*`: `{ "error": { "code": "...", "message": "..." } }`.
 Handle at least:
 
@@ -181,16 +201,22 @@ Handle at least:
 3. Check `x-wasi-signature-256` equals
    `"sha256=" + HMAC-SHA256(tenant.wasiWebhookSecret, rawBody)` as hex, with
    a constant-time compare. Mismatch → 401. (No timestamp is involved.)
-4. Answer 200 quickly, then process. Wasi retries failed deliveries with
-   backoff, so make processing idempotent (dedupe on `data.message_id`,
-   lead `id`, etc.).
+4. **Save the event first, then answer 200.** Wasi does not retry an event
+   it got a 200 for, so an event lost after the 200 (a crash, a deploy, a
+   serverless function frozen after the response) is lost for good. Either
+   process it before answering, or write it to Zeedra's database (an inbox
+   table) and process from there. Answer within 10 seconds; anything else
+   than 2xx is retried with backoff (1 min, 5 min, 30 min, 2 h, 6 h).
+5. Make processing idempotent: a retry can repeat an event (dedupe on
+   `data.message_id` + `event`, `data.wasi_message_id` + `data.status`,
+   lead `id`).
 
 Body: `{ "event": "...", "data": { ... } }`. Events:
 
 | Event | Use |
 |---|---|
-| `message.received` | incoming customer message (`data.contact.wa_id`, `data.message.body`) |
-| `message.status` | sent / delivered / read / failed for a message you sent (`data.message_id`, `data.error`) |
+| `message.received` | incoming customer message (`data.contact.wa_id`, `data.message.body`). A photo, video, voice note, sticker or document also has `data.message.media` = `{kind, mime_type, filename, caption}`: download it with `GET /api/v1/messages/{data.message_id}/media` and store it in Zeedra, since WhatsApp keeps it only about 30 days |
+| `message.status` | sent / delivered / read / failed for a message you sent (`data.message_id` = WhatsApp's id, `data.wasi_message_id` = the `id` from the send, `data.error`) |
 | `message_template_status_update` | template APPROVED / REJECTED (`data.reason`) |
 | `account_update` | account-level news from Meta about the tenant's WhatsApp account (e.g. restrictions, limit changes): show it, do not act on it automatically |
 | `lead.received` | a new Facebook lead form submission |
@@ -208,8 +234,21 @@ button. New leads then arrive as `lead.received` webhooks; use
 
 The tenant can disconnect Zeedra from Wasi (the same page, "Connected apps").
 Zeedra's key then answers 401 and webhooks stop: show "Reconnect WhatsApp".
-Zeedra has no disconnect call of its own; to disconnect from Zeedra, delete
-the stored key and secret and tell the tenant to disconnect in Wasi too.
+
+To disconnect from Zeedra's side (tenant leaves Zeedra, tenant deleted),
+call Wasi from Zeedra's server, then delete the stored key and secret:
+
+```
+POST https://wasi.sirahagents.com/api/partner/revoke
+Content-Type: application/json
+
+{ "partner": "zeedra", "secret": "<WASI_PARTNER_SECRET>", "api_key": "<tenant wasiApiKey>" }
+```
+
+Answer `200 {"ok": true}` (also when the key was already cancelled), `401`
+for a wrong partner secret. The key stops working at once and Wasi removes
+Zeedra's webhook from the tenant's account. The tenant's Wasi account and
+plan are not cancelled by this; tell them how to stop the ₹2,500 plan.
 
 ## 10. Go-live checklist (owner)
 
@@ -226,7 +265,8 @@ the stored key and secret and tell the tenant to disconnect in Wasi too.
    WhatsApp number → Allow → back in Zeedra showing the number. Create a
    template in Zeedra and see it in WhatsApp Manager; after approval send one
    test message (to 9092766740 only). Disconnect in Wasi → Zeedra shows
-   "Reconnect".
+   "Reconnect". Connect again, then disconnect from Zeedra (the revoke call)
+   → the key answers 401.
 5. Wasi-side checks are manual tests #69 and #70 in
    `build-docs/MANUAL_TESTS.md` of the Wasi repo.
 
