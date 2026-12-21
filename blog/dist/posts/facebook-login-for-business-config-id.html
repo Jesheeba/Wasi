@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facebook Login for Business config_id for WhatsApp signup | Wasi</title>
+  <meta name="description" content="What a Facebook Login for Business config_id is, how to create one for WhatsApp Embedded Signup, and why response_type &#39;code&#39; and the override matter." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/facebook-login-for-business-config-id" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/facebook-login-for-business-config-id" />
+  <meta property="og:title" content="Facebook Login for Business config_id for WhatsApp signup | Wasi" />
+  <meta property="og:description" content="What a Facebook Login for Business config_id is, how to create one for WhatsApp Embedded Signup, and why response_type &#39;code&#39; and the override matter." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Facebook Login for Business config_id for WhatsApp signup","description":"What a Facebook Login for Business config_id is, how to create one for WhatsApp Embedded Signup, and why response_type 'code' and the override matter.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/facebook-login-for-business-config-id","url":"https://wasi.sirahagents.com/blog/facebook-login-for-business-config-id","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"facebook login for business config_id","articleSection":"Integrations","wordCount":1678,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"Facebook Login for Business config_id for WhatsApp signup","item":"https://wasi.sirahagents.com/blog/facebook-login-for-business-config-id"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is config_id in Facebook Login for Business?","acceptedAnswer":{"@type":"Answer","text":"It is the ID of a configuration you save in the App Dashboard under Facebook Login for Business > Configurations. The configuration fixes the token type, assets and permissions, and you pass its ID to FB.login instead of a scope list."}},{"@type":"Question","name":"Should I still pass scope with config_id?","acceptedAnswer":{"@type":"Answer","text":"No. Meta says config_id replaces scope for business token configurations and that scope should not be used. The permissions come from the configuration."}},{"@type":"Question","name":"Why does FB.login return an access token instead of a code?","acceptedAnswer":{"@type":"Answer","text":"Business integration system user tokens only use the authorization code grant. Set response_type to 'code' and override_default_response_type to true, and check that the configuration's token type is a system-user access token."}},{"@type":"Question","name":"Can I change permissions without changing code?","acceptedAnswer":{"@type":"Answer","text":"Yes, in practice: edit or create a configuration in the App Dashboard and switch the config_id your server hands to the page. Any new permission still needs Advanced Access before businesses you do not own can grant it."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>Facebook Login for Business config_id for WhatsApp signup</h1>
+        <p class="blog-post-lede">What a Facebook Login for Business config_id is, how to create one for WhatsApp Embedded Signup, and why response_type &#39;code&#39; and the override matter.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-is-a-facebook-login-for-business-configuration">What is a Facebook Login for Business configuration?</a></li><li><a href="#how-is-it-different-from-classic-facebook-login-scopes">How is it different from classic Facebook Login scopes?</a></li><li><a href="#how-do-you-create-one-for-whatsapp-embedded-signup">How do you create one for WhatsApp Embedded Signup?</a></li><li><a href="#where-does-config-id-go-in-fb-login">Where does configid go in FB.login?</a></li><li><a href="#what-happens-if-the-configuration-is-wrong">What happens if the configuration is wrong?</a></li><li><a href="#which-version-should-fb-init-use">Which version should FB.init use?</a></li><li><a href="#how-does-wasi-keep-its-config-id">How does Wasi keep its configid?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A <code>config_id</code> is the ID of a Facebook Login for Business configuration: a saved bundle of token type, assets and permissions that you create in Meta&#39;s App Dashboard and pass to <code>FB.login</code> in place of a <code>scope</code> list. For WhatsApp Embedded Signup it must be a configuration built on the Embedded Signup login variation that issues a system-user access token, and the login call must add <code>response_type: &#39;code&#39;</code> and <code>override_default_response_type: true</code> so Meta returns a code your server can exchange.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>The configuration, not your JavaScript, decides what the business is asked to grant. Change permissions in the dashboard, then point your page at the new <code>config_id</code>.</li>
+<li>Pick <strong>System-user access token</strong> for WhatsApp. That is what produces the long-lived business token a Tech Provider needs.</li>
+<li><code>config_id</code> replaces <code>scope</code>. Do not send both.</li>
+<li>Select only the assets you actually use. An unneeded asset screen is a place for the business to give up.</li>
+</ul>
+</blockquote>
+<h2 id="what-is-a-facebook-login-for-business-configuration">What is a Facebook Login for Business configuration?</h2>
+<p>Meta calls Facebook Login for Business &quot;the preferred authentication and authorization solution for tech providers&quot; building on its business tools. Instead of asking for permissions in code, you describe the login once in the App Dashboard, under <strong>Facebook Login for Business &gt; Configurations</strong>, and save it. Each saved configuration records:</p>
+<ul>
+<li>the <strong>access token type</strong> your app receives: a user access token or a system-user access token, plus its expiration;</li>
+<li>the <strong>assets</strong> the business is asked to share, such as WhatsApp accounts, Facebook Pages or ad accounts;</li>
+<li>the <strong>permissions</strong> your app requests on those assets.</li>
+</ul>
+<p>Saving it gives you a Configuration ID. You can keep several configurations and show different ones to different sets of users, for example one for messaging-only customers and one that also requests ad accounts.</p>
+<h2 id="how-is-it-different-from-classic-facebook-login-scopes">How is it different from classic Facebook Login scopes?</h2>
+<p>Classic Facebook Login takes a <code>scope</code> list in code and asks a person for those permissions. Facebook Login for Business moves the request into the saved configuration, and lets you choose between two token types that behave very differently:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>User access token configuration</th>
+<th>System-user access token configuration</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What you pass to <code>FB.login</code></td>
+<td><code>config_id</code></td>
+<td><code>config_id</code>, <code>response_type: &#39;code&#39;</code>, <code>override_default_response_type: true</code></td>
+</tr>
+<tr>
+<td>Who logs in</td>
+<td>A person, with their personal Facebook account</td>
+<td>A person acting for a business portfolio</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>Inherited: whatever assets that person can reach today</td>
+<td>Delegated: only the assets the business picked in the dialog</td>
+</tr>
+<tr>
+<td>OAuth grant type</td>
+<td>Implicit by default, authorization code supported</td>
+<td>Authorization code only</td>
+</tr>
+<tr>
+<td>Token lifetime</td>
+<td>Short-lived</td>
+<td>Defaults to never expire</td>
+</tr>
+<tr>
+<td>How the business revokes it</td>
+<td>Facebook &gt; Settings &amp; privacy &gt; Settings &gt; Security and login &gt; Business Integrations</td>
+<td>Business Settings &gt; Integrations &gt; Connected apps</td>
+</tr>
+</tbody></table></div>
+<p>The right-hand column is what WhatsApp Embedded Signup uses. Meta&#39;s access token guide says a Tech Provider should use a business integration system user access token, and that to generate one you must implement Embedded Signup configured with Facebook Login for Business and exchange the code it returns. The differences between that token and the other Meta token types are covered in <a href="/blog/whatsapp-cloud-api-access-token">WhatsApp Cloud API access tokens</a>.</p>
+<h2 id="how-do-you-create-one-for-whatsapp-embedded-signup">How do you create one for WhatsApp Embedded Signup?</h2>
+<h3 id="before-you-start">Before you start</h3>
+<ul>
+<li>The app must be a business type app, or have a use case that supports Facebook Login for Business.</li>
+<li>To onboard businesses you do not own, the permissions you request need <strong>Advanced Access</strong> through App Review. For Cloud API that is <code>whatsapp_business_management</code> and <code>whatsapp_business_messaging</code>. Meta also requires advanced access to <code>public_profile</code> before a Facebook Login for Business app goes live.</li>
+<li>Under <strong>Facebook Login for Business &gt; Settings &gt; Client OAuth settings</strong>, Meta asks you to turn on Client OAuth login, Web OAuth login, Enforce HTTPS, Embedded Browser OAuth Login, Strict Mode for redirect URIs and Login with the JavaScript SDK. Add every domain that will host the button, including staging, to <strong>Allowed domains</strong> and <strong>Valid OAuth redirect URIs</strong>. Only HTTPS domains work.</li>
+</ul>
+<h3 id="create-the-configuration">Create the configuration</h3>
+<ol>
+<li>Open <strong>Facebook Login for Business &gt; Configurations</strong>.</li>
+<li>Either click <strong>Create from template</strong> and choose <strong>WhatsApp Embedded Signup Configuration With 60 Expiration Token</strong>, which Meta describes as covering the most commonly used permissions and access levels, or click <strong>Create configuration</strong> and give it a name you will recognise later.</li>
+<li>For a custom configuration, choose the <strong>WhatsApp Embedded Signup</strong> login variation (the version 4 page calls it simply <strong>Embedded Signup</strong>).</li>
+<li>Select the products to onboard. Meta says selecting products in a new configuration puts you on Embedded Signup v4, and that the flow then selects the assets and permissions each product needs. For plain messaging, <strong>Cloud API</strong> needs two assets, the WhatsApp account (WAAC, which holds the phone number and profile) and the Messaging account (the account <code>waba_id</code> identifies, which holds templates, billing and webhook subscriptions), with the two WhatsApp permissions above.</li>
+<li>Set the access token type to <strong>System-user access token</strong> and choose the expiration. Meta notes that with this type your app users must log in through a business portfolio.</li>
+<li>Leave out assets you will not use. Meta&#39;s own example: request Catalogs when you do not need them, and customers &quot;will likely abandon the flow at the catalog selection screen&quot;.</li>
+<li>Finish and copy the Configuration ID.</li>
+</ol>
+<p>An illustrative case, not a real customer: an agency in Pune runs a WhatsApp CRM for Indian D2C brands and needs only messaging. It creates one configuration with Cloud API, the WhatsApp account and Messaging account, and the two WhatsApp permissions. When a client later wants click-to-WhatsApp ads, the agency creates a second configuration that also selects that product (it brings Facebook Pages, ad accounts and the ads permissions; Meta lists it as limited availability at the time of writing) and shows it only to that client. The connect code does not change; the server hands out a different <code>config_id</code>.</p>
+<h2 id="where-does-config-id-go-in-fb-login">Where does config_id go in FB.login?</h2>
+<p>Into the options object, where <code>scope</code> used to be:</p>
+<pre tabindex="0"><code>// Before: classic Facebook Login
+FB.login(onLogin, { scope: &#39;whatsapp_business_management,whatsapp_business_messaging&#39; });
+
+// After: Facebook Login for Business, business token configuration
+FB.login(onLogin, {
+  config_id: &#39;&lt;CONFIG_ID&gt;&#39;,
+  response_type: &#39;code&#39;,
+  override_default_response_type: true,
+  extras: { setup: {} }, // Embedded Signup options
+});</code></pre>
+<p>Meta&#39;s wording explains each line. <code>config_id</code> &quot;has replaced <code>scope</code> (which should not be used)&quot;. <code>response_type</code> is <code>code</code> &quot;since business integration system user access tokens require the authorization code grant type&quot;. And <code>override_default_response_type</code> &quot;must be set to <code>true</code>&quot;; when it is true, the response types you pass &quot;take precedence over the default types&quot;. Treat it as required: a code is the only thing your server can exchange for a business token.</p>
+<p>The code then goes to your server, which exchanges it with your app secret by a server-to-server call. That exchange, and everything after it (session events, finding the WhatsApp account, subscribing webhooks, registering the number), is in <a href="/blog/whatsapp-embedded-signup-oauth">WhatsApp Embedded Signup OAuth, end to end</a>.</p>
+<h2 id="what-happens-if-the-configuration-is-wrong">What happens if the configuration is wrong?</h2>
+<p>Meta&#39;s troubleshooting section names two causes of errors that business clients see: &quot;Config ID is invalid&quot;, and a business token configuration &quot;invoked with an incorrect <code>response_type</code>&quot;. The rest of this table follows from Meta&#39;s documented requirements:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The dialog says the configuration is invalid</td>
+<td>Wrong or deleted <code>config_id</code>, or one from a different app</td>
+<td>Copy the ID again from this app&#39;s Configurations panel</td>
+</tr>
+<tr>
+<td>Callback has an access token but no <code>code</code></td>
+<td><code>response_type: &#39;code&#39;</code> or the override is missing, or the configuration issues user access tokens</td>
+<td>Add both options; recreate the configuration with a system-user token</td>
+</tr>
+<tr>
+<td>The business sees screens for Pages or catalogs you never use</td>
+<td>Extra assets in the configuration</td>
+<td>Remove them, or create a slimmer configuration</td>
+</tr>
+<tr>
+<td>Your app ends up with no permissions at all</td>
+<td>One requested permission was not granted; Meta grants none unless all are granted</td>
+<td>Request only what the product needs</td>
+</tr>
+<tr>
+<td>Works for your team, fails for real customers</td>
+<td>Permissions lack Advanced Access, so only people with an app role can grant them</td>
+<td>Complete App Review for each permission</td>
+</tr>
+<tr>
+<td>Popup finishes but your page receives no IDs or code</td>
+<td>The page&#39;s domain is missing from Allowed domains or Valid OAuth redirect URIs</td>
+<td>Add the exact HTTPS domain</td>
+</tr>
+</tbody></table></div>
+<p>One more trap: Meta says classic Facebook Login does not support <code>config_id</code>. If you ever roll an app back from Facebook Login for Business, the login dialog may fail to load until you replace <code>config_id</code> with <code>scope</code> again.</p>
+<h2 id="which-version-should-fb-init-use">Which version should FB.init use?</h2>
+<p>Two versions are in play, and mixing them up causes confusion.</p>
+<ul>
+<li><strong>The Graph API version in <code>FB.init</code>.</strong> Meta&#39;s Embedded Signup page says you will not use the SDK&#39;s own API methods here and tells you to set it to the latest Graph API version, which is <strong>v27.0</strong> at the time of writing (December 2026). Pin an explicit value, never leave it out, and review it with each Graph release alongside the version your server uses for the code exchange.</li>
+<li><strong>The Embedded Signup version.</strong> It is set with <code>version</code> in <code>extras</code> (for example <code>version: &quot;v5&quot;</code>). At the time of writing v5 is the latest; Meta deprecated v2 and v3 on 15 October 2026 and now serves those requests, and requests with no or an invalid <code>version</code>, as v4. To see which version, products and session info format a given <code>extras</code> object will get, use <strong>WhatsApp &gt; Embedded Signup Builder &gt; Check a launch config</strong> in the App Dashboard.</li>
+</ul>
+<h2 id="how-does-wasi-keep-its-config-id">How does Wasi keep its config_id?</h2>
+<p>Wasi keeps its app ID and configuration ID in server environment variables and gives them to the logged-in browser from a small endpoint, since neither is a secret. The app secret never leaves the server, and the code is exchanged there. Its <code>FB.login</code> call uses <code>config_id</code>, <code>response_type: &#39;code&#39;</code> and <code>override_default_response_type: true</code>, with no <code>scope</code>. If you are a business that just wants its number connected, the <a href="/blog/get-whatsapp-business-api-india">WhatsApp Business API setup guide for India</a> walks through the same popup from the other side, or you can <a href="/marketing/signup.html">sign up for Wasi</a> and press Connect WhatsApp.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>What is config_id in Facebook Login for Business?</summary><p>It is the ID of a configuration you save in the App Dashboard under Facebook Login for Business &gt; Configurations. The configuration fixes the token type, assets and permissions, and you pass its ID to FB.login instead of a scope list.</p></details>
+            <details class="faq-item"><summary>Should I still pass scope with config_id?</summary><p>No. Meta says config_id replaces scope for business token configurations and that scope should not be used. The permissions come from the configuration.</p></details>
+            <details class="faq-item"><summary>Why does FB.login return an access token instead of a code?</summary><p>Business integration system user tokens only use the authorization code grant. Set response_type to &#39;code&#39; and override_default_response_type to true, and check that the configuration&#39;s token type is a system-user access token.</p></details>
+            <details class="faq-item"><summary>Can I change permissions without changing code?</summary><p>Yes, in practice: edit or create a configuration in the App Dashboard and switch the config_id your server hands to the page. Any new permission still needs Advanced Access before businesses you do not own can grant it.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/facebook-login/facebook-login-for-business" rel="noopener" target="_blank">Meta: Facebook Login for Business (configurations, token types, config_id in FB.login, troubleshooting)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (Client OAuth settings, creating the configuration, FB.init version)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-4" rel="noopener" target="_blank">Meta: Embedded Signup version 4 (configuration selects products, required assets and permissions)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions" rel="noopener" target="_blank">Meta: Embedded Signup versions (latest version, launch config check)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens" rel="noopener" target="_blank">Meta: Access tokens guide (business integration system user tokens)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5" rel="noopener" target="_blank">Meta: Embedded Signup version 5 (Messaging account and WhatsApp account)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

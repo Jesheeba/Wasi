@@ -1,3 +1,8 @@
+## feat(blog-posts): 10 OAuth and access-token posts (2026-12-21)
+- Embedded Signup OAuth, Facebook Login for Business config_id, Cloud API access tokens, error 190, WhatsApp permissions, OAuth vs API keys, OAuth state/redirect_uri, COOP and OAuth popups, Google ID token vs access token, storing tokens safely (topics 164-173, cluster integrations).
+- Written and reviewed by separate agents (fact, product, SEO); sources and checks in `build-docs/blog/review-notes/2026-12-21/`. No post claims Wasi offers third-party OAuth; posts state what Wasi does, not its security gaps.
+- Blog headings and card titles now wrap long tokens (`overflow-wrap: anywhere`), found by the 390px overflow test.
+
 ## feat(coupon-sirah1year): coupon on the Zeedra pay link
 - The partner pay link page has a coupon box: SIRAH1YEAR makes it ₹1 (same rules: Zeedra plan,
   once per account, until 31 Dec 2026 IST). `POST /api/partner/link/coupon`, `couponCode` on checkout.

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OAuth vs API key for WhatsApp: which should your app use? | Wasi</title>
+  <meta name="description" content="OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp" />
+  <meta property="og:title" content="OAuth vs API key for WhatsApp: which should your app use? | Wasi" />
+  <meta property="og:description" content="OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"OAuth vs API key for WhatsApp: which should your app use?","description":"OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp","url":"https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"oauth vs api key whatsapp","articleSection":"Integrations","wordCount":1911,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"OAuth vs API key for WhatsApp: which should your app use?","item":"https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is an API key less secure than OAuth?","acceptedAnswer":{"@type":"Answer","text":"Not by itself. A long random API key kept on a server is a sound credential for your own systems. OAuth is safer when a third party needs access to someone else's account, because that person consents to a limited scope and can revoke one app without affecting the others."}},{"@type":"Question","name":"Does the WhatsApp Cloud API use OAuth?","acceptedAnswer":{"@type":"Answer","text":"Meta's Embedded Signup, the flow a provider uses to connect a business's number, is OAuth-style: the business approves permissions and the provider's server exchanges a short-lived code for a business token. After that, Cloud API calls carry that token as a bearer token."}},{"@type":"Question","name":"Should I put a WhatsApp API key in my mobile app or website?","acceptedAnswer":{"@type":"Answer","text":"No. Anyone who can read the app or the page source can copy the key and send messages as your business. Call your own server from the app, and let the server call the WhatsApp provider."}},{"@type":"Question","name":"Does Wasi support OAuth for third-party apps?","acceptedAnswer":{"@type":"Answer","text":"Not at the time of writing. Wasi's Hub API, Zapier app, n8n node and MCP server all authenticate with a Bearer API key created under Settings > Developer / API."}},{"@type":"Question","name":"How do I rotate a WhatsApp API key without downtime?","acceptedAnswer":{"@type":"Answer","text":"Create a second key, switch your integration to it, confirm messages still go out, then revoke the old one. In Wasi you cannot revoke your only active key, so creating the new one first is the natural order."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>OAuth vs API key for WhatsApp: which should your app use?</h1>
+        <p class="blog-post-lede">OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-does-oauth-2-0-give-you-that-an-api-key-does-not">What does OAuth 2.0 give you that an API key does not?</a></li><li><a href="#what-does-an-api-key-give-you">What does an API key give you?</a></li><li><a href="#what-can-go-wrong-with-each">What can go wrong with each?</a></li><li><a href="#which-one-fits-your-integration">Which one fits your integration?</a></li><li><a href="#how-do-meta-and-whatsapp-providers-handle-it">How do Meta and WhatsApp providers handle it?</a></li><li><a href="#worked-example-an-agency-in-chennai-with-three-client-accounts">Worked example: an agency in Chennai with three client accounts</a></li><li><a href="#how-should-you-handle-api-keys-day-to-day">How should you handle API keys day to day?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>Use an API key when your own server, script or automation tool talks to a WhatsApp provider on your own account. Use OAuth 2.0 with the authorization code flow when your app needs access to other businesses&#39; accounts, so each business approves a limited set of permissions and can cut your app off without changing anything else. In WhatsApp today both exist side by side: Meta&#39;s Embedded Signup, which connects a business&#39;s number to a provider, works the OAuth way, while most provider APIs you call afterwards, Wasi&#39;s Hub API included, take an API key.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>An API key is one secret in one header. It suits server-to-server calls on your own account and tools such as n8n or Zapier.</li>
+<li>OAuth suits delegation: a business consents to a scope, you never see its password, and access can be revoked per app.</li>
+<li>Both are bearer credentials. Whoever holds the key or token can use it, so neither belongs in a browser, a mobile app or a URL.</li>
+<li>With API keys, use one key per integration so you can revoke one without breaking the rest.</li>
+</ul>
+</blockquote>
+<h2 id="what-does-oauth-2-0-give-you-that-an-api-key-does-not">What does OAuth 2.0 give you that an API key does not?</h2>
+<p>RFC 6749, the OAuth 2.0 standard, says the framework &quot;enables a third-party application to obtain limited access to an HTTP service&quot; on behalf of the person or business that owns the data. Four properties come with that.</p>
+<ul>
+<li><strong>Delegation without sharing a password.</strong> The account owner signs in on the provider&#39;s own page, not yours. RFC 6749 opens by listing what goes wrong when people hand their credentials to third parties instead, including that they &quot;cannot revoke access to an individual third party without revoking access to all third parties&quot;.</li>
+<li><strong>Scoped consent.</strong> The app asks for named permissions (the <code>scope</code> parameter) and the owner sees them before approving. RFC 9700, the current security best practice, adds that a token&#39;s privileges &quot;SHOULD be restricted to the minimum required&quot;.</li>
+<li><strong>Per-app revocation.</strong> Because each app holds its own grant, the owner can remove one app and leave the others running.</li>
+<li><strong>Short-lived tokens with a refresh path.</strong> The authorization code is single use, and RFC 6749 recommends it live no longer than 10 minutes. Access tokens can be short-lived (RFC 6750 says token servers SHOULD issue bearer tokens that last one hour or less), with a refresh token used to get new ones, so a leaked access token stops working on its own.</li>
+</ul>
+<p>The price is moving parts: a redirect back to your site, a <code>state</code> value to tie the response to the request, a server-side code exchange, token storage and refresh handling. RFC 9700 also requires PKCE for public clients, recommends it for confidential ones, and says clients &quot;SHOULD NOT use the implicit grant&quot;. Each step is small, but each one is somewhere to get it wrong. The <a href="/blog/oauth-state-parameter-redirect-uri">guide to the OAuth state parameter and redirect_uri</a> covers the redirect side.</p>
+<h2 id="what-does-an-api-key-give-you">What does an API key give you?</h2>
+<p>Simplicity. The provider generates a long random secret, you store it on your server, and every request carries it in one header:</p>
+<pre tabindex="0"><code>curl https://wasi.sirahagents.com/api/v1/account \
+  -H &quot;Authorization: Bearer wasi_YOUR_API_KEY&quot;</code></pre>
+<p>There is no browser step, no redirect and no refresh logic. That is exactly what a cron job, a billing system, an n8n workflow or a Zapier connection wants: paste the key into a credential field once and it keeps working until someone revokes it.</p>
+<p>The trade-offs are the mirror image of OAuth&#39;s strengths. An API key is usually long-lived, often covers everything the account can do, and identifies the account rather than a person who consented. RFC 6750, which defines bearer tokens, puts the core risk plainly: any party in possession of a bearer token &quot;can use it to get access to the associated resources&quot;. The same is true of an API key sent the same way. If it leaks, the holder can send WhatsApp messages as your business until you revoke it.</p>
+<h2 id="what-can-go-wrong-with-each">What can go wrong with each?</h2>
+<p>The failures are different, so the defences are too.</p>
+<p><strong>API keys</strong> leak through ordinary paths: committed to a Git repository, pasted into front-end JavaScript, logged by a proxy, shared in a chat thread, or left in a former contractor&#39;s n8n instance. RFC 6750 says bearer tokens &quot;SHOULD NOT be passed in page URLs&quot;, because URLs end up in browser history and server logs; treat keys the same way. The fix for a leak is revocation, which is only painless if each integration had its own key.</p>
+<p><strong>OAuth</strong> fails at the edges of the flow: a redirect URI that accepts more than it should, a missing or unchecked <code>state</code> value, a code exchanged in the browser instead of on the server, or a refresh token stored where an attacker can read it. Refresh tokens deserve the same care as API keys because they are long-lived; RFC 9700 requires that refresh tokens issued to public clients be sender-constrained or rotated. How to keep them safe at rest is in our guide to <a href="/blog/store-oauth-tokens-securely">storing OAuth tokens and API keys securely</a>.</p>
+<h2 id="which-one-fits-your-integration">Which one fits your integration?</h2>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Use</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Your own backend sends order updates or OTPs from your own number</td>
+<td>API key</td>
+<td>One account, server-to-server, nobody else to ask for consent</td>
+</tr>
+<tr>
+<td>n8n, Zapier or Make running workflows on your own account</td>
+<td>API key, one per tool</td>
+<td>These tools store a credential and call the API on a schedule</td>
+</tr>
+<tr>
+<td>An AI assistant on your laptop reading your inbox through MCP</td>
+<td>API key, kept in the MCP config</td>
+<td>Local, single user, easy to revoke</td>
+</tr>
+<tr>
+<td>An agency running automations for a few client accounts</td>
+<td>API key per client per tool, created by the client</td>
+<td>The client keeps control and can revoke the agency&#39;s key alone</td>
+</tr>
+<tr>
+<td>A SaaS that connects many businesses&#39; own WhatsApp numbers</td>
+<td>OAuth: Meta&#39;s Embedded Signup, as a Tech Provider</td>
+<td>Each business must consent and keep control of its own account</td>
+</tr>
+<tr>
+<td>A SaaS that wants to use accounts customers already hold with a provider</td>
+<td>OAuth if the provider offers it; otherwise each customer creates a key for you</td>
+<td>Consent and per-customer revocation</td>
+</tr>
+<tr>
+<td>A mobile app or website that sends WhatsApp messages</td>
+<td>Neither in the client: call your own server</td>
+<td>Anything shipped to a device can be read</td>
+</tr>
+</tbody></table></div>
+<p>The question that settles most cases: <strong>whose account is it?</strong> If it is yours, an API key on your server is the plain, correct answer. If it belongs to someone else, they should grant access through a consent screen rather than hand you a secret.</p>
+<h2 id="how-do-meta-and-whatsapp-providers-handle-it">How do Meta and WhatsApp providers handle it?</h2>
+<p>Meta uses OAuth where consent matters. A provider that onboards businesses runs Embedded Signup, which is built on Facebook Login for Business: the business approves the provider&#39;s permissions on Meta&#39;s screen, Meta returns an exchangeable code to the provider&#39;s page, and the provider&#39;s server exchanges it for a business token in a server-to-server call. Which permissions are involved, and how a provider gets approval to request them, is covered in our guide to <a href="/blog/whatsapp-business-management-permission">the whatsapp_business_management permission</a>.</p>
+<p>Many WhatsApp provider APIs then authenticate the provider&#39;s own customers with API keys, because those customers are calling their own account.</p>
+<p>Wasi works this way at the time of writing (December 2026). Connecting a number uses Meta&#39;s Embedded Signup. Everything a developer calls afterwards uses a Wasi API key as a Bearer token: the Hub API, the Zapier app (a private beta, where you paste the key into the connection), the n8n community node (a &quot;Wasi API&quot; credential) and the MCP server (a <code>WASI_API_KEY</code> setting). You never handle the Meta business token; Wasi holds it and sends through your connection.</p>
+<p>Wasi does not offer OAuth to third-party apps today, so there is no general consent screen that any app can send a business to. One thing comes close. For a partner platform registered with Wasi, a &quot;Connect with Wasi&quot; flow sends the business to Wasi to approve, then back to the partner&#39;s registered redirect address with a <code>state</code> value and a code that works once within 10 minutes. The partner&#39;s server exchanges that code, together with its own secret, for an ordinary Hub API key. That is not full OAuth: there are no access tokens and no refresh tokens, just a key the business can disconnect from its settings.</p>
+<h2 id="worked-example-an-agency-in-chennai-with-three-client-accounts">Worked example: an agency in Chennai with three client accounts</h2>
+<p>A small agency builds WhatsApp automations in n8n for a dental clinic, a furniture store and a coaching centre, each with its own Wasi account. This example is illustrative, not a customer.</p>
+<ol>
+<li><strong>The client creates the key.</strong> In Wasi, the clinic&#39;s owner opens Settings &gt; Developer / API, clicks <strong>New API Key</strong> and names it &quot;Agency n8n&quot;. Wasi shows the key once.</li>
+<li><strong>The agency stores it in one place.</strong> It goes straight into an n8n &quot;Wasi API&quot; credential labelled with the client&#39;s name, never into a spreadsheet or a workflow&#39;s JSON.</li>
+<li><strong>Every system gets its own key.</strong> The clinic&#39;s website, which sends appointment confirmations, has its own key named &quot;Website&quot;, so the agency&#39;s key is not involved in it. The furniture store and the coaching centre each create their own &quot;Agency n8n&quot; key in their own accounts.</li>
+<li><strong>Activity stays attributable.</strong> Wasi&#39;s inbox shows which key sent each API message, and the key list shows when each key was last used.</li>
+<li><strong>The contract ends.</strong> The clinic revokes &quot;Agency n8n&quot;. It stops working immediately, and the clinic&#39;s website key is untouched.</li>
+</ol>
+<p>At no point did the agency need OAuth, because each client could create and revoke a key in its own settings. The calculation changes only if the agency becomes a product: if it wanted fifty clinics to sign up and connect their own WhatsApp numbers to its software, it would need its own Meta app, Embedded Signup and App Review.</p>
+<h2 id="how-should-you-handle-api-keys-day-to-day">How should you handle API keys day to day?</h2>
+<ul>
+<li><strong>One key per integration, named after it.</strong> &quot;Billing system&quot;, &quot;n8n&quot;, &quot;Website&quot;. The OWASP Secrets Management Cheat Sheet asks for least privilege, with access scoped to the secrets each workload needs; a Wasi key works across the whole account, so separate keys are how you contain a leak.</li>
+<li><strong>Server only.</strong> Never in front-end code, a mobile app, a Git repository or a URL query string.</li>
+<li><strong>Keep it in a secrets manager where you can.</strong> OWASP notes that environment variables can leak through process listings, crash dumps and logs, and says they are &quot;not recommended unless the other methods are not possible&quot;.</li>
+<li><strong>Copy it at creation.</strong> Wasi stores only a hash of each key, so a lost key cannot be shown again; you create a new one.</li>
+<li><strong>Rotate by overlap.</strong> Create the new key, switch the integration, confirm a message goes out, then revoke the old key. Wasi does not let you revoke your only active key, which makes this order the natural one.</li>
+<li><strong>Revoke on any doubt.</strong> OWASP says to revoke secrets immediately when they are no longer needed or on any suspicion of compromise. People leaving, vendors changing and a key seen in a log all count.</li>
+<li><strong>Watch &quot;Last used&quot;.</strong> A key that should be idle but shows recent use is worth investigating.</li>
+</ul>
+<p>The authentication section of the <a href="/developers">Wasi API reference</a> lists the error codes a revoked or missing key returns, so your integration can fail loudly instead of retrying a dead key.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Is an API key less secure than OAuth?</summary><p>Not by itself. A long random API key kept on a server is a sound credential for your own systems. OAuth is safer when a third party needs access to someone else&#39;s account, because that person consents to a limited scope and can revoke one app without affecting the others.</p></details>
+            <details class="faq-item"><summary>Does the WhatsApp Cloud API use OAuth?</summary><p>Meta&#39;s Embedded Signup, the flow a provider uses to connect a business&#39;s number, is OAuth-style: the business approves permissions and the provider&#39;s server exchanges a short-lived code for a business token. After that, Cloud API calls carry that token as a bearer token.</p></details>
+            <details class="faq-item"><summary>Should I put a WhatsApp API key in my mobile app or website?</summary><p>No. Anyone who can read the app or the page source can copy the key and send messages as your business. Call your own server from the app, and let the server call the WhatsApp provider.</p></details>
+            <details class="faq-item"><summary>Does Wasi support OAuth for third-party apps?</summary><p>Not at the time of writing. Wasi&#39;s Hub API, Zapier app, n8n node and MCP server all authenticate with a Bearer API key created under Settings &gt; Developer / API.</p></details>
+            <details class="faq-item"><summary>How do I rotate a WhatsApp API key without downtime?</summary><p>Create a second key, switch your integration to it, confirm messages still go out, then revoke the old one. In Wasi you cannot revoke your only active key, so creating the new one first is the natural order.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://www.rfc-editor.org/rfc/rfc6749.html" rel="noopener" target="_blank">IETF RFC 6749: The OAuth 2.0 Authorization Framework</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">IETF RFC 9700: Best Current Practice for OAuth 2.0 Security</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6750.html" rel="noopener" target="_blank">IETF RFC 6750: OAuth 2.0 Bearer Token Usage (section 5.3)</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Secrets Management Cheat Sheet</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview" rel="noopener" target="_blank">Meta: Embedded Signup overview (exchangeable code, business tokens)</a></li><li><a href="https://wasi.sirahagents.com/developers" rel="noopener" target="_blank">Wasi Hub API reference (authentication, one key per integration)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

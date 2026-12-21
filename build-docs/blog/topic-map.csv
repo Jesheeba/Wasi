@@ -162,3 +162,13 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 161,comparisons,DoubleTick alternative: team inbox features compared,doubletick alternative,compare,owner,Shared inbox,3,planned
 162,comparisons,Twilio WhatsApp vs an Indian provider: cost and support,twilio whatsapp india pricing,compare,developer,Hub API,3,planned
 163,comparisons,respond.io alternative for Indian businesses,respond.io alternative india,compare,owner,"Shared inbox, AI assistant",3,planned
+164,integrations,"WhatsApp Embedded Signup: the OAuth flow behind Connect WhatsApp",whatsapp embedded signup oauth,learn,developer,Embedded Signup onboarding,2,published
+165,integrations,"OAuth vs API keys for WhatsApp integrations: which to use",oauth vs api key whatsapp,compare,developer,"Hub API keys, partner connect",2,published
+166,integrations,"WhatsApp Cloud API access tokens: system user, business and user tokens",whatsapp cloud api access token,learn,developer,Embedded Signup onboarding,2,published
+167,integrations,"WhatsApp API error 190: fix an expired or invalid access token",whatsapp api error 190,fix,developer,Embedded Signup onboarding,2,published
+168,integrations,"OAuth state and redirect_uri: securing a Connect button",oauth state parameter redirect uri,learn,developer,partner connect,3,published
+169,integrations,"Facebook Login for Business config_id for WhatsApp, explained",facebook login for business config_id,learn,developer,Embedded Signup onboarding,3,published
+170,integrations,"Google sign-in: ID token vs access token, and which to verify",google sign in id token vs access token,compare,developer,Continue with Google,3,published
+171,integrations,"whatsapp_business_management vs whatsapp_business_messaging permissions",whatsapp_business_management permission,learn,developer,Embedded Signup onboarding,2,published
+172,integrations,"OAuth popup not returning? Cross-Origin-Opener-Policy is often why",cross-origin-opener-policy oauth popup,fix,developer,Embedded Signup onboarding,3,published
+173,integrations,"How to store OAuth tokens and API keys safely",how to store oauth tokens securely,learn,developer,"Hub API keys, token encryption",3,published

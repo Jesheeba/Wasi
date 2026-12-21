@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to store OAuth tokens securely: encrypt, hash, never log | Wasi</title>
+  <meta name="description" content="How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/store-oauth-tokens-securely" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/store-oauth-tokens-securely" />
+  <meta property="og:title" content="How to store OAuth tokens securely: encrypt, hash, never log | Wasi" />
+  <meta property="og:description" content="How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"How to store OAuth tokens securely: encrypt, hash, never log","description":"How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/store-oauth-tokens-securely","url":"https://wasi.sirahagents.com/blog/store-oauth-tokens-securely","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"how to store oauth tokens securely","articleSection":"Integrations","wordCount":1935,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"How to store OAuth tokens securely: encrypt, hash, never log","item":"https://wasi.sirahagents.com/blog/store-oauth-tokens-securely"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Should I encrypt or hash OAuth tokens?","acceptedAnswer":{"@type":"Answer","text":"Encrypt a token you must send again, such as an access or refresh token you use to call an API. Hash a secret you only need to check, such as an API key you issued or a client secret, because you never need the original back."}},{"@type":"Question","name":"Where should the encryption key live?","acceptedAnswer":{"@type":"Answer","text":"Not in the database next to the tokens. OWASP advises storing encryption keys in a separate location from the encrypted data, for example in the server environment or a key management service, so one breach does not expose both."}},{"@type":"Question","name":"Is SHA-256 enough for storing API keys?","acceptedAnswer":{"@type":"Answer","text":"For long, randomly generated keys, yes: there is nothing to guess, and SHA-256 allows a fast indexed lookup. Passwords are different: OWASP rules out fast hashes for them because they let attackers make many guesses quickly, so use Argon2id, bcrypt or PBKDF2."}},{"@type":"Question","name":"Is localStorage safe for an access token?","acceptedAnswer":{"@type":"Answer","text":"Any script running on your page can read localStorage, so a cross-site scripting bug exposes the token. An HttpOnly, Secure cookie cannot be read by JavaScript, which is why MDN recommends it for session cookies."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>How to store OAuth tokens securely: encrypt, hash, never log</h1>
+        <p class="blog-post-lede">How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#which-secrets-do-you-encrypt-and-which-do-you-hash">Which secrets do you encrypt, and which do you hash?</a></li><li><a href="#how-do-you-encrypt-a-stored-access-token">How do you encrypt a stored access token?</a></li><li><a href="#where-should-the-encryption-key-live">Where should the encryption key live?</a></li><li><a href="#how-should-you-store-api-keys-you-issue">How should you store API keys you issue?</a></li><li><a href="#what-should-never-happen-to-a-token">What should never happen to a token?</a></li><li><a href="#how-do-least-privilege-and-revocation-fit-in">How do least privilege and revocation fit in?</a></li><li><a href="#where-should-a-browser-keep-its-token">Where should a browser keep its token?</a></li><li><a href="#worked-example-what-wasi-does-today">Worked example: what Wasi does today</a></li><li><a href="#what-should-you-check-before-you-ship">What should you check before you ship?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>To store OAuth tokens securely, sort each secret by what you need from it later. A token you must <strong>send again</strong>, such as a business&#39;s Meta or Google access token, is encrypted with authenticated encryption (AES-256-GCM, a fresh IV each time) under a key kept outside the database. A secret you only need to <strong>check</strong>, such as an API key or client secret you issued, is hashed, shown once and never stored in readable form. Neither ever goes into a log, a URL, an API response or front-end code.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Encrypt what you reuse, hash what you only verify. Storing readable copies of either is the mistake.</li>
+<li>AES-256-GCM with a random 12-byte IV per encryption, the key in the server environment or a key service, never in the same database.</li>
+<li>Issued keys: generate 24+ random bytes, store a SHA-256 hash, show the raw key exactly once.</li>
+<li>Redact tokens from logs and responses, keep them out of URLs, and make every credential revocable on its own.</li>
+</ul>
+</blockquote>
+<h2 id="which-secrets-do-you-encrypt-and-which-do-you-hash">Which secrets do you encrypt, and which do you hash?</h2>
+<p>The question that decides it: will your code ever need the original value again?</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Secret</th>
+<th>Example</th>
+<th>Need the original later?</th>
+<th>Store as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Third-party access token</td>
+<td>Meta business token for a WhatsApp number</td>
+<td>Yes, on every API call</td>
+<td>Encrypted (AES-256-GCM)</td>
+</tr>
+<tr>
+<td>Refresh token</td>
+<td>Google refresh token for Calendar sync</td>
+<td>Yes, to get new access tokens</td>
+<td>Encrypted</td>
+</tr>
+<tr>
+<td>Webhook signing secret you send with</td>
+<td>Key used to sign outgoing webhooks</td>
+<td>Yes, to compute each signature</td>
+<td>Encrypted</td>
+</tr>
+<tr>
+<td>API key you issued</td>
+<td>A customer&#39;s key for your REST API</td>
+<td>No, only compare</td>
+<td>SHA-256 hash</td>
+</tr>
+<tr>
+<td>Client or partner secret you issued</td>
+<td>A partner&#39;s server secret</td>
+<td>No, only compare</td>
+<td>SHA-256 hash</td>
+</tr>
+<tr>
+<td>One-time code</td>
+<td>A 10-minute authorization code</td>
+<td>No, only compare once</td>
+<td>Hash, plus expiry and used flag</td>
+</tr>
+<tr>
+<td>User password</td>
+<td>Login password</td>
+<td>No</td>
+<td>Slow password hash (bcrypt, Argon2), never SHA-256 alone</td>
+</tr>
+</tbody></table></div>
+<p>Hashing is one-way, so a stolen database of hashed API keys gives an attacker nothing to call your API with. Encryption is two-way by design, so its strength rests entirely on keeping the key away from the ciphertext.</p>
+<h2 id="how-do-you-encrypt-a-stored-access-token">How do you encrypt a stored access token?</h2>
+<p>Use an authenticated mode. OWASP&#39;s Cryptographic Storage Cheat Sheet recommends AES &quot;with a key that&#39;s at least 128 bits (ideally 256 bits)&quot; and says &quot;where available, authenticated modes should always be used&quot;, with GCM as the common choice. Authenticated means decryption fails loudly if anyone has altered the stored bytes; Node&#39;s docs say <code>decipher.final()</code> &quot;will throw&quot; when the tag does not match.</p>
+<p>A compact Node.js version:</p>
+<pre tabindex="0"><code>const crypto = require(&#39;crypto&#39;);
+
+// 32 random bytes, base64, from the environment or a key service. Never from the database.
+const KEY = Buffer.from(process.env.TOKEN_KEY_B64, &#39;base64&#39;);
+if (KEY.length !== 32) throw new Error(&#39;TOKEN_KEY_B64 must decode to 32 bytes&#39;);
+
+function encryptToken(plain) {
+  const iv = crypto.randomBytes(12);                 // new IV for every encryption
+  const cipher = crypto.createCipheriv(&#39;aes-256-gcm&#39;, KEY, iv);
+  const data = Buffer.concat([cipher.update(plain, &#39;utf8&#39;), cipher.final()]);
+  const tag = cipher.getAuthTag();                   // 16 bytes
+  return &#39;v1:&#39; + Buffer.concat([iv, tag, data]).toString(&#39;base64&#39;);
+}
+
+function decryptToken(stored) {
+  const [version, b64] = stored.split(&#39;:&#39;);
+  if (version !== &#39;v1&#39;) throw new Error(&#39;Unknown key version&#39;);
+  const buf = Buffer.from(b64, &#39;base64&#39;);
+  const decipher = crypto.createDecipheriv(&#39;aes-256-gcm&#39;, KEY, buf.subarray(0, 12));
+  decipher.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString(&#39;utf8&#39;);
+}</code></pre>
+<p>Three details carry the security:</p>
+<ul>
+<li><strong>A fresh random 12-byte IV every time.</strong> NIST SP 800-38D, the GCM standard, recommends 96-bit IVs and warns that breaking the uniqueness rule &quot;may compromise the security assurance almost entirely&quot;: a repeated IV under one key lets an attacker forge ciphertexts. <code>crypto.randomBytes(12)</code> per call handles this; never hard-code one, even in tests that might be copied. With random IVs, NIST also caps one key at 2^32 encryptions, far beyond token storage but one more reason to plan rotation.</li>
+<li><strong>IV and tag stored with the ciphertext.</strong> Neither is secret. Packing them into one column keeps the row self-contained.</li>
+<li><strong>A version prefix.</strong> The <code>v1:</code> says which key encrypted the row, which is what makes key rotation possible later.</li>
+</ul>
+<h2 id="where-should-the-encryption-key-live">Where should the encryption key live?</h2>
+<p>Anywhere except beside the data. OWASP puts it directly: &quot;encryption keys should be stored in a separate location from encrypted data&quot;, so that an attacker who copies the database, a backup or a read replica does not also hold the key. In practice, in rising order of protection:</p>
+<ol>
+<li>An environment variable or secret file on the application server, loaded at start-up.</li>
+<li>A secrets manager (AWS Secrets Manager, Google Secret Manager, HashiCorp Vault) that the server reads with its own identity.</li>
+<li>A key management service with envelope encryption: each row encrypted with a data key, data keys encrypted by a master key that never leaves the service.</li>
+</ol>
+<p>Whichever you use, make the key 32 random bytes from a secure generator, not a memorable phrase.</p>
+<p><strong>Rotation</strong> is easier to plan on day one than to retrofit. OWASP lists triggers such as suspected compromise and the end of a key&#39;s planned lifetime, and prefers re-encrypting existing data with the new key over tagging rows with a key ID and keeping old keys for decryption. With a version prefix the steps are short: add <code>v2</code> and its key, encrypt new writes with <code>v2</code>, run a job that decrypts each <code>v1</code> row and re-encrypts it, then retire <code>v1</code>.</p>
+<h2 id="how-should-you-store-api-keys-you-issue">How should you store API keys you issue?</h2>
+<p>Treat an issued key like a one-time password that happens to be long-lived:</p>
+<pre tabindex="0"><code>const crypto = require(&#39;crypto&#39;);
+
+const hashKey = (raw) =&gt; crypto.createHash(&#39;sha256&#39;).update(raw).digest(&#39;hex&#39;);
+
+function issueKey() {
+  const raw = &#39;myapp_&#39; + crypto.randomBytes(24).toString(&#39;hex&#39;);
+  return { raw, hash: hashKey(raw) };   // save hash; show raw to the user once
+}
+
+function keyMatches(presented, storedHash) {
+  const a = Buffer.from(hashKey(presented), &#39;hex&#39;);
+  const b = Buffer.from(storedHash, &#39;hex&#39;);
+  return a.length === b.length &amp;&amp; crypto.timingSafeEqual(a, b);
+}</code></pre>
+<ul>
+<li><strong>Random, long, prefixed.</strong> 24 random bytes is 192 bits; nobody guesses that. A visible prefix lets secret scanners and your support team recognise a leaked key.</li>
+<li><strong>A fast hash is fine here.</strong> OWASP rules out fast hashes such as SHA-256 for passwords because &quot;they allow attackers to perform large numbers of guesses quickly&quot;. A 192-bit random key leaves nothing to guess, so SHA-256 works, and it lets you look the key up with an index (<code>where key_hash = $1</code>) instead of scanning every row. Passwords still need Argon2id, bcrypt or PBKDF2.</li>
+<li><strong>Constant-time when you compare in code.</strong> Node&#39;s <code>crypto.timingSafeEqual</code> compares bytes &quot;using a constant-time algorithm&quot; and throws if the lengths differ, hence the length check first.</li>
+<li><strong>Show once.</strong> Return the raw key in the creation response only. If the customer loses it, they create a new one and revoke the old one.</li>
+</ul>
+<p>The same pattern covers a client secret you hand to a partner and the single-use authorization codes in an OAuth-style flow: store the hash, an expiry and a &quot;used at&quot; time, and refuse a second use. RFC 9700 says authorization codes &quot;MUST be invalidated&quot; after their first use.</p>
+<h2 id="what-should-never-happen-to-a-token">What should never happen to a token?</h2>
+<p>Most leaks are not broken encryption. They are a token sitting somewhere it should never have been:</p>
+<ul>
+<li><strong>Logs.</strong> Request logging that prints headers or bodies captures <code>Authorization: Bearer ...</code> lines. Redact known fields before logging, and log a key&#39;s id or last four characters, never the key.</li>
+<li><strong>API responses.</strong> A <code>select *</code> returned straight to JSON ships the encrypted token column or a key hash along with everything else. Strip secret columns in one shared function used by every route that returns that row.</li>
+<li><strong>URLs.</strong> RFC 9700 says clients &quot;MUST NOT pass access tokens in a URI query parameter&quot;. RFC 6750 gives the reason: URLs are not reliably secured in browser history and web server logs, so &quot;attackers might be able to steal them&quot; from there. Use the <code>Authorization</code> header.</li>
+<li><strong>Front-end code.</strong> Anything shipped to a browser or mobile app is public. Third-party tokens and your own API keys stay on the server.</li>
+<li><strong>Caches.</strong> Add <code>Cache-Control: no-store</code> to any response that carries a secret, such as a key-creation or token-exchange response.</li>
+</ul>
+<p>At the database level, a restricted application role can simply be denied <code>SELECT</code> on the token column, so even a bug in a tenant-facing query cannot read it.</p>
+<h2 id="how-do-least-privilege-and-revocation-fit-in">How do least privilege and revocation fit in?</h2>
+<p>Every stored credential should be easy to scope down and easy to kill:</p>
+<ul>
+<li><strong>Ask for the minimum scopes.</strong> A token that can only send messages cannot delete a business account.</li>
+<li><strong>One credential per integration.</strong> A separate key for the billing system, the website and the n8n server means revoking one breaks nothing else.</li>
+<li><strong>Revocation that actually stops things.</strong> When a key is revoked, clean up what hangs off it (webhook subscriptions, scheduled jobs), not just the key row.</li>
+<li><strong>Record last use.</strong> A <code>last_used_at</code> column tells you which keys are dead and safe to remove.</li>
+</ul>
+<p>For when to choose OAuth versus API keys in the first place, see <a href="/blog/oauth-vs-api-key-whatsapp">OAuth vs API keys for WhatsApp integrations</a>. If your tokens come from a sign-in flow, <a href="/blog/google-sign-in-id-token-vs-access-token">Google sign-in: ID token vs access token</a> explains which ones you need to keep at all.</p>
+<h2 id="where-should-a-browser-keep-its-token">Where should a browser keep its token?</h2>
+<p>Briefly, because this post is about servers: a token in <code>localStorage</code> can be read by any script on the page, so one cross-site scripting bug hands it over. MDN says a cookie with <code>HttpOnly</code> &quot;can&#39;t be accessed by JavaScript&quot; and that this &quot;helps mitigate cross-site scripting (XSS) attacks&quot;; add <code>Secure</code> (HTTPS only) and a <code>SameSite</code> value. Better still, keep third-party tokens off the browser entirely and give the browser only your own short session.</p>
+<h2 id="worked-example-what-wasi-does-today">Worked example: what Wasi does today</h2>
+<p>Wasi, a WhatsApp CRM on Meta&#39;s Cloud API built by Sirah Digital in India, holds two kinds of secrets, and handles them on the two sides of the table above.</p>
+<p><strong>Tokens it must reuse are encrypted.</strong> When an Indian business connects its WhatsApp number, Wasi receives a Meta access token it needs for every send. That token, and other reused secrets such as a connected store&#39;s API credentials and the AI provider key a client brings, are stored with AES-256-GCM: a random 12-byte IV per encryption, the auth tag, and the ciphertext packed into one base64 value. The key is derived from a secret in the server&#39;s environment, not stored in the database. The restricted database role used for client requests is denied <code>SELECT</code> on the WhatsApp token column, and admin responses strip the token before returning a number&#39;s details.</p>
+<p><strong>Secrets it only checks are hashed.</strong> Hub API keys are <code>wasi_</code> plus 24 random bytes. Only the SHA-256 hash is stored; the raw key appears once, in the response that creates it, under Settings &gt; Developer / API. Each request&#39;s Bearer key is hashed and found with an indexed <code>where key_hash = $1</code> query, not compared byte by byte in code. A revoked key stops working at once, and revoking a key also removes any Zapier subscription made with it. The app refuses to revoke a client&#39;s last active key. For partner apps, the &quot;Connect with Wasi&quot; flow stores the partner&#39;s secret as a SHA-256 hash and checks it with a constant-time compare; its 10-minute authorization codes are stored hashed and work once. This flow is not full OAuth: the partner exchanges the code for an ordinary Hub API key, with no access or refresh tokens. That exchange response, which carries the new key and a webhook secret, is sent with <code>Cache-Control: no-store</code>.</p>
+<p>The <a href="/developers">Wasi API reference</a> tells integrators the matching rule from their side: call the API from your server only, and never put a key in a web page, a mobile app or a URL. The <a href="/blog/send-whatsapp-message-api-curl">curl guide to sending a WhatsApp message</a> shows that key in use.</p>
+<h2 id="what-should-you-check-before-you-ship">What should you check before you ship?</h2>
+<ul>
+<li>Every secret is labelled &quot;reuse&quot; (encrypt) or &quot;check only&quot; (hash).</li>
+<li>AES-256-GCM, random 12-byte IV per encryption, version prefix, key outside the database.</li>
+<li>A written rotation plan: new key version, re-encrypt job, retire the old key.</li>
+<li>Issued keys: random, prefixed, SHA-256 hashed, shown once, constant-time compare in code.</li>
+<li>One-time codes hashed, expiring and single-use.</li>
+<li>No tokens in logs, URLs, responses or front-end bundles; <code>no-store</code> on secret-bearing responses.</li>
+<li>Minimum scopes, one credential per integration, revocation that cleans up dependents.</li>
+</ul>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Should I encrypt or hash OAuth tokens?</summary><p>Encrypt a token you must send again, such as an access or refresh token you use to call an API. Hash a secret you only need to check, such as an API key you issued or a client secret, because you never need the original back.</p></details>
+            <details class="faq-item"><summary>Where should the encryption key live?</summary><p>Not in the database next to the tokens. OWASP advises storing encryption keys in a separate location from the encrypted data, for example in the server environment or a key management service, so one breach does not expose both.</p></details>
+            <details class="faq-item"><summary>Is SHA-256 enough for storing API keys?</summary><p>For long, randomly generated keys, yes: there is nothing to guess, and SHA-256 allows a fast indexed lookup. Passwords are different: OWASP rules out fast hashes for them because they let attackers make many guesses quickly, so use Argon2id, bcrypt or PBKDF2.</p></details>
+            <details class="faq-item"><summary>Is localStorage safe for an access token?</summary><p>Any script running on your page can read localStorage, so a cross-site scripting bug exposes the token. An HttpOnly, Secure cookie cannot be read by JavaScript, which is why MDN recommends it for session cookies.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Cryptographic Storage Cheat Sheet</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Secrets Management Cheat Sheet</a></li><li><a href="https://nodejs.org/api/crypto.html" rel="noopener" target="_blank">Node.js crypto module (createCipheriv, getAuthTag, setAuthTag, timingSafeEqual)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">RFC 9700: Best Current Practice for OAuth 2.0 Security</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Password Storage Cheat Sheet (fast hashes and passwords)</a></li><li><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf" rel="noopener" target="_blank">NIST SP 800-38D: Galois/Counter Mode (GCM) and GMAC</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6750.html" rel="noopener" target="_blank">RFC 6750: OAuth 2.0 Bearer Token Usage (section 5.3)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies" rel="noopener" target="_blank">MDN: Using HTTP cookies (HttpOnly, Secure, SameSite)</a></li><li><a href="https://wasi.sirahagents.com/developers" rel="noopener" target="_blank">Wasi Hub API reference (authentication)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

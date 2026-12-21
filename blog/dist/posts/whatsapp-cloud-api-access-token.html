@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Cloud API access token: which one to use | Wasi</title>
+  <meta name="description" content="Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token" />
+  <meta property="og:title" content="WhatsApp Cloud API access token: which one to use | Wasi" />
+  <meta property="og:description" content="Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Cloud API access token: which one to use","description":"Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token","url":"https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp cloud api access token","articleSection":"Integrations","wordCount":1938,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"WhatsApp Cloud API access token: which one to use","item":"https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does a WhatsApp Cloud API access token expire?","acceptedAnswer":{"@type":"Answer","text":"It depends on the type. Meta says user access tokens from the App Dashboard expire every few hours, while system user tokens are long-lived; for tests Meta suggests a 60-day expiry. Any token can still be revoked or invalidated before its expiry."}},{"@type":"Question","name":"Which access token should I use in production?","acceptedAnswer":{"@type":"Answer","text":"If you send messages for your own business, Meta recommends a system user access token. If you are a tech provider onboarding other businesses through Embedded Signup, use the business token you get by exchanging each customer's code."}},{"@type":"Question","name":"How do I check what an access token can do?","acceptedAnswer":{"@type":"Answer","text":"Call Graph API's debug_token endpoint with the token as input_token. It returns is_valid, expires_at, scopes and granular_scopes, which lists the Messaging account IDs each permission applies to."}},{"@type":"Question","name":"Can I use the temporary token from the API setup page in my app?","acceptedAnswer":{"@type":"Answer","text":"Only for a first test. Meta says it is a user access token that expires within hours and is regenerated on each visit to the page, so an app built on it stops sending as soon as it expires."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp Cloud API access token: which one to use</h1>
+        <p class="blog-post-lede">Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#which-access-tokens-does-meta-offer-for-the-whatsapp-cloud-api">Which access tokens does Meta offer for the WhatsApp Cloud API?</a></li><li><a href="#why-is-the-api-setup-token-not-enough">Why is the API setup token not enough?</a></li><li><a href="#which-token-should-a-business-sending-its-own-messages-use">Which token should a business sending its own messages use?</a></li><li><a href="#which-token-does-a-tech-provider-use">Which token does a tech provider use?</a></li><li><a href="#how-do-you-inspect-a-token-with-debug-token">How do you inspect a token with debugtoken?</a></li><li><a href="#how-much-access-should-a-token-have">How much access should a token have?</a></li><li><a href="#worked-example-a-kochi-agency-with-two-kinds-of-work">Worked example: a Kochi agency with two kinds of work</a></li><li><a href="#how-does-wasi-handle-the-token">How does Wasi handle the token?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A WhatsApp Cloud API access token is the bearer token Meta checks on every Cloud API call, and Meta documents three kinds: a short-lived user access token for first tests, a system user access token for a business sending its own messages, and a business integration system user token (&quot;business token&quot;) for tech providers that onboard other businesses through Embedded Signup. Pick by who owns the WhatsApp account you are sending from, not by convenience.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>The token on the App Dashboard&#39;s API setup page is a user access token. Meta says it expires within hours, so never ship it.</li>
+<li>Sending for your own business: create a system user and generate a system token with only the WhatsApp permissions you need.</li>
+<li>Serving many businesses: exchange each customer&#39;s Embedded Signup code, on your server, for that customer&#39;s business token.</li>
+<li>Call <code>debug_token</code> to see whether a token is valid, when it expires and which WhatsApp accounts it can touch.</li>
+</ul>
+</blockquote>
+<h2 id="which-access-tokens-does-meta-offer-for-the-whatsapp-cloud-api">Which access tokens does Meta offer for the WhatsApp Cloud API?</h2>
+<p>Meta&#39;s Access Tokens Guide for the WhatsApp Business Platform names three types. They differ in who creates them, whose assets they reach and how long they last.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>User access token</th>
+<th>System user access token</th>
+<th>Business token (business integration system user)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How you get it</td>
+<td>App Dashboard &gt; WhatsApp &gt; API setup, Graph API Explorer, or Facebook Login</td>
+<td>Business settings &gt; System users &gt; Generate token</td>
+<td>Exchange the code returned by Embedded Signup</td>
+</tr>
+<tr>
+<td>Lifetime as Meta states it</td>
+<td>Expires &quot;every few hours&quot;</td>
+<td>&quot;Long-lived&quot;; Meta suggests a 60-day expiry for tests</td>
+<td>No expiry stated; used &quot;without ... requiring future re-authentication&quot;</td>
+</tr>
+<tr>
+<td>Reaches</td>
+<td>What the logged-in person can access</td>
+<td>Assets assigned to that system user</td>
+<td>One onboarded customer&#39;s assets</td>
+</tr>
+<tr>
+<td>Meant for</td>
+<td>Your first test message</td>
+<td>Direct developers, your own business</td>
+<td>Tech providers and solution partners</td>
+</tr>
+<tr>
+<td>Created by</td>
+<td>You, while testing</td>
+<td>Your team, in Business settings</td>
+<td>Your server, once per customer</td>
+</tr>
+</tbody></table></div>
+<p>Lifetimes are as Meta describes them at the time of writing (December 2026). Meta&#39;s Facebook Login guide adds a warning worth keeping in mind: &quot;Do not depend on these lifetimes remaining the same.&quot; A token can also stop working before any expiry date: Meta says even long-lived tokens are still subject to invalidation for other reasons, and a revoked token is a common cause of <a href="/blog/whatsapp-api-error-190">WhatsApp API error 190</a>.</p>
+<h2 id="why-is-the-api-setup-token-not-enough">Why is the API setup token not enough?</h2>
+<p>When you open WhatsApp &gt; API setup in the App Dashboard, Meta shows a token you can paste straight into a curl command. Meta&#39;s guide is direct about it: &quot;user access tokens expire quickly, so you have to keep generating a new one every few hours.&quot; The page also generates a new one on each visit.</p>
+<p>That makes it fine for one thing: proving your app, test number and recipient are set up correctly. A cron job, a billing system or a webhook handler built on it works for an afternoon, then fails. If a team member generated it, it also carries that person&#39;s access, not a role you control.</p>
+<h2 id="which-token-should-a-business-sending-its-own-messages-use">Which token should a business sending its own messages use?</h2>
+<p>If the WhatsApp Business Account belongs to your own business, Meta&#39;s advice is a system user access token. A system user is a non-human account inside your business portfolio, so the token does not depend on any employee&#39;s Facebook login.</p>
+<h3 id="create-the-system-user-and-token">Create the system user and token</h3>
+<ol>
+<li>In Business settings, open <strong>Users &gt; System users</strong> and click <strong>Add</strong>. Choose <strong>Employee</strong> unless you have a reason to give it <strong>Admin</strong>.</li>
+<li>Assign your app to it with the <strong>Manage app</strong> permission.</li>
+<li>Give it <strong>Partial</strong> or <strong>Full</strong> access to both the WhatsApp account and the Messaging account it should send from. Meta&#39;s docs now use &quot;Messaging account&quot; for what used to be called the WhatsApp Business Account. Meta says Admin system users get full access to all of these by default, while Employee system users only reach accounts you grant, and access to the Messaging account alone is not sufficient.</li>
+<li>Click <strong>Generate token</strong>, pick an expiry, and select the permissions. Copy the token when it appears and put it straight into your server&#39;s secret store.</li>
+</ol>
+<p>Meta&#39;s guide lists three permissions for this token: <code>business_management</code>, <code>whatsapp_business_management</code> and <code>whatsapp_business_messaging</code>. Its permissions page explains what each one is for, and that is where you can trim:</p>
+<ul>
+<li><code>whatsapp_business_messaging</code>: send messages, receive message and status webhooks.</li>
+<li><code>whatsapp_business_management</code>: templates, phone numbers, analytics, account webhooks.</li>
+<li><code>business_management</code>: &quot;only needed if you need to programmatically access your business portfolio&quot;.</li>
+</ul>
+<p>A service that only sends messages from approved templates still needs <code>whatsapp_business_management</code> if it creates or lists templates through the API. Meta itself says programmatic portfolio access &quot;is rarely needed&quot;, so most send-only services can leave <code>business_management</code> out.</p>
+<h2 id="which-token-does-a-tech-provider-use">Which token does a tech provider use?</h2>
+<p>A tech provider (a company whose app sends on behalf of other businesses, such as a CRM or an agency platform) should not ask customers for their tokens. Meta&#39;s answer is the business token: &quot;If you are a Tech Provider, use a Business Integration System User access token.&quot;</p>
+<p>You get one per customer. The customer completes Embedded Signup in a popup on your site, the JavaScript SDK hands your page a code, and your server exchanges it:</p>
+<pre tabindex="0"><code>curl --get &#39;https://graph.facebook.com/v27.0/oauth/access_token&#39; \
+  -d &#39;client_id=&lt;APP_ID&gt;&#39; \
+  -d &#39;client_secret=&lt;APP_SECRET&gt;&#39; \
+  -d &#39;code=&lt;CODE&gt;&#39;</code></pre>
+<pre tabindex="0"><code>{ &quot;access_token&quot;: &quot;&lt;BUSINESS_TOKEN&gt;&quot;, &quot;token_type&quot;: &quot;bearer&quot; }</code></pre>
+<p>The examples here use Graph API v27.0, the version in Meta&#39;s current WhatsApp examples at the time of writing (December 2026). Three details from Meta&#39;s documentation shape your code. The code has &quot;a time-to-live of 5 minutes&quot;, so exchange it as soon as it arrives. The request carries your app secret, and Meta says to &quot;perform all of the requests ... using server-to-server requests&quot;. And the resulting token is &quot;scoped to individual onboarded customers&quot;, so store it against that customer and never reuse it for another.</p>
+<p>There is a gate before any of this works for outside businesses. Meta&#39;s permissions page says that if your clients use your app, you need App Review and Advanced access for each permission; without Advanced access, clients cannot grant the permission through Embedded Signup. How the popup and code reach your page is covered in our <a href="/blog/whatsapp-embedded-signup-oauth">guide to WhatsApp Embedded Signup and OAuth</a>.</p>
+<h2 id="how-do-you-inspect-a-token-with-debug-token">How do you inspect a token with debug_token?</h2>
+<p>Tokens are opaque. Meta&#39;s guide says &quot;Do not parse, decode, or make assumptions about the format of an access token.&quot; To find out what a token is, ask Graph API. The <code>debug_token</code> endpoint takes the token to inspect as <code>input_token</code>. Meta&#39;s WhatsApp examples send your own system user token in the <code>Authorization</code> header; the Graph API reference says an app access token or an app developer&#39;s user token for the same app also works. Run it from a server:</p>
+<pre tabindex="0"><code>curl --get &#39;https://graph.facebook.com/v27.0/debug_token&#39; \
+  --data-urlencode &#39;input_token=&lt;TOKEN_TO_CHECK&gt;&#39; \
+  -H &#39;Authorization: Bearer &lt;YOUR_SYSTEM_USER_TOKEN&gt;&#39;</code></pre>
+<p>A shortened response for a business token, based on Meta&#39;s own sample:</p>
+<pre tabindex="0"><code>{
+  &quot;data&quot;: {
+    &quot;app_id&quot;: &quot;&lt;APP_ID&gt;&quot;,
+    &quot;is_valid&quot;: true,
+    &quot;expires_at&quot;: 1665090000,
+    &quot;scopes&quot;: [&quot;whatsapp_business_management&quot;, &quot;whatsapp_business_messaging&quot;],
+    &quot;granular_scopes&quot;: [
+      { &quot;scope&quot;: &quot;whatsapp_business_management&quot;, &quot;target_ids&quot;: [&quot;&lt;WABA_ID_NEWEST&gt;&quot;, &quot;&lt;WABA_ID_OLDER&gt;&quot;] },
+      { &quot;scope&quot;: &quot;whatsapp_business_messaging&quot;, &quot;target_ids&quot;: [&quot;&lt;WABA_ID_NEWEST&gt;&quot;, &quot;&lt;WABA_ID_OLDER&gt;&quot;] }
+    ]
+  }
+}</code></pre>
+<p>What to read, in order:</p>
+<ul>
+<li><strong><code>is_valid</code></strong>: false means stop and get a new token. If an <code>error</code> object is present, it holds the code and subcode a real API call with this token would return.</li>
+<li><strong><code>app_id</code></strong>: the app the token was issued for. Meta&#39;s debugging guide says the token you inspect and the token you call with must be from the same app.</li>
+<li><strong><code>expires_at</code></strong>: a Unix time. Convert it and compare it with the expiry you chose. In Meta&#39;s sample response for a system user token, <code>expires_at</code> is <code>0</code>.</li>
+<li><strong><code>scopes</code></strong>: the permissions on the token. A missing <code>whatsapp_business_messaging</code> explains failed sends.</li>
+<li><strong><code>granular_scopes</code></strong>: per permission, the Messaging account IDs it applies to. Meta says each entry lists &quot;every Messaging account that has granted your app a given permission&quot;, with the most recently onboarded first. If <code>target_ids</code> is present and your account ID is not in it, the token cannot use that account. If <code>target_ids</code> is missing, the reference says the permission applies to all, as in Meta&#39;s system user sample.</li>
+</ul>
+<p>Running <code>debug_token</code> once a day against each stored token is a cheap health check. It can catch a revoked token before a customer notices missing messages.</p>
+<h2 id="how-much-access-should-a-token-have">How much access should a token have?</h2>
+<p>Least privilege applies to Meta tokens like any other credential. A token that can only send for one WhatsApp account does far less harm in a leaked log than one that can manage a whole business portfolio.</p>
+<ul>
+<li><strong>Use an Employee system user</strong> and grant it only the WhatsApp and Messaging accounts it sends from.</li>
+<li><strong>Request only the permissions the code calls.</strong> Drop <code>business_management</code> unless you automate the portfolio itself.</li>
+<li><strong>One system user per integration.</strong> Meta&#39;s revoke action &quot;revokes every token for the system user across all apps&quot;, so a shared system user means one leak forces you to cut off every service at once.</li>
+<li><strong>Keep the token and app secret on the server.</strong> Meta says requests that use your app secret must only be made from server-side code, and that app access tokens must never be hard-coded into client-side code or app binaries.</li>
+<li><strong>Store it as an opaque string</strong> in a column with no fixed maximum length, and record the business portfolio ID, app ID, system user ID and an admin contact separately, as Meta&#39;s guide recommends.</li>
+</ul>
+<h2 id="worked-example-a-kochi-agency-with-two-kinds-of-work">Worked example: a Kochi agency with two kinds of work</h2>
+<p>A small agency in Kochi runs WhatsApp for its own enquiries and also builds a booking tool that three local clinics want to use with their own numbers.</p>
+<ol>
+<li><strong>The agency&#39;s own number.</strong> Its developer creates an Employee system user called &quot;enquiries-bot&quot;, assigns the app and only the agency&#39;s own WhatsApp and Messaging accounts, and generates a token with the two WhatsApp permissions. It goes into the server&#39;s secret store, never into the repository.</li>
+<li><strong>The clinics.</strong> Asking each clinic for a token would mean three people creating system users in portfolios the agency does not control. Instead, the booking tool adds an Embedded Signup button. Each clinic owner signs in, picks their business and number, and the tool&#39;s server exchanges the code within the 5-minute window for that clinic&#39;s business token.</li>
+<li><strong>A test number.</strong> During development the team used the API setup token for one test message, then switched to the system token. The temporary token never reached a config file.</li>
+<li><strong>The daily check.</strong> A scheduled job calls <code>debug_token</code> for the agency token and each clinic token, and alerts the developer if <code>is_valid</code> is false or a clinic&#39;s Messaging account ID disappears from <code>granular_scopes</code>.</li>
+</ol>
+<h2 id="how-does-wasi-handle-the-token">How does Wasi handle the token?</h2>
+<p>If you connect a number to Wasi, you never hold a Meta token. Wasi is a tech provider: you complete Meta&#39;s Embedded Signup inside Wasi, Wasi&#39;s server exchanges the code with its app secret for your business&#39;s token, and stores that token encrypted (AES-256-GCM) in its database. Your own systems then call Wasi&#39;s Hub API with a Wasi API key instead, as shown in our <a href="/blog/send-whatsapp-message-api-curl">curl examples for sending a WhatsApp message</a> and the <a href="/developers">Wasi API reference</a>.</p>
+<p>That trade is the usual one. Calling Meta directly gives you full control of tokens and webhooks, and makes token expiry, revocation and storage your job. Using a provider moves that job to the provider, and your credential becomes a Wasi API key, managed under Settings &gt; Developer / API, that never touches Meta at all. If you want to try the provider route, you can <a href="/marketing/signup.html">create a Wasi account</a> and connect a number in a few minutes.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Does a WhatsApp Cloud API access token expire?</summary><p>It depends on the type. Meta says user access tokens from the App Dashboard expire every few hours, while system user tokens are long-lived; for tests Meta suggests a 60-day expiry. Any token can still be revoked or invalidated before its expiry.</p></details>
+            <details class="faq-item"><summary>Which access token should I use in production?</summary><p>If you send messages for your own business, Meta recommends a system user access token. If you are a tech provider onboarding other businesses through Embedded Signup, use the business token you get by exchanging each customer&#39;s code.</p></details>
+            <details class="faq-item"><summary>How do I check what an access token can do?</summary><p>Call Graph API&#39;s debug_token endpoint with the token as input_token. It returns is_valid, expires_at, scopes and granular_scopes, which lists the Messaging account IDs each permission applies to.</p></details>
+            <details class="faq-item"><summary>Can I use the temporary token from the API setup page in my app?</summary><p>Only for a first test. Meta says it is a user access token that expires within hours and is regenerated on each visit to the page, so an app built on it stops sending as soon as it expires.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens" rel="noopener" target="_blank">Meta: Access Tokens Guide (WhatsApp Business Platform)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-customers-as-a-tech-provider" rel="noopener" target="_blank">Meta: Onboarding business customers as a Tech Provider (exchange the token code for a business token)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (token code time-to-live)</a></li><li><a href="https://developers.facebook.com/docs/graph-api/reference/debug_token/" rel="noopener" target="_blank">Meta: Graph API reference, debug_token</a></li><li><a href="https://developers.facebook.com/docs/facebook-login/guides/%20access-tokens/debugging" rel="noopener" target="_blank">Meta: Access token debugging and error handling (tokens must be from the same app)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/manage-accounts" rel="noopener" target="_blank">Meta: Manage accounts (granular_scopes and target_ids for shared accounts)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/permissions" rel="noopener" target="_blank">Meta: WhatsApp permissions (App Review, debug_token sample for a system user token)</a></li><li><a href="https://developers.facebook.com/docs/facebook-login/guides/access-tokens/" rel="noopener" target="_blank">Meta: Facebook Login access tokens (lifetimes, invalidation, app secret on the server)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

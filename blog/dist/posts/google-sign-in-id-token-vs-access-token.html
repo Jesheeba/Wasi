@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google sign-in: ID token vs access token, and how to verify | Wasi</title>
+  <meta name="description" content="Google sign-in ID token vs access token: which one proves who the user is, how to verify the ID token on your server, and when you need an access token." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/google-sign-in-id-token-vs-access-token" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/google-sign-in-id-token-vs-access-token" />
+  <meta property="og:title" content="Google sign-in: ID token vs access token, and how to verify | Wasi" />
+  <meta property="og:description" content="Google sign-in ID token vs access token: which one proves who the user is, how to verify the ID token on your server, and when you need an access token." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Google sign-in: ID token vs access token, and how to verify","description":"Google sign-in ID token vs access token: which one proves who the user is, how to verify the ID token on your server, and when you need an access token.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/google-sign-in-id-token-vs-access-token","url":"https://wasi.sirahagents.com/blog/google-sign-in-id-token-vs-access-token","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"google sign in id token vs access token","articleSection":"Integrations","wordCount":1875,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"Google sign-in: ID token vs access token, and how to verify","item":"https://wasi.sirahagents.com/blog/google-sign-in-id-token-vs-access-token"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I use a Google access token to log a user in?","acceptedAnswer":{"@type":"Answer","text":"No. Google says its authorization API returns codes or access tokens that are used only for data access, not sign-in. Use the ID token from Sign in with Google and verify it on your server."}},{"@type":"Question","name":"Do I need a client secret to verify a Google ID token?","acceptedAnswer":{"@type":"Answer","text":"No. Verification uses Google's public signing keys and your client ID as the expected audience. A client secret only comes in when your server exchanges an authorization code for access and refresh tokens."}},{"@type":"Question","name":"Should I identify users by email or by the sub claim?","acceptedAnswer":{"@type":"Answer","text":"By sub. Google describes it as unique among all Google Accounts and never reused, and advises against using the email address as the identifier because an account can have different emails over time."}},{"@type":"Question","name":"What does the credential from the Sign in with Google button contain?","acceptedAnswer":{"@type":"Answer","text":"Google's JavaScript reference says the credential field is the ID token as a base64-encoded JSON Web Token string. Send it to your server and verify it there before trusting any claim in it."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>Google sign-in: ID token vs access token, and how to verify</h1>
+        <p class="blog-post-lede">Google sign-in ID token vs access token: which one proves who the user is, how to verify the ID token on your server, and when you need an access token.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-is-a-google-id-token">What is a Google ID token?</a></li><li><a href="#why-is-an-access-token-not-proof-of-login">Why is an access token not proof of login?</a></li><li><a href="#what-does-the-sign-in-with-google-button-give-you">What does the Sign in with Google button give you?</a></li><li><a href="#how-do-you-verify-a-google-id-token-on-your-server">How do you verify a Google ID token on your server?</a></li><li><a href="#which-claim-should-be-the-users-id-in-your-database">Which claim should be the user&#39;s ID in your database?</a></li><li><a href="#when-do-you-actually-need-the-authorization-code-flow">When do you actually need the authorization code flow?</a></li><li><a href="#how-does-wasis-continue-with-google-work">How does Wasi&#39;s Continue with Google work?</a></li><li><a href="#what-should-you-check-before-shipping-google-sign-in">What should you check before shipping Google sign-in?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>For Google sign-in, the <strong>ID token</strong> is the one that proves who the user is: a signed JSON Web Token (JWT) from Google that says which Google account signed in to which app. An <strong>access token</strong> is permission to call a Google API, such as Calendar or Drive, and says nothing reliable about your login session. To log someone in, take the ID token from the Sign in with Google button, verify it on your server, and key the account on its <code>sub</code> claim.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>ID token: &quot;who signed in, to which app&quot;. Access token: &quot;this bearer may call these Google APIs&quot;.</li>
+<li>The Sign in with Google button and One Tap return an ID token. They never return an access token.</li>
+<li>Verify on the server: Google&#39;s signature, <code>aud</code> equals your client ID, <code>iss</code> is Google, <code>exp</code> not passed, <code>email_verified</code> true.</li>
+<li>Store <code>sub</code> as the user&#39;s Google ID. Treat email as a contact detail that can change.</li>
+</ul>
+</blockquote>
+<h2 id="what-is-a-google-id-token">What is a Google ID token?</h2>
+<p>An ID token is defined by OpenID Connect, the identity layer on top of OAuth 2.0. The OpenID Connect Core spec calls it &quot;a security token that contains Claims about the Authentication of an End-User&quot;. Google&#39;s version is a JWT: a header, a JSON payload and an RS256 signature, each base64url-encoded and joined with dots.</p>
+<p>Decoded, the payload of a typical sign-in looks like this (values replaced with placeholders):</p>
+<pre tabindex="0"><code>{
+  &quot;iss&quot;: &quot;https://accounts.google.com&quot;,
+  &quot;aud&quot;: &quot;&lt;YOUR_CLIENT_ID&gt;.apps.googleusercontent.com&quot;,
+  &quot;sub&quot;: &quot;&lt;GOOGLE_ACCOUNT_ID&gt;&quot;,
+  &quot;email&quot;: &quot;priya@example.com&quot;,
+  &quot;email_verified&quot;: true,
+  &quot;name&quot;: &quot;Priya R&quot;,
+  &quot;iat&quot;: 1766300000,
+  &quot;exp&quot;: 1766303600
+}</code></pre>
+<p>The claims that matter for login:</p>
+<ul>
+<li><code>iss</code>: who issued it. Google says it is always <code>https://accounts.google.com</code> or <code>accounts.google.com</code>.</li>
+<li><code>aud</code>: which app it was issued to. It must be one of your OAuth client IDs.</li>
+<li><code>sub</code>: the Google account, &quot;unique among all Google Accounts and never reused&quot;.</li>
+<li><code>exp</code>: the time after which the token must not be accepted.</li>
+<li><code>email_verified</code>: whether Google has verified the email address.</li>
+</ul>
+<p>Notice what is missing: no scopes, no list of APIs. An ID token is a statement about a login event, addressed to one app.</p>
+<h2 id="why-is-an-access-token-not-proof-of-login">Why is an access token not proof of login?</h2>
+<p>An access token is addressed to an API, not to your app. When your server receives one, you can call Google with it, but you cannot tell from the token alone which app it was issued to or whether the person in front of you just signed in. RFC 9700, the current OAuth security best practice, says access tokens &quot;SHOULD be audience-restricted to a specific resource server&quot;: the intended reader is Google&#39;s API, not you.</p>
+<p>This matters because tokens travel. RFC 6749, the OAuth 2.0 specification, describes the attack in section 10.16: in the implicit flow there is no method for a client &quot;to determine what client an access token was issued to&quot;, and a user may grant a token to a malicious client. If your login endpoint signs people in with whatever working access token it is handed, a token issued to some other app can be replayed at your endpoint. The ID token closes this gap with its <code>aud</code> claim: a token minted for another app&#39;s client ID fails your audience check.</p>
+<p>Google draws the same line in its Identity Services overview: the authentication API &quot;can only return ID tokens which are used to sign in to your website&quot;, while the authorization API &quot;can only return code or access tokens which are used only for data access but not sign-in&quot;.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>ID token</th>
+<th>Access token</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Defined by</td>
+<td>OpenID Connect</td>
+<td>OAuth 2.0</td>
+</tr>
+<tr>
+<td>Answers</td>
+<td>Who signed in, to which app</td>
+<td>What the bearer may call</td>
+</tr>
+<tr>
+<td>Intended reader</td>
+<td>Your app (checked via <code>aud</code>)</td>
+<td>Google&#39;s API</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Signed JWT you verify yourself</td>
+<td>Opaque to you; Google validates it</td>
+</tr>
+<tr>
+<td>From Sign in with Google</td>
+<td>Yes, the <code>credential</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Use it to</td>
+<td>Create a session in your app</td>
+<td>Call Calendar, Drive, Gmail on the user&#39;s behalf</td>
+</tr>
+<tr>
+<td>Client secret</td>
+<td>Not needed to verify it</td>
+<td>Used in the server-side code exchange</td>
+</tr>
+</tbody></table></div>
+<h2 id="what-does-the-sign-in-with-google-button-give-you">What does the Sign in with Google button give you?</h2>
+<p>Google Identity Services (GIS), the <code>accounts.google.com/gsi/client</code> script, draws the button and One Tap prompt. When the user picks an account, your callback receives a <code>CredentialResponse</code>. Google&#39;s reference describes its <code>credential</code> field as &quot;the ID token as a base64-encoded JSON Web Token (JWT) string&quot;.</p>
+<pre tabindex="0"><code>&lt;script src=&quot;https://accounts.google.com/gsi/client&quot; async&gt;&lt;/script&gt;
+&lt;script&gt;
+  window.onload = () =&gt; {
+    google.accounts.id.initialize({
+      client_id: &#39;&lt;YOUR_CLIENT_ID&gt;.apps.googleusercontent.com&#39;,
+      callback: async ({ credential }) =&gt; {
+        await fetch(&#39;/api/auth/google&#39;, {
+          method: &#39;POST&#39;,
+          headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+          body: JSON.stringify({ credential }),
+        });
+      },
+    });
+    google.accounts.id.renderButton(document.getElementById(&#39;google-btn&#39;), { theme: &#39;outline&#39; });
+  };
+&lt;/script&gt;</code></pre>
+<p>The client ID in the page is public; it is not a secret. What the browser must not do is decode the JWT and decide &quot;this is Priya, she is logged in&quot;. Anyone can craft a JWT-shaped string in the browser. The decision belongs on your server, after verification.</p>
+<h2 id="how-do-you-verify-a-google-id-token-on-your-server">How do you verify a Google ID token on your server?</h2>
+<p>Google lists four checks: the signature is Google&#39;s, <code>aud</code> is one of your client IDs, <code>iss</code> is <code>accounts.google.com</code> or <code>https://accounts.google.com</code>, and <code>exp</code> has not passed. Add a fifth for login by email: <code>email_verified</code> is <code>true</code>.</p>
+<p>Google&#39;s signing keys are published as a JSON Web Key Set (JWKS) at <code>https://www.googleapis.com/oauth2/v3/certs</code>, the <code>jwks_uri</code> in its OpenID discovery document. Google says &quot;these keys are regularly rotated&quot;, so pick the key by the token&#39;s <code>kid</code> header, cache the set for as long as the response&#39;s <code>Cache-Control</code> allows, and fetch it again when a token arrives with a <code>kid</code> you have not seen.</p>
+<p>Here is a short Node.js version with <code>jsonwebtoken</code> and the built-in <code>crypto</code> module (Node 18 or later for <code>fetch</code>):</p>
+<pre tabindex="0"><code>const crypto = require(&#39;crypto&#39;);
+const jwt = require(&#39;jsonwebtoken&#39;);
+
+const JWKS_URL = &#39;https://www.googleapis.com/oauth2/v3/certs&#39;;
+const ISSUERS = [&#39;accounts.google.com&#39;, &#39;https://accounts.google.com&#39;];
+
+async function googleKey(kid) {
+  const res = await fetch(JWKS_URL); // cache for the Cache-Control max-age
+  const { keys } = await res.json();
+  const jwk = keys.find((k) =&gt; k.kid === kid);
+  if (!jwk) throw new Error(&#39;Unknown Google signing key&#39;);
+  return crypto.createPublicKey({ key: jwk, format: &#39;jwk&#39; });
+}
+
+async function verifyGoogleIdToken(idToken) {
+  const header = jwt.decode(idToken, { complete: true })?.header;
+  if (!header || header.alg !== &#39;RS256&#39; || !header.kid) throw new Error(&#39;Not a Google ID token&#39;);
+  const claims = jwt.verify(idToken, await googleKey(header.kid), {
+    algorithms: [&#39;RS256&#39;],                 // never let the token pick the algorithm
+    audience: process.env.GOOGLE_CLIENT_ID,
+    issuer: ISSUERS,
+  });                                      // also rejects an expired token
+  if (claims.email_verified !== true) throw new Error(&#39;Email not verified by Google&#39;);
+  return { googleId: claims.sub, email: claims.email.toLowerCase() };
+}</code></pre>
+<p>If you would rather not handle keys yourself, Google&#39;s own <code>google-auth-library</code> does the same work: <code>new OAuth2Client().verifyIdToken({ idToken, audience: CLIENT_ID })</code>, which Google says verifies the signature and the <code>aud</code>, <code>exp</code> and <code>iss</code> claims, then <code>ticket.getPayload()</code>. You still check <code>email_verified</code> yourself. Either way, return a clear 401 when verification fails, and a 5xx when Google&#39;s key endpoint is unreachable: the second is not the user&#39;s fault and should not look like a bad login.</p>
+<p>Pass the ID token to your server over HTTPS once, create your own session, and discard it. Google&#39;s token types page says user ID tokens &quot;are valid for one hour, and can&#39;t be revoked&quot; (at the time of writing, December 2026), so they are a bad fit as a long-running session cookie anyway.</p>
+<h2 id="which-claim-should-be-the-users-id-in-your-database">Which claim should be the user&#39;s ID in your database?</h2>
+<p>Use <code>sub</code>. Google&#39;s verification guide says to &quot;only use Google ID token sub field as identifier for the user&quot; and warns against the email address &quot;because a Google Account can have multiple email addresses&quot; at different times. A user who renames their Workspace address should still land in the same account.</p>
+<p>Email still has a job: linking a Google sign-in to an account that already exists with a password. A sensible order on every Google login:</p>
+<ol>
+<li>Look up the account by <code>sub</code>. Found: sign in.</li>
+<li>Not found: look up by email, case-insensitive, only when <code>email_verified</code> is true. Found and not linked to any Google account: store the <code>sub</code> on it and sign in. Found but already linked to a <strong>different</strong> <code>sub</code>: refuse. Otherwise one Google account could take over another&#39;s account.</li>
+<li>Still not found: on the login screen, say there is no account and send the person to signup. Create accounts only on the signup path, where you can collect what a new account needs.</li>
+</ol>
+<p>Step 3 is easy to skip and expensive later. A login button that silently creates accounts produces half-empty duplicate accounts every time someone picks the wrong Google profile.</p>
+<p>For a company&#39;s own Google Workspace domain, do not decide membership from the email&#39;s domain. Google says the domain of the <code>email</code> claim &quot;is insufficient&quot;; check the <code>hd</code> claim instead, which holds the domain of the user&#39;s Google Workspace or Cloud organisation and is absent for accounts outside one.</p>
+<h2 id="when-do-you-actually-need-the-authorization-code-flow">When do you actually need the authorization code flow?</h2>
+<p>Only when your server will call Google APIs on the user&#39;s behalf: adding appointments to their Google Calendar, reading a Sheet, sending through Gmail. That is authorization, not sign-in, and Google handles it in a separate step.</p>
+<p>The web server flow sends the user to Google&#39;s consent screen with the scopes you need. Google redirects back with an authorization code, and your server exchanges that code at Google&#39;s token endpoint (normally with your client secret) for &quot;a short-lived access token and a refresh token&quot; (the refresh token only when you set <code>access_type</code> to <code>offline</code>). Google says to &quot;store both tokens in a secure, long-lived location&quot;; how to do that well is the subject of our guide to <a href="/blog/store-oauth-tokens-securely">storing OAuth tokens securely</a>.</p>
+<p>Two habits keep this clean:</p>
+<ul>
+<li><strong>Sign in first, authorize later.</strong> Ask for Calendar access when the user clicks &quot;Sync my calendar&quot;, not on the login screen. Google supports adding scopes later (incremental authorization).</li>
+<li><strong>Keep the two tokens apart.</strong> The ID token creates your session. The access and refresh tokens live encrypted on your server and never reach the browser.</li>
+</ul>
+<p>If you are deciding how third-party systems should call your own API, that is a different question again; see <a href="/blog/oauth-vs-api-key-whatsapp">OAuth vs API keys for WhatsApp integrations</a>.</p>
+<h2 id="how-does-wasis-continue-with-google-work">How does Wasi&#39;s Continue with Google work?</h2>
+<p>Wasi, a WhatsApp CRM built by Sirah Digital in India, offers &quot;Continue with Google&quot; on its <a href="/marketing/signup.html">signup</a> and login pages. It uses only the sign-in half described above:</p>
+<ul>
+<li>The page loads Google Identity Services and posts the <code>credential</code> to <code>POST /api/auth/google</code>. No access token is requested, so no Google data beyond the sign-in claims is read.</li>
+<li>The server verifies the ID token itself: Google&#39;s JWKS (cached for the <code>Cache-Control</code> max-age), RS256 only, audience equal to Wasi&#39;s client ID, issuer Google, not expired, and <code>email_verified</code> true.</li>
+<li><strong>No client secret is involved anywhere</strong> in the flow. The server needs only the public client ID.</li>
+<li>Accounts are matched by the stored Google <code>sub</code> first, then by email. An email already linked to a different Google account gets a 409 rather than being linked again.</li>
+<li><strong>Login never creates an account.</strong> An unknown Google account on the login page is told to sign up; only the signup path creates one.</li>
+</ul>
+<p>Picture the owner of a clinic group in Coimbatore who signs up with their Google Workspace account, and later the clinic renames that user&#39;s address. Because Wasi keys on <code>sub</code>, the next Google sign-in still lands in the same Wasi account, with the same inbox and contacts.</p>
+<h2 id="what-should-you-check-before-shipping-google-sign-in">What should you check before shipping Google sign-in?</h2>
+<ul>
+<li>The browser sends the <code>credential</code> to your server; nothing in the browser decides who is logged in.</li>
+<li>The server checks signature, <code>aud</code>, <code>iss</code>, <code>exp</code> and <code>email_verified</code>, with <code>algorithms</code> pinned to RS256.</li>
+<li>Google&#39;s keys are cached and refreshed when an unknown <code>kid</code> arrives.</li>
+<li><code>sub</code> is stored and unique in your users table; email links an existing account only once.</li>
+<li>Login and signup are separate paths.</li>
+<li>Access tokens appear only if you call Google APIs, obtained through the code flow, stored encrypted on the server.</li>
+</ul>
+<p>Once users are signed in, the next integration question is usually how your app talks to other systems. The <a href="/developers">Wasi API reference</a> shows the API key approach Wasi uses for its own Hub API.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can I use a Google access token to log a user in?</summary><p>No. Google says its authorization API returns codes or access tokens that are used only for data access, not sign-in. Use the ID token from Sign in with Google and verify it on your server.</p></details>
+            <details class="faq-item"><summary>Do I need a client secret to verify a Google ID token?</summary><p>No. Verification uses Google&#39;s public signing keys and your client ID as the expected audience. A client secret only comes in when your server exchanges an authorization code for access and refresh tokens.</p></details>
+            <details class="faq-item"><summary>Should I identify users by email or by the sub claim?</summary><p>By sub. Google describes it as unique among all Google Accounts and never reused, and advises against using the email address as the identifier because an account can have different emails over time.</p></details>
+            <details class="faq-item"><summary>What does the credential from the Sign in with Google button contain?</summary><p>Google&#39;s JavaScript reference says the credential field is the ID token as a base64-encoded JSON Web Token string. Send it to your server and verify it there before trusting any claim in it.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.google.com/identity/gsi/web/guides/verify-google-id-token" rel="noopener" target="_blank">Google: Verify the Google ID token on your server side</a></li><li><a href="https://developers.google.com/identity/openid-connect/openid-connect" rel="noopener" target="_blank">Google: OpenID Connect (ID token claims, discovery document, jwks_uri)</a></li><li><a href="https://developers.google.com/identity/gsi/web/guides/overview" rel="noopener" target="_blank">Google Identity Services overview (authentication vs authorization)</a></li><li><a href="https://developers.google.com/identity/gsi/web/reference/js-reference" rel="noopener" target="_blank">Google Identity Services JavaScript reference (CredentialResponse)</a></li><li><a href="https://developers.google.com/identity/protocols/oauth2/web-server" rel="noopener" target="_blank">Google: Using OAuth 2.0 for Web Server Applications</a></li><li><a href="https://openid.net/specs/openid-connect-core-1_0.html" rel="noopener" target="_blank">OpenID Connect Core 1.0</a></li><li><a href="https://docs.cloud.google.com/docs/authentication/token-types" rel="noopener" target="_blank">Google Cloud: Token types (user ID token lifetime)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6749.html" rel="noopener" target="_blank">RFC 6749: The OAuth 2.0 Authorization Framework (section 10.16)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">RFC 9700: Best Current Practice for OAuth 2.0 Security</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

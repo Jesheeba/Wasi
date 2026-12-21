@@ -1,6 +1,17 @@
 {
   "posts": [
     {
+      "slug": "cross-origin-opener-policy-oauth-popup",
+      "title": "Cross-Origin-Opener-Policy and OAuth popups: fix a null opener",
+      "description": "Cross-Origin-Opener-Policy same-origin cuts an OAuth popup off from your page. See why, the helmet fix, and how to confirm it with curl and DevTools.",
+      "cluster": "integrations",
+      "primary_keyword": "cross-origin-opener-policy oauth popup",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 6,
+      "redirect_from": []
+    },
+    {
       "slug": "edit-approved-whatsapp-template",
       "title": "Edit approved WhatsApp templates without deleting them",
       "description": "How to edit approved WhatsApp template content without deleting it: what Meta lets you change, the 24-hour and 30-day edit limits, and what review means.",
@@ -12,11 +23,33 @@
       "redirect_from": []
     },
     {
+      "slug": "facebook-login-for-business-config-id",
+      "title": "Facebook Login for Business config_id for WhatsApp signup",
+      "description": "What a Facebook Login for Business config_id is, how to create one for WhatsApp Embedded Signup, and why response_type 'code' and the override matter.",
+      "cluster": "integrations",
+      "primary_keyword": "facebook login for business config_id",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
       "slug": "get-whatsapp-business-api-india",
       "title": "How to get WhatsApp Business API in India: step by step",
       "description": "How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta's signup window asks and how to fix common blockers.",
       "cluster": "basics",
       "primary_keyword": "how to get whatsapp business api in india",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
+      "redirect_from": []
+    },
+    {
+      "slug": "google-sign-in-id-token-vs-access-token",
+      "title": "Google sign-in: ID token vs access token, and how to verify",
+      "description": "Google sign-in ID token vs access token: which one proves who the user is, how to verify the ID token on your server, and when you need an access token.",
+      "cluster": "integrations",
+      "primary_keyword": "google sign in id token vs access token",
       "publish_date": "2026-12-21",
       "updated_on": "2026-12-21",
       "read_minutes": 9,
@@ -34,6 +67,28 @@
       "redirect_from": []
     },
     {
+      "slug": "oauth-state-parameter-redirect-uri",
+      "title": "OAuth state parameter and redirect URI: a developer checklist",
+      "description": "How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist.",
+      "cluster": "integrations",
+      "primary_keyword": "oauth state parameter redirect uri",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 7,
+      "redirect_from": []
+    },
+    {
+      "slug": "oauth-vs-api-key-whatsapp",
+      "title": "OAuth vs API key for WhatsApp: which should your app use?",
+      "description": "OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS.",
+      "cluster": "integrations",
+      "primary_keyword": "oauth vs api key whatsapp",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
+      "redirect_from": []
+    },
+    {
       "slug": "send-whatsapp-message-api-curl",
       "title": "Send a WhatsApp message with an API call: curl examples",
       "description": "Send a WhatsApp message with an API call from curl: Meta's Cloud API request beside Wasi's Hub API, template and text sends, status checks and errors.",
@@ -42,6 +97,61 @@
       "publish_date": "2026-12-21",
       "updated_on": "2026-12-21",
       "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
+      "slug": "store-oauth-tokens-securely",
+      "title": "How to store OAuth tokens securely: encrypt, hash, never log",
+      "description": "How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs.",
+      "cluster": "integrations",
+      "primary_keyword": "how to store oauth tokens securely",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-api-error-190",
+      "title": "WhatsApp API error 190: fix an expired or invalid token",
+      "description": "WhatsApp API error 190 means Meta refused your access token. Read the error body, find the cause with debug_token, fix it and stop it coming back.",
+      "cluster": "integrations",
+      "primary_keyword": "whatsapp api error 190",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 6,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-business-management-permission",
+      "title": "whatsapp_business_management permission: App Review guide",
+      "description": "What the whatsapp_business_management permission allows, how it differs from whatsapp_business_messaging, and what Meta App Review asks for.",
+      "cluster": "integrations",
+      "primary_keyword": "whatsapp_business_management permission",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-cloud-api-access-token",
+      "title": "WhatsApp Cloud API access token: which one to use",
+      "description": "Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token.",
+      "cluster": "integrations",
+      "primary_keyword": "whatsapp cloud api access token",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-embedded-signup-oauth",
+      "title": "WhatsApp Embedded Signup OAuth: from popup to connected number",
+      "description": "How WhatsApp Embedded Signup OAuth works end to end: the FB.login popup, session events, the server-side code exchange, then subscribe and register.",
+      "cluster": "integrations",
+      "primary_keyword": "whatsapp embedded signup oauth",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
       "redirect_from": []
     },
     {

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp API error 190: fix an expired or invalid token | Wasi</title>
+  <meta name="description" content="WhatsApp API error 190 means Meta refused your access token. Read the error body, find the cause with debug_token, fix it and stop it coming back." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-api-error-190" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-api-error-190" />
+  <meta property="og:title" content="WhatsApp API error 190: fix an expired or invalid token | Wasi" />
+  <meta property="og:description" content="WhatsApp API error 190 means Meta refused your access token. Read the error body, find the cause with debug_token, fix it and stop it coming back." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp API error 190: fix an expired or invalid token","description":"WhatsApp API error 190 means Meta refused your access token. Read the error body, find the cause with debug_token, fix it and stop it coming back.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-api-error-190","url":"https://wasi.sirahagents.com/blog/whatsapp-api-error-190","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp api error 190","articleSection":"Integrations","wordCount":1216,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"WhatsApp API error 190: fix an expired or invalid token","item":"https://wasi.sirahagents.com/blog/whatsapp-api-error-190"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does error 190 mean in the WhatsApp Cloud API?","acceptedAnswer":{"@type":"Answer","text":"Meta's WhatsApp error-code list describes 190 as 'Your access token has expired' and the fix as getting a new access token. In practice it covers any token Meta will no longer accept: expired, revoked or otherwise invalid."}},{"@type":"Question","name":"Why do I get error 190 when my token worked yesterday?","acceptedAnswer":{"@type":"Answer","text":"Usually because it was the temporary token from the App Dashboard, which expires within hours, or because someone revoked the system user's tokens or removed the system user. Check it with debug_token."}},{"@type":"Question","name":"Is error 190 the same as error 10 or 200?","acceptedAnswer":{"@type":"Answer","text":"No. Meta lists 190 for an expired or invalid token, 10 for a permission that was not granted or was removed, and 200 when no access token was provided or, for partners, Advanced access is missing. A new token fixes 190; 10 and 200 need permissions or access changed."}},{"@type":"Question","name":"Should my code retry a message that failed with error 190?","acceptedAnswer":{"@type":"Answer","text":"Not with the same token. Every retry will fail the same way until the token is replaced, so pause sending, alert a person, and resend once a new token is in place."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp API error 190: fix an expired or invalid token</h1>
+        <p class="blog-post-lede">WhatsApp API error 190 means Meta refused your access token. Read the error body, find the cause with debug_token, fix it and stop it coming back.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 6 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-does-an-error-190-response-look-like">What does an error 190 response look like?</a></li><li><a href="#what-do-the-190-subcodes-mean">What do the 190 subcodes mean?</a></li><li><a href="#how-do-you-find-the-cause">How do you find the cause?</a></li><li><a href="#how-do-you-fix-each-cause">How do you fix each cause?</a></li><li><a href="#how-do-you-stop-error-190-coming-back">How do you stop error 190 coming back?</a></li><li><a href="#what-if-you-send-through-wasi">What if you send through Wasi?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>WhatsApp API error 190 means Meta refused the access token on your request: it has expired, been revoked, or is otherwise invalid. No message is sent. The fix is to find out which token your code really used, check it with <code>debug_token</code>, and replace it with a long-lived system user or business token, not to retry.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Code 190 is an authentication error. Retrying with the same token will fail every time.</li>
+<li>The most common cause is the temporary token from the App Dashboard&#39;s API setup page, which Meta says expires within hours.</li>
+<li><code>debug_token</code> tells you whether a token is valid, when it expires and what it can access.</li>
+<li>Alert on the first 190 and pause the queue, so one bad token does not fail thousands of sends in a row.</li>
+</ul>
+</blockquote>
+<h2 id="what-does-an-error-190-response-look-like">What does an error 190 response look like?</h2>
+<p>Graph API errors share one JSON shape. This is the example Meta gives for an expired token in its general Graph API access-token debugging guide (not a WhatsApp-specific sample):</p>
+<pre tabindex="0"><code>{
+  &quot;error&quot;: {
+    &quot;message&quot;: &quot;Error validating access token: Session has expired on Wednesday, 14-Feb-18 18:00:00 PST.&quot;,
+    &quot;type&quot;: &quot;OAuthException&quot;,
+    &quot;code&quot;: 190,
+    &quot;error_subcode&quot;: 463,
+    &quot;fbtrace_id&quot;: &quot;&lt;FBTRACE_ID&gt;&quot;
+  }
+}</code></pre>
+<p>Meta&#39;s WhatsApp error-codes page shows the same fields for Cloud API errors, plus an <code>error_data</code> object with a <code>details</code> string. Read these:</p>
+<ul>
+<li><strong><code>code</code></strong>: 190 is the one that matters. Meta&#39;s WhatsApp error-code list describes it as &quot;Your access token has expired&quot; with the fix &quot;Get a new access token&quot;.</li>
+<li><strong><code>error_data.details</code></strong>: Meta&#39;s description of the most likely reason. Meta recommends building error handling around <code>code</code> and <code>details</code>.</li>
+<li><strong><code>error_subcode</code></strong>: subcodes may appear on Graph API calls, but WhatsApp Cloud API responses may not include them: Meta&#39;s WhatsApp error-codes page marks the field &quot;Deprecated. Will not be returned in v16.0+ responses.&quot; Treat it as a bonus clue and make your handler work on <code>code</code> alone.</li>
+<li><strong><code>fbtrace_id</code></strong>: keep it. Meta asks for the trace ID when you contact support about an error.</li>
+</ul>
+<p>The <code>message</code> is for people and can change wording, but it is often the quickest clue: &quot;Session has expired&quot;, &quot;the user logged out&quot; and &quot;has not authorized application&quot; point to different fixes.</p>
+<h2 id="what-do-the-190-subcodes-mean">What do the 190 subcodes mean?</h2>
+<p>Meta&#39;s Graph API error-handling guide and its access-token debugging page document these subcodes for authentication errors. They may appear on Graph API calls such as <code>debug_token</code>; WhatsApp Cloud API responses may not include them.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Subcode</th>
+<th>Meta&#39;s name</th>
+<th>What happened</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>463</td>
+<td>Expired</td>
+<td>The token expired, was revoked or is otherwise invalid</td>
+<td>Get a new token</td>
+</tr>
+<tr>
+<td>467</td>
+<td>Invalid Access Token</td>
+<td>Expired, revoked or invalid</td>
+<td>Generate a new token</td>
+</tr>
+<tr>
+<td>460</td>
+<td>Password Changed</td>
+<td>The person logged out or changed their password</td>
+<td>The person logs in again</td>
+</tr>
+<tr>
+<td>458</td>
+<td>App Not Installed</td>
+<td>The person never authorised the app, or revoked it</td>
+<td>Authorise the app again</td>
+</tr>
+<tr>
+<td>459, 464</td>
+<td>User Checkpointed, Unconfirmed User</td>
+<td>Facebook needs the person to resolve something</td>
+<td>They log in at facebook.com first</td>
+</tr>
+</tbody></table></div>
+<p>Meta also says that if no subcode is present, &quot;the login status or access token has expired, been revoked, or is otherwise invalid.&quot; Note that 460, 458, 459 and 464 are about a person. If your production token belongs to a person rather than a system user, that is the real bug.</p>
+<h2 id="how-do-you-find-the-cause">How do you find the cause?</h2>
+<p>Work through these in order.</p>
+<ol>
+<li><p><strong>Confirm which token your process is using.</strong> Not the one in your password manager: the one the running service loaded. A stale environment variable, a config file that was never redeployed, or a container started before the token was rotated are common culprits. Log only the last four characters, never the whole token.</p>
+</li>
+<li><p><strong>Run <code>debug_token</code> on it.</strong> Call it from your server:</p>
+<pre tabindex="0"><code>curl --get &#39;https://graph.facebook.com/v27.0/debug_token&#39; \
+  --data-urlencode &#39;input_token=&lt;TOKEN_FROM_YOUR_SERVICE&gt;&#39; \
+  -H &#39;Authorization: Bearer &lt;A_TOKEN_YOU_KNOW_WORKS&gt;&#39;</code></pre>
+<p>Meta&#39;s WhatsApp examples put a working system user token in the header; an app access token for the same app also works. Look at <code>is_valid</code>, <code>expires_at</code> (a Unix time), <code>app_id</code> and the <code>error</code> object, which Meta says contains the error a Graph API request would return because of this token.</p>
+</li>
+<li><p><strong>Was it the API setup token?</strong> If the token came from App Dashboard &gt; WhatsApp &gt; API setup, it is a user access token, which Meta says lasts only a few hours. That is the whole diagnosis.</p>
+</li>
+<li><p><strong>Were the system user&#39;s tokens revoked, or the system user removed?</strong> In Business settings, open <strong>Users &gt; System users</strong> and check the system user still exists with your app assigned. Meta&#39;s revoke action &quot;revokes every token for the system user across all apps&quot;, so a colleague cleaning up one integration can break yours, and a revoked token is a likely source of 190 (Meta&#39;s description of subcode 467 is &quot;expired, been revoked, or is otherwise invalid&quot;).</p>
+</li>
+<li><p><strong>Is it really 190?</strong> Meta lists code 10 for a permission that &quot;is either not granted or has been removed&quot;, 200 when no access token was provided, and 200 to 299 for other permission problems. Those need permissions or access fixed, and a fresh token alone will not help. Code 0 (&quot;We were unable to authenticate the app user&quot;) is the exception: Meta says it typically means the token expired or was invalidated, so treat it like 190.</p>
+</li>
+</ol>
+<h2 id="how-do-you-fix-each-cause">How do you fix each cause?</h2>
+<ul>
+<li><strong>Temporary token in production:</strong> create a system user and generate a system token, then load it from your secret store. Which token suits which setup is covered in our guide to <a href="/blog/whatsapp-cloud-api-access-token">choosing a WhatsApp Cloud API access token</a>.</li>
+<li><strong>Expired system token:</strong> generate a new one for the same system user, deploy it, then confirm with <code>debug_token</code>. If you chose an expiry when generating it, put a reminder a week before the next one.</li>
+<li><strong>Revoked tokens or deleted system user:</strong> recreate or restore the system user, reassign the app and the WhatsApp and Messaging accounts, generate a token. Agree with your team who may revoke tokens.</li>
+<li><strong>Stale deployment:</strong> redeploy or restart with the new value, then check the running process, not the config file.</li>
+</ul>
+<h2 id="how-do-you-stop-error-190-coming-back">How do you stop error 190 coming back?</h2>
+<ul>
+<li><p><strong>Never put the API setup token in a config file.</strong> Use it for one test message, then switch.</p>
+</li>
+<li><p><strong>Handle 190 as a stop signal.</strong> On the first 190, pause sends for that token and alert a person. Retrying only fills your logs and delays the real fix.</p>
+<pre tabindex="0"><code>const body = await res.json();
+if (body.error?.code === 190) {
+  await pauseSending(tokenOwnerId);      // your own queue control
+  await alertOnCall(`Meta token refused for ${tokenOwnerId}: ${body.error.fbtrace_id}`);
+  return;
+}</code></pre>
+</li>
+<li><p><strong>Check every stored token daily</strong> with <code>debug_token</code> and alert when <code>is_valid</code> is false or <code>expires_at</code> is close.</p>
+</li>
+<li><p><strong>Give each integration its own system user</strong>, so revoking one does not take the others down.</p>
+</li>
+</ul>
+<h2 id="what-if-you-send-through-wasi">What if you send through Wasi?</h2>
+<p>With Wasi&#39;s Hub API you never hold a Meta token: your code authenticates with a Wasi API key, and Wasi sends through the connection you made with Embedded Signup. A problem with your Wasi key comes back as <code>401</code> with <code>invalid_api_key</code>. When Meta itself refuses a send, the Hub API returns <code>502</code> with code <code>send_failed</code> and Meta&#39;s own error in <code>metaError</code>, as described in the <a href="/developers">Wasi API reference</a>. If the code in <code>metaError</code> is 190, Meta refused the token behind your connected number. Changing your Wasi key will not help, so raise a ticket from the Support page in Wasi. For the other Hub API error codes, see our <a href="/blog/send-whatsapp-message-api-curl">curl examples for sending a WhatsApp message</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>What does error 190 mean in the WhatsApp Cloud API?</summary><p>Meta&#39;s WhatsApp error-code list describes 190 as &#39;Your access token has expired&#39; and the fix as getting a new access token. In practice it covers any token Meta will no longer accept: expired, revoked or otherwise invalid.</p></details>
+            <details class="faq-item"><summary>Why do I get error 190 when my token worked yesterday?</summary><p>Usually because it was the temporary token from the App Dashboard, which expires within hours, or because someone revoked the system user&#39;s tokens or removed the system user. Check it with debug_token.</p></details>
+            <details class="faq-item"><summary>Is error 190 the same as error 10 or 200?</summary><p>No. Meta lists 190 for an expired or invalid token, 10 for a permission that was not granted or was removed, and 200 when no access token was provided or, for partners, Advanced access is missing. A new token fixes 190; 10 and 200 need permissions or access changed.</p></details>
+            <details class="faq-item"><summary>Should my code retry a message that failed with error 190?</summary><p>Not with the same token. Every retry will fail the same way until the token is replaced, so pause sending, alert a person, and resend once a new token is in place.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes" rel="noopener" target="_blank">Meta: WhatsApp Cloud API error codes (190, 0, 10, 200; error_data.details; error_subcode deprecated)</a></li><li><a href="https://developers.facebook.com/docs/graph-api/guides/error-handling/" rel="noopener" target="_blank">Meta: Graph API, Handling Errors (OAuthException, authentication subcodes)</a></li><li><a href="https://developers.facebook.com/docs/facebook-login/guides/%20access-tokens/debugging" rel="noopener" target="_blank">Meta: Access Tokens, Debugging and Error Handling (Meta&#39;s general example 190 responses)</a></li><li><a href="https://developers.facebook.com/docs/graph-api/reference/debug_token/" rel="noopener" target="_blank">Meta: Graph API reference, debug_token</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens" rel="noopener" target="_blank">Meta: Access Tokens Guide (WhatsApp Business Platform; revoking system user tokens)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/permissions" rel="noopener" target="_blank">Meta: WhatsApp permissions (Advanced access, error 200, debug_token request)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

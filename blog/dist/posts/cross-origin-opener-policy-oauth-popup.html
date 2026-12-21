@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cross-Origin-Opener-Policy and OAuth popups: fix a null opener | Wasi</title>
+  <meta name="description" content="Cross-Origin-Opener-Policy same-origin cuts an OAuth popup off from your page. See why, the helmet fix, and how to confirm it with curl and DevTools." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/cross-origin-opener-policy-oauth-popup" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/cross-origin-opener-policy-oauth-popup" />
+  <meta property="og:title" content="Cross-Origin-Opener-Policy and OAuth popups: fix a null opener | Wasi" />
+  <meta property="og:description" content="Cross-Origin-Opener-Policy same-origin cuts an OAuth popup off from your page. See why, the helmet fix, and how to confirm it with curl and DevTools." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Cross-Origin-Opener-Policy and OAuth popups: fix a null opener","description":"Cross-Origin-Opener-Policy same-origin cuts an OAuth popup off from your page. See why, the helmet fix, and how to confirm it with curl and DevTools.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/cross-origin-opener-policy-oauth-popup","url":"https://wasi.sirahagents.com/blog/cross-origin-opener-policy-oauth-popup","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"cross-origin-opener-policy oauth popup","articleSection":"Integrations","wordCount":1333,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"Cross-Origin-Opener-Policy and OAuth popups: fix a null opener","item":"https://wasi.sirahagents.com/blog/cross-origin-opener-policy-oauth-popup"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why is window.opener null in my OAuth popup?","acceptedAnswer":{"@type":"Answer","text":"Most often the page that opened the popup sends Cross-Origin-Opener-Policy: same-origin. The browser then puts the cross-origin popup in a new browsing context group and severs the reference between the two windows."}},{"@type":"Question","name":"Which COOP value works with OAuth and payment popups?","acceptedAnswer":{"@type":"Answer","text":"same-origin-allow-popups. MDN describes it as the relaxed form of same-origin for pages that need to open and keep a reference to trusted cross-origin documents, such as an OAuth or payment service."}},{"@type":"Question","name":"Does helmet set Cross-Origin-Opener-Policy by default?","acceptedAnswer":{"@type":"Answer","text":"Yes. helmet's README lists Cross-Origin-Opener-Policy: same-origin among its default headers, so a plain app.use(helmet()) sets it on every response."}},{"@type":"Question","name":"Do COEP or CORP break OAuth popups?","acceptedAnswer":{"@type":"Answer","text":"Not directly. COEP controls which cross-origin subresources your page may load and CORP controls who may load your resources; neither governs window.open or the link between a page and its popup."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>Cross-Origin-Opener-Policy and OAuth popups: fix a null opener</h1>
+        <p class="blog-post-lede">Cross-Origin-Opener-Policy same-origin cuts an OAuth popup off from your page. See why, the helmet fix, and how to confirm it with curl and DevTools.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 6 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-does-the-problem-look-like">What does the problem look like?</a></li><li><a href="#why-does-coop-same-origin-cause-it">Why does COOP same-origin cause it?</a></li><li><a href="#where-does-the-header-come-from">Where does the header come from?</a></li><li><a href="#how-do-you-fix-it">How do you fix it?</a></li><li><a href="#how-do-you-confirm-the-fix">How do you confirm the fix?</a></li><li><a href="#what-about-coep-and-corp">What about COEP and CORP?</a></li><li><a href="#how-does-wasi-set-this-header">How does Wasi set this header?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>If an OAuth or login popup finishes but your page never receives its <code>postMessage</code>, or <code>window.opener</code> is <code>null</code> inside the popup, check the <code>Cross-Origin-Opener-Policy</code> header on the page that opened it. A value of <code>same-origin</code> makes the browser place the cross-origin popup in a separate browsing context group and cut the link between the two windows. Set <code>same-origin-allow-popups</code> on the opener page instead.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>COOP <code>same-origin</code> severs the reference between your page and a cross-origin popup, silently.</li>
+<li>helmet sends <code>Cross-Origin-Opener-Policy: same-origin</code> by default, so <code>app.use(helmet())</code> is a common source.</li>
+<li><code>same-origin-allow-popups</code> is the value meant for OAuth and payment popups.</li>
+<li>COEP and CORP control resource loading, not popups.</li>
+</ul>
+</blockquote>
+<h2 id="what-does-the-problem-look-like">What does the problem look like?</h2>
+<p>The popup itself behaves normally. The user signs in, picks an account, approves permissions and reaches the last screen. Back on your page, nothing happens:</p>
+<ul>
+<li>your <code>window.addEventListener(&#39;message&#39;, ...)</code> handler never fires;</li>
+<li>in the popup&#39;s DevTools console, <code>window.opener</code> returns <code>null</code>;</li>
+<li>nothing in either console points at the cause;</li>
+<li>it fails the same way for every user and every machine, because the cause is a header your server sends.</li>
+</ul>
+<p>Flows that report back by <code>postMessage</code> are hit hardest. Meta&#39;s WhatsApp Embedded Signup is one: its implementation guide has the opener listen for <code>message</code> events from a Facebook origin with <code>type</code> <code>WA_EMBEDDED_SIGNUP</code>, including a <code>FINISH</code> event when the business completes the flow. If the opener is cut off, those events never arrive, even though the business did everything right in the popup.</p>
+<h2 id="why-does-coop-same-origin-cause-it">Why does COOP same-origin cause it?</h2>
+<p>MDN describes <code>Cross-Origin-Opener-Policy</code> as the header that decides whether a document opened with <code>Window.open()</code> joins the opener&#39;s browsing context group or a new one. When it is a new group, &quot;any references between the new document and its opener are severed&quot;. MDN adds that a document opened into a new group &quot;can&#39;t access it using <code>window.opener</code>&quot;.</p>
+<p>With <code>same-origin</code>, your page only shares its group with same-origin documents. A popup on <code>facebook.com</code> or <code>accounts.google.com</code> is cross-origin, so the browser gives it a fresh group. The popup still loads and runs. It simply has no window to send messages back to. MDN&#39;s page on <code>window.opener</code> says it directly: a <code>Cross-Origin-Opener-Policy</code> of <code>same-origin</code> prevents setting <code>opener</code>, so the property stays <code>null</code>.</p>
+<p>The four COOP values, as MDN lists them:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>What it does</th>
+<th>OAuth popups</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>unsafe-none</code></td>
+<td>Shares the group with any document. The default when no header is sent</td>
+<td>Work, but no isolation</td>
+</tr>
+<tr>
+<td><code>same-origin-allow-popups</code></td>
+<td>Like <code>same-origin</code>, but popups opened with <code>Window.open()</code> stay in the group if they send <code>unsafe-none</code></td>
+<td>Work</td>
+</tr>
+<tr>
+<td><code>same-origin</code></td>
+<td>Shares the group only with same-origin documents using COOP</td>
+<td>Cut off</td>
+</tr>
+<tr>
+<td><code>noopener-allow-popups</code></td>
+<td>The page itself always opens in a new group; used to isolate same-origin documents</td>
+<td>Not the tool for this case</td>
+</tr>
+</tbody></table></div>
+<h2 id="where-does-the-header-come-from">Where does the header come from?</h2>
+<p>Often from a security middleware you added for other reasons. helmet&#39;s README lists <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Resource-Policy: same-origin</code> among the headers it sets by default; <code>Cross-Origin-Embedder-Policy</code> is not set by default. If you add helmet and switch off only its Content Security Policy, COOP stays at <code>same-origin</code> without anyone having chosen it.</p>
+<p>Hosting configurations can add the header too. Check every layer that serves your HTML: the app, a reverse proxy and a CDN rule.</p>
+<h2 id="how-do-you-fix-it">How do you fix it?</h2>
+<p>Set the opener page&#39;s COOP to <code>same-origin-allow-popups</code>. MDN describes it as the relaxation of <code>same-origin</code> for pages that need to &quot;open and retain a reference to trusted cross-origin documents&quot;, giving OAuth and payment services as the example.</p>
+<p>With helmet in Express:</p>
+<pre tabindex="0"><code>const helmet = require(&#39;helmet&#39;);
+
+app.use(helmet({
+  crossOriginOpenerPolicy: { policy: &#39;same-origin-allow-popups&#39; },
+}));</code></pre>
+<p>The option shape is the one in helmet&#39;s README. You keep the main protection <code>same-origin</code> gave you: according to MDN&#39;s table, a cross-origin page that opens yours still gets a separate browsing context group. Avoid <code>crossOriginOpenerPolicy: false</code> unless you have a reason: it drops the header altogether, which leaves you on the browser default, <code>unsafe-none</code>.</p>
+<p>If nginx serves your pages:</p>
+<pre tabindex="0"><code>add_header Cross-Origin-Opener-Policy &quot;same-origin-allow-popups&quot; always;</code></pre>
+<p>The <code>always</code> flag adds the header to every response code, not only to the success and redirect codes nginx lists. Watch nginx inheritance: a <code>location</code> block that has any <code>add_header</code> of its own does not inherit this line from the <code>server</code> block, so put it in the block that serves your HTML.</p>
+<p>COOP is read from the document the user navigates to, so the header must be on the HTML page that calls <code>window.open()</code> or the provider&#39;s login function, not only on your API responses. If a static host or CDN serves that HTML, set it there.</p>
+<p>There is one condition you cannot set yourself. Under <code>same-origin-allow-popups</code>, MDN says a popup joins your page&#39;s group only if the popup&#39;s document has a COOP value of <code>unsafe-none</code>, which is also what no header means. If a page in the provider&#39;s flow sends <code>same-origin</code> or <code>same-origin-allow-popups</code>, the link breaks again, and only the provider can change that. If <code>window.opener</code> is still <code>null</code> after your fix, open the popup&#39;s own DevTools and read its response headers before changing anything else.</p>
+<p>Fixing the header restores the channel, so keep checking <code>event.origin</code> in your message listener before you trust the data. Meta&#39;s sample code returns early unless the origin ends with <code>facebook.com</code>; comparing against the exact origins you expect, such as <code>https://www.facebook.com</code>, is stricter.</p>
+<h2 id="how-do-you-confirm-the-fix">How do you confirm the fix?</h2>
+<p>From a terminal, ask for the headers of the page that opens the popup:</p>
+<pre tabindex="0"><code>curl -sI https://app.example.com/onboarding | grep -i &#39;^cross-origin&#39;</code></pre>
+<p>You want to see:</p>
+<pre tabindex="0"><code>Cross-Origin-Opener-Policy: same-origin-allow-popups
+Cross-Origin-Resource-Policy: same-origin</code></pre>
+<p><code>-I</code> sends a HEAD request. If your server answers HEAD differently from GET, use <code>curl -s -D - -o /dev/null &lt;url&gt;</code> to see the headers of a real GET.</p>
+<p>In the browser:</p>
+<ol>
+<li>Open DevTools on your page, go to the Network tab and reload.</li>
+<li>Click the first request, the document itself, and read <strong>Response Headers</strong>.</li>
+<li>Start the login, then open DevTools inside the popup and type <code>window.opener</code>. It should no longer be <code>null</code>.</li>
+</ol>
+<p>Reload the opener page after deploying. The HTML standard derives a document&#39;s opener policy from the response headers that loaded it, so a tab opened before the change still carries the old policy.</p>
+<h2 id="what-about-coep-and-corp">What about COEP and CORP?</h2>
+<p>They sound related and they often arrive together, but neither one controls popups.</p>
+<p><strong>Cross-Origin-Embedder-Policy</strong> governs loading cross-origin subresources requested in <code>no-cors</code> mode, including iframes. MDN&#39;s page does not mention popups at all. It matters in one case: cross-origin isolation, which features such as <code>SharedArrayBuffer</code> need, requires COEP <code>require-corp</code> or <code>credentialless</code> together with COOP <code>same-origin</code>. A page that needs that isolation cannot also keep a reference to an OAuth popup, so run the login from a different page.</p>
+<p><strong>Cross-Origin-Resource-Policy</strong> tells browsers which sites may load your resources, such as images and scripts, through <code>no-cors</code> requests. helmet&#39;s default <code>same-origin</code> can stop another site from embedding your images, but MDN&#39;s page says nothing about windows or navigation, and it has no effect on <code>window.open()</code> or <code>postMessage</code>.</p>
+<h2 id="how-does-wasi-set-this-header">How does Wasi set this header?</h2>
+<p>Wasi&#39;s onboarding opens Meta&#39;s Embedded Signup in a popup, so its Express server uses helmet with <code>crossOriginOpenerPolicy</code> set to <code>same-origin-allow-popups</code>, the same COOP setting as the snippet above. The flow is described for business owners in <a href="/blog/get-whatsapp-business-api-india">how to get the WhatsApp Business API in India</a>, and you can see it by <a href="/marketing/signup.html">creating a Wasi account</a>.</p>
+<p>A popup that reports back is only half of a safe login flow. The other half, checking the <code>state</code> value and matching the redirect URI, is covered in <a href="/blog/oauth-state-parameter-redirect-uri">OAuth state parameter and redirect URI</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Why is window.opener null in my OAuth popup?</summary><p>Most often the page that opened the popup sends Cross-Origin-Opener-Policy: same-origin. The browser then puts the cross-origin popup in a new browsing context group and severs the reference between the two windows.</p></details>
+            <details class="faq-item"><summary>Which COOP value works with OAuth and payment popups?</summary><p>same-origin-allow-popups. MDN describes it as the relaxed form of same-origin for pages that need to open and keep a reference to trusted cross-origin documents, such as an OAuth or payment service.</p></details>
+            <details class="faq-item"><summary>Does helmet set Cross-Origin-Opener-Policy by default?</summary><p>Yes. helmet&#39;s README lists Cross-Origin-Opener-Policy: same-origin among its default headers, so a plain app.use(helmet()) sets it on every response.</p></details>
+            <details class="faq-item"><summary>Do COEP or CORP break OAuth popups?</summary><p>Not directly. COEP controls which cross-origin subresources your page may load and CORP controls who may load your resources; neither governs window.open or the link between a page and its popup.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy" rel="noopener" target="_blank">MDN: Cross-Origin-Opener-Policy</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/opener" rel="noopener" target="_blank">MDN: Window.opener</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy" rel="noopener" target="_blank">MDN: Cross-Origin-Embedder-Policy</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Resource-Policy" rel="noopener" target="_blank">MDN: Cross-Origin-Resource-Policy</a></li><li><a href="https://html.spec.whatwg.org/multipage/browsers.html" rel="noopener" target="_blank">HTML Standard: browsing contexts and cross-origin opener policies</a></li><li><a href="https://github.com/helmetjs/helmet" rel="noopener" target="_blank">helmet README (default headers and options)</a></li><li><a href="https://nginx.org/en/docs/http/ngx_http_headers_module.html" rel="noopener" target="_blank">nginx: ngx_http_headers_module (add_header, always)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (message event listener)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

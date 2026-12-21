@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Embedded Signup OAuth: from popup to connected number | Wasi</title>
+  <meta name="description" content="How WhatsApp Embedded Signup OAuth works end to end: the FB.login popup, session events, the server-side code exchange, then subscribe and register." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-embedded-signup-oauth" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-embedded-signup-oauth" />
+  <meta property="og:title" content="WhatsApp Embedded Signup OAuth: from popup to connected number | Wasi" />
+  <meta property="og:description" content="How WhatsApp Embedded Signup OAuth works end to end: the FB.login popup, session events, the server-side code exchange, then subscribe and register." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Embedded Signup OAuth: from popup to connected number","description":"How WhatsApp Embedded Signup OAuth works end to end: the FB.login popup, session events, the server-side code exchange, then subscribe and register.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-embedded-signup-oauth","url":"https://wasi.sirahagents.com/blog/whatsapp-embedded-signup-oauth","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp embedded signup oauth","articleSection":"Integrations","wordCount":1968,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"WhatsApp Embedded Signup OAuth: from popup to connected number","item":"https://wasi.sirahagents.com/blog/whatsapp-embedded-signup-oauth"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is WhatsApp Embedded Signup real OAuth?","acceptedAnswer":{"@type":"Answer","text":"Yes, underneath. It is Facebook Login for Business using the authorization code grant: the popup returns a short-lived code to your page, and your server exchanges it with your app secret for a business token scoped to that one customer."}},{"@type":"Question","name":"How long is the Embedded Signup code valid?","acceptedAnswer":{"@type":"Answer","text":"Meta says the exchangeable code has a time-to-live of 5 minutes, so send it to your server and exchange it straight away rather than queueing it."}},{"@type":"Question","name":"Why did I get a code but no phone_number_id?","acceptedAnswer":{"@type":"Answer","text":"The asset IDs arrive in a separate postMessage event, not in the login callback, and on v4 Meta's example for WhatsApp Business app onboarding shows only waba_id. Read the WABA from debug_token's granular_scopes and list its phone numbers from the server instead."}},{"@type":"Question","name":"Do I need to register a WhatsApp Business app number with a PIN?","acceptedAnswer":{"@type":"Answer","text":"No. Meta says to skip the registration step for a number onboarded from the WhatsApp Business app, because it is already registered. Check is_on_biz_app on the phone number before you call register."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp Embedded Signup OAuth: from popup to connected number</h1>
+        <p class="blog-post-lede">How WhatsApp Embedded Signup OAuth works end to end: the FB.login popup, session events, the server-side code exchange, then subscribe and register.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-happens-in-order">What happens, in order?</a></li><li><a href="#what-does-the-browser-code-need">What does the browser code need?</a></li><li><a href="#which-session-events-arrive-and-what-do-they-carry">Which session events arrive, and what do they carry?</a></li><li><a href="#how-do-you-exchange-the-code-on-the-server">How do you exchange the code on the server?</a></li><li><a href="#what-if-the-session-event-never-gave-you-the-ids">What if the session event never gave you the IDs?</a></li><li><a href="#what-finishes-the-onboarding">What finishes the onboarding?</a></li><li><a href="#how-does-wasis-connect-button-do-it">How does Wasi&#39;s connect button do it?</a></li><li><a href="#worked-example-a-clinic-software-team-in-coimbatore">Worked example: a clinic-software team in Coimbatore</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>WhatsApp Embedded Signup is an OAuth authorization code flow run through Meta&#39;s JavaScript SDK. Your page calls <code>FB.login</code> with a <code>config_id</code> and <code>response_type: &#39;code&#39;</code>, the business finishes Meta&#39;s popup, your page receives a short-lived code plus a separate event with the new asset IDs, and your server exchanges the code with your app secret for a business token. The number is not usable yet at that point: as a Tech Provider you still subscribe your app to the account&#39;s webhooks and, for a fresh Cloud API number, register it with a PIN.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Two channels come back to your page: the <code>FB.login</code> callback carries the code, a <code>postMessage</code> event carries the IDs. Handle each on its own.</li>
+<li>Exchange the code on your server within 5 minutes. The app secret and the business token never go to the browser.</li>
+<li>If the event did not give you <code>waba_id</code> or <code>phone_number_id</code>, find them from the server with <code>debug_token</code> and the phone numbers endpoint.</li>
+<li>Subscribe to the account&#39;s webhooks for every customer, but register only numbers that are not already on the WhatsApp Business app.</li>
+</ul>
+</blockquote>
+<h2 id="what-happens-in-order">What happens, in order?</h2>
+<p>Here is the whole connect, as a sequence you can hold next to your logs:</p>
+<ol>
+<li>Your page loads the Facebook JavaScript SDK and calls <code>FB.init</code> with your app ID and a Graph API version.</li>
+<li>The business clicks your Connect WhatsApp button. You call <code>FB.login(callback, { config_id, response_type: &#39;code&#39;, override_default_response_type: true, extras })</code>.</li>
+<li>Meta&#39;s popup takes over: the person logs in, enters and verifies the business phone number (on v4 this comes first), picks or creates the business portfolio and accounts, and reviews permissions.</li>
+<li>The popup posts <code>WA_EMBEDDED_SIGNUP</code> message events to your window: a finish event with asset IDs, or <code>CANCEL</code>, or <code>ERROR</code>.</li>
+<li>Your <code>FB.login</code> callback receives <code>authResponse.code</code>.</li>
+<li>Your page sends the code, and any IDs it caught, to your server over your own logged-in session.</li>
+<li>Your server calls <code>GET /oauth/access_token</code> with app ID, app secret and code, and gets the customer&#39;s business token.</li>
+<li>If IDs are missing, the server reads them from <code>debug_token</code> and <code>GET /&lt;WABA_ID&gt;/phone_numbers</code>.</li>
+<li>The server calls <code>POST /&lt;WABA_ID&gt;/subscribed_apps</code> so the customer&#39;s messages reach your webhook.</li>
+<li>For a number that is not on the WhatsApp Business app, the server calls <code>POST /&lt;PHONE_NUMBER_ID&gt;/register</code> with a 6-digit PIN.</li>
+<li>The business adds a payment method in WhatsApp Manager. Meta&#39;s Tech Provider guide treats that as the last onboarding step.</li>
+</ol>
+<p>Meta also sends an <code>account_update</code> webhook when a customer completes the flow, so subscribe your app to that field before you go live.</p>
+<h2 id="what-does-the-browser-code-need">What does the browser code need?</h2>
+<p>Meta&#39;s implementation page gives the full client code. The parts that matter for debugging are the listener and the login call:</p>
+<pre tabindex="0"><code>const session = {};
+
+window.addEventListener(&#39;message&#39;, (event) =&gt; {
+  if (!event.origin.endsWith(&#39;facebook.com&#39;)) return;
+  let data;
+  try { data = JSON.parse(event.data); } catch { return; } // not every Facebook message is JSON
+  if (data.type !== &#39;WA_EMBEDDED_SIGNUP&#39;) return;
+  session.event = data.event;
+  Object.assign(session, data.data); // keep fields from every event
+});
+
+function connectWhatsApp() {
+  FB.login((response) =&gt; {
+    const code = response.authResponse &amp;&amp; response.authResponse.code;
+    if (!code) return showError(&#39;No code came back. Run the signup again and click Finish on the last screen.&#39;);
+    fetch(&#39;/api/whatsapp/connect&#39;, {
+      method: &#39;POST&#39;,
+      headers: { &#39;Content-Type&#39;: &#39;application/json&#39; },
+      body: JSON.stringify({ code, waba_id: session.waba_id, phone_number_id: session.phone_number_id }),
+    });
+  }, {
+    config_id: &#39;&lt;CONFIGURATION_ID&gt;&#39;,
+    response_type: &#39;code&#39;,
+    override_default_response_type: true,
+    extras: { setup: {} },
+  });
+}</code></pre>
+<p>The <code>config_id</code> decides which permissions and assets the popup asks for; creating that configuration is its own job, covered in <a href="/blog/facebook-login-for-business-config-id">Facebook Login for Business config_id explained</a>. Meta returns the IDs and code only to pages whose domain is in your app&#39;s Allowed domains and Valid OAuth redirect URIs, over HTTPS.</p>
+<p>If the popup finishes but your listener never logs a single message, the usual suspect is your own <code>Cross-Origin-Opener-Policy</code> header; see <a href="/blog/cross-origin-opener-policy-oauth-popup">why a COOP header breaks OAuth popups</a>.</p>
+<h2 id="which-session-events-arrive-and-what-do-they-carry">Which session events arrive, and what do they carry?</h2>
+<p>This table follows Meta&#39;s implementation page for v4, which is what you get when <code>extras</code> sets no <code>version</code>:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>event</code> value</th>
+<th>When</th>
+<th><code>data</code> you can use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FINISH</code></td>
+<td>Completed the Cloud API flow</td>
+<td><code>waba_id</code>, <code>phone_number_id</code>, <code>business_id</code>, plus asset arrays such as <code>page_ids</code> and <code>catalog_ids</code> when the customer selected them</td>
+</tr>
+<tr>
+<td><code>FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING</code></td>
+<td>Completed with a WhatsApp Business app number (Coexistence)</td>
+<td>Meta&#39;s example shows <code>waba_id</code> only</td>
+</tr>
+<tr>
+<td><code>CANCEL</code></td>
+<td>Left the flow early</td>
+<td><code>current_step</code>, the screen they left on, such as <code>PHONE_NUMBER_SETUP</code></td>
+</tr>
+<tr>
+<td><code>ERROR</code></td>
+<td>Reported an error inside the flow</td>
+<td><code>error_message</code>, <code>error_code</code>, <code>session_id</code>, <code>timestamp</code></td>
+</tr>
+</tbody></table></div>
+<p>Four details catch most teams:</p>
+<ul>
+<li><strong>Closing the popup on the final screen is still a success.</strong> Meta sends the finish event either way, but returns the code only when the person clicks <strong>Finish</strong>. A finish event with no code is a real outcome your UI should explain, not a crash.</li>
+<li><strong>The code and the event travel separately.</strong> Meta documents them as two returns to your window and gives no order. Store whatever arrives and decide only when you have the code, or when a <code>CANCEL</code> or <code>ERROR</code> tells you to stop.</li>
+<li><strong>Coexistence changes the event name and thins the payload.</strong> With <code>featureType: &#39;whatsapp_business_app_onboarding&#39;</code> in <code>extras</code>, a Business app number finishes with the longer event name, and Meta&#39;s example payload carries only <code>waba_id</code>. Meta adds that this is the same numeric ID the account had before conversion, so keep using it.</li>
+<li><strong>v5 reshapes the payload.</strong> At the time of writing (December 2026) v5 is the latest Embedded Signup version, chosen with <code>version: &quot;v5&quot;</code> in <code>extras</code>. There, Business app onboarding is on by default, and the finish event carries <code>messaging_account_ids</code> in place of <code>waba_id</code>, along with <code>phone_number_id</code> and <code>is_on_biz_app</code>. If you move to v5, read both shapes during the switch.</li>
+</ul>
+<p>Log the <code>session_id</code> and <code>error_code</code> from <code>ERROR</code> events. Meta asks for both if you contact support.</p>
+<h2 id="how-do-you-exchange-the-code-on-the-server">How do you exchange the code on the server?</h2>
+<p>Meta&#39;s Tech Provider guide is explicit: perform these requests server to server, never from the client. The code has a time-to-live of 5 minutes, so exchange it in the same request that receives it. The snippets here use Graph API v27.0, the latest version on Meta&#39;s pages at the time of writing (December 2026).</p>
+<pre tabindex="0"><code>// Express route behind your own login. The tenant comes from your session,
+// never from the request body.
+app.post(&#39;/api/whatsapp/connect&#39;, requireLogin, async (req, res) =&gt; {
+  if (typeof req.body.code !== &#39;string&#39; || !req.body.code) {
+    return res.status(400).json({ error: &#39;Missing code&#39; });
+  }
+  // This URL carries your app secret: server-side only, and never log it.
+  const url = new URL(&#39;https://graph.facebook.com/v27.0/oauth/access_token&#39;);
+  url.searchParams.set(&#39;client_id&#39;, process.env.META_APP_ID);
+  url.searchParams.set(&#39;client_secret&#39;, process.env.META_APP_SECRET);
+  url.searchParams.set(&#39;code&#39;, req.body.code);
+
+  const r = await fetch(url);
+  const data = await r.json();
+  if (!r.ok) return res.status(502).json({ error: data.error?.message || &#39;Code exchange failed&#39; });
+
+  const businessToken = data.access_token; // never log it, never send it back
+  await saveEncrypted(req.user.tenantId, businessToken);
+  // next: resolve IDs, subscribe, register
+  res.json({ ok: true });
+});</code></pre>
+<p>The response is <code>{ &quot;access_token&quot;: &quot;...&quot;, &quot;token_type&quot;: &quot;bearer&quot; }</code>. That token is a business integration system user access token, scoped to the one customer who finished the flow. How it differs from the other Meta token types, and how to store and rotate it, is in <a href="/blog/whatsapp-cloud-api-access-token">WhatsApp Cloud API access tokens</a>.</p>
+<p>Bind the code to the logged-in tenant on your side. If your route trusts a tenant ID from the request body, anyone holding a valid code could attach a WhatsApp number to someone else&#39;s account.</p>
+<h2 id="what-if-the-session-event-never-gave-you-the-ids">What if the session event never gave you the IDs?</h2>
+<p>You do not need the browser to supply them. With the business token in hand, the server can find both.</p>
+<p><strong>The WABA.</strong> Meta&#39;s newer pages call the WhatsApp Business account (WABA) a Messaging account, and <code>waba_id</code> now holds that Messaging account ID; it is the same number either way. Call <code>debug_token</code> with the business token as <code>input_token</code>, authenticated as your app. The <code>granular_scopes</code> array lists, per permission, the IDs the customer granted:</p>
+<pre tabindex="0"><code>curl &#39;https://graph.facebook.com/v27.0/debug_token?input_token=&lt;BUSINESS_TOKEN&gt;&#39; \
+  -H &#39;Authorization: Bearer &lt;APP_ACCESS_TOKEN&gt;&#39;</code></pre>
+<p>Look for the entry whose <code>scope</code> is <code>whatsapp_business_management</code>; its <code>target_ids</code> hold the WABA IDs, and Meta says the most recently onboarded accounts appear first. For the header, Meta&#39;s manage-accounts example uses a system user token; the debug_token reference also accepts an app access token for the app the inspected token belongs to. Either way, keep that credential out of the URL.</p>
+<p><strong>The phone number.</strong> List the account&#39;s numbers with the business token, asking for the fields you will branch on:</p>
+<pre tabindex="0"><code>curl &#39;https://graph.facebook.com/v27.0/&lt;WABA_ID&gt;/phone_numbers?fields=id,display_phone_number,is_on_biz_app,platform_type&#39; \
+  -H &#39;Authorization: Bearer &lt;BUSINESS_TOKEN&gt;&#39;</code></pre>
+<p>One number: use it. Several: decide whether you can tell which one the customer just connected, and if you cannot, ask a person rather than guess. A message sent from the wrong number of a business is hard to undo.</p>
+<h2 id="what-finishes-the-onboarding">What finishes the onboarding?</h2>
+<p><strong>Subscribe to webhooks.</strong> <code>POST /&lt;WABA_ID&gt;/subscribed_apps</code> with the business token returns <code>{ &quot;success&quot;: true }</code>. Until you do this, the customer&#39;s inbound messages do not reach your callback.</p>
+<p><strong>Register, but only when it applies.</strong> <code>POST /&lt;PHONE_NUMBER_ID&gt;/register</code> with <code>{&quot;messaging_product&quot;: &quot;whatsapp&quot;, &quot;pin&quot;: &quot;&lt;6 digits&gt;&quot;}</code>. Meta notes the PIN becomes the number&#39;s two-step verification PIN, so generate it on the server and store it like any other secret.</p>
+<p>For a number onboarded from the WhatsApp Business app, Meta&#39;s instruction is to <strong>skip registration</strong>: the number is already registered. To confirm a number is set up for both, read <code>is_on_biz_app</code> and <code>platform_type</code> on the phone number ID; <code>true</code> with <code>CLOUD_API</code> means it works with the Cloud API and the Business app. Decide from that field, not from whichever event name the browser happened to see.</p>
+<p><strong>Coexistence extras.</strong> Subscribe your app to <code>history</code>, <code>smb_app_state_sync</code> and <code>smb_message_echoes</code> as well as <code>account_update</code>, and start the history sync promptly: Meta gives you 24 hours after onboarding, after which the business must be offboarded and connect again. What the business keeps and loses on its phone is covered in <a href="/blog/whatsapp-business-app-and-api-same-number">running the Business app and API on the same number</a>.</p>
+<h2 id="how-does-wasis-connect-button-do-it">How does Wasi&#39;s connect button do it?</h2>
+<p>Wasi is a Tech Provider, and its Settings &gt; WhatsApp &gt; Connect WhatsApp button runs exactly this flow:</p>
+<ul>
+<li>The browser asks Wasi&#39;s server for the app ID and configuration ID (neither is a secret), then calls <code>FB.login</code> with <code>response_type: &#39;code&#39;</code>, <code>override_default_response_type: true</code> and the Business app <code>featureType</code>, so both new numbers and Business app numbers can connect.</li>
+<li>The listener only accepts messages from origins ending in <code>facebook.com</code> and merges fields from every <code>WA_EMBEDDED_SIGNUP</code> event instead of keeping only the last one.</li>
+<li>Once the code arrives, the page waits a few seconds for a finish event, then posts the code to the server whether or not IDs came with it.</li>
+<li>The server takes the account from your logged-in session, exchanges the code with the app secret, and fills any missing IDs from <code>debug_token</code> and the phone numbers list. When more than one account or an ambiguous set of numbers comes back, it holds the connection for a person to pick instead of choosing one.</li>
+<li>It subscribes the app to the account, checks <code>is_on_biz_app</code> for the chosen number, registers with a random 6-digit PIN only when the number is not on the Business app, stores the token encrypted (AES-256-GCM) and syncs existing templates.</li>
+</ul>
+<p>If you are connecting your own business rather than building a product, you do not need any of this: <a href="/marketing/signup.html">sign up for Wasi</a> and use the button.</p>
+<h2 id="worked-example-a-clinic-software-team-in-coimbatore">Worked example: a clinic-software team in Coimbatore</h2>
+<p>An illustrative case, not a real customer: a team selling appointment software to clinics in Coimbatore adds a Connect WhatsApp button. Their first test with a clinic&#39;s existing WhatsApp Business app number gives them a code and a <code>FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING</code> event with no <code>phone_number_id</code>, and their server, written for the plain flow, stops with &quot;missing phone number&quot;.</p>
+<p>They change three things. The server no longer requires <code>phone_number_id</code> from the browser and resolves it from <code>/phone_numbers</code>. Registration is skipped whenever <code>is_on_biz_app</code> is <code>true</code>, because that clinic&#39;s front desk still uses the Business app on its phone. And the history sync starts right after subscribing, with a note on screen asking the clinic to keep the app open, well inside Meta&#39;s 24-hour window. Their logs now show one line per step (code received, token exchanged, IDs resolved, subscribed, registered or skipped), which turns a vague &quot;connect failed&quot; into a named step.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Is WhatsApp Embedded Signup real OAuth?</summary><p>Yes, underneath. It is Facebook Login for Business using the authorization code grant: the popup returns a short-lived code to your page, and your server exchanges it with your app secret for a business token scoped to that one customer.</p></details>
+            <details class="faq-item"><summary>How long is the Embedded Signup code valid?</summary><p>Meta says the exchangeable code has a time-to-live of 5 minutes, so send it to your server and exchange it straight away rather than queueing it.</p></details>
+            <details class="faq-item"><summary>Why did I get a code but no phone_number_id?</summary><p>The asset IDs arrive in a separate postMessage event, not in the login callback, and on v4 Meta&#39;s example for WhatsApp Business app onboarding shows only waba_id. Read the WABA from debug_token&#39;s granular_scopes and list its phone numbers from the server instead.</p></details>
+            <details class="faq-item"><summary>Do I need to register a WhatsApp Business app number with a PIN?</summary><p>No. Meta says to skip the registration step for a number onboarded from the WhatsApp Business app, because it is already registered. Check is_on_biz_app on the phone number before you call register.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (FB.login options, session events, 5-minute code)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-customers-as-a-tech-provider" rel="noopener" target="_blank">Meta: Onboarding business customers as a Tech Provider (code exchange, subscribed_apps, register)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (featureType, skip registration, is_on_biz_app)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/manage-accounts" rel="noopener" target="_blank">Meta: Manage Messaging accounts (debug_token granular_scopes)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/manage-phone-numbers" rel="noopener" target="_blank">Meta: Client phone numbers (GET phone_numbers)</a></li><li><a href="https://developers.facebook.com/docs/graph-api/reference/debug_token" rel="noopener" target="_blank">Meta: Graph API debug_token reference</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions" rel="noopener" target="_blank">Meta: Embedded Signup versions (v4, v5, v2/v3 deprecation)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/version-5" rel="noopener" target="_blank">Meta: Embedded Signup version 5 (session info with messaging_account_ids)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

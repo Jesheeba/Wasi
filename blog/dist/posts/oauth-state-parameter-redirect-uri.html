@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OAuth state parameter and redirect URI: a developer checklist | Wasi</title>
+  <meta name="description" content="How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri" />
+  <meta property="og:title" content="OAuth state parameter and redirect URI: a developer checklist | Wasi" />
+  <meta property="og:description" content="How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"OAuth state parameter and redirect URI: a developer checklist","description":"How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri","url":"https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"oauth state parameter redirect uri","articleSection":"Integrations","wordCount":1635,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"OAuth state parameter and redirect URI: a developer checklist","item":"https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the state parameter in OAuth?","acceptedAnswer":{"@type":"Answer","text":"It is a value your app sends with the authorization request and the provider returns unchanged on the callback. RFC 6749 describes it as an opaque value used to keep state between the request and the callback, and it is the usual way to stop login CSRF."}},{"@type":"Question","name":"Do I still need state if I use PKCE?","acceptedAnswer":{"@type":"Answer","text":"RFC 9700 says a client may rely on PKCE for CSRF protection once it has confirmed the authorization server supports PKCE. Most apps keep state anyway, because it also carries the page to return to and catches expired or replayed callbacks early."}},{"@type":"Question","name":"Why do I get a redirect_uri_mismatch error?","acceptedAnswer":{"@type":"Answer","text":"The redirect URI in your request does not exactly match one you registered with the provider. Google, for example, compares the scheme, case and trailing slash, so https://app.example.com/callback and https://app.example.com/callback/ are different URIs."}},{"@type":"Question","name":"Can I register a wildcard redirect URI?","acceptedAnswer":{"@type":"Answer","text":"You should not. RFC 9700 requires authorization servers to use exact string matching, because any weak page that a wildcard or prefix covers can be used to collect authorization codes."}},{"@type":"Question","name":"How long should an OAuth state value be valid?","acceptedAnswer":{"@type":"Answer","text":"No RFC fixes a number. Keep it short, a few minutes to about 15, accept it once, and reject it when it does not belong to the browser session that started the login."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>OAuth state parameter and redirect URI: a developer checklist</h1>
+        <p class="blog-post-lede">How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-attack-does-the-state-parameter-stop">What attack does the state parameter stop?</a></li><li><a href="#how-do-you-generate-bind-and-verify-state">How do you generate, bind and verify state?</a></li><li><a href="#why-must-the-redirect-uri-match-exactly">Why must the redirect URI match exactly?</a></li><li><a href="#where-does-pkce-fit">Where does PKCE fit?</a></li><li><a href="#how-long-should-an-authorization-code-live">How long should an authorization code live?</a></li><li><a href="#how-does-wasi-handle-state-and-redirect-uris">How does Wasi handle state and redirect URIs?</a></li><li><a href="#what-should-you-check-before-launch">What should you check before launch?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>The OAuth state parameter ties a callback to the browser session that started the login, so an attacker cannot push their own authorization code into your user&#39;s session. Exact redirect URI matching makes sure the provider only ever delivers that code to an address you registered. You need both: state protects your callback, and the redirect URI protects the code on its way to you.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Make state unguessable, bind it to the user&#39;s session, give it a short expiry and accept it only once.</li>
+<li>Register complete redirect URIs and expect exact string matching. No wildcards, no prefixes.</li>
+<li>Use PKCE with S256 where the provider supports it. RFC 9700 requires it for public clients and recommends it for everyone else.</li>
+<li>Exchange authorization codes on your server, once, soon after they arrive.</li>
+</ul>
+</blockquote>
+<h2 id="what-attack-does-the-state-parameter-stop">What attack does the state parameter stop?</h2>
+<p>Picture a &quot;Connect your Google account&quot; button in your CRM. Without a state check, this works:</p>
+<ol>
+<li>An attacker starts the same connect flow from their own browser, signs in with their own Google account and stops their browser from following the redirect back to your app. They now hold a valid, unused callback URL: <code>https://app.example.com/oauth/callback?code=ATTACKER_CODE</code>.</li>
+<li>They get a signed-in user of your app to open that URL, through a link, an image tag or a hidden form.</li>
+<li>Your callback sees a logged-in user and a valid code, exchanges it, and links the attacker&#39;s Google identity to the victim&#39;s account.</li>
+</ol>
+<p>The victim never clicked &quot;Connect&quot;. If that link is used for sign-in, the attacker can now log in to the victim&#39;s account with Google. If it is a data connection, the victim&#39;s records start syncing with an account the attacker controls. This is cross-site request forgery (CSRF) against your callback, and RFC 6749 describes the data version of it: the client ends up using the attacker&#39;s resources instead of the victim&#39;s.</p>
+<p>RFC 6749, section 10.12, asks the client to send a value that binds the request to the user agent&#39;s authenticated state, and says that value &quot;MUST contain a non-guessable value&quot;. RFC 9700, the OAuth 2.0 security best current practice, tightens this: unless the client relies on PKCE (or, in OpenID Connect, the <code>nonce</code>), it must use one-time CSRF tokens carried in <code>state</code> and securely bound to the user agent. RFC 6749 even suggests a hash of the session cookie as the binding value, which is what the example below uses. The OWASP OAuth 2.0 cheat sheet repeats the same rule.</p>
+<h2 id="how-do-you-generate-bind-and-verify-state">How do you generate, bind and verify state?</h2>
+<p>There are two sound designs. Pick one based on whether your app already keeps server-side sessions.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Stored state</th>
+<th>Signed state</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What you send</td>
+<td>32 random bytes, base64url</td>
+<td>A payload plus an HMAC signature</td>
+</tr>
+<tr>
+<td>Where truth lives</td>
+<td>Server session or a database row</td>
+<td>In the value itself, checked with a server secret</td>
+</tr>
+<tr>
+<td>Binding to the browser</td>
+<td>The session that stored it</td>
+<td>A hash of the session cookie inside the signed payload</td>
+</tr>
+<tr>
+<td>Single use</td>
+<td>Delete it when the callback arrives</td>
+<td>Record the nonce as used until it expires</td>
+</tr>
+<tr>
+<td>Good fit</td>
+<td>Apps with a session store already</td>
+<td>Stateless apps, several servers, redirects that cross domains</td>
+</tr>
+</tbody></table></div>
+<p>Whichever you choose, four checks happen on the callback: the value is present, it is authentic, it has not expired, and it belongs to this browser and has not been used before.</p>
+<h3 id="a-signed-state-in-node-js-and-express">A signed state in Node.js and Express</h3>
+<p>This version signs the state with HMAC-SHA256, binds it to a hash of the session cookie, expires it after 10 minutes and refuses a second use. It assumes <code>cookie-parser</code> is installed and <code>sid</code> is your httpOnly session cookie.</p>
+<pre tabindex="0"><code>const crypto = require(&#39;crypto&#39;);
+const SECRET = process.env.STATE_SECRET;   // 32+ random bytes, server only
+const TTL_MS = 10 * 60 * 1000;
+const used = new Map();                    // nonce -&gt; expiry; use Redis or a DB table with several servers
+
+const sidHash = (req) =&gt;
+  crypto.createHash(&#39;sha256&#39;).update(String(req.cookies.sid || &#39;&#39;)).digest(&#39;base64url&#39;);
+
+function signState(req, returnTo) {
+  const payload = Buffer.from(JSON.stringify({
+    s: sidHash(req),
+    n: crypto.randomBytes(16).toString(&#39;base64url&#39;),
+    e: Date.now() + TTL_MS,
+    r: returnTo,                           // a fixed path you chose, never raw user input
+  })).toString(&#39;base64url&#39;);
+  const sig = crypto.createHmac(&#39;sha256&#39;, SECRET).update(payload).digest(&#39;base64url&#39;);
+  return `${payload}.${sig}`;
+}
+
+function verifyState(req, state) {
+  const [payload, sig] = String(state || &#39;&#39;).split(&#39;.&#39;);
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac(&#39;sha256&#39;, SECRET).update(payload).digest(&#39;base64url&#39;);
+  const a = Buffer.from(sig), b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  let data;
+  try { data = JSON.parse(Buffer.from(payload, &#39;base64url&#39;).toString(&#39;utf8&#39;)); } catch { return null; }
+  if (!(data.e &gt; Date.now()) || data.s !== sidHash(req) || used.has(data.n)) return null;
+  used.set(data.n, data.e);                // prune entries whose expiry has passed
+  return data;
+}</code></pre>
+<p>And the two routes that use it:</p>
+<pre tabindex="0"><code>const REDIRECT_URI = &#39;https://app.example.com/oauth/callback&#39;;   // from config, never from the Host header
+
+app.get(&#39;/connect&#39;, requireLogin, (req, res) =&gt; {
+  const url = new URL(process.env.AUTHORIZE_URL);
+  url.searchParams.set(&#39;client_id&#39;, process.env.OAUTH_CLIENT_ID);
+  url.searchParams.set(&#39;redirect_uri&#39;, REDIRECT_URI);
+  url.searchParams.set(&#39;response_type&#39;, &#39;code&#39;);
+  url.searchParams.set(&#39;state&#39;, signState(req, &#39;/settings/integrations&#39;));
+  res.redirect(url.toString());
+});
+
+app.get(&#39;/oauth/callback&#39;, requireLogin, async (req, res) =&gt; {
+  const state = verifyState(req, req.query.state);
+  if (!state) return res.status(400).send(&#39;This connection request expired or was not started here. Please try again.&#39;);
+  // Exchange req.query.code on the server, sending the same REDIRECT_URI.
+  res.redirect(state.r);
+});</code></pre>
+<p>Three details matter. The comparison uses <code>crypto.timingSafeEqual</code>, so the response time does not reveal how much of a forged signature was right. The length check comes first because <code>timingSafeEqual</code> throws on buffers of different lengths. And the return path is signed, so nobody can swap it for an outside address; even so, set it from your own code, not from a query parameter.</p>
+<p>If your app has no session cookie, set a short-lived random httpOnly cookie when the user clicks &quot;Connect&quot; and bind the state to that instead.</p>
+<h2 id="why-must-the-redirect-uri-match-exactly">Why must the redirect URI match exactly?</h2>
+<p>The authorization code travels to whatever <code>redirect_uri</code> the provider accepts. If the provider compared only a prefix such as <code>https://app.example.com/</code>, any page under that prefix becomes a possible landing spot for someone else&#39;s code:</p>
+<ul>
+<li>an open redirect such as <code>/go?url=...</code> forwards the browser, with the code in the URL, to an attacker&#39;s site;</li>
+<li>a page that shows user content or loads third-party scripts can leak the full URL, code included;</li>
+<li>a wildcard subdomain covers every forgotten staging host and every subdomain someone can take over.</li>
+</ul>
+<p>RFC 9700 settles it: authorization servers &quot;MUST utilize exact string matching&quot;, with one exception for native apps, which may use a variable port on <code>localhost</code>. RFC 6749 also requires the <code>redirect_uri</code> sent in the token request to be identical to the one in the authorization request. Google&#39;s web-server guide says the URI must exactly match an authorized redirect URI, scheme, case and trailing slash included, and rejects anything else.</p>
+<p>What this means for your code:</p>
+<ul>
+<li>Register each full callback URL, one per environment. Add <code>https://staging.app.example.com/oauth/callback</code> as its own entry rather than a pattern.</li>
+<li>Build <code>redirect_uri</code> from configuration, not from the incoming request&#39;s Host header.</li>
+<li>Remove open redirects from your own site. RFC 9700 says clients &quot;MUST NOT expose open redirectors&quot;, and an open redirect on the callback&#39;s host undoes exact matching.</li>
+</ul>
+<h2 id="where-does-pkce-fit">Where does PKCE fit?</h2>
+<p>PKCE (Proof Key for Code Exchange, RFC 7636) protects the code itself. Before redirecting, you create a random <code>code_verifier</code> of 43 to 128 characters, keep it on your server, and send its hash as <code>code_challenge</code>. When you exchange the code, you send the verifier. Someone who intercepted the code cannot redeem it without the verifier.</p>
+<pre tabindex="0"><code>const verifier = crypto.randomBytes(32).toString(&#39;base64url&#39;);          // 43 characters
+const challenge = crypto.createHash(&#39;sha256&#39;).update(verifier).digest(&#39;base64url&#39;);
+// authorize: code_challenge=&lt;challenge&gt;&amp;code_challenge_method=S256
+// token:     code_verifier=&lt;verifier&gt;</code></pre>
+<p>RFC 9700 says public clients, such as mobile apps and single-page apps that cannot keep a secret, MUST use PKCE, and recommends it for confidential server-side clients. It names <code>S256</code> as the only challenge method that keeps the verifier out of the authorization request; the <code>plain</code> method does not. Check your provider&#39;s documentation for whether it supports PKCE for your client type before relying on it, and keep the state check either way.</p>
+<h2 id="how-long-should-an-authorization-code-live">How long should an authorization code live?</h2>
+<p>Briefly, and once. RFC 6749 recommends a maximum code lifetime of 10 minutes and says that if a code is used more than once, the server &quot;MUST deny the request&quot; and should revoke tokens already issued from it. RFC 9700 says codes must be invalidated after their first use. Providers are often stricter: Meta&#39;s Embedded Signup guide gives its exchangeable code a time-to-live of 5 minutes at the time of writing (December 2026).</p>
+<p>On the client side, exchange the code immediately, from your server, with your client secret and the same redirect URI. Never send a client secret to the browser. If you run the authorization side yourself, store only a hash of each code, bind it to the client and redirect URI it was issued for, and mark it used in the same database transaction that issues the credential.</p>
+<h2 id="how-does-wasi-handle-state-and-redirect-uris">How does Wasi handle state and redirect URIs?</h2>
+<p>The clearest example in Wasi is the flow partner apps use to connect a business account.</p>
+<p><strong>Connect with Wasi for partner apps.</strong> This is OAuth-like, not full OAuth: there are no access or refresh tokens. A partner app sends the business to Wasi with a <code>redirect_uri</code> and its own <code>state</code>. Wasi continues only if that redirect URI exactly matches one registered for the partner; otherwise it shows an error and never redirects. After an Owner or Admin clicks Allow, Wasi returns the partner&#39;s state unchanged for the partner to check, with a random code that is valid for 10 minutes. Wasi stores only a hash of the code. The partner&#39;s server exchanges it, once, with its secret, and receives an ordinary Wasi API key. A second attempt with the same code is refused and the key issued with it is revoked.</p>
+<p>Everything else that talks to Wasi from outside, including Zapier, the <a href="/blog/n8n-whatsapp-integration">n8n WhatsApp node</a> and the MCP server, uses an API key in a Bearer header, as described in the <a href="/developers">Wasi API reference</a>. If you are adding WhatsApp to your own product, you can <a href="/marketing/signup.html">create a Wasi account</a> and generate a key under Settings &gt; Developer / API.</p>
+<h2 id="what-should-you-check-before-launch">What should you check before launch?</h2>
+<ul>
+<li>State comes from <code>crypto.randomBytes</code> or equivalent, never <code>Math.random()</code> or a timestamp.</li>
+<li>State is bound to the browser that started the flow, expires within minutes, and is rejected on a second use.</li>
+<li>Signature checks use a constant-time comparison.</li>
+<li>Every redirect URI is registered in full; none uses a wildcard.</li>
+<li><code>redirect_uri</code> comes from configuration and is identical in the authorize and token requests.</li>
+<li>No open redirect exists on the callback&#39;s host.</li>
+<li>PKCE with S256 is on wherever the provider supports it.</li>
+<li>Codes are exchanged once, server-side, and the client secret never reaches the browser.</li>
+<li>A failed state check shows a plain &quot;please try again&quot; page and logs the reason, without exchanging the code.</li>
+</ul>
+<p>If your connect button opens the provider in a popup and the popup never reports back to your page, the cause is usually a response header rather than OAuth. That case has its own fix in <a href="/blog/cross-origin-opener-policy-oauth-popup">Cross-Origin-Opener-Policy and OAuth popups</a>. Once a connection works and you are sending messages, the <a href="/blog/send-whatsapp-message-api-curl">curl examples for the WhatsApp API</a> show the next step.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>What is the state parameter in OAuth?</summary><p>It is a value your app sends with the authorization request and the provider returns unchanged on the callback. RFC 6749 describes it as an opaque value used to keep state between the request and the callback, and it is the usual way to stop login CSRF.</p></details>
+            <details class="faq-item"><summary>Do I still need state if I use PKCE?</summary><p>RFC 9700 says a client may rely on PKCE for CSRF protection once it has confirmed the authorization server supports PKCE. Most apps keep state anyway, because it also carries the page to return to and catches expired or replayed callbacks early.</p></details>
+            <details class="faq-item"><summary>Why do I get a redirect_uri_mismatch error?</summary><p>The redirect URI in your request does not exactly match one you registered with the provider. Google, for example, compares the scheme, case and trailing slash, so https://app.example.com/callback and https://app.example.com/callback/ are different URIs.</p></details>
+            <details class="faq-item"><summary>Can I register a wildcard redirect URI?</summary><p>You should not. RFC 9700 requires authorization servers to use exact string matching, because any weak page that a wildcard or prefix covers can be used to collect authorization codes.</p></details>
+            <details class="faq-item"><summary>How long should an OAuth state value be valid?</summary><p>No RFC fixes a number. Keep it short, a few minutes to about 15, accept it once, and reject it when it does not belong to the browser session that started the login.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://www.rfc-editor.org/rfc/rfc6749.html" rel="noopener" target="_blank">IETF RFC 6749: The OAuth 2.0 Authorization Framework (state, code lifetime, CSRF)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">IETF RFC 9700: Best Current Practice for OAuth 2.0 Security (exact matching, PKCE, open redirectors)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc7636.html" rel="noopener" target="_blank">IETF RFC 7636: Proof Key for Code Exchange (PKCE)</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP OAuth 2.0 Cheat Sheet</a></li><li><a href="https://developers.google.com/identity/protocols/oauth2/web-server" rel="noopener" target="_blank">Google: Using OAuth 2.0 for Web Server Applications (redirect URI matching, state)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (exchangeable code lifetime)</a></li><li><a href="https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b" rel="noopener" target="_blank">Node.js crypto: timingSafeEqual</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

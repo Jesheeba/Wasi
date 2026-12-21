@@ -584,6 +584,8 @@ footer.site-footer { background: var(--deep-bg); color: rgba(255, 255, 255, 0.75
 .post-body li:has(> .task-box), .post-body li:has(> p > .task-box) { list-style: none; margin-left: -1.2em; }
 .task-box { color: var(--color-primary-700); }
 .post-body :not(pre) > code { overflow-wrap: anywhere; }
+/* Long tokens in titles (e.g. whatsapp_business_management) must wrap on phones. */
+.blog-index-head h1, .blog-post-head h1, .blog-card-title, .post-body h2, .post-body h3 { overflow-wrap: anywhere; }
 
 /* Connect with Wasi consent step (build-docs/features/partner-connect.md) */
 .partner-scopes { margin: 8px 0 16px; padding-left: 1.2rem; display: grid; gap: 6px; color: var(--text); }
