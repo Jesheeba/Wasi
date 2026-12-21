@@ -128,6 +128,7 @@ const checkoutSchema = z.object({
   plan: z.string().trim().min(1).max(40),
   couponCode: z.string().trim().min(1).max(40).optional(),
   partner: z.string().trim().min(1).max(40).optional(),
+  partnerRedirectUri: z.string().trim().min(1).max(2000).optional(),
 });
 
 const couponCheckSchema = z.object({

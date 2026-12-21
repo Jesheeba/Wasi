@@ -1,3 +1,8 @@
+## feat(partner-connect): Connect with Wasi for partner apps (Zeedra)
+- A Zeedra tenant clicks Connect in Zeedra, signs up or logs in to Wasi, pays, connects WhatsApp and allows Zeedra; Zeedra's server then gets a Wasi API key and webhook secret once. No key copying.
+- Wasi checks the return address exactly, codes work once for 10 minutes, a reused code cancels its key, and the client can disconnect Zeedra in Settings > Developer.
+- Buying the Zeedra plan now needs a real Zeedra connect request, not just the partner name.
+
 ## feat(partner-plan): Zeedra plan, ₹2,500 a month, API only
 - New plan for Zeedra tenants: Wasi collects ₹2,500/month by Razorpay, no Wasi conversation limit, Facebook lead pull included.
 - The plan is API only: the CRM shows a short page (WhatsApp status, Facebook Pages, billing) and its other screens answer 403 `plan_api_only`. The Hub API is unchanged.

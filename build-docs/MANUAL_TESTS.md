@@ -951,6 +951,13 @@ Account support@sirahdigital.in, your phone 9092766740.
 5. Landing page nav and footer show Blog; Template library is in the footer.
 6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.
 
+## 70. Connect with Wasi for Zeedra (migrations 142 + 143, then deploy)
+1. On the VPS: `node scripts/create-partner-app.js --id=zeedra --name=Zeedra --redirect=<Zeedra callback URL> --webhook-host=<Zeedra webhook host>`. Copy the printed secret straight to the Zeedra server's environment (never into chat or a ticket).
+2. Open `https://wasi.sirahagents.com/marketing/signup.html?partner=zeedra&redirect_uri=https://evil.example/cb`: "This connect link does not work", no redirect.
+3. From Zeedra, Connect with a test tenant: sign up, pay ₹2,500 (a coupon box is not shown), connect a test WhatsApp number, Allow: you land back in Zeedra.
+4. Zeedra shows the number as connected; a template created in Zeedra appears in WhatsApp Manager; a test send reaches 9092766740 only.
+5. Log in to Wasi as that tenant: the "Your WhatsApp runs through Zeedra" page lists Zeedra under connected apps. Disconnect: Zeedra's next call gets 401.
+
 ## 69. Zeedra partner plan (migration 142 first, then deploy)
 1. Apply migration 142 on production, deploy.
 2. `GET /api/billing/plans` for the demo account: no Zeedra plan. The CRM Billing plan picker: Growth only.

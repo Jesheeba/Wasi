@@ -62,6 +62,31 @@ Disconnect: Wasi Settings > Developer lists connected apps; Disconnect revokes
 the key and clears the webhook. Zeedra then gets 401 and shows "reconnect".
 Quality drops and number changes already reach Zeedra as `account_update`.
 
+## As built (2026-12-21)
+- Connect page = the signup wizard in partner mode: `/marketing/signup.html?partner=&redirect_uri=&state=`
+  (no new page, no Dockerfile change). Adds a "Log in instead" form for existing
+  clients, shows only the partner plan (no coupon box), and replaces "Done" with
+  the consent step. A client already paid and connected goes straight to consent.
+- Routes (`routes/partner.js`): public `GET /api/partner/app`, `POST /api/partner/token`
+  (30 per 15 min per IP); signed-in `GET /api/partner/consent`, `POST /api/partner/authorize`
+  (Owner/Admin), `GET /api/partner/connections`, `DELETE /api/partner/connections/:partner`
+  (Owner/Admin). Not behind `requireActiveSubscription`: authorize checks payment
+  itself, and disconnect must work for a suspended account.
+- Migration 143: `partner_auth_codes`, `partner_connections` (`partner_apps` came in 142).
+- The webhook secret is new on every connect; reconnecting revokes the old key.
+- Checkout for a partner plan needs `partner` + a registered `partnerRedirectUri`.
+- Lead Ads is on for a client with an active partner connection, whatever its plan.
+- Facebook Pages are not a wizard step: API-only clients connect them from the
+  API-only page, others from the Lead Ads page.
+- AC4 is covered by config (the client webhook gets the partner URL, a fresh
+  secret and all 5 events); signed delivery itself is the existing forwarder
+  (`webhookForwarding.test.js`). Real delivery to Zeedra is manual test #70.
+- Partner contract (for the Zeedra session): redirect the tenant as in step 1;
+  on return, read `code`/`state` (or `error=access_denied`), check `state`, then
+  `POST https://wasi.sirahagents.com/api/partner/token` with JSON
+  `{partner, secret, code, redirect_uri, webhook_url}` from the server only.
+  Errors: 401 `invalid_client`, 400 `invalid_grant` / `invalid_request`.
+
 ## Impact map
 - New: `routes/partner.js`, partner page, `scripts/create-partner-app.js`,
   3 migrations' worth of tables, rate limits on `/api/partner/token`

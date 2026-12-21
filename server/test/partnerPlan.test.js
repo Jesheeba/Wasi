@@ -14,6 +14,8 @@ const apiKeysRepo = require('../src/repositories/apiKeysRepo');
 const { API_ONLY_OPEN } = require('../src/middleware/requireActiveSubscription');
 
 const SUITE_PREFIX = '__test_suite__partnerplan_';
+const REDIRECT = 'https://zeedra.test/wasi/callback';
+let savedApp;
 let server;
 let baseUrl;
 const clients = {};
@@ -51,9 +53,13 @@ before(async () => {
   await subscribe(clients.growth.id, 'Growth');
   clients.zeedra.apiKey = (await apiKeysRepo.create(pool, clients.zeedra.id, `${SUITE_PREFIX}key`)).rawKey;
   clients.growth.apiKey = (await apiKeysRepo.create(pool, clients.growth.id, `${SUITE_PREFIX}key`)).rawKey;
+  // Connect switched on for zeedra with a test redirect (restored in after()).
+  savedApp = (await pool.query("select secret_hash, redirect_uris from partner_apps where id = 'zeedra'")).rows[0];
+  await pool.query("update partner_apps set secret_hash = 'x', redirect_uris = array[$1] where id = 'zeedra'", [REDIRECT]);
 });
 
 after(async () => {
+  await pool.query("update partner_apps set secret_hash = $1, redirect_uris = $2 where id = 'zeedra'", [savedApp.secret_hash, savedApp.redirect_uris]);
   for (const c of Object.values(clients)) {
     await pool.query('delete from audit_log where actor_id = $1 or target like $2', [c.id, `${c.id}%`]);
     await pool.query('delete from clients where id = $1', [c.id]);
@@ -71,11 +77,15 @@ test('AC1: the Zeedra plan is not in the public plan list; a client on it sees i
   assert.equal(own[0].price_inr, 2500);
 });
 
-test('AC2: checkout for the Zeedra plan without its partner is refused; with the partner or as a renewal it passes the guard', async () => {
+test('AC2: checkout for the Zeedra plan is refused without a registered connect request; with one or as a renewal it passes the guard', async () => {
   let res = await post(clients.fresh, '/api/billing/checkout', { plan: 'Zeedra' });
   assert.equal(res.status, 400);
   assert.match((await res.json()).error, /only available through its partner/);
   res = await post(clients.fresh, '/api/billing/checkout', { plan: 'Zeedra', partner: 'zeedra' });
+  assert.equal(res.status, 400, 'the partner name alone is not enough');
+  res = await post(clients.fresh, '/api/billing/checkout', { plan: 'Zeedra', partner: 'zeedra', partnerRedirectUri: 'https://evil.example/cb' });
+  assert.equal(res.status, 400, 'an unregistered redirect is refused');
+  res = await post(clients.fresh, '/api/billing/checkout', { plan: 'Zeedra', partner: 'zeedra', partnerRedirectUri: REDIRECT });
   assert.equal(res.status, 502, 'past the guard, stopped only by Razorpay not being configured here');
   res = await post(clients.zeedra, '/api/billing/checkout', { plan: 'Zeedra' });
   assert.equal(res.status, 502);

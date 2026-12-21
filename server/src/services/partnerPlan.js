@@ -27,7 +27,12 @@ async function isApiOnly(clientId) {
 // Lead Ads (not Instagram) is part of every partner plan.
 async function leadAdsAllowed(clientId) {
   if (socialMeta.clientAllowed(clientId)) return true;
-  return Boolean((await activePlan(clientId))?.partner_app_id);
+  if ((await activePlan(clientId))?.partner_app_id) return true;
+  // A client on a public plan that connected a partner app (partner-connect.md)
+  // gets leads too: the partner reads them through GET /api/v1/leads.
+  const { rows } = await pool.query(
+    'select 1 from partner_connections where client_id = $1 and revoked_at is null limit 1', [clientId]);
+  return rows.length > 0;
 }
 
 module.exports = { activePlan, isApiOnly, leadAdsAllowed };

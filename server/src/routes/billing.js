@@ -10,6 +10,7 @@ const plansRepo = require('../repositories/plansRepo');
 const razorpayClient = require('../utils/razorpayClient');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
+const { findConnectApp } = require('./partner');
 
 const router = Router();
 
@@ -83,9 +84,11 @@ router.get('/plans', asyncHandler(async (req, res) => {
 }));
 
 // A partner plan is sold only through its partner's connect page (which sends
-// `partner`) or as a renewal by a client already on it.
-async function partnerPlanAllowed(req, planRow, partner) {
-  if (!planRow.partner_app_id || partner === planRow.partner_app_id) return true;
+// the connect request's partner + registered redirect URI) or as a renewal by
+// a client already on it.
+async function partnerPlanAllowed(req, planRow, partner, redirectUri) {
+  if (!planRow.partner_app_id) return true;
+  if (partner === planRow.partner_app_id && await findConnectApp(partner, redirectUri)) return true;
   const latest = await subscriptionsRepo.findByClientId(req.db, req.clientId);
   return latest?.plan === planRow.id;
 }
@@ -100,10 +103,10 @@ router.get('/invoices', asyncHandler(async (req, res) => {
 }));
 
 router.post('/checkout', asyncHandler(async (req, res) => {
-  const { plan, couponCode, partner } = checkoutSchema.parse(req.body);
+  const { plan, couponCode, partner, partnerRedirectUri } = checkoutSchema.parse(req.body);
   const planRow = await plansRepo.findById(plan);
   if (!planRow) return res.status(400).json({ error: `Unknown plan: ${plan}` });
-  if (!(await partnerPlanAllowed(req, planRow, partner))) {
+  if (!(await partnerPlanAllowed(req, planRow, partner, partnerRedirectUri))) {
     return res.status(400).json({ error: `The ${plan} plan is only available through its partner app.` });
   }
 

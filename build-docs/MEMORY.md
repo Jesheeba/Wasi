@@ -1,5 +1,5 @@
 # Project memory
-## 2026-12-21 - Zeedra uses Wasi as its WhatsApp gateway (plan awaiting approval)
+## 2026-12-21 - Zeedra uses Wasi as its WhatsApp gateway (built: a14647f, partner plan, partner connect)
 - Zeedra (`Desktop/zeedra_crm`, Next.js) is a Sirah partner product. Its session
   proposed a separate WhatsApp gateway service; challenged: Wasi already is one
   (Embedded Signup, tokens, forwarding, templates, Lead Ads, Hub API).
@@ -12,6 +12,15 @@
   `/api/v1/templates/{id}` rather than leaving Wasi's Templates page open.
 - Owner chose "Connect with Wasi" over manual key pasting. Design hands Zeedra a
   normal Hub API key via a single-use code, not OAuth access/refresh tokens.
+- Built (2026-12-21): the connect page is the signup wizard in partner mode
+  (`signup.html?partner=`), not a second wizard, so signup, payment and
+  WhatsApp connect stay one code path. Facebook Pages are connected later from
+  the API-only page (its Lead Ads callback returns to the CRM).
+- The partner plan checkout needs `partner` + a registered `partnerRedirectUri`.
+  Anyone can still open a Zeedra connect link and buy the plan; they get an
+  API-only account that can create its own API keys (Settings > Developer is
+  open). Open question for the owner: is ₹2,500 unlimited API use outside
+  Zeedra acceptable, or should API-only accounts lose self-serve keys?
 - Docs: PLAN.md 2026-12-21, `features/partner-plan.md`, `features/partner-connect.md`,
   `features/hub-api-template-edit-delete.md`.
 ## 2026-12-14 - ManyChat parity ("from tag to AI flow")

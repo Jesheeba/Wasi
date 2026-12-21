@@ -120,6 +120,10 @@
 
         <div class="wizard-panel">
 
+          <!-- Connect with Wasi (build-docs/features/partner-connect.md): shown when a
+               partner app sent the visitor here with ?partner=... -->
+          <div class="form-info-banner" id="partner-banner" role="status"></div>
+
           <!-- ===== STEP 1 - ACCOUNT ===== -->
           <section class="wizard-step" data-step="1">
             <h2>Create your account</h2>
@@ -161,7 +165,21 @@
                 </button>
               </div>
             </form>
-            <p class="wizard-foot">
+            <form id="partner-login-form" novalidate hidden>
+              <div class="form-group">
+                <label class="form-label" for="login-email">Email</label>
+                <input class="form-input" type="email" id="login-email" autocomplete="email" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="login-password">Password</label>
+                <input class="form-input" type="password" id="login-password" autocomplete="current-password" required />
+              </div>
+              <div class="wizard-actions">
+                <span class="spacer"></span>
+                <button type="submit" class="btn btn-primary" id="partner-login-submit">Log in</button>
+              </div>
+            </form>
+            <p class="wizard-foot" id="step1-foot">
               Already have an account? <a href="/app" class="link-brand">Log in to the CRM</a>
             </p>
           </section>
@@ -229,7 +247,8 @@
 
           <!-- ===== STEP 4 - DONE ===== -->
           <section class="wizard-step" data-step="4" hidden>
-            <div class="done-panel">
+            <div id="partner-consent" hidden></div>
+            <div class="done-panel" id="done-panel">
               <div class="done-check">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
               </div>

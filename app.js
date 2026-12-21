@@ -495,6 +495,8 @@ document.addEventListener('DOMContentLoaded', () => {
         : pages.length ? pages.map((p) => p.pageName || p.pageId).join(', ') : 'None connected.';
       document.getElementById('api-only-pages-btn').style.display = st?.enabled && st?.configured ? '' : 'none';
     } catch { pagesEl.textContent = 'Could not check right now.'; }
+    const connected = document.getElementById('api-only-connected');
+    renderConnectedApps(connected, connected);
   }
   document.getElementById('api-only-pages-btn')?.addEventListener('click', () => connectLeadAdsPage());
   document.getElementById('api-only-billing-btn')?.addEventListener('click', async () => {
@@ -11064,6 +11066,39 @@ document.addEventListener('DOMContentLoaded', () => {
       : '<span class="badge badge-success">Active</span>';
   }
 
+  // Connected partner apps (build-docs/features/partner-connect.md), shown in
+  // Settings > Developer and on the API-only page. Owner/Admin may disconnect.
+  async function renderConnectedApps(listEl, cardEl) {
+    if (!listEl) return;
+    let apps;
+    try { apps = await authFetch('/api/partner/connections'); } catch { apps = []; }
+    cardEl.hidden = !apps.length;
+    const canDisconnect = state.actorRole === 'Owner' || state.actorRole === 'Admin';
+    listEl.innerHTML = apps.map((a) => `
+      <div class="list-row">
+        <div class="list-row-main">
+          <div class="list-row-title">${escapeHtml(a.name)}</div>
+          <div class="list-row-sub">Connected ${esc(new Date(a.connected_at).toLocaleDateString())}</div>
+        </div>
+        ${canDisconnect ? `<button type="button" class="btn-secondary btn-sm" data-disconnect-partner="${esc(a.partner)}" data-partner-name="${esc(a.name)}">Disconnect</button>` : ''}
+      </div>`).join('');
+    listEl.querySelectorAll('[data-disconnect-partner]').forEach((btn) => btn.addEventListener('click', () => {
+      const name = btn.dataset.partnerName;
+      showConfirm({
+        title: `Disconnect ${name}?`,
+        body: `${escapeHtml(name)} will stop sending WhatsApp messages and receiving your messages and leads straight away. You can connect again from ${escapeHtml(name)}.`,
+        confirmLabel: 'Disconnect',
+        onConfirm: async () => {
+          try {
+            await authFetch(`/api/partner/connections/${encodeURIComponent(btn.dataset.disconnectPartner)}`, { method: 'DELETE' });
+            showToast(`${name} disconnected.`, 'success');
+            renderConnectedApps(listEl, cardEl);
+          } catch (err) { reportError(err); throw err; }
+        },
+      });
+    }));
+  }
+
   async function renderApiKeysManager() {
     const tbody = document.getElementById('api-keys-table-body');
     const errorEl = document.getElementById('api-keys-error');
@@ -14973,7 +15008,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (secKey === 'team') renderTeamTable();
       if (secKey === 'attributes') renderAttributesTable();
       if (secKey === 'webhook') renderClientWebhook();
-      if (secKey === 'developer') { renderApiKeysManager(); renderMcpConfigSnippet(); renderApiDocsSnippet(); }
+      if (secKey === 'developer') { renderConnectedApps(document.getElementById('connected-apps-list'), document.getElementById('connected-apps-card')); renderApiKeysManager(); renderMcpConfigSnippet(); renderApiDocsSnippet(); }
       if (secKey === 'subscription') renderSubscriptionTab();
       if (secKey === 'billing') renderBillingTab();
       if (secKey === 'ai-assistant') renderAiAssistant();

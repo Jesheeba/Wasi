@@ -1,0 +1,246 @@
+// "Connect with Wasi" for partner apps (build-docs/features/partner-connect.md).
+// publicRouter: what the connect page and the partner's server call without a
+//   Wasi session (look up a connect request, exchange a code for a key).
+// router: what the logged-in client calls (consent, allow/deny, connected
+//   apps, disconnect).
+// Every table here is platform-internal, so this file uses the privileged pool
+// and scopes every query by client_id itself. Nothing returned or logged here
+// may contain a partner secret, a Meta token or an App Secret.
+const { Router } = require('express');
+const crypto = require('crypto');
+const { z } = require('zod');
+const rateLimit = require('express-rate-limit');
+const { pool } = require('../db/pool');
+const apiKeysRepo = require('../repositories/apiKeysRepo');
+const clientWebhooksRepo = require('../repositories/clientWebhooksRepo');
+const wabasRepo = require('../repositories/wabasRepo');
+const auditLogRepo = require('../repositories/auditLogRepo');
+const { WEBHOOK_EVENT_TYPES } = require('../utils/webhookEvents');
+const { serviceBlockReason } = require('../services/serviceAccess');
+const { requireRole } = require('../middleware/requireRole');
+const { asyncHandler } = require('../utils/asyncHandler');
+
+const CODE_LIFETIME_MS = 10 * 60 * 1000;
+const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
+
+// A connect request is valid only for a partner whose connect is switched on
+// (secret set) and an exactly registered redirect URI: never redirect anywhere else.
+async function findConnectApp(partner, redirectUri) {
+  if (!partner || !redirectUri) return null;
+  const { rows } = await pool.query(
+    `select pa.id, pa.name, pa.webhook_hosts, p.id as plan_id, p.price_inr
+       from partner_apps pa left join plans p on p.partner_app_id = pa.id
+      where pa.id = $1 and pa.secret_hash is not null and $2 = any(pa.redirect_uris)
+      limit 1`,
+    [String(partner), String(redirectUri)]
+  );
+  return rows[0] || null;
+}
+
+function withParams(uri, params) {
+  const url = new URL(uri);
+  for (const [k, v] of Object.entries(params)) if (v != null && v !== '') url.searchParams.set(k, v);
+  return url.toString();
+}
+
+function hostOf(value) {
+  try { return new URL(value).hostname; } catch { return null; }
+}
+
+const INVALID_LINK = 'This connect link is not valid. Start again from the partner app.';
+
+// ---------------------------------------------------------------- public
+const publicRouter = Router();
+
+publicRouter.get('/app', asyncHandler(async (req, res) => {
+  const app = await findConnectApp(req.query.partner, req.query.redirect_uri);
+  if (!app) return res.status(404).json({ error: INVALID_LINK });
+  res.json({ id: app.id, name: app.name, plan: app.plan_id ? { id: app.plan_id, price_inr: app.price_inr } : null });
+}));
+
+const tokenLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'too_many_requests' },
+});
+
+const tokenSchema = z.object({
+  partner: z.string().min(1).max(40),
+  secret: z.string().min(1).max(200),
+  code: z.string().min(1).max(200),
+  redirect_uri: z.string().min(1).max(2000),
+  webhook_url: z.string().min(1).max(2000),
+});
+
+publicRouter.post('/token', tokenLimiter, asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const parsed = tokenSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'invalid_request' });
+  const { partner, secret, code, redirect_uri: redirectUri, webhook_url: webhookUrl } = parsed.data;
+
+  const { rows: [app] } = await pool.query('select id, name, secret_hash, webhook_hosts from partner_apps where id = $1', [partner]);
+  const given = Buffer.from(sha256(secret), 'hex');
+  const stored = Buffer.from(app?.secret_hash || '', 'hex');
+  if (!app || stored.length !== given.length || !crypto.timingSafeEqual(stored, given)) {
+    console.warn(`[partner] token exchange refused: bad client credentials for partner "${partner}"`);
+    return res.status(401).json({ error: 'invalid_client' });
+  }
+  let hook;
+  try { hook = new URL(webhookUrl); } catch { hook = null; }
+  if (!hook || hook.protocol !== 'https:' || !app.webhook_hosts.includes(hook.hostname)) {
+    return res.status(400).json({ error: 'invalid_request', message: 'webhook_url must be https on a host registered for this partner.' });
+  }
+
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const { rows: [grant] } = await db.query(
+      `select * from partner_auth_codes where code_hash = $1 for update`, [sha256(code)]);
+    if (!grant || grant.partner_app_id !== app.id || grant.redirect_uri !== redirectUri || grant.expires_at < new Date()) {
+      await db.query('rollback');
+      return res.status(400).json({ error: 'invalid_grant' });
+    }
+    if (grant.used_at) {
+      // A code used twice may have been stolen: revoke what it issued.
+      if (grant.api_key_id) await db.query('update api_keys set revoked_at = coalesce(revoked_at, now()) where id = $1', [grant.api_key_id]);
+      await db.query('update partner_connections set revoked_at = now() where api_key_id = $1 and revoked_at is null', [grant.api_key_id]);
+      await db.query('commit');
+      console.warn(`[partner] code reused for client ${grant.client_id}, partner ${app.id}: its key was revoked`);
+      return res.status(400).json({ error: 'invalid_grant' });
+    }
+
+    const { rows: [old] } = await db.query(
+      'select api_key_id from partner_connections where partner_app_id = $1 and client_id = $2', [app.id, grant.client_id]);
+    if (old?.api_key_id) await db.query('update api_keys set revoked_at = coalesce(revoked_at, now()) where id = $1', [old.api_key_id]);
+
+    const { record: key, rawKey } = await apiKeysRepo.create(db, grant.client_id, app.name);
+    const webhookSecret = crypto.randomBytes(24).toString('hex');
+    await clientWebhooksRepo.upsert(db, grant.client_id, webhookUrl, webhookSecret, WEBHOOK_EVENT_TYPES);
+    await db.query('update partner_auth_codes set used_at = now(), api_key_id = $2 where id = $1', [grant.id, key.id]);
+    await db.query(
+      `insert into partner_connections (partner_app_id, client_id, api_key_id, webhook_url)
+       values ($1, $2, $3, $4)
+       on conflict (partner_app_id, client_id)
+       do update set api_key_id = $3, webhook_url = $4, connected_at = now(), revoked_at = null`,
+      [app.id, grant.client_id, key.id, webhookUrl]);
+    await db.query('commit');
+
+    await auditLogRepo.record({ actor_type: 'partner', actor_id: null, action: 'partner_connected', target: `${grant.client_id}: ${app.id}` })
+      .catch((err) => console.error('[partner] audit write failed:', err.message));
+    const waba = await wabasRepo.findByClientId(grant.client_id);
+    res.json({
+      clientId: grant.client_id,
+      apiKey: rawKey,
+      webhookSecret,
+      phoneNumber: waba?.display_phone_number || null,
+      displayName: waba?.display_name || null,
+      qualityRating: waba?.quality_rating || null,
+    });
+  } catch (err) {
+    await db.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    db.release();
+  }
+}));
+
+// ---------------------------------------------------------------- client
+const router = Router();
+
+async function connectState(clientId, app) {
+  const [{ rows: [client] }, waba, webhook] = await Promise.all([
+    pool.query('select status from clients where id = $1', [clientId]),
+    wabasRepo.findByClientId(clientId),
+    clientWebhooksRepo.findByClientId(pool, clientId),
+  ]);
+  const webhookHost = webhook ? hostOf(webhook.callback_url) : null;
+  return {
+    blocked: serviceBlockReason(client?.status),
+    wabaConnected: waba?.status === 'connected',
+    wabaStatus: waba?.status || null,
+    phoneNumber: waba?.display_phone_number || null,
+    displayName: waba?.display_name || null,
+    // Only a webhook of the client's own (not this partner's) is shown: the
+    // client must agree before Connect replaces it (client_webhooks is one per client).
+    otherWebhookUrl: webhook && !app.webhook_hosts.includes(webhookHost) ? webhook.callback_url : null,
+  };
+}
+
+router.get('/consent', asyncHandler(async (req, res) => {
+  const app = await findConnectApp(req.query.partner, req.query.redirect_uri);
+  if (!app) return res.status(404).json({ error: INVALID_LINK });
+  res.json({ partnerName: app.name, ...(await connectState(req.clientId, app)) });
+}));
+
+const authorizeSchema = z.object({
+  partner: z.string().min(1).max(40),
+  redirect_uri: z.string().min(1).max(2000),
+  state: z.string().max(500).optional(),
+  allow: z.boolean(),
+  replaceWebhook: z.boolean().optional(),
+});
+
+router.post('/authorize', requireRole('Admin'), asyncHandler(async (req, res) => {
+  const body = authorizeSchema.parse(req.body);
+  const app = await findConnectApp(body.partner, body.redirect_uri);
+  if (!app) return res.status(400).json({ error: INVALID_LINK });
+  if (!body.allow) {
+    return res.json({ redirect: withParams(body.redirect_uri, { error: 'access_denied', state: body.state }) });
+  }
+  const st = await connectState(req.clientId, app);
+  if (st.blocked) return res.status(402).json({ error: 'Pay for your plan first.', code: st.blocked });
+  if (!st.wabaConnected) return res.status(409).json({ error: 'Connect your WhatsApp number first.', code: 'whatsapp_not_connected' });
+  if (st.otherWebhookUrl && !body.replaceWebhook) {
+    return res.status(409).json({ error: `Your webhook ${st.otherWebhookUrl} will be replaced by ${app.name}. Tick the box to agree.`, code: 'webhook_replace_needed' });
+  }
+  const code = crypto.randomBytes(32).toString('base64url');
+  await pool.query(
+    `insert into partner_auth_codes (code_hash, partner_app_id, client_id, redirect_uri, expires_at)
+     values ($1, $2, $3, $4, $5)`,
+    [sha256(code), app.id, req.clientId, body.redirect_uri, new Date(Date.now() + CODE_LIFETIME_MS)]);
+  await auditLogRepo.record({
+    actor_type: req.actorType === 'owner' ? 'client' : 'team_member', actor_id: req.actorId || req.clientId,
+    action: 'partner_authorized', target: `${req.clientId}: ${app.id}`, actor_ip: req.ip,
+  });
+  res.json({ redirect: withParams(body.redirect_uri, { code, state: body.state }) });
+}));
+
+router.get('/connections', asyncHandler(async (req, res) => {
+  const { rows } = await pool.query(
+    `select pc.partner_app_id as partner, pa.name, pc.connected_at, pc.webhook_url
+       from partner_connections pc join partner_apps pa on pa.id = pc.partner_app_id
+      where pc.client_id = $1 and pc.revoked_at is null order by pc.connected_at desc`,
+    [req.clientId]);
+  res.json(rows);
+}));
+
+// Disconnect: the partner's key stops working (401) and forwarding to it stops.
+// A webhook the client has since pointed elsewhere is left alone.
+router.delete('/connections/:partner', requireRole('Admin'), asyncHandler(async (req, res) => {
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const { rows: [conn] } = await db.query(
+      `update partner_connections set revoked_at = now()
+        where partner_app_id = $1 and client_id = $2 and revoked_at is null returning *`,
+      [req.params.partner, req.clientId]);
+    if (!conn) { await db.query('rollback'); return res.status(404).json({ error: 'Not connected' }); }
+    if (conn.api_key_id) await db.query('update api_keys set revoked_at = coalesce(revoked_at, now()) where id = $1 and client_id = $2', [conn.api_key_id, req.clientId]);
+    await db.query('delete from client_webhooks where client_id = $1 and callback_url = $2', [req.clientId, conn.webhook_url]);
+    await db.query('commit');
+  } catch (err) {
+    await db.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    db.release();
+  }
+  await auditLogRepo.record({
+    actor_type: req.actorType === 'owner' ? 'client' : 'team_member', actor_id: req.actorId || req.clientId,
+    action: 'partner_disconnected', target: `${req.clientId}: ${req.params.partner}`, actor_ip: req.ip,
+  });
+  res.json({ ok: true });
+}));
+
+module.exports = { publicRouter, router, findConnectApp };

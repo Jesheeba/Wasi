@@ -30,6 +30,169 @@
   };
 
   // ---------------------------------------------------------------------
+  // Connect with Wasi (build-docs/features/partner-connect.md). A partner app
+  // (Zeedra) sends its tenant here with ?partner=&redirect_uri=&state=. The
+  // same wizard runs (account, plan, WhatsApp); the last step asks the client
+  // to allow the partner, then returns to the partner with a one-time code.
+  // The server checks the partner and redirect URI; this page never redirects
+  // to a URI the server did not accept.
+  // ---------------------------------------------------------------------
+  const PARTNER = (() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get('partner');
+    return id ? { id, redirectUri: q.get('redirect_uri') || '', state: q.get('state') || '' } : null;
+  })();
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const partnerQuery = () => `partner=${encodeURIComponent(PARTNER.id)}&redirect_uri=${encodeURIComponent(PARTNER.redirectUri)}`;
+
+  function checkoutBody() {
+    const body = { plan: state.selectedPlan };
+    if (state.couponCode) body.couponCode = state.couponCode;
+    if (PARTNER) { body.partner = PARTNER.id; body.partnerRedirectUri = PARTNER.redirectUri; }
+    return body;
+  }
+
+  async function initPartner() {
+    let app;
+    try {
+      app = await api(`/api/partner/app?${partnerQuery()}`, { auth: false });
+    } catch (err) {
+      document.getElementById('step-indicator').hidden = true;
+      document.querySelector('.wizard-panel').innerHTML = `
+        <div class="connect-box" role="alert">
+          <h3>This connect link does not work</h3>
+          <p>${esc(err.message)}</p>
+        </div>`;
+      return false;
+    }
+    PARTNER.name = app.name;
+    const name = esc(app.name);
+    setBanner('partner-banner', `Connecting Wasi to ${name}. ${name} will send your WhatsApp messages and read your Facebook leads through Wasi.`, infoIconSvg);
+    document.querySelector('[data-dot="4"] .lbl').textContent = 'Allow';
+
+    // Existing Wasi clients log in here instead of signing up again.
+    const foot = document.getElementById('step1-foot');
+    foot.innerHTML = 'Already have a Wasi account? <button type="button" class="btn-link" id="partner-login-toggle">Log in instead</button>';
+    document.getElementById('partner-login-toggle').addEventListener('click', (e) => {
+      const loginForm = document.getElementById('partner-login-form');
+      const toLogin = loginForm.hidden;
+      loginForm.hidden = !toLogin;
+      document.getElementById('step1-form').hidden = toLogin;
+      document.getElementById('google-signin').style.display = toLogin ? 'none' : '';
+      document.querySelector('[data-step="1"] h2').textContent = toLogin ? 'Log in to Wasi' : 'Create your account';
+      e.currentTarget.textContent = toLogin ? 'Create an account instead' : 'Log in instead';
+      showStep1Error('');
+    });
+    document.getElementById('partner-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showStep1Error('');
+      const btn = document.getElementById('partner-login-submit');
+      btn.disabled = true;
+      try {
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          auth: false,
+          body: { email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-password').value },
+        });
+        state.token = data.token;
+        localStorage.setItem('client_token', data.token);
+        localStorage.setItem('client_info', JSON.stringify(data.client));
+        resumeSession();
+      } catch (err) {
+        showStep1Error(err.message || 'Could not log in.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // The partner's own plan is the only one offered here.
+    if (app.plan) {
+      PLAN_PRICING_INR[app.plan.id] = app.plan.price_inr;
+      document.getElementById('plan-options').innerHTML = `
+        <label class="plan-option selected" data-plan="${esc(app.plan.id)}">
+          <div class="plan-option-main"><span class="radio"></span><div>
+            <div class="plan-option-name">${esc(app.plan.id)}</div>
+            <div class="plan-option-desc">WhatsApp and Facebook leads through ${name}. No message limit from Wasi.</div></div></div>
+          <div class="plan-option-price">₹${Number(app.plan.price_inr).toLocaleString('en-IN')}<small>/mo</small></div>
+        </label>`;
+      selectPlan(app.plan.id);
+      document.querySelector('.coupon-box').style.display = 'none';
+    }
+    return true;
+  }
+
+  async function renderPartnerConsent() {
+    document.getElementById('done-panel').hidden = true;
+    const box = document.getElementById('partner-consent');
+    box.hidden = false;
+    box.innerHTML = '<div class="connect-box"><div class="connect-icon"><span class="spinner"></span></div><h3>Checking your account…</h3></div>';
+    let c;
+    try {
+      c = await api(`/api/partner/consent?${partnerQuery()}`);
+    } catch (err) {
+      box.innerHTML = `<div class="connect-box" role="alert"><h3>Could not check your account</h3><p>${esc(err.message)}</p></div>`;
+      return;
+    }
+    const name = esc(c.partnerName);
+    const number = c.phoneNumber ? esc(c.phoneNumber) : 'your WhatsApp number';
+    let problem = '';
+    let fixStep = 0;
+    if (c.blocked) { problem = 'Pay for your plan first.'; fixStep = 2; }
+    else if (!c.wabaConnected) {
+      problem = c.wabaStatus === 'needs_manual_resolution'
+        ? 'Your WhatsApp connection needs a check by the Wasi team. We will finish it and email you; then open this link again.'
+        : 'Connect your WhatsApp number first.';
+      fixStep = c.wabaStatus === 'needs_manual_resolution' ? 0 : 3;
+    }
+    box.innerHTML = `
+      <h2>Allow ${name} to use your Wasi account?</h2>
+      <p class="panel-sub">${name} will be able to:</p>
+      <ul class="partner-scopes">
+        <li>send WhatsApp messages from ${number}</li>
+        <li>create, change and delete your message templates</li>
+        <li>read leads from the Facebook Pages you connect in Wasi</li>
+        <li>receive your incoming messages and delivery updates</li>
+      </ul>
+      <p class="panel-sub">You can disconnect ${name} at any time in Wasi, under Settings &gt; Developer.</p>
+      ${c.otherWebhookUrl ? `<label class="partner-webhook-ok"><input type="checkbox" id="partner-replace-webhook" />
+        Replace my current webhook (${esc(c.otherWebhookUrl)}). Your messages will go to ${name} instead.</label>` : ''}
+      ${problem ? `<div class="form-warn-banner visible" role="alert">${infoIconSvg}<span>${esc(problem)}</span></div>` : ''}
+      <div class="form-error-banner" id="partner-consent-error"></div>
+      <div class="wizard-actions">
+        <button type="button" class="btn btn-secondary" id="partner-deny">Deny</button>
+        <span class="spacer"></span>
+        ${fixStep ? `<button type="button" class="btn btn-secondary" id="partner-fix">${fixStep === 2 ? 'Go to payment' : 'Connect WhatsApp'}</button>` : ''}
+        <button type="button" class="btn btn-primary" id="partner-allow" ${problem ? 'disabled' : ''}>Allow</button>
+      </div>`;
+    document.getElementById('partner-deny').addEventListener('click', () => decidePartner(false));
+    document.getElementById('partner-allow').addEventListener('click', () => decidePartner(true));
+    document.getElementById('partner-fix')?.addEventListener('click', () => goToStep(fixStep));
+  }
+
+  async function decidePartner(allow) {
+    setBanner('partner-consent-error', '');
+    document.querySelectorAll('#partner-consent button').forEach((b) => { b.disabled = true; });
+    try {
+      const r = await api('/api/partner/authorize', {
+        method: 'POST',
+        body: {
+          partner: PARTNER.id,
+          redirect_uri: PARTNER.redirectUri,
+          state: PARTNER.state,
+          allow,
+          replaceWebhook: Boolean(document.getElementById('partner-replace-webhook')?.checked),
+        },
+      });
+      window.location.assign(r.redirect);
+    } catch (err) {
+      setBanner('partner-consent-error', esc(err.message));
+      document.querySelectorAll('#partner-consent button').forEach((b) => { b.disabled = false; });
+      if (err.status === 402 || err.body?.code === 'whatsapp_not_connected') document.getElementById('partner-allow').disabled = true;
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Small fetch helper
   // ---------------------------------------------------------------------
   async function api(path, { method = 'GET', body, auth = true, timeoutMs = 45_000 } = {}) {
@@ -88,7 +251,7 @@
     renderStepIndicator();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (n === 3) initStep3();
-    if (n === 4) renderDoneSummary();
+    if (n === 4) { if (PARTNER) renderPartnerConsent(); else renderDoneSummary(); }
   }
 
   // ---------------------------------------------------------------------
@@ -404,7 +567,7 @@
     try {
       const data = await api('/api/billing/checkout', {
         method: 'POST',
-        body: state.couponCode ? { plan: state.selectedPlan, couponCode: state.couponCode } : { plan: state.selectedPlan },
+        body: checkoutBody(),
       });
       state.subscription = data.subscription;
 
@@ -478,7 +641,7 @@
     document.querySelector('[data-back="1"]').addEventListener('click', () => goToStep(1));
 
     api('/api/billing/plans').then((plans) => {
-      PLAN_PRICING_INR = Object.fromEntries(plans.map((p) => [p.id, p.price_inr]));
+      Object.assign(PLAN_PRICING_INR, Object.fromEntries(plans.map((p) => [p.id, p.price_inr])));
     }).catch(() => { /* keep the fallback defaults */ });
   }
 
@@ -672,23 +835,31 @@
     document.querySelector('[data-back="2"]').addEventListener('click', () => goToStep(2));
     document.getElementById('step3-next-btn').addEventListener('click', () => goToStep(4));
 
-    // If already logged in from an earlier attempt in this browser, skip step 1
-    // - and step 2 too once the account is paid.
-    const savedClient = localStorage.getItem('client_info');
-    if (state.token && savedClient) {
-      try {
-        state.client = JSON.parse(savedClient);
-        goToStep(2);
-        api('/api/auth/me').then((client) => {
-          state.client = client;
-          if (client.status === 'payment_confirmed' || client.status === 'active') {
-            state.checkoutOutcome = 'success';
-            goToStep(3);
-          }
-        }).catch(() => { /* stay on the plan step */ });
-      } catch (_) { /* ignore malformed cache */ }
-    }
-
     renderStepIndicator();
+    if (PARTNER) initPartner().then((ok) => { if (ok) resumeSession(); });
+    else resumeSession();
   });
+
+  // If already logged in from an earlier attempt in this browser, skip step 1
+  // - and step 2 too once the account is paid (and, for a partner connect,
+  // step 3 too once WhatsApp is connected).
+  function resumeSession() {
+    const savedClient = localStorage.getItem('client_info');
+    if (!state.token || !savedClient) return;
+    try {
+      state.client = JSON.parse(savedClient);
+      goToStep(2);
+      api('/api/auth/me').then(async (client) => {
+        state.client = client;
+        if (client.status === 'payment_confirmed' || client.status === 'active') {
+          state.checkoutOutcome = 'success';
+          if (PARTNER) {
+            const c = await api(`/api/partner/consent?${partnerQuery()}`).catch(() => null);
+            if (c?.wabaConnected) { goToStep(4); return; }
+          }
+          goToStep(3);
+        }
+      }).catch(() => { /* stay on the plan step */ });
+    } catch (_) { /* ignore malformed cache */ }
+  }
 })();

@@ -6,6 +6,7 @@ const { authLimiter, webhookLimiter, apiLimiter } = require('./middleware/rateLi
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { apiV1NotFoundHandler, apiV1ErrorHandler } = require('./middleware/apiV1ErrorHandler');
 const { requireClientAuth } = require('./middleware/requireClientAuth');
+const partnerRoutes = require('./routes/partner');
 const { requireClientOrTeamAuth } = require('./middleware/requireClientOrTeamAuth');
 const { requireActiveSubscription } = require('./middleware/requireActiveSubscription');
 const { requireAdminAuth } = require('./middleware/requireAdminAuth');
@@ -190,6 +191,10 @@ function createApp() {
   app.use('/api/tags', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, tagsRouter);
   app.use('/api/onboarding', requireClientAuth, requireActiveSubscription, withTenantContext, onboardingRouter);
   app.use('/api/billing', requireClientAuth, withTenantContext, billingRouter);
+  // Connect with Wasi (build-docs/features/partner-connect.md): the public part
+  // (connect-link lookup, the partner server's code exchange) needs no session.
+  app.use('/api/partner', partnerRoutes.publicRouter);
+  app.use('/api/partner', requireClientOrTeamAuth, partnerRoutes.router);
   app.use('/api/broadcasts', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, broadcastsRouter);
   app.use('/api/contact-lists', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactListsRouter);
   app.use('/api/contact-segments', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactSegmentsRouter);

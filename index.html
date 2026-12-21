@@ -198,6 +198,7 @@
           <dt>WhatsApp</dt><dd id="api-only-whatsapp">Checking...</dd>
           <dt>Facebook Pages for leads</dt><dd id="api-only-pages">Checking...</dd>
         </dl>
+        <div class="list-card mb-4" id="api-only-connected" hidden></div>
         <button type="button" class="btn-primary btn-auto btn-block mb-3" id="api-only-pages-btn">Connect Facebook Pages</button>
         <button type="button" class="btn-secondary btn-auto btn-block mb-3" id="api-only-billing-btn">Billing and plan</button>
         <button type="button" class="btn-secondary btn-auto btn-block" id="api-only-logout-btn">Log out</button>
@@ -1937,6 +1938,12 @@
                 </div>
 
                 <div id="inner-tab-dev-apikeys" class="inner-tab-panel active" role="tabpanel">
+                <!-- Connect with Wasi (build-docs/features/partner-connect.md) -->
+                <div class="profile-form-card settings-card-wide" id="connected-apps-card" hidden>
+                  <h3 class="settings-card-title">Connected apps</h3>
+                  <p class="settings-help">Apps you allowed with &ldquo;Connect with Wasi&rdquo;. Disconnect stops the app&rsquo;s key and its webhook at once.</p>
+                  <div class="list-card" id="connected-apps-list"></div>
+                </div>
                 <div class="profile-form-card settings-card-wide">
                   <h3 class="settings-card-title">API keys</h3>
                   <p class="settings-help">

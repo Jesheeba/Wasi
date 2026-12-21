@@ -1,5 +1,10 @@
 # Testing
 
+## partner-connect, 2026-12-21
+- partnerConnect.test.js 8/8 (AC1 exact redirect, AC2 code -> key + webhook + Lead Ads on, deny, AC3 replay revokes, bad secret/expired/mismatched/webhook host, payment/WhatsApp/webhook-replace checks, AC5 disconnect, AC6 nothing logged) and partnerConnectUI.test.js 4/4 (bad link page, log in -> Allow -> back with a code that exchanges, new account sees only the Zeedra plan and checkout sends the connect request, Settings > Developer Disconnect). Private embedded Postgres :5546; migration 143 rolled back and re-applied.
+- partnerPlan AC2 updated: the partner name alone no longer passes the checkout guard (deliberate tightening).
+- Regression 133/137 (partnerPlan{,UI}, unpaidSignupBlock, api, settingsRedesign, accessibility, apiKeysSelfServe, clientSuspensionPaywall, leadAds, socialAccess, marketingBrand, oneSystem, publicApiDocs, googleLogin, webhookForwarding). The 4 failures are the same pre-existing ones listed under partner-plan.
+
 ## partner-plan, 2026-12-21
 - partnerPlan.test.js 6/6 (AC1-AC6) and partnerPlanUI.test.js 2/2 (API-only page on login, and the 403 fallback when login lacks the flag), private embedded Postgres :5546 with migration 142 (applied, rolled back and re-applied).
 - Regression 114/118 across clientSuspensionPaywall, ctwaAdsPage, googleLogin, instagramPage, leadAds, leadAdsUI, socialAccess, teamMemberAuth, unpaidSignupBlock, api, settingsRedesign, accessibility, hubApiTemplateEditDelete. The 4 failures are not this change:
