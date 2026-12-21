@@ -1,0 +1,237 @@
+# Zeedra on Wasi: setup and integration handover
+
+For: whoever builds the Zeedra side (the Zeedra Claude session or a developer),
+plus the steps only the owner can do. Written 2026-12-21. Wasi side is live at
+`https://wasi.sirahagents.com` (commit 3f86940).
+
+## 1. What Zeedra gets and what it must not build
+
+Wasi is already the WhatsApp gateway: Meta Embedded Signup, Meta tokens,
+number registration, template submission and sync, signed and retried
+webhooks, and Facebook Lead Ads. **Do not build `services/wasi` or any
+gateway.** Zeedra never holds a Meta token or App Secret.
+
+Each Zeedra tenant gets its own Wasi account, its own WhatsApp number, its
+own Wasi API key and its own webhook secret. The tenant pays Wasi ₹2,500 a
+month (the "Zeedra" plan, no Wasi message limit; Meta bills its own charges
+to the tenant's WhatsApp account). A tenant on that plan cannot make its own
+API keys and cannot use the Wasi inbox: Zeedra is their screen.
+
+## 2. Who does what
+
+| Step | Who |
+|---|---|
+| Give Wasi Zeedra's production callback URL and webhook host | Owner |
+| Register Zeedra on Wasi (`scripts/create-partner-app.js`), receive the partner secret | Wasi session / owner |
+| Put the secret in Zeedra's server environment as `WASI_PARTNER_SECRET` | Owner |
+| Build the Zeedra side (sections 4-8) | Zeedra session |
+| End-to-end test with one tenant (section 10) | Owner |
+
+## 3. Environment variables in Zeedra
+
+Replace the current `WASI_API_KEY` and `WASI_SIGNING_SECRET` (they belong to
+the old gateway idea and are not used by Wasi):
+
+```
+WASI_URL=https://wasi.sirahagents.com
+WASI_PARTNER_SECRET=wps_...        # given once by Wasi; server only, never logged
+```
+
+Per-tenant values live in the database, not in env (section 5).
+
+## 4. Connect button ("Connect WhatsApp")
+
+1. Create a random `state` (32+ bytes), store it in the tenant's server-side
+   session together with the tenant id.
+2. Redirect the browser to:
+
+```
+https://wasi.sirahagents.com/marketing/signup.html
+  ?partner=zeedra
+  &redirect_uri=<the exact registered callback URL>
+  &state=<state>
+```
+
+`redirect_uri` must match the registered URL character for character (no
+extra query string). Any mismatch shows an error page on Wasi and nothing
+comes back.
+
+What the tenant does on Wasi: sign up or log in, pay ₹2,500 (Razorpay),
+connect their WhatsApp number through Meta's popup, then click **Allow**
+("Zeedra will be able to send WhatsApp messages, create, change and delete
+templates, read leads, receive messages and delivery updates"). A tenant who
+is already paid and connected goes straight to Allow.
+
+## 5. Callback route (server side)
+
+Wasi sends the browser back to `redirect_uri` with either
+`?code=...&state=...` or `?error=access_denied&state=...`.
+
+1. Check `state` equals the stored one (constant-time), then discard it.
+2. `error=access_denied`: show "WhatsApp not connected" with a retry button.
+3. Otherwise, **from the server only**, exchange the code (it works once,
+   for 10 minutes):
+
+```
+POST https://wasi.sirahagents.com/api/partner/token
+Content-Type: application/json
+
+{
+  "partner": "zeedra",
+  "secret": "<WASI_PARTNER_SECRET>",
+  "code": "<code>",
+  "redirect_uri": "<the same registered callback URL>",
+  "webhook_url": "https://<registered webhook host>/api/webhooks/wasi/<zeedraTenantId>"
+}
+```
+
+`webhook_url` must be `https` on the registered host. Putting the Zeedra
+tenant id in the path tells the webhook route which tenant (and which
+secret) a delivery belongs to.
+
+Response `200` (shown once; store it now, encrypted at rest):
+
+```json
+{
+  "clientId": "uuid of the Wasi account",
+  "apiKey": "wasi_...",
+  "webhookSecret": "hex",
+  "phoneNumber": "+91 ...",
+  "displayName": "Business name on WhatsApp",
+  "qualityRating": "GREEN"
+}
+```
+
+Errors: `401 {"error":"invalid_client"}` (wrong partner secret),
+`400 {"error":"invalid_grant"}` (code used, expired, or for another
+redirect), `400 {"error":"invalid_request"}` (missing field, or webhook not
+https on the registered host). Never retry with the same code; send the
+tenant through Connect again. A code used twice also cancels the key it
+gave out.
+
+Suggested tenant fields (Prisma): `wasiClientId`, `wasiApiKey` (encrypted),
+`wasiWebhookSecret` (encrypted), `wasiPhoneNumber`, `wasiDisplayName`,
+`wasiQualityRating`, `wasiConnectedAt`, `wasiStatus`
+(`connected | reconnect_needed | payment_needed`).
+
+Connecting again (same tenant) gives a new key and a new webhook secret and
+cancels the old key: overwrite both.
+
+## 6. Calling Wasi
+
+Every call: `Authorization: Bearer <tenant wasiApiKey>`, JSON body. No other
+signing. Full field lists: https://wasi.sirahagents.com/developers
+
+| Purpose | Call |
+|---|---|
+| Account, number, quality, limit | `GET /api/v1/account` |
+| List / read templates | `GET /api/v1/templates`, `GET /api/v1/templates/{id}` |
+| Create template | `POST /api/v1/templates` (JSON, or multipart `data` + `file` for an image/video/document header) |
+| Edit template | `PUT /api/v1/templates/{id}` (goes back to Meta review; old text keeps sending meanwhile) |
+| Delete template | `DELETE /api/v1/templates/{id}` → 204 |
+| Send | `POST /api/v1/messages` |
+| Leads | `GET /api/v1/leads?since=<next_since>` (first call without `since`; `next_since: null` = caught up) |
+
+Create a template:
+
+```json
+{
+  "name": "order_shipped",
+  "category": "Utility",
+  "language": "en_US",
+  "body": "Hi {{customer_name}}, your order {{order_id}} has shipped.",
+  "bodyParamExamples": { "customer_name": "Priya", "order_id": "4821" }
+}
+```
+
+Variables are named (`{{customer_name}}`), never `{{1}}`. Only templates Meta
+has approved can be sent; status arrives by webhook
+(`message_template_status_update`) or `GET /api/v1/templates`.
+
+Send a template (works any time, needs Meta approval):
+
+```json
+{ "to": "919876543210", "type": "template", "template": "order_shipped",
+  "params": { "customer_name": "Priya", "order_id": "4821" } }
+```
+
+Send free text (only within 24 hours of the customer's last message):
+
+```json
+{ "to": "919876543210", "type": "text", "body": "Thanks, we will call you at 4 pm." }
+```
+
+Phone numbers: digits with country code, e.g. `919876543210`.
+
+Error shape on `/api/v1/*`: `{ "error": { "code": "...", "message": "..." } }`.
+Handle at least:
+
+| Status | Meaning | Zeedra should |
+|---|---|---|
+| 401 | Key cancelled (tenant disconnected in Wasi, or reconnected) | set `reconnect_needed`, show "Reconnect WhatsApp" |
+| 402 | Wasi plan unpaid or suspended | set `payment_needed`, link to `https://wasi.sirahagents.com/app` (Billing) |
+| 409 / 400 | Request problem (template not approved, window closed, params mismatch...) | show `error.message` to the user |
+| 429 | Rate limited | retry after `X-RateLimit-Reset` |
+| 502 | Meta refused | show `error.message`; do not retry blindly |
+
+## 7. Webhook route `/api/webhooks/wasi/[tenantId]`
+
+1. Read the **raw** body (before JSON parsing).
+2. Load the tenant by `tenantId`; unknown tenant → 404.
+3. Check `x-wasi-signature-256` equals
+   `"sha256=" + HMAC-SHA256(tenant.wasiWebhookSecret, rawBody)` as hex, with
+   a constant-time compare. Mismatch → 401. (No timestamp is involved.)
+4. Answer 200 quickly, then process. Wasi retries failed deliveries with
+   backoff, so make processing idempotent (dedupe on `data.message_id`,
+   lead `id`, etc.).
+
+Body: `{ "event": "...", "data": { ... } }`. Events:
+
+| Event | Use |
+|---|---|
+| `message.received` | incoming customer message (`data.contact.wa_id`, `data.message.body`) |
+| `message.status` | sent / delivered / read / failed for a message you sent (`data.message_id`, `data.error`) |
+| `message_template_status_update` | template APPROVED / REJECTED (`data.reason`) |
+| `account_update` | account-level news from Meta about the tenant's WhatsApp account (e.g. restrictions, limit changes): show it, do not act on it automatically |
+| `lead.received` | a new Facebook lead form submission |
+
+## 8. Facebook leads
+
+Leads come from the tenant's own Facebook Pages, connected in Wasi (Wasi
+holds Meta's Lead Ads permission). In Zeedra, add a link "Connect Facebook
+Pages" to `https://wasi.sirahagents.com/app`: the tenant logs in and sees the
+page "Your WhatsApp runs through Zeedra" with a **Connect Facebook Pages**
+button. New leads then arrive as `lead.received` webhooks; use
+`GET /api/v1/leads` to backfill or catch up.
+
+## 9. Disconnect
+
+The tenant can disconnect Zeedra from Wasi (the same page, "Connected apps").
+Zeedra's key then answers 401 and webhooks stop: show "Reconnect WhatsApp".
+Zeedra has no disconnect call of its own; to disconnect from Zeedra, delete
+the stored key and secret and tell the tenant to disconnect in Wasi too.
+
+## 10. Go-live checklist (owner)
+
+1. Send the Wasi session: Zeedra's production callback URL (e.g.
+   `https://app.zeedra.in/api/wasi/callback`) and webhook host (e.g.
+   `app.zeedra.in`).
+2. Wasi runs on the server:
+   `node scripts/create-partner-app.js --id=zeedra --name=Zeedra --redirect=<callback URL> --webhook-host=<host>`
+   and gives you the secret once. Put it in Zeedra's server env as
+   `WASI_PARTNER_SECRET`; never paste it into chat, tickets or logs. Running
+   the script again issues a new secret (the old one stops working).
+3. Deploy Zeedra with sections 4-9.
+4. Test with one tenant: Connect → sign up → pay ₹2,500 → connect a test
+   WhatsApp number → Allow → back in Zeedra showing the number. Create a
+   template in Zeedra and see it in WhatsApp Manager; after approval send one
+   test message (to 9092766740 only). Disconnect in Wasi → Zeedra shows
+   "Reconnect".
+5. Wasi-side checks are manual tests #69 and #70 in
+   `build-docs/MANUAL_TESTS.md` of the Wasi repo.
+
+## Reference
+
+- Contract details and edge cases: Wasi repo `build-docs/features/partner-connect.md` ("As built").
+- Plan rules: Wasi repo `build-docs/features/partner-plan.md`.
+- Public API reference: https://wasi.sirahagents.com/developers
