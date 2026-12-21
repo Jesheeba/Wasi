@@ -64,10 +64,13 @@ test('AC4: IndexNow key file is served and matches its file name', async () => {
   assert.equal((await res.text()).trim(), key);
 });
 
-test('AC4b: Google Search Console ownership file is served with the exact text Google checks', async () => {
-  const res = await fetch(`${base}/googleaf8086af7d959fad.html`);
-  assert.equal(res.status, 200);
-  assert.equal(await res.text(), 'google-site-verification: googleaf8086af7d959fad.html');
+test('AC4b: Google Search Console ownership files are served with the exact text Google checks; others 404', async () => {
+  for (const name of ['googleaf8086af7d959fad', 'google8e3af917605c766e']) {
+    const res = await fetch(`${base}/${name}.html`);
+    assert.equal(res.status, 200, name);
+    assert.equal(await res.text(), `google-site-verification: ${name}.html`);
+  }
+  assert.equal((await fetch(`${base}/google0000000000000000.html`)).status, 404);
 });
 
 test('AC5: landing page has canonical, Open Graph, Twitter card and a served OG image', async () => {

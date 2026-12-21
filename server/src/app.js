@@ -285,8 +285,14 @@ function createApp() {
   app.use(blog.router);
   app.get('/llms.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'llms.txt')));
   app.get('/dc70f954122d4687b16109d54191de3a.txt', (req, res) => res.type('text/plain').sendFile(path.join(SEO_DIR, 'indexnow-key.txt')));
-  // Google Search Console ownership file (URL-prefix property https://wasi.sirahagents.com/). Keep it: removing it unverifies the site.
-  app.get('/googleaf8086af7d959fad.html', (req, res) => res.type('text/html').sendFile(path.join(SEO_DIR, 'google-site-verification.html')));
+  // Google Search Console ownership files (URL-prefix property https://wasi.sirahagents.com/),
+  // one per verified Google account. Keep them: removing one unverifies that account.
+  const GOOGLE_VERIFY = new Set(['googleaf8086af7d959fad', 'google8e3af917605c766e']);
+  app.get(/^\/(google[a-f0-9]{16})\.html$/, (req, res, next) => {
+    const name = req.params[0];
+    if (!GOOGLE_VERIFY.has(name)) return next();
+    res.type('text/html').send(`google-site-verification: ${name}.html`);
+  });
   // Public API reference (build-docs/features/public-api-docs.md) - no auth.
   // Bare /api is where developers guess first - send them to the docs.
   app.get(['/api', '/api/'], (req, res) => res.redirect(302, '/developers'));
