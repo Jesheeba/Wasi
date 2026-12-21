@@ -1,14 +1,14 @@
 id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 1,basics,What is the WhatsApp Business API? A plain guide for Indian small businesses,whatsapp business api for small business india,learn,owner,Embedded Signup onboarding,2,planned
 2,basics,WhatsApp Business app vs API: when an Indian SMB should switch,when to switch from whatsapp business app to api,compare,owner,Coexistence onboarding,2,planned
-3,basics,"How to get the WhatsApp Business API in India, step by step",how to get whatsapp business api in india,buy,owner,Embedded Signup onboarding,2,planned
+3,basics,"How to get the WhatsApp Business API in India, step by step",how to get whatsapp business api in india,buy,owner,Embedded Signup onboarding,2,published
 4,basics,WhatsApp coexistence: keep your phone app and add the API on the same number,whatsapp business app and api same number,learn,owner,"Coexistence onboarding, shared inbox",1,published
 5,basics,Can you get the WhatsApp Business API without a website?,whatsapp business api without website,learn,owner,Embedded Signup onboarding,3,planned
 6,basics,Documents accepted for Meta business verification in India,meta business verification documents india,learn,owner,Onboarding guide,2,planned
 7,basics,Meta business verification rejected: what to check and resubmit,meta business verification rejected,fix,owner,Onboarding guide,2,planned
 8,basics,"The WhatsApp 24-hour customer service window, explained with examples",whatsapp 24 hour window,learn,ops,Inbox reply window indicator,2,published
 9,basics,Why you cannot reply to a customer after 24 hours (and what to send instead),cannot reply whatsapp after 24 hours,fix,ops,Send template from inbox,2,planned
-10,basics,"One WhatsApp number, five staff: how a shared team inbox works",whatsapp shared inbox multiple agents,buy,owner,"Shared Team Inbox, assignment, notes",2,planned
+10,basics,"One WhatsApp number, five staff: how a shared team inbox works",whatsapp shared inbox multiple agents,buy,owner,"Shared Team Inbox, assignment, notes",2,published
 11,basics,WhatsApp display name rejected: Meta's naming rules and how to fix it,whatsapp display name rejected,fix,owner,Display name change in Settings,2,planned
 12,basics,Green tick vs Meta Verified: which one can an Indian SMB actually get?,whatsapp green tick vs meta verified,compare,owner,Green tick (OBA) application,2,planned
 13,basics,WhatsApp green tick application refused: common reasons and next steps,whatsapp green tick rejected,fix,owner,Green tick (OBA) application,3,planned
@@ -41,9 +41,9 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 40,templates,WhatsApp template variable rules: named vs numbered parameters,whatsapp template variables rules,learn,developer,Template validation,2,planned
 41,templates,Template rejected for too many variables for its length,whatsapp template too many variables,fix,marketer,Words-to-variables warning,2,planned
 42,templates,Why a variable cannot start or end a WhatsApp template,whatsapp template variable at start,fix,marketer,Template validation,3,planned
-43,templates,How to edit an approved WhatsApp template without deleting it,edit approved whatsapp template,learn,marketer,Template edit in place,2,planned
+43,templates,How to edit an approved WhatsApp template without deleting it,edit approved whatsapp template,learn,marketer,Template edit in place,2,published
 44,templates,"How long WhatsApp template approval takes, and what slows it",whatsapp template approval time,learn,marketer,Template status sync,2,planned
-45,templates,"WhatsApp templates with an image, video or PDF header",whatsapp template with image header,learn,marketer,Media header templates,2,planned
+45,templates,"WhatsApp templates with an image, video or PDF header",whatsapp template with image header,learn,marketer,Media header templates,2,published
 46,templates,"WhatsApp template buttons: quick reply, website and call buttons",whatsapp template buttons,learn,marketer,Template builder,3,planned
 47,templates,Setting up an OTP template with a copy-code button,whatsapp otp template copy code,learn,developer,Authentication templates,2,planned
 48,templates,Meta's template library: pre-approved utility templates you can use today,whatsapp template library meta,learn,marketer,Meta template library,3,planned
@@ -65,7 +65,7 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 64,campaigns,Wrong name or number in a WhatsApp campaign: variable mistakes to avoid,whatsapp broadcast wrong variable,fix,marketer,Campaign variable check,3,planned
 65,campaigns,How to schedule a WhatsApp broadcast,schedule whatsapp broadcast,learn,marketer,Scheduled campaigns,3,planned
 66,campaigns,"Reading a WhatsApp campaign report: sent, delivered, read, failed",whatsapp campaign report delivered read,learn,marketer,Campaign detail view,2,planned
-67,campaigns,Import contacts from Excel or CSV into a WhatsApp CRM,import contacts csv whatsapp,learn,ops,CSV import window,2,planned
+67,campaigns,Import contacts from Excel or CSV into a WhatsApp CRM,import contacts csv whatsapp,learn,ops,CSV import window,2,published
 68,campaigns,Segment WhatsApp contacts by tags and custom fields,whatsapp contact segmentation,learn,marketer,Segment builder,3,planned
 69,campaigns,WhatsApp drip sequences that stop when the customer replies,whatsapp drip campaign,learn,marketer,Sequences,2,planned
 70,campaigns,How many WhatsApp marketing messages a week is too many?,whatsapp marketing message frequency,learn,marketer,Campaign recipient review,3,planned
@@ -75,7 +75,7 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 74,campaigns,Send sales from WhatsApp chats back to Meta (Conversions API),whatsapp conversions api ctwa,learn,marketer,Ad lead feedback to Meta,3,planned
 75,campaigns,Click-to-WhatsApp ads cost per lead in India: how to measure it,click to whatsapp ads cost per lead india,learn,marketer,Ad spend and cost per lead,3,planned
 76,automation,Build a WhatsApp chatbot without code: visual flow builder guide,whatsapp chatbot builder no code,buy,owner,Visual flow builder,2,planned
-77,automation,Keyword auto reply on the WhatsApp Business API,whatsapp keyword auto reply,learn,ops,Automation rules,2,planned
+77,automation,Keyword auto reply on the WhatsApp Business API,whatsapp keyword auto reply,learn,ops,Automation rules,2,published
 78,automation,Automatic welcome message for first-time customers,whatsapp welcome message automation,learn,marketer,New chat trigger,3,planned
 79,automation,Away message outside business hours on the API,whatsapp business api away message,learn,ops,"Catch-all rule, AI schedule",2,planned
 80,automation,AI assistant vs button chatbot: which should your business use?,whatsapp ai assistant vs chatbot,compare,owner,"AI assistant, flow builder",2,planned
@@ -83,7 +83,7 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 82,automation,When a WhatsApp bot should hand the chat to a person,whatsapp chatbot human handover,learn,ops,"Needs-a-person alert, handover",2,planned
 83,automation,Collect a lead's name and requirement inside a WhatsApp chatbot,whatsapp chatbot lead capture,learn,marketer,Capture Reply step,3,planned
 84,automation,WhatsApp interactive buttons and list messages explained,whatsapp interactive list message,learn,developer,Send list and button steps,3,planned
-85,automation,WhatsApp Flows forms: build a lead form without code,whatsapp flows lead form,learn,marketer,WhatsApp Flows forms,2,planned
+85,automation,WhatsApp Flows forms: build a lead form without code,whatsapp flows lead form,learn,marketer,WhatsApp Flows forms,2,published
 86,automation,Appointment booking form on WhatsApp with live free slots,whatsapp appointment booking form,buy,owner,Live booking forms,2,planned
 87,automation,Start a WhatsApp conversation flow from a QR code,whatsapp qr code automation,learn,marketer,QR code trigger,3,planned
 88,automation,"Ice breakers, commands and welcome screen on WhatsApp",whatsapp ice breakers,learn,marketer,WhatsApp quick wins,3,planned
@@ -116,13 +116,13 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 115,industry,WhatsApp for hospitals: OPD updates and report-ready alerts,whatsapp for hospitals,buy,owner,"Utility templates, shared inbox",3,planned
 116,industry,WhatsApp for distributors and manufacturers: B2B orders,whatsapp for distributors b2b,buy,owner,"Catalog messages, contact lists",3,planned
 117,industry,WhatsApp for CA firms: document reminders and due-date alerts,whatsapp for chartered accountants,buy,owner,"Sequences, templates",3,planned
-118,integrations,"WooCommerce order updates on WhatsApp, step by step (official API)",woocommerce whatsapp order notification,buy,owner,WooCommerce integration,1,planned
+118,integrations,"WooCommerce order updates on WhatsApp, step by step (official API)",woocommerce whatsapp order notification,buy,owner,WooCommerce integration,1,published
 119,integrations,n8n + WhatsApp: send templates and receive replies,n8n whatsapp integration,learn,developer,"n8n node, Hub API, webhooks",1,published
 120,integrations,n8n WhatsApp node says success but no message arrives,n8n whatsapp message not received,fix,developer,Hub API delivery status,2,planned
 121,integrations,Zapier and WhatsApp: trigger a Zap on every new message,zapier whatsapp integration,learn,developer,Zapier app,2,planned
 122,integrations,WhatsApp webhooks: receive customer messages in your own CRM,whatsapp webhook receive messages,learn,developer,Webhook forwarding,2,planned
 123,integrations,"How to verify a WhatsApp webhook signature in Node, Python and PHP",verify whatsapp webhook signature,fix,developer,Webhook signing,3,planned
-124,integrations,Send a WhatsApp message with one API call (curl example),send whatsapp message api curl,learn,developer,Hub API,2,planned
+124,integrations,Send a WhatsApp message with one API call (curl example),send whatsapp message api curl,learn,developer,Hub API,2,published
 125,integrations,Connect WhatsApp to Claude and other AI assistants with MCP,whatsapp mcp server,learn,developer,MCP server,2,planned
 126,integrations,Send WhatsApp messages from Google Sheets,google sheets to whatsapp,learn,marketer,"Zapier, n8n",2,planned
 127,integrations,Send a WhatsApp message when someone fills your website form,website form to whatsapp,learn,marketer,"Hub API, Zapier",3,planned
@@ -133,7 +133,7 @@ id,cluster,title,primary_keyword,intent,reader,wasi_feature,priority,status
 132,integrations,Shopify vs WooCommerce for WhatsApp order notifications,shopify whatsapp order notification,compare,owner,WooCommerce integration,3,planned
 133,compliance,WhatsApp opt-in rules in India: Meta's policy and the DPDP Act,whatsapp opt in india,learn,owner,"Consent records, opt-in",2,planned
 134,compliance,The DPDP Act and WhatsApp marketing: what changes for SMBs,dpdp act whatsapp marketing,learn,owner,Marketing consent attestation,2,planned
-135,compliance,Handling STOP and unsubscribe requests on WhatsApp,whatsapp stop unsubscribe,learn,ops,Automatic opt-out on STOP,2,planned
+135,compliance,Handling STOP and unsubscribe requests on WhatsApp,whatsapp stop unsubscribe,learn,ops,Automatic opt-out on STOP,2,published
 136,compliance,Importing an old contact list without breaking opt-in rules,import contacts whatsapp opt in proof,learn,owner,CSV import with opt-in,3,planned
 137,compliance,WhatsApp Business account restricted or banned: what to do,whatsapp business api account banned,fix,owner,Account health monitoring,2,planned
 138,compliance,WhatsApp Commerce Policy: what you cannot sell or promote,whatsapp commerce policy prohibited items,learn,owner,Template validation,3,planned

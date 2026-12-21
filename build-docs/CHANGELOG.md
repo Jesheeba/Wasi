@@ -1,3 +1,8 @@
+## feat(blog-posts): 10 more reviewed posts (2026-12-21)
+- New: get-whatsapp-business-api-india, whatsapp-shared-inbox-multiple-agents, woocommerce-whatsapp-order-notification, import-contacts-csv-whatsapp, whatsapp-template-with-image-header, edit-approved-whatsapp-template, whatsapp-keyword-auto-reply, whatsapp-flows-lead-form, send-whatsapp-message-api-curl, whatsapp-stop-unsubscribe (topic-map rows marked published).
+- Each: writer agent checked Wasi claims against code; separate reviewer agent re-read every official source and the code. Notes with every claim and URL in `build-docs/blog/review-notes/2026-12-21/`.
+- facts.md: Flows example list corrected; pointer to the new facts.
+
 ## feat(partner-api-fixes): Wasi message id in status webhooks, partner revoke, customer files
 - `message.status` webhooks now carry `wasi_message_id` (the `id` a send returned), so a send queued with no WhatsApp id yet can be matched.
 - `POST /api/partner/revoke`: a partner app (Zeedra) can cancel a tenant's key from its own side; same effect as Disconnect in Wasi.

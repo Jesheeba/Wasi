@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp STOP and unsubscribe requests: how to handle them | Wasi</title>
+  <meta name="description" content="How to handle WhatsApp STOP and unsubscribe requests: what WhatsApp&#39;s policy asks for, typed STOP versus WhatsApp&#39;s own setting, and opting back in." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-stop-unsubscribe" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-stop-unsubscribe" />
+  <meta property="og:title" content="WhatsApp STOP and unsubscribe requests: how to handle them | Wasi" />
+  <meta property="og:description" content="How to handle WhatsApp STOP and unsubscribe requests: what WhatsApp&#39;s policy asks for, typed STOP versus WhatsApp&#39;s own setting, and opting back in." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp STOP and unsubscribe requests: how to handle them","description":"How to handle WhatsApp STOP and unsubscribe requests: what WhatsApp's policy asks for, typed STOP versus WhatsApp's own setting, and opting back in.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-stop-unsubscribe","url":"https://wasi.sirahagents.com/blog/whatsapp-stop-unsubscribe","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp stop unsubscribe","articleSection":"Compliance","wordCount":1682,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Compliance","item":"https://wasi.sirahagents.com/blog/category/compliance"},{"@type":"ListItem","position":3,"name":"WhatsApp STOP and unsubscribe requests: how to handle them","item":"https://wasi.sirahagents.com/blog/whatsapp-stop-unsubscribe"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does WhatsApp automatically stop messages when a customer replies STOP?","acceptedAnswer":{"@type":"Answer","text":"A typed STOP reaches your business as an ordinary message, and WhatsApp's Business Messaging Policy says you must respect the request. Your system, or your provider, has to record it and stop sending marketing to that person."}},{"@type":"Question","name":"What is WhatsApp error 131050?","acceptedAnswer":{"@type":"Answer","text":"Meta returns 131050 when the person has used WhatsApp's own setting to stop marketing messages from your business. The API accepts the request but does not deliver the message. Meta says not to retry."}},{"@type":"Question","name":"How does a customer opt back in after replying STOP?","acceptedAnswer":{"@type":"Answer","text":"The customer has to ask, for example by replying START. In Wasi only the contact's own reply lifts an opt-out; staff, CSV imports and the API cannot switch marketing back on for them."}},{"@type":"Question","name":"Can I still send order updates to someone who replied STOP?","acceptedAnswer":{"@type":"Answer","text":"In Wasi an opt-out blocks Marketing templates, while Utility templates and replies inside the 24-hour window can still be sent. If the person asked you to stop all messages, stop those too: the policy covers requests to discontinue communications, not only offers."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/compliance">Compliance</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp STOP and unsubscribe requests: how to handle them</h1>
+        <p class="blog-post-lede">How to handle WhatsApp STOP and unsubscribe requests: what WhatsApp&#39;s policy asks for, typed STOP versus WhatsApp&#39;s own setting, and opting back in.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-does-whatsapps-policy-ask-for">What does WhatsApp&#39;s policy ask for?</a></li><li><a href="#what-are-the-two-ways-a-customer-can-unsubscribe">What are the two ways a customer can unsubscribe?</a></li><li><a href="#which-messages-should-count-as-stop">Which messages should count as STOP?</a></li><li><a href="#what-should-happen-after-a-contact-opts-out">What should happen after a contact opts out?</a></li><li><a href="#how-does-a-contact-opt-back-in">How does a contact opt back in?</a></li><li><a href="#worked-example-a-chennai-saree-brands-festive-campaign">Worked example: a Chennai saree brand&#39;s festive campaign</a></li><li><a href="#what-about-indias-dpdp-act">What about India&#39;s DPDP Act?</a></li><li><a href="#a-checklist-for-your-opt-out-setup">A checklist for your opt-out setup</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>When a customer replies STOP or &quot;unsubscribe&quot; on WhatsApp, stop sending them marketing messages and keep them stopped until they ask to come back. WhatsApp&#39;s Business Messaging Policy says businesses &quot;must respect all requests (either on or off WhatsApp) by a person to block, discontinue, or otherwise opt out of communications from you via WhatsApp&quot;. A typed STOP reaches you as an ordinary message, so your system has to catch it; WhatsApp also gives users its own setting to stop marketing from your business, which shows up as error 131050.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Customers unsubscribe in two ways: typing a word like STOP, or using WhatsApp&#39;s own <strong>Offers and announcements</strong> setting. Handle both.</li>
+<li>Match the whole message, not a word inside it, or &quot;don&#39;t stop my delivery&quot; opts someone out by mistake.</li>
+<li>An opt-out should be sticky: only the customer can reverse it, for example by replying START.</li>
+<li>Keep a dated record of every opt-out and opt-in, with the message that caused it.</li>
+</ul>
+</blockquote>
+<h2 id="what-does-whatsapps-policy-ask-for">What does WhatsApp&#39;s policy ask for?</h2>
+<p>The Business Messaging Policy (last updated 23 September 2026, checked in December 2026) and Meta&#39;s opt-in guidance add up to three practical rules:</p>
+<ul>
+<li><strong>The channel does not matter.</strong> The policy covers requests made &quot;either on or off WhatsApp&quot;. A customer who says &quot;no more WhatsApp offers&quot; on a call, at the counter or by email has opted out as much as one who types STOP.</li>
+<li><strong>Make opting out easy.</strong> Under its best practices for opt-in, the policy asks businesses to &quot;Provide clear instructions for how people can opt out of receiving specific categories of messages or calls, and honor these requests&quot;, and to keep opt-in and opt-out flows &quot;clear and intuitive for users&quot;.</li>
+<li><strong>Ignoring it costs you.</strong> Meta&#39;s opt-in page notes that people can stop marketing messages from a business, block it or report it, and that Meta rate-limits businesses whose quality stays low for a sustained period.</li>
+</ul>
+<h2 id="what-are-the-two-ways-a-customer-can-unsubscribe">What are the two ways a customer can unsubscribe?</h2>
+<p>They look similar to the customer. They reach you in completely different ways.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Typed reply (STOP, Unsubscribe, a button)</th>
+<th>WhatsApp&#39;s Offers and announcements setting</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What the customer does</td>
+<td>Sends a message or taps a quick-reply button</td>
+<td>Uses a setting inside WhatsApp to stop marketing from your business</td>
+</tr>
+<tr>
+<td>What you receive</td>
+<td>An ordinary incoming message</td>
+<td>A <code>user_preferences</code> webhook with <code>value</code> set to <code>stop</code>, if you subscribe to it</td>
+</tr>
+<tr>
+<td>Your next marketing send</td>
+<td>Delivered, unless your own system blocks it</td>
+<td>Accepted by the API but not delivered: status <code>failed</code>, code 131050</td>
+</tr>
+<tr>
+<td>What it covers</td>
+<td>Whatever the customer meant; usually offers</td>
+<td>Marketing template messages</td>
+</tr>
+<tr>
+<td>How it is reversed</td>
+<td>The customer opts back in, for example with START</td>
+<td>The customer resumes in the setting; the webhook arrives with <code>value</code> set to <code>resume</code></td>
+</tr>
+</tbody></table></div>
+<p>The same setting also lets people mark your marketing as <strong>Interested</strong> or <strong>Not interested</strong>. Meta says &quot;Not interested&quot; can affect per-user marketing limits between you and that person, but it does not trigger the webhook; only stop and resume do. For 131050, Meta&#39;s advice is direct: &quot;Do not retry sending messages to this user as they will not be received.&quot;</p>
+<h2 id="which-messages-should-count-as-stop">Which messages should count as STOP?</h2>
+<p><strong>Match the whole message.</strong> Wasi recognises common opt-out words such as STOP and UNSUBSCRIBE when they are the entire message, ignoring capitals and trailing punctuation. &quot;STOP&quot;, &quot;stop.&quot; and &quot;Unsubscribe&quot; count. &quot;Please don&#39;t stop the delivery&quot; does not. A false opt-out silently cuts off someone who never asked, so precision is the safer choice, and anything the list misses is caught by a person reading the inbox.</p>
+<p><strong>Check how your customers actually say it.</strong> Customers write &quot;no more messages&quot;, &quot;remove my number&quot; or the same idea in Tamil or Hindi. Search your inbox after each campaign and mark those contacts opted out by hand.</p>
+<p><strong>Give people a button.</strong> Meta&#39;s template guide calls a quick-reply button that lets customers opt out of marketing &quot;a common use case&quot;. When a customer taps a quick-reply button, WhatsApp sends you the button&#39;s text, and Wasi checks it like a typed reply. Label the button exactly <strong>STOP</strong> or <strong>Unsubscribe</strong>. A longer label such as &quot;Unsubscribe from promos&quot; is a valid button, but Wasi will not treat it as an opt-out.</p>
+<h2 id="what-should-happen-after-a-contact-opts-out">What should happen after a contact opts out?</h2>
+<p>Recording the opt-out is half the job. Every path that can send marketing has to respect it. In Wasi, when a matching reply or button tap arrives:</p>
+<ol>
+<li>The message lands in Chat like any other, and the contact&#39;s <strong>Opt-In Status</strong> (Contacts &gt; the contact) changes to Opted out, with its source and date.</li>
+<li>A consent record is written with the message that caused it, shown in the contact&#39;s activity as &quot;Consent changed&quot;.</li>
+<li>Any sequence the contact is in stops at once.</li>
+<li>Marketing templates to that contact are refused everywhere: campaigns skip them, the inbox refuses the send, and the Hub API answers <code>409</code> with code <code>contact_opted_out</code>.</li>
+</ol>
+<p>Staff can also mark a contact opted out from the same panel, for requests made by phone, email or in person. Wasi keeps the opt-out record, so a contact who said STOP is not sent Marketing again.</p>
+<p>Two limits are worth knowing. First, Wasi does not yet act on Meta&#39;s <code>user_preferences</code> webhook. If someone uses the Offers and announcements setting, your next marketing send to them fails with 131050, which Wasi shows in the campaign&#39;s detail view as &quot;This contact has opted out of marketing messages.&quot; Their contact status does not change by itself, so mark them opted out from the contact panel.</p>
+<p>Second, the opt-out covers Marketing templates. Utility templates (an order update, a report-ready notice) and replies inside the 24-hour window can still be sent. If a customer clearly asks for no messages at all, honour that too, because the policy speaks of requests to &quot;discontinue&quot; communications, not only promotions.</p>
+<p>Wasi does not send a confirmation automatically. If you want one, add a keyword rule under Automation &gt; Rules &gt; <strong>New Rule</strong> with the keyword <code>stop</code>, set to match when &quot;The message is exactly this keyword&quot;, and a short text reply such as &quot;You won&#39;t receive offers from us any more. Reply START if you change your mind.&quot; The opt-out is recorded before rules run, and the reply goes inside the window the customer&#39;s message just opened.</p>
+<h2 id="how-does-a-contact-opt-back-in">How does a contact opt back in?</h2>
+<p>Only the contact can do it. Nobody else can switch marketing back on for an opted-out contact: not a staff member, not a CSV import with an opt-in column, not your own software through the API. In Wasi, the contact panel says &quot;Opted-out contacts can only opt back in themselves (e.g. replying START) - this can&#39;t be overridden here.&quot; An API call recording an opt-in for them returns <code>contact_opted_out</code>.</p>
+<p>When the contact replies START as the whole message, Wasi records a new opt-in with the date and the message, and Marketing templates can reach them again.</p>
+<p>If your website or store also collects consent, the Hub API keeps the two in step: <code>POST /api/v1/contacts/consent</code> with <code>&quot;status&quot;: &quot;opted_out&quot;</code> records an opt-out collected elsewhere, and <code>GET /api/v1/contacts</code> returns each contact&#39;s <code>opt_in_status</code>. The <code>message.received</code> webhook carries the STOP text if your own CRM needs to mirror it.</p>
+<h2 id="worked-example-a-chennai-saree-brands-festive-campaign">Worked example: a Chennai saree brand&#39;s festive campaign</h2>
+<p>A saree brand in Chennai sends a Deepavali offer to customers who bought during last year&#39;s festive season.</p>
+<ul>
+<li><strong>Before sending.</strong> The Marketing template ends with the footer &quot;Reply STOP to stop offers&quot; and one quick-reply button labelled STOP. The footer is well inside Meta&#39;s 60-character limit.</li>
+<li><strong>During the campaign.</strong> Replies arrive over the evening: &quot;STOP&quot;, &quot;Unsubscribe&quot;, a few button taps, and one &quot;Stop sending me these please&quot;. The first three opt out automatically. The last is not an exact match, so the person on inbox duty marks that customer opted out from the contact panel.</li>
+<li><strong>The next day.</strong> The campaign&#39;s detail view lists a handful of failures with &quot;This contact has opted out of marketing messages.&quot; These customers used WhatsApp&#39;s own setting. The team marks each one opted out, so the next campaign&#39;s review step lists them as &quot;will be skipped&quot; before launch.</li>
+<li><strong>Pongal, in January.</strong> One customer who opted out writes &quot;START&quot; after seeing the shop&#39;s Instagram post. She is opted in again, with the date and her message on record, and receives the Pongal offer.</li>
+</ul>
+<p>Nothing in this flow depends on someone remembering who said no. The record does it.</p>
+<h2 id="what-about-indias-dpdp-act">What about India&#39;s DPDP Act?</h2>
+<p>This is a pointer, not legal advice. Section 6(4) of the Digital Personal Data Protection Act, 2023 gives a person the right to withdraw consent &quot;at any time, with the ease of doing so being comparable to the ease with which such consent was given&quot;. Section 6(6) says that after withdrawal the business must, &quot;within a reasonable time&quot;, stop processing that person&#39;s personal data, unless the Act or another law requires or authorises it. Ask your own adviser how the Act and its Rules apply to your business.</p>
+<h2 id="a-checklist-for-your-opt-out-setup">A checklist for your opt-out setup</h2>
+<ul>
+<li>Every Marketing template says how to opt out, in the footer or with a quick-reply button labelled exactly STOP.</li>
+<li>Opt-out matching uses whole messages, and someone reviews replies the list does not catch.</li>
+<li>Opt-outs made by phone, email or at the counter are marked by hand the same day.</li>
+<li>Contacts that fail with 131050 are marked opted out.</li>
+<li>Nobody but the customer can reverse an opt-out.</li>
+<li>You can show, for any contact, when they opted in or out and why.</li>
+</ul>
+<p>Our <a href="/blog/whatsapp-24-hour-window">guide to the WhatsApp 24-hour window</a> explains which messages need a template and which can go as replies, and the <a href="/blog/whatsapp-error-131049">WhatsApp error 131049 guide</a> covers the other common reason a marketing message never arrives. To see STOP and START handling on your own number, you can <a href="/marketing/signup.html">create a Wasi account</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Does WhatsApp automatically stop messages when a customer replies STOP?</summary><p>A typed STOP reaches your business as an ordinary message, and WhatsApp&#39;s Business Messaging Policy says you must respect the request. Your system, or your provider, has to record it and stop sending marketing to that person.</p></details>
+            <details class="faq-item"><summary>What is WhatsApp error 131050?</summary><p>Meta returns 131050 when the person has used WhatsApp&#39;s own setting to stop marketing messages from your business. The API accepts the request but does not deliver the message. Meta says not to retry.</p></details>
+            <details class="faq-item"><summary>How does a customer opt back in after replying STOP?</summary><p>The customer has to ask, for example by replying START. In Wasi only the contact&#39;s own reply lifts an opt-out; staff, CSV imports and the API cannot switch marketing back on for them.</p></details>
+            <details class="faq-item"><summary>Can I still send order updates to someone who replied STOP?</summary><p>In Wasi an opt-out blocks Marketing templates, while Utility templates and replies inside the 24-hour window can still be sent. If the person asked you to stop all messages, stop those too: the policy covers requests to discontinue communications, not only offers.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy (opt-out rule, best practices for opt-in)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" rel="noopener" target="_blank">Meta: Get opt-in for WhatsApp</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates" rel="noopener" target="_blank">Meta: Marketing templates (user preferences for marketing messages)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/user_preferences" rel="noopener" target="_blank">Meta: user_preferences webhook reference</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components" rel="noopener" target="_blank">Meta: Template components (quick reply buttons)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes" rel="noopener" target="_blank">Meta: Cloud API error codes (131050)</a></li><li><a href="https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf" rel="noopener" target="_blank">Digital Personal Data Protection Act, 2023 (Gazette copy, MeitY), section 6</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

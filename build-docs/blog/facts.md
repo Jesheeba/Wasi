@@ -7,6 +7,7 @@
   - **Partial:** the official page says part of it, or it comes from an official secondary source (for example a government press note rather than the gazette text).
   - **Not confirmed:** not found on an official page. Do not publish it.
 - **How it was checked:** Meta developer docs were read as raw Markdown (`developers.facebook.com/documentation/business-messaging/whatsapp/<page>.md`) and cited at the same address without `.md`. Third-party blogs were used only to find leads and are never cited.
+- **New facts checked 2026-12-21** (Embedded Signup and phone-number rules, display names, template edit limits, media header sizes, Flows component limits, Business app multi-agent, WooCommerce webhooks, Excel CSV): each with its official URL in `build-docs/blog/review-notes/2026-12-21/<slug>.md`, sections "platform facts" and "Review". Re-check before reusing in a new post.
 - **Facts change often.** Meta changed rates or pricing rules on 2025-07-01, 2025-10-01, 2026-01-01, 2026-04-01, 2026-07-01 and 2026-10-01 (plus an eligibility change on 2026-09-01), and has announced more changes for 2027-01-01. Re-check anything about money or dates before a post goes live.
 
 ---
@@ -284,7 +285,7 @@
 
 ## 11. WhatsApp Flows and interactive message limits
 
-- **WhatsApp Flows** let businesses build structured, multi-screen interactions inside a chat (for example lead forms, quotes, bookings, product recommendations), defined in Flow JSON.
+- **WhatsApp Flows** let businesses build structured, multi-screen interactions inside a chat (Meta names generating leads among its uses; corrected 2026-12-21, the overview page has no such example list), defined in Flow JSON.
   Source: https://developers.facebook.com/documentation/business-messaging/whatsapp/flows · Confirmed
 - **Reply buttons message:**
   - up to **3** buttons;

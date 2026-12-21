@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp shared inbox for multiple agents: one number, five staff | Wasi</title>
+  <meta name="description" content="How a WhatsApp shared inbox for multiple agents works: assignment, queues, internal notes and roles, with a worked example of five staff on one number." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-shared-inbox-multiple-agents" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-shared-inbox-multiple-agents" />
+  <meta property="og:title" content="WhatsApp shared inbox for multiple agents: one number, five staff | Wasi" />
+  <meta property="og:description" content="How a WhatsApp shared inbox for multiple agents works: assignment, queues, internal notes and roles, with a worked example of five staff on one number." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp shared inbox for multiple agents: one number, five staff","description":"How a WhatsApp shared inbox for multiple agents works: assignment, queues, internal notes and roles, with a worked example of five staff on one number.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-shared-inbox-multiple-agents","url":"https://wasi.sirahagents.com/blog/whatsapp-shared-inbox-multiple-agents","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp shared inbox multiple agents","articleSection":"WhatsApp API basics","wordCount":1676,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"WhatsApp API basics","item":"https://wasi.sirahagents.com/blog/category/basics"},{"@type":"ListItem","position":3,"name":"WhatsApp shared inbox for multiple agents: one number, five staff","item":"https://wasi.sirahagents.com/blog/whatsapp-shared-inbox-multiple-agents"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can multiple agents use one WhatsApp Business number?","acceptedAnswer":{"@type":"Answer","text":"Yes. The free WhatsApp Business app runs on one phone plus up to four linked devices, and WhatsApp's paid multi-agent option allows up to 10 devices with chat assignment where it is available. On the WhatsApp Business Platform (API), a shared inbox gives each agent their own login on the same number."}},{"@type":"Question","name":"How many agents can a WhatsApp shared inbox have?","acceptedAnswer":{"@type":"Answer","text":"On the API, agents sign in to the provider's software rather than linking devices to the WhatsApp account, so the number of logins is set by the provider, not by WhatsApp's linked-device count."}},{"@type":"Question","name":"Can two agents reply to the same WhatsApp customer at once?","acceptedAnswer":{"@type":"Answer","text":"Yes, nothing technically stops it, which is why assignment matters. Give each chat one owner and agree that only the owner replies; anyone else adds an internal note instead."}},{"@type":"Question","name":"Do customers see which agent replied?","acceptedAnswer":{"@type":"Answer","text":"Not in Wasi. Every reply arrives from the business's own WhatsApp number and display name, and internal notes are never sent to the customer."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/basics">WhatsApp API basics</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp shared inbox for multiple agents: one number, five staff</h1>
+        <p class="blog-post-lede">How a WhatsApp shared inbox for multiple agents works: assignment, queues, internal notes and roles, with a worked example of five staff on one number.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#why-does-one-phone-stop-working-at-five-people">Why does one phone stop working at five people?</a></li><li><a href="#how-does-a-shared-inbox-work-on-the-whatsapp-api">How does a shared inbox work on the WhatsApp API?</a></li><li><a href="#who-can-do-what-roles-in-wasis-team-inbox">Who can do what? Roles in Wasi&#39;s team inbox</a></li><li><a href="#how-does-a-chat-move-through-the-inbox">How does a chat move through the inbox?</a></li><li><a href="#a-worked-example-five-counsellors-at-a-madurai-coaching-institute">A worked example: five counsellors at a Madurai coaching institute</a></li><li><a href="#what-a-shared-inbox-does-not-do-for-you">What a shared inbox does not do for you</a></li><li><a href="#a-checklist-before-you-switch-the-team-over">A checklist before you switch the team over</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A WhatsApp shared inbox lets several people answer customers from one business number, each with their own login, so every chat has one owner and nobody replies twice. The usual way to get one is to connect your number to the WhatsApp Business Platform (the API) through a provider whose web inbox your team signs in to. The pieces that make it work are a queue of unanswered chats, assignment, internal notes, roles and saved replies.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>The free WhatsApp Business app runs on one phone plus four linked devices. WhatsApp&#39;s paid multi-agent option raises that to 10 and adds chat assignment, where it is offered.</li>
+<li>The rule that prevents double replies is simple: one chat, one owner. Everyone else writes an internal note.</li>
+<li>Roles decide who can assign, close chats and change settings. Front-line agents need chats and contacts, not campaigns or billing.</li>
+<li>Decide in writing who empties the Unassigned queue and when. Software shows the queue; it does not staff it.</li>
+</ul>
+</blockquote>
+<h2 id="why-does-one-phone-stop-working-at-five-people">Why does one phone stop working at five people?</h2>
+<p>Many small businesses start with one phone at the counter. Then come WhatsApp Web on a couple of laptops and more staff reading chats on the same account. WhatsApp&#39;s help centre says the Business app can be used on <strong>one phone and up to four linked devices at a time</strong>. Its paid multi-agent feature, included in some Meta Verified or Meta One subscriptions, allows up to 10 devices and lets you assign chats to agents, but WhatsApp says the premium version &quot;may not be available to you yet&quot;.</p>
+<p>The device count is the smaller problem. The bigger ones show up as soon as two people answer the same number:</p>
+<ul>
+<li><strong>Double replies.</strong> Two staff see the same unread enquiry and both answer, sometimes with different fees or dates.</li>
+<li><strong>No replies.</strong> Everyone assumes someone else has it. The chat sits read but unanswered.</li>
+<li><strong>No context.</strong> A customer who spoke to Kavya yesterday writes again today, and Arun has no idea what was promised.</li>
+<li><strong>No accountability.</strong> Nobody can say who answered how many customers, or how fast.</li>
+</ul>
+<p>A shared inbox tackles these by giving every chat an owner and every person their own login.</p>
+<h2 id="how-does-a-shared-inbox-work-on-the-whatsapp-api">How does a shared inbox work on the WhatsApp API?</h2>
+<p>Your number is connected to the WhatsApp Cloud API through a provider. Customer messages then arrive in the provider&#39;s web inbox, and your team logs in there. Customers notice no difference: replies still come from your number and your business name.</p>
+<p>A working shared inbox has six parts:</p>
+<ol>
+<li><strong>Queues.</strong> Views that answer &quot;what needs me?&quot;: chats nobody owns, chats assigned to me, all open chats and closed ones.</li>
+<li><strong>Assignment.</strong> A chat belongs to one person. Others can read it but should not reply.</li>
+<li><strong>Internal notes.</strong> Comments on a chat that only your team sees, for handovers and questions.</li>
+<li><strong>Roles.</strong> Who can assign, close chats, run campaigns or change settings.</li>
+<li><strong>Saved replies.</strong> Short answers to common questions, inserted with a shortcut.</li>
+<li><strong>A &quot;needs a person&quot; signal.</strong> When an automated flow cannot help, the chat is flagged for a human. WhatsApp&#39;s Business Messaging Policy requires businesses that automate to have &quot;prompt, clear, and direct escalation paths&quot; available, and a transfer to a human agent is one of the paths it names.</li>
+</ol>
+<h2 id="who-can-do-what-roles-in-wasis-team-inbox">Who can do what? Roles in Wasi&#39;s team inbox</h2>
+<p>Wasi is a WhatsApp CRM on Meta&#39;s Cloud API, and its inbox is the <strong>Chat</strong> page. You invite people from <strong>Settings &gt; Team &gt; Invite Member</strong> and give each one a role: Admin, Manager or Agent. They get an email to set a password, then sign in with &quot;Log in as a team member&quot;. The Owner is the account itself.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Inbox</th>
+<th>Assign chats</th>
+<th>Close (Resolve) and reopen chats</th>
+<th>Saved replies</th>
+<th>Campaigns, automation, analytics, settings</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner (the account itself)</td>
+<td>Yes</td>
+<td>Yes, to anyone</td>
+<td>Yes</td>
+<td>Add and delete</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Yes</td>
+<td>Yes, to anyone</td>
+<td>Yes</td>
+<td>Add and delete</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Manager</td>
+<td>Yes</td>
+<td>Yes, to anyone</td>
+<td>Yes</td>
+<td>Add and delete</td>
+<td>Yes (&quot;Same access as Admin today&quot;)</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>Yes, plus contacts</td>
+<td>Only to themselves</td>
+<td>No</td>
+<td>Use only</td>
+<td>No</td>
+</tr>
+</tbody></table></div>
+<p>Two details matter when you plan roles. Agents can claim a chat but cannot hand it to someone else, and they cannot close it. And chats are assigned to invited team members, so the Owner login has no chats of its own in the <strong>Mine</strong> queue. Anyone who answers customers day to day should have their own team login.</p>
+<h2 id="how-does-a-chat-move-through-the-inbox">How does a chat move through the inbox?</h2>
+<p>The Chat page has five queues along the top: <strong>Unassigned</strong>, <strong>Mine</strong>, <strong>All</strong>, <strong>Needs a person</strong> and <strong>Resolved</strong>.</p>
+<h3 id="a-new-message-arrives">A new message arrives</h3>
+<p>A first message lands in <strong>Unassigned</strong> and <strong>All</strong>. Someone opens it and uses <strong>Assign to</strong> in the chat&#39;s menu. An Agent assigns it to themselves; an Admin or Manager can pick anyone. It now appears in that person&#39;s <strong>Mine</strong>.</p>
+<h3 id="the-owner-replies">The owner replies</h3>
+<p>The owner answers in the composer. Typing <code>/</code> opens a picker with the team&#39;s <strong>Canned Responses</strong> (set up in <strong>Settings &gt; Canned Responses</strong>, each with a shortcut such as <code>/fees</code>) and the account&#39;s approved templates. A canned response drops its text into the composer, where you can edit it before sending. Replies inside the <a href="/blog/whatsapp-24-hour-window">24-hour customer service window</a> can be free-form; after it closes, only an approved template goes through.</p>
+<h3 id="someone-else-needs-to-know-something">Someone else needs to know something</h3>
+<p>Anyone can open <strong>Internal notes</strong> from the chat menu and write, for example, &quot;Asked for a fee waiver, waiting on the director&quot;. Typing <code>@</code> lets you tag a teammate by name, and the tag shows on the note. A mention does not send them an alert, so tell them yourself or ask them to check their chats. Notes are never sent to the customer.</p>
+<h3 id="the-chat-is-done">The chat is done</h3>
+<p>An Owner, Admin or Manager clicks <strong>Resolve</strong>. The chat moves to <strong>Resolved</strong>. If the customer writes again, the chat reopens on its own and keeps its owner, so the same person picks it up.</p>
+<h3 id="a-flow-hands-over">A flow hands over</h3>
+<p>If you use Wasi&#39;s bot flows, the <strong>Hand Off to a Human</strong> step flags the chat with a reason you set. It appears under <strong>Needs a person</strong>, the Chat menu item shows a count, and people who are logged in get a pop-up with an <strong>Open</strong> button. The flag clears when a person replies, assigns or resolves the chat.</p>
+<h2 id="a-worked-example-five-counsellors-at-a-madurai-coaching-institute">A worked example: five counsellors at a Madurai coaching institute</h2>
+<p>Here is an illustrative setup, not a real customer. A coaching institute in Madurai runs on one WhatsApp number printed on its banners. The director owns the account. An admissions head and four counsellors answer enquiries from 9 am to 7 pm IST, and many parents write after office hours.</p>
+<p><strong>Roles.</strong> The admissions head is a Manager. The four counsellors are Agents: they can answer chats and update contacts, but cannot launch campaigns or change settings.</p>
+<p><strong>Saved replies.</strong> The admissions head adds four canned responses: <code>/fees</code>, <code>/batches</code>, <code>/demo</code> and <code>/location</code>. Counsellors stop retyping the fee structure, and every parent gets the same figures.</p>
+<p><strong>Morning routine, 9:15 am.</strong> The admissions head opens <strong>Unassigned</strong>: 23 chats from the night. She assigns parents asking about the NEET batch to Kavya and Tamil-medium enquiries to Arun, and leaves the rest for counsellors to claim.</p>
+<p><strong>House rule.</strong> Counsellors work from <strong>Mine</strong> first, then claim from <strong>Unassigned</strong>. Nobody replies to a chat that has an owner. If a counsellor knows something useful, they write a note: &quot;@Kavya, this parent&#39;s elder son studied here in 2024.&quot;</p>
+<p><strong>Evening, 8:30 pm.</strong> A bot flow answers &quot;fees&quot; and &quot;timings&quot; after hours. A parent asks about a scholarship, which the flow cannot answer, so its <strong>Hand Off to a Human</strong> step flags the chat &quot;Scholarship question&quot;. The next morning it is waiting under <strong>Needs a person</strong>.</p>
+<p><strong>End of day, 7 pm.</strong> The admissions head resolves finished chats. A parent who writes back two days later reopens their chat with Kavya still the owner.</p>
+<p><strong>Weekly check.</strong> The director opens <strong>Analytics &gt; Team / SLA</strong>, which lists each team member&#39;s average first response and average resolution time, and moves enquiries towards whoever has spare time.</p>
+<h2 id="what-a-shared-inbox-does-not-do-for-you">What a shared inbox does not do for you</h2>
+<p>A good inbox makes the work visible. It does not decide who does it. In Wasi specifically:</p>
+<ul>
+<li><strong>No automatic assignment.</strong> Chats are assigned by a person. Someone must own the Unassigned queue at set times of day.</li>
+<li><strong>No lock while typing.</strong> Two people can still open and answer the same chat. Assignment plus the house rule is what stops it.</li>
+<li><strong>Mentions are silent.</strong> An @mention marks the note; it does not notify the person.</li>
+<li><strong>Phone replies are not in the inbox.</strong> If your number also runs on the WhatsApp Business app through coexistence, replies sent from that phone do not appear in Wasi today. Our guide to <a href="/blog/whatsapp-business-app-and-api-same-number">using the Business app and API on the same number</a> suggests a written rule for who answers where.</li>
+</ul>
+<p>Team size does not change Meta&#39;s bill. Meta charges per delivered message, not per agent, so what you pay Meta depends on how many messages you send, not on how many people send them. Wasi&#39;s plan has its own monthly price. You can <a href="/marketing/signup.html">sign up for Wasi</a>, connect your number and invite your team from Settings.</p>
+<h2 id="a-checklist-before-you-switch-the-team-over">A checklist before you switch the team over</h2>
+<ul>
+<li>Invite each person with the narrowest role that fits their work. Most front-line staff are Agents.</li>
+<li>Write the house rule down: one chat, one owner; everyone else uses notes.</li>
+<li>Name who empties <strong>Unassigned</strong> and <strong>Needs a person</strong>, and at what times.</li>
+<li>Add five to ten canned responses for the questions you answer every day.</li>
+<li>Agree on who may close chats, since Agents cannot.</li>
+<li>If the owner still answers from the phone, decide which customers stay on the phone and which move to the inbox.</li>
+<li>Review response times weekly and rebalance chats instead of guessing who is busy.</li>
+</ul>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can multiple agents use one WhatsApp Business number?</summary><p>Yes. The free WhatsApp Business app runs on one phone plus up to four linked devices, and WhatsApp&#39;s paid multi-agent option allows up to 10 devices with chat assignment where it is available. On the WhatsApp Business Platform (API), a shared inbox gives each agent their own login on the same number.</p></details>
+            <details class="faq-item"><summary>How many agents can a WhatsApp shared inbox have?</summary><p>On the API, agents sign in to the provider&#39;s software rather than linking devices to the WhatsApp account, so the number of logins is set by the provider, not by WhatsApp&#39;s linked-device count.</p></details>
+            <details class="faq-item"><summary>Can two agents reply to the same WhatsApp customer at once?</summary><p>Yes, nothing technically stops it, which is why assignment matters. Give each chat one owner and agree that only the owner replies; anyone else adds an internal note instead.</p></details>
+            <details class="faq-item"><summary>Do customers see which agent replied?</summary><p>Not in Wasi. Every reply arrives from the business&#39;s own WhatsApp number and display name, and internal notes are never sent to the customer.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://faq.whatsapp.com/647349420360876" rel="noopener" target="_blank">WhatsApp Help Centre: About linked devices on WhatsApp Business</a></li><li><a href="https://faq.whatsapp.com/395911122612120" rel="noopener" target="_blank">WhatsApp Help Centre: About multi-agent</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy (escalation paths for automation)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows, message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (coexistence)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

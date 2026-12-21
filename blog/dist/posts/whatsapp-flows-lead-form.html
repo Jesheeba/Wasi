@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Flows lead form: build one without code, step by step | Wasi</title>
+  <meta name="description" content="Build a WhatsApp Flows lead form without code: question types and limits, sending it inside and outside 24 hours, and where every answer ends up." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-flows-lead-form" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-flows-lead-form" />
+  <meta property="og:title" content="WhatsApp Flows lead form: build one without code, step by step | Wasi" />
+  <meta property="og:description" content="Build a WhatsApp Flows lead form without code: question types and limits, sending it inside and outside 24 hours, and where every answer ends up." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Flows lead form: build one without code, step by step","description":"Build a WhatsApp Flows lead form without code: question types and limits, sending it inside and outside 24 hours, and where every answer ends up.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-flows-lead-form","url":"https://wasi.sirahagents.com/blog/whatsapp-flows-lead-form","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp flows lead form","articleSection":"Automation","wordCount":1866,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Automation","item":"https://wasi.sirahagents.com/blog/category/automation"},{"@type":"ListItem","position":3,"name":"WhatsApp Flows lead form: build one without code, step by step","item":"https://wasi.sirahagents.com/blog/whatsapp-flows-lead-form"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a WhatsApp Flows lead form?","acceptedAnswer":{"@type":"Answer","text":"It is a form built with WhatsApp Flows, Meta's way of building structured interactions inside a chat. The customer taps a button, fills in fields such as name, budget and preferred date without leaving WhatsApp, and submits them once."}},{"@type":"Question","name":"Can I send a WhatsApp Flows form to someone who has not messaged me?","acceptedAnswer":{"@type":"Answer","text":"Not as a plain form message, which is a non-template message allowed only inside the 24-hour customer service window. Outside the window you need an approved template whose button opens the form, and the person must have opted in to hear from you."}},{"@type":"Question","name":"How many questions can a WhatsApp form have?","acceptedAnswer":{"@type":"Answer","text":"Meta allows up to 50 components on one Flow screen. Wasi's form builder caps a form at 20 questions, which is already more than most people will answer on a phone."}},{"@type":"Question","name":"Do I need to write Flow JSON to build a WhatsApp form?","acceptedAnswer":{"@type":"Answer","text":"Meta defines Flows in Flow JSON, but a provider's form builder can write it for you. In Wasi you pick question types and type the questions; Wasi builds the Flow JSON and creates the form on Meta as a draft."}},{"@type":"Question","name":"Where do WhatsApp form answers go?","acceptedAnswer":{"@type":"Answer","text":"In Wasi a submitted form appears in the chat as a message, in the form's Responses list with a CSV download, and, if you map them, in the contact's own fields."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/automation">Automation</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp Flows lead form: build one without code, step by step</h1>
+        <p class="blog-post-lede">Build a WhatsApp Flows lead form without code: question types and limits, sending it inside and outside 24 hours, and where every answer ends up.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-is-a-whatsapp-flows-lead-form-and-why-use-one">What is a WhatsApp Flows lead form, and why use one?</a></li><li><a href="#which-question-types-can-a-lead-form-use">Which question types can a lead form use?</a></li><li><a href="#how-does-a-form-go-from-draft-to-published">How does a form go from draft to published?</a></li><li><a href="#how-do-you-send-the-form-inside-and-outside-the-24-hour-window">How do you send the form inside and outside the 24-hour window?</a></li><li><a href="#worked-example-a-pune-interior-design-studios-lead-form">Worked example: a Pune interior design studio&#39;s lead form</a></li><li><a href="#where-do-the-answers-end-up">Where do the answers end up?</a></li><li><a href="#what-should-a-lead-form-never-ask">What should a lead form never ask?</a></li><li><a href="#how-do-you-build-a-lead-form-in-wasi">How do you build a lead form in Wasi?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A WhatsApp Flows lead form is a short form that opens inside the chat when a customer taps a button, collects details such as name, budget and preferred visit date, and sends the answers back to your business in one submission. You can build one without code by picking question types in a form builder that writes Meta&#39;s Flow JSON for you. Send it as a plain form message within 24 hours of the customer&#39;s last message, or as an approved template with a form button after that.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Lead forms are built from Meta&#39;s Flow components, and each has its own limit: a short-answer question label can be only 20 characters.</li>
+<li>A form starts as a draft that can be sent only for testing; publish it before real customers see it.</li>
+<li>Inside the 24-hour window a form is a non-template message; outside it you need a template whose button opens the form.</li>
+<li>Map each answer to a contact field so the lead&#39;s budget and area sit on the contact, not just in the chat.</li>
+</ul>
+</blockquote>
+<h2 id="what-is-a-whatsapp-flows-lead-form-and-why-use-one">What is a WhatsApp Flows lead form, and why use one?</h2>
+<p>Meta describes WhatsApp Flows as &quot;a way to build structured interactions for business messaging&quot; and names generating leads among its uses. A Flow is written in Flow JSON, a description of screens and fields that WhatsApp shows to the customer inside the chat.</p>
+<p>Compare that with asking one question per message. A chat-based enquiry asks &quot;What is your budget?&quot;, waits, asks &quot;Which area?&quot;, waits again, and loses people between messages. A form shows the fields together, with dropdowns and date pickers instead of free typing, and the customer submits once. You get clean answers: &quot;₹5-10 lakh&quot; instead of &quot;around 8 or so, depends&quot;.</p>
+<p>A form is not the right tool for everything. One question (&quot;Which class?&quot;) works better as reply buttons, and a conversation where each question depends on the last answer works better as a flow of messages. Use a form when you need four to eight facts from someone who already wants to talk to you.</p>
+<h2 id="which-question-types-can-a-lead-form-use">Which question types can a lead form use?</h2>
+<p>Each question is one of Meta&#39;s Flow components, and each component has its own limits. Wasi&#39;s form builder offers nine question types, stops each question label at its limit as you type, and checks the choices when you save.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Question type (Wasi label)</th>
+<th>Meta component</th>
+<th>Longest question label</th>
+<th>Choices</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Short answer</td>
+<td>TextInput (text)</td>
+<td>20 characters</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Long answer</td>
+<td>TextArea</td>
+<td>20 characters</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>TextInput (email)</td>
+<td>20 characters</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Phone number</td>
+<td>TextInput (phone)</td>
+<td>20 characters</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Number</td>
+<td>TextInput (number)</td>
+<td>20 characters</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Date</td>
+<td>DatePicker</td>
+<td>40 characters</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Dropdown</td>
+<td>Dropdown</td>
+<td>20 characters</td>
+<td>1 to 200, 30 characters each</td>
+</tr>
+<tr>
+<td>Single choice</td>
+<td>RadioButtonsGroup</td>
+<td>30 characters</td>
+<td>1 to 20, 30 characters each</td>
+</tr>
+<tr>
+<td>Multiple choice</td>
+<td>CheckboxGroup</td>
+<td>30 characters</td>
+<td>1 to 20, 30 characters each</td>
+</tr>
+</tbody></table></div>
+<p>The 20-character label is the limit that catches most people. &quot;What is your monthly budget?&quot; is 28 characters and will not fit a dropdown; &quot;Your budget&quot; will. Put the context in the message that carries the form, and keep each label close to a noun.</p>
+<p>Meta allows up to 50 components on one screen and a submit button label of up to 35 characters; Wasi caps a form at 20 questions. Stop well short of that.</p>
+<h2 id="how-does-a-form-go-from-draft-to-published">How does a form go from draft to published?</h2>
+<p>Meta gives every Flow a lifecycle, and it matters for lead forms:</p>
+<ul>
+<li><strong>Draft.</strong> Meta says a draft Flow &quot;is only able to be sent for testing&quot;. In Wasi a new form is created on Meta as a draft, and you can send it from a chat to your own number; the form picker marks it &quot;(draft: test only)&quot;.</li>
+<li><strong>Published.</strong> Publishing lets the form reach real customers. Wasi offers <strong>Publish</strong> on draft forms. If Meta refuses, the Forms list shows &quot;WhatsApp reported:&quot; followed by Meta&#39;s reason.</li>
+<li><strong>Deprecated.</strong> Once a Flow is deprecated, Meta says it &quot;can no longer be sent to real users&quot;. In Wasi this is <strong>Retire</strong>, for when a campaign ends.</li>
+</ul>
+<p>Meta lets you change a published Flow, which sends it back to Draft, and says messages already sent will not reflect the change. Wasi does not edit published forms: use <strong>Duplicate</strong> to make a new draft, publish that, and retire the old one.</p>
+<h2 id="how-do-you-send-the-form-inside-and-outside-the-24-hour-window">How do you send the form inside and outside the 24-hour window?</h2>
+<p>When a customer messages your business, a 24-hour customer service window opens, and each new message from them restarts it. Inside it you can send non-template messages, and a form sent as an interactive message is one of them. It is billed as a <strong>Service</strong> message. At the time of writing (December 2026), each business phone number gets 1,000 free delivered Service messages a month, then pays ₹0.115 per delivered message to Indian numbers, before GST.</p>
+<p>Outside the window, only approved template messages can be sent. Meta lets a template carry a Flow button, so the template&#39;s text goes out with a button that opens the form. In Wasi that is the <strong>Send anytime</strong> action on a form: choose <strong>Marketing (offers, surveys, lead forms)</strong> or <strong>Utility (about an existing order or booking)</strong>, write the message and the button text, and click <strong>Send for approval</strong>.</p>
+<p>Pick the category with care. Meta&#39;s rules reserve Utility for non-promotional messages about the customer&#39;s own order, account or transaction, or for essential alerts, and a template submitted as Utility that Meta judges to be Marketing is approved as Marketing. By that definition, a form inviting a new enquirer to share their details reads as Marketing, so expect that category. At the time of writing, a delivered Marketing template to an Indian number costs ₹0.8631 at Meta&#39;s list rate, before GST.</p>
+<p>Either way, message only people who gave you their number and opted in to hear from your business. Our <a href="/blog/whatsapp-24-hour-window">24-hour window timeline</a> explains exactly when the window opens and closes.</p>
+<h2 id="worked-example-a-pune-interior-design-studios-lead-form">Worked example: a Pune interior design studio&#39;s lead form</h2>
+<p>An interior design studio in Pune runs an ad on Instagram that clicks to WhatsApp. People who tap it land in the chat with a vague &quot;Hi, I saw your ad&quot;. The studio needs six facts before a designer calls: property type, size, budget, rooms, locality and a site visit date.</p>
+<h3 id="the-form">The form</h3>
+<p>Built from <strong>Blank form</strong>, named &quot;Interior enquiry&quot; (only the team sees this), with the form title &quot;Tell us about your home&quot;:</p>
+<ol>
+<li><strong>Your name</strong>: Short answer, required.</li>
+<li><strong>Property type</strong>: Single choice: 1 BHK flat, 2 BHK flat, 3 BHK flat, Villa or row house, Office or shop.</li>
+<li><strong>Carpet area (sq ft)</strong>: Number.</li>
+<li><strong>Budget</strong>: Dropdown: Under ₹5 lakh, ₹5-10 lakh, ₹10-20 lakh, Above ₹20 lakh, Not decided yet.</li>
+<li><strong>Rooms to design</strong>: Multiple choice: Kitchen, Living room, Bedrooms, Bathrooms, Whole home.</li>
+<li><strong>Locality in Pune</strong>: Short answer.</li>
+<li><strong>Preferred site visit date</strong>: Date, optional.</li>
+</ol>
+<p>Every label fits its limit. The submit button reads &quot;Send to our designer&quot;.</p>
+<h3 id="what-happens-when-the-ad-brings-someone-in">What happens when the ad brings someone in</h3>
+<p>The studio creates a rule under <strong>Automation &gt; Rules</strong> with <strong>A customer arrives from an ad</strong>, which starts a bot flow. The flow&#39;s first step is <strong>Send Form</strong>, with the message &quot;Thanks for your interest. Tap below to share a few details, and a designer will call you within one working day.&quot; and the button &quot;Open form&quot;. The step then waits:</p>
+<ul>
+<li>On <strong>The form is submitted</strong>, an Action step adds the tag &quot;site-visit-lead&quot;, and a Notify Team step leaves an internal note on the chat mentioning the sales person and emails them.</li>
+<li>On <strong>Not submitted in time</strong>, set here to two hours, a Send Text step says: &quot;No problem. Reply with a good time to call, and we will ring you.&quot;</li>
+</ul>
+<p>Because the chat began from an ad that clicks to WhatsApp, Meta&#39;s free entry point window can apply. If the person tapped the ad on Android or iOS and the business replies within the customer service window, that reply is free and opens a window that &quot;may remain open for up to 7 days&quot;, during which Marketing, Utility, Authentication and Service messages are free.</p>
+<h2 id="where-do-the-answers-end-up">Where do the answers end up?</h2>
+<p>Submitted answers show up in three places in Wasi:</p>
+<ul>
+<li><strong>The chat.</strong> A message titled &quot;Form submitted: Interior enquiry&quot; lists each question and answer, so the sales person reads it before calling.</li>
+<li><strong>The form&#39;s Responses.</strong> Click the response count on the Forms page to see every submission, newest first, and <strong>Download CSV</strong> for one row per response with labelled columns.</li>
+<li><strong>The contact.</strong> Choose <strong>Contact fields</strong> on the form and map questions to fields you created under <strong>Settings &gt; Attributes</strong>, for example Budget to a &quot;budget&quot; field and Carpet area to a number field. An answer that does not fit the field&#39;s type, such as text into a number field, is skipped rather than saved wrong.</li>
+</ul>
+<p>Mapped fields keep the form useful a month later: you can build a segment of everyone whose budget field says ₹10-20 lakh and send them a template about a new project.</p>
+<h2 id="what-should-a-lead-form-never-ask">What should a lead form never ask?</h2>
+<ul>
+<li><strong>Sensitive identifiers.</strong> WhatsApp&#39;s Business Messaging Policy says not to ask people for full payment card numbers, financial account numbers, personal ID card numbers or other sensitive identifiers. Leave out Aadhaar and PAN numbers.</li>
+<li><strong>What you will not use.</strong> Every field is one more reason to close the form. If the designer never reads &quot;How did you hear about us?&quot;, delete it.</li>
+<li><strong>Questions that need a conversation.</strong> &quot;Describe your dream home&quot; belongs in the call, not behind a 20-character label.</li>
+</ul>
+<h2 id="how-do-you-build-a-lead-form-in-wasi">How do you build a lead form in Wasi?</h2>
+<ol>
+<li>Open <strong>Forms</strong> and click <strong>New form</strong>. Under <strong>Start from</strong>, choose <strong>Blank form</strong>, or <strong>Lead form</strong> to begin with a name, email, interest and notes, all editable.</li>
+<li>Fill in <strong>Name (only you see this)</strong> and <strong>Form title (customers see this)</strong>. Add questions with <strong>Add question</strong>, pick each question&#39;s type, tick <strong>Required</strong> where needed, and reorder or delete with the arrows and bin. The preview beside the editor follows every change.</li>
+<li>Set the <strong>Submit button text</strong> and click <strong>Create draft</strong>. Send it to your own number from a chat with <strong>More actions &gt; Send form</strong>, check it on a staff phone, then <strong>Publish</strong> it.</li>
+<li>Use <strong>Contact fields</strong> to map answers, and <strong>Send anytime</strong> if you will send the form outside the 24-hour window.</li>
+<li>To send it automatically, add a <strong>Send Form</strong> step to a bot flow and start that flow from a keyword or ad rule. Our guide to <a href="/blog/whatsapp-keyword-auto-reply">WhatsApp keyword auto reply</a> explains how rules decide when to fire.</li>
+</ol>
+<p>For bookings with real time slots, Wasi also has a &quot;Booking with live slots&quot; form, covered in our <a href="/blog/whatsapp-appointment-reminder-for-clinic">clinic appointment reminders guide</a>. Wasi&#39;s forms have so far been tested only against a simulated Meta connection, and a check against live WhatsApp is still pending. To try them on your own number, you can <a href="/marketing/signup.html">sign up for Wasi</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>What is a WhatsApp Flows lead form?</summary><p>It is a form built with WhatsApp Flows, Meta&#39;s way of building structured interactions inside a chat. The customer taps a button, fills in fields such as name, budget and preferred date without leaving WhatsApp, and submits them once.</p></details>
+            <details class="faq-item"><summary>Can I send a WhatsApp Flows form to someone who has not messaged me?</summary><p>Not as a plain form message, which is a non-template message allowed only inside the 24-hour customer service window. Outside the window you need an approved template whose button opens the form, and the person must have opted in to hear from you.</p></details>
+            <details class="faq-item"><summary>How many questions can a WhatsApp form have?</summary><p>Meta allows up to 50 components on one Flow screen. Wasi&#39;s form builder caps a form at 20 questions, which is already more than most people will answer on a phone.</p></details>
+            <details class="faq-item"><summary>Do I need to write Flow JSON to build a WhatsApp form?</summary><p>Meta defines Flows in Flow JSON, but a provider&#39;s form builder can write it for you. In Wasi you pick question types and type the questions; Wasi builds the Flow JSON and creates the form on Meta as a draft.</p></details>
+            <details class="faq-item"><summary>Where do WhatsApp form answers go?</summary><p>In Wasi a submitted form appears in the chat as a message, in the form&#39;s Responses list with a CSV download, and, if you map them, in the contact&#39;s own fields.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/flows" rel="noopener" target="_blank">Meta: WhatsApp Flows</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/flows/guides/components" rel="noopener" target="_blank">Meta: WhatsApp Flows components</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/flows/guides/lifecycle" rel="noopener" target="_blank">Meta: Lifecycle of a Flow</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/flows/guides/sendingaflow" rel="noopener" target="_blank">Meta: Sending a Flow</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/flows/guides/flows-templates" rel="noopener" target="_blank">Meta: Flows templates</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorization</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: Pricing on the WhatsApp Business Platform</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform pricing and rate calculator</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

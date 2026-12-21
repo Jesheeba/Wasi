@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp keyword auto reply: how it works on the Business API | Wasi</title>
+  <meta name="description" content="WhatsApp keyword auto reply on the Business API: the three match modes, when a rule stays silent, the 24-hour window and a Madurai tuition centre example." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-keyword-auto-reply" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-keyword-auto-reply" />
+  <meta property="og:title" content="WhatsApp keyword auto reply: how it works on the Business API | Wasi" />
+  <meta property="og:description" content="WhatsApp keyword auto reply on the Business API: the three match modes, when a rule stays silent, the 24-hour window and a Madurai tuition centre example." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp keyword auto reply: how it works on the Business API","description":"WhatsApp keyword auto reply on the Business API: the three match modes, when a rule stays silent, the 24-hour window and a Madurai tuition centre example.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-keyword-auto-reply","url":"https://wasi.sirahagents.com/blog/whatsapp-keyword-auto-reply","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp keyword auto reply","articleSection":"Automation","wordCount":1748,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Automation","item":"https://wasi.sirahagents.com/blog/category/automation"},{"@type":"ListItem","position":3,"name":"WhatsApp keyword auto reply: how it works on the Business API","item":"https://wasi.sirahagents.com/blog/whatsapp-keyword-auto-reply"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can the WhatsApp Business app reply automatically to a keyword?","acceptedAnswer":{"@type":"Answer","text":"WhatsApp's own automation guide for the Business app, checked in December 2026, covers greeting and away messages, quick replies, broadcasts and an AI agent. It does not describe a rule that sends a reply you wrote when a customer types a particular word. Keyword rules of that kind run on the WhatsApp Business Platform through a provider."}},{"@type":"Question","name":"What is the difference between whole word, exact and anywhere matching?","acceptedAnswer":{"@type":"Answer","text":"Whole word matches the keyword as a separate word anywhere in the message, so \"fees\" matches \"What are the fees?\". Exact needs the whole message to be the keyword. Anywhere matches the letters even inside a longer word, so \"fee\" also matches \"coffee\"."}},{"@type":"Question","name":"Can a keyword auto reply be sent after 24 hours?","acceptedAnswer":{"@type":"Answer","text":"A keyword reply answers a message the customer has just sent, so it always goes out inside an open customer service window. To contact someone later, after the window has closed, you need an approved template message."}},{"@type":"Question","name":"Are WhatsApp keyword auto replies free?","acceptedAnswer":{"@type":"Answer","text":"A keyword reply is a non-template Service message. At the time of writing (December 2026), Meta gives each business phone number 1,000 free delivered Service messages a month and charges ₹0.115 each after that in India, before GST."}},{"@type":"Question","name":"Do keyword replies work in Tamil?","acceptedAnswer":{"@type":"Answer","text":"Yes. A rule compares text in any script. Add the Tamil word and the common Tanglish spellings as separate rules, since customers type the same word in several ways."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/automation">Automation</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp keyword auto reply: how it works on the Business API</h1>
+        <p class="blog-post-lede">WhatsApp keyword auto reply on the Business API: the three match modes, when a rule stays silent, the 24-hour window and a Madurai tuition centre example.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#how-is-a-keyword-auto-reply-on-the-api-different-from-the-business-app">How is a keyword auto reply on the API different from the Business app?</a></li><li><a href="#which-match-mode-should-you-use-for-each-keyword">Which match mode should you use for each keyword?</a></li><li><a href="#when-does-a-keyword-rule-reply-and-when-does-it-stay-silent">When does a keyword rule reply, and when does it stay silent?</a></li><li><a href="#does-the-24-hour-window-limit-keyword-replies">Does the 24-hour window limit keyword replies?</a></li><li><a href="#worked-example-a-madurai-tuition-centres-keyword-rules">Worked example: a Madurai tuition centre&#39;s keyword rules</a></li><li><a href="#what-are-the-common-mistakes-with-keyword-auto-replies">What are the common mistakes with keyword auto replies?</a></li><li><a href="#how-do-you-set-up-a-keyword-auto-reply-in-wasi">How do you set up a keyword auto reply in Wasi?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A WhatsApp keyword auto reply is a rule that watches each incoming message for a word or phrase, such as &quot;fees&quot; or &quot;timing&quot;, and answers straight away with a reply you wrote or by starting a flow. On the WhatsApp Business Platform the rule runs on your provider&#39;s server, so you decide how strictly the keyword must match and what happens next. The reply always goes out inside the 24-hour customer service window that the customer&#39;s own message has just opened.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>WhatsApp&#39;s guide to automating the Business app covers greeting and away messages, quick replies and an AI agent, not rules that send your own reply to a keyword.</li>
+<li>Pick the match mode per keyword: whole word for most words, exact for one-word poster codes, anywhere only for long, distinctive words.</li>
+<li>Each message gets at most one automatic reply, and the <code>*</code> catch-all answers only what no keyword caught.</li>
+<li>A keyword reply is a Service message, so it can only answer someone who has just written; later follow-ups need a template.</li>
+</ul>
+</blockquote>
+<h2 id="how-is-a-keyword-auto-reply-on-the-api-different-from-the-business-app">How is a keyword auto reply on the API different from the Business app?</h2>
+<p>WhatsApp&#39;s own guide to automating the Business app, checked in December 2026, describes a <strong>greeting message</strong> that welcomes new customers when they message you, an <strong>away message</strong> that tells people when to expect a reply (always, on a schedule or outside business hours) and <strong>quick replies</strong>, saved answers you send yourself by typing &quot;/&quot; in a chat. It also lists broadcasts and an AI agent from Meta. It does not describe a rule that sends a reply you wrote whenever a customer types a particular word.</p>
+<p>On the API, your provider receives every incoming message through Meta&#39;s webhook, compares the text with your rules and sends the matching reply through the Cloud API. That gives you:</p>
+<ul>
+<li>a different answer for &quot;fees&quot;, &quot;timing&quot; and &quot;address&quot;;</li>
+<li>a reply that starts a multi-step flow with buttons and questions;</li>
+<li>control over how loosely each keyword matches;</li>
+<li>an on/off switch for each rule.</li>
+</ul>
+<p>If you connect an existing Business app number to the API (the setup Meta says is &quot;sometimes referred to as &#39;Coexistence&#39;&quot;), Meta says greeting and away messages keep working in the app but are not supported through the API. Keep automatic replies on one side, or a customer may get two answers to one message. Our guide to <a href="/blog/whatsapp-business-app-and-api-same-number">running the Business app and API on the same number</a> covers what else changes.</p>
+<h2 id="which-match-mode-should-you-use-for-each-keyword">Which match mode should you use for each keyword?</h2>
+<p>The match mode decides how close the customer&#39;s message must be to your keyword. In every mode capital letters are ignored and a run of spaces counts as one space. This is how the three modes behave in Wasi, with a keyword an Indian tuition centre or shop actually receives.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Match mode (as labelled in Wasi)</th>
+<th>What must be true</th>
+<th>Keyword &quot;fees&quot; matches</th>
+<th>Does not match</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The whole word or phrase appears</td>
+<td>The keyword appears as a separate word or phrase anywhere in the message</td>
+<td>&quot;What are the fees?&quot;, &quot;FEES evlo&quot;, &quot;fees for class 10&quot;</td>
+<td>&quot;fee details&quot;, &quot;feesstructure&quot;</td>
+<td>Most keywords: fees, timing, price, address, &quot;batch timing&quot;</td>
+</tr>
+<tr>
+<td>The message is exactly this keyword</td>
+<td>The whole message equals the keyword</td>
+<td>&quot;fees&quot;, &quot;Fees&quot;</td>
+<td>&quot;fees?&quot;, &quot;fees pls&quot;</td>
+<td>One-word codes you print on posters, such as &quot;ADMISSION&quot;</td>
+</tr>
+<tr>
+<td>The keyword appears anywhere, even inside a word</td>
+<td>The letters appear anywhere, even inside a longer word</td>
+<td>&quot;fees&quot;, &quot;feesss&quot;, &quot;school fees&quot;</td>
+<td>&quot;fee&quot; (too short to contain &quot;fees&quot;)</td>
+<td>Long, distinctive words that customers often type with extra letters</td>
+</tr>
+</tbody></table></div>
+<p>Three things the table does not show:</p>
+<ul>
+<li><strong>Whole word treats &quot;fee&quot; and &quot;fees&quot; as different words.</strong> Make a second rule, or pick a word both spellings share.</li>
+<li><strong>Exact is strict about punctuation.</strong> &quot;fees?&quot; is not &quot;fees&quot;. Use it only where you have told people exactly what to type.</li>
+<li><strong>Anywhere is greedy with short keywords.</strong> &quot;hi&quot; set to anywhere also catches &quot;this&quot;, &quot;while&quot; and &quot;which&quot;. Wasi warns you when a keyword of one or two characters is set to anywhere: it &quot;will match almost every message&quot;.</li>
+</ul>
+<h2 id="when-does-a-keyword-rule-reply-and-when-does-it-stay-silent">When does a keyword rule reply, and when does it stay silent?</h2>
+<p>A match does not always mean a reply. Wasi decides each message like this:</p>
+<ol>
+<li><strong>One automatic reply per message.</strong> Rules are checked in a fixed order, and the first one that acts wins.</li>
+<li><strong>How the chat started comes first.</strong> Rules for a new chat, an ad click or a QR code are checked before keyword rules.</li>
+<li><strong>Then keyword rules.</strong> If two enabled rules share a keyword, only the newer one ever replies. The rule drawer warns you while you set up the second.</li>
+<li><strong>The catch-all <code>*</code> comes last.</strong> It answers a message no keyword rule matched, at most once per conversation every 24 hours, so a customer who sends ten unmatched messages gets one holding reply, not ten.</li>
+<li><strong>Disabled rules are kept but never reply.</strong> Switch a rule off for a holiday instead of deleting it.</li>
+</ol>
+<p>Flows add one more layer. While a contact is in a flow and the flow is waiting for something it recognises, such as a button tap, a typed answer to a question or the form it sent, the flow takes the message and no rule fires. If the customer types something the waiting step does not recognise, a keyword rule can still answer, which is how a word like &quot;agent&quot; gets a reply mid-flow. The <code>*</code> catch-all and the new-chat, ad and QR rules never fire in the middle of a flow.</p>
+<h2 id="does-the-24-hour-window-limit-keyword-replies">Does the 24-hour window limit keyword replies?</h2>
+<p>Rarely. When someone messages a business, a 24-hour customer service window opens, and only inside it may the business send free-form (non-template) messages. A keyword reply always answers a message the customer has just sent, so the window is open at that moment.</p>
+<p>The limit bites when you try to stretch a rule into a follow-up. A rule cannot message someone tomorrow, after their window has closed: outside it only approved template messages can be sent, and only to people who opted in. Our <a href="/blog/whatsapp-24-hour-window">24-hour window timeline</a> shows what opens and resets the window.</p>
+<p>On cost, a keyword reply is a <strong>Service message</strong>. At the time of writing (December 2026), Meta gives each business phone number 1,000 free delivered Service messages a month, then charges ₹0.115 per delivered message to Indian numbers, before GST.</p>
+<h2 id="worked-example-a-madurai-tuition-centres-keyword-rules">Worked example: a Madurai tuition centre&#39;s keyword rules</h2>
+<p>Picture a tuition centre in Madurai teaching classes 9 to 12, whose WhatsApp enquiries arrive in English, Tamil and Tanglish. A sensible first rule set:</p>
+<ul>
+<li><strong>Fees (English):</strong> keyword &quot;fees&quot;, whole word, starts the &quot;Fee enquiry&quot; flow.</li>
+<li><strong>Fees (Tamil):</strong> keyword &quot;கட்டணம்&quot;, whole word, starts the same flow.</li>
+<li><strong>Timing:</strong> keyword &quot;timing&quot;, whole word, sends a text reply.</li>
+<li><strong>Location:</strong> keyword &quot;location&quot;, whole word, sends the address and a map link.</li>
+<li><strong>Admission poster:</strong> keyword &quot;ADMIT2027&quot;, exact, starts the &quot;Admission&quot; flow. The code is printed on the centre&#39;s pamphlet, so people type exactly that.</li>
+<li><strong>Holding reply:</strong> keyword <code>*</code>, sends a text reply.</li>
+</ul>
+<p>The timing reply might read: &quot;Class 10 and 12 batches run Monday to Saturday, 6 to 8 am and 5 to 7 pm. Weekend revision batches run Sunday 9 am to 12 noon. Reply ADMIT2027 to start admission, or tell us your class.&quot; The holding reply sets an honest expectation: &quot;Thanks for writing to us. A teacher will reply between 10 am and 7 pm, Monday to Saturday.&quot; WhatsApp&#39;s Business Messaging Policy asks businesses that automate replies to keep &quot;prompt, clear, and direct escalation paths&quot;, such as a person, a phone number or a visit, and a line like this is part of that.</p>
+<p>The &quot;Fee enquiry&quot; flow asks for the class with buttons, then sends that class&#39;s fee and offers a callback. Our guide to <a href="/blog/whatsapp-for-coaching-institutes">WhatsApp for coaching institutes</a> shows a full enquiry flow of this kind.</p>
+<p>The rules leave gaps on purpose. &quot;fees evlo&quot; is caught by the English rule in whole-word mode, but a parent who writes &quot;fee details&quot; reaches only the catch-all. When you see that in your chats, add a &quot;fee&quot; rule pointing at the same flow.</p>
+<h2 id="what-are-the-common-mistakes-with-keyword-auto-replies">What are the common mistakes with keyword auto replies?</h2>
+<ul>
+<li><strong>Using opt-out words as keywords.</strong> Wasi records a message that consists only of an opt-out word, such as STOP, as an opt-out from marketing messages. A rule built on such a word would also answer people who have just asked you to stop, so choose other keywords.</li>
+<li><strong>A rule pointing at a flow that is not active.</strong> The rule drawer flags it: &quot;Flow is draft - this rule does nothing until it is activated&quot;.</li>
+<li><strong>Promising what the rule cannot know.</strong> A fixed reply cannot check seats or confirm a booking. Describe the process, and hand anything else to a person.</li>
+<li><strong>Never reading the unmatched messages.</strong> The chats the catch-all answered are your list of missing keywords.</li>
+</ul>
+<h2 id="how-do-you-set-up-a-keyword-auto-reply-in-wasi">How do you set up a keyword auto reply in Wasi?</h2>
+<p>Rules live under <strong>Automation &gt; Rules</strong>. Owners, Admins and Managers can create and edit them.</p>
+<h3 id="step-1-create-the-rule">Step 1: create the rule</h3>
+<p>Click <strong>New Rule</strong> and give it a <strong>Rule title</strong>, which is not sent to the customer. Under <strong>When</strong>, choose <strong>A message matches a keyword</strong>, type the <strong>Keyword</strong> and pick the <strong>Match</strong> mode from the table above.</p>
+<h3 id="step-2-choose-the-action">Step 2: choose the action</h3>
+<p>Under <strong>What happens when this matches</strong>, choose <strong>Send a text reply</strong> and write the <strong>Reply text</strong>, or choose <strong>Start a flow</strong> and pick the flow. The preview shows the reply as a WhatsApp bubble, or names the flow with an <strong>Open flow</strong> button.</p>
+<h3 id="step-3-switch-it-on-and-test">Step 3: switch it on and test</h3>
+<p>Leave <strong>Enabled</strong> on and click <strong>Save Rule</strong>. From a staff phone, send the keyword the three ways customers will type it. Each row in the Rules table has its own on/off switch and opens the same drawer for editing.</p>
+<p>In whole-word mode, Tamil vowel signs count as part of a word, so a Tamil keyword is not matched inside a longer Tamil word. To build these rules on your own number, you can <a href="/marketing/signup.html">sign up for Wasi</a> and connect it through Meta&#39;s Embedded Signup. When a single reply is not enough, a rule can start a flow that sends a <a href="/blog/whatsapp-flows-lead-form">WhatsApp Flows lead form</a>.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can the WhatsApp Business app reply automatically to a keyword?</summary><p>WhatsApp&#39;s own automation guide for the Business app, checked in December 2026, covers greeting and away messages, quick replies, broadcasts and an AI agent. It does not describe a rule that sends a reply you wrote when a customer types a particular word. Keyword rules of that kind run on the WhatsApp Business Platform through a provider.</p></details>
+            <details class="faq-item"><summary>What is the difference between whole word, exact and anywhere matching?</summary><p>Whole word matches the keyword as a separate word anywhere in the message, so &quot;fees&quot; matches &quot;What are the fees?&quot;. Exact needs the whole message to be the keyword. Anywhere matches the letters even inside a longer word, so &quot;fee&quot; also matches &quot;coffee&quot;.</p></details>
+            <details class="faq-item"><summary>Can a keyword auto reply be sent after 24 hours?</summary><p>A keyword reply answers a message the customer has just sent, so it always goes out inside an open customer service window. To contact someone later, after the window has closed, you need an approved template message.</p></details>
+            <details class="faq-item"><summary>Are WhatsApp keyword auto replies free?</summary><p>A keyword reply is a non-template Service message. At the time of writing (December 2026), Meta gives each business phone number 1,000 free delivered Service messages a month and charges ₹0.115 each after that in India, before GST.</p></details>
+            <details class="faq-item"><summary>Do keyword replies work in Tamil?</summary><p>Yes. A rule compares text in any script. Add the Tamil word and the common Tanglish spellings as separate rules, since customers type the same word in several ways.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://whatsappbusiness.com/resources/resource-library/automation-101-whatsapp-business-app/" rel="noopener" target="_blank">WhatsApp Business: Automation 101 for the WhatsApp Business app</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (Coexistence)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: Pricing on the WhatsApp Business Platform</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform pricing and rate calculator</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

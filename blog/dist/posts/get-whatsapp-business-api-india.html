@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to get WhatsApp Business API in India: step by step | Wasi</title>
+  <meta name="description" content="How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta&#39;s signup window asks and how to fix common blockers." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india" />
+  <meta property="og:title" content="How to get WhatsApp Business API in India: step by step | Wasi" />
+  <meta property="og:description" content="How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta&#39;s signup window asks and how to fix common blockers." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"How to get WhatsApp Business API in India: step by step","description":"How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta's signup window asks and how to fix common blockers.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india","url":"https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"how to get whatsapp business api in india","articleSection":"WhatsApp API basics","wordCount":1980,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"WhatsApp API basics","item":"https://wasi.sirahagents.com/blog/category/basics"},{"@type":"ListItem","position":3,"name":"How to get WhatsApp Business API in India: step by step","item":"https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I get the WhatsApp Business API directly from Meta in India?","acceptedAnswer":{"@type":"Answer","text":"Yes. A developer can create a Meta app with the WhatsApp use case and use the Cloud API directly, but then has to build the inbox, webhook and template screens too. Most small businesses connect through a provider's Embedded Signup window instead."}},{"@type":"Question","name":"Do I need business verification before I start?","acceptedAnswer":{"@type":"Answer","text":"No, you can connect a number without it. Verification matters later: it is one way to raise your messaging limit from 250 to 2,000, and it is required for the blue tick and the 6,000-template allowance."}},{"@type":"Question","name":"Can I use the number I already have on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"A number on the WhatsApp Business app can be connected through coexistence if your provider supports it, with app version 2.24.17 or higher. A number on personal WhatsApp must have that WhatsApp account deleted before it can be registered, or you use a different number."}},{"@type":"Question","name":"What kind of phone number works for the WhatsApp Business API?","acceptedAnswer":{"@type":"Answer","text":"Meta says the number must be owned by you, have a country and area code (short codes are not supported) and be able to receive a voice call or SMS. Meta recommends a mobile number; for a landline, use the voice call option."}},{"@type":"Question","name":"Who owns the WhatsApp account if I connect through a provider?","acceptedAnswer":{"@type":"Answer","text":"You do. Meta states that businesses onboarded through Embedded Signup own all their WhatsApp assets and keep full access to WhatsApp Manager, which a provider cannot restrict."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/basics">WhatsApp API basics</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>How to get WhatsApp Business API in India: step by step</h1>
+        <p class="blog-post-lede">How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta&#39;s signup window asks and how to fix common blockers.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-do-you-need-before-you-start">What do you need before you start?</a></li><li><a href="#which-route-should-you-take">Which route should you take?</a></li><li><a href="#what-does-metas-signup-window-ask-for">What does Meta&#39;s signup window ask for?</a></li><li><a href="#how-do-you-get-the-api-through-wasi">How do you get the API through Wasi?</a></li><li><a href="#what-happens-after-you-are-connected">What happens after you are connected?</a></li><li><a href="#a-worked-example-a-diagnostic-lab-in-coimbatore">A worked example: a diagnostic lab in Coimbatore</a></li><li><a href="#what-blocks-people-and-how-do-you-fix-it">What blocks people, and how do you fix it?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>To get the WhatsApp Business API in India, you need a Facebook login, a phone number you own that can receive an SMS or voice call, and a display name for your business. With those ready, you open a provider&#39;s Meta signup window, verify the number and pick or create your Meta business portfolio, and Meta creates your WhatsApp account in that same window. This guide covers what to prepare, which route to take, what the window asks for and how to clear the usual blockers.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Prepare first: admin access to your Meta business portfolio (if you have one), a number that can take an SMS or call, and a display name that follows Meta&#39;s guidelines.</li>
+<li>You can build on Meta&#39;s Cloud API yourself, or connect through a provider&#39;s Embedded Signup window. The second needs no code.</li>
+<li>You own your WhatsApp account either way. Meta says a provider cannot restrict your access to WhatsApp Manager.</li>
+<li>Connecting is the start, not the finish: templates need Meta&#39;s approval, and a new business can message only 250 people a day outside the 24-hour window.</li>
+</ul>
+</blockquote>
+<h2 id="what-do-you-need-before-you-start">What do you need before you start?</h2>
+<p>The signup window itself takes little time. What holds people up is arriving without the right login or the right number, so gather these first.</p>
+<h3 id="a-facebook-login-with-admin-rights">A Facebook login with admin rights</h3>
+<p>You sign in with your own Facebook account. If your business already has a Meta business portfolio (the account that used to be called Business Manager), that login should be a full admin on it. If you have no portfolio, the signup window lets you create one.</p>
+<h3 id="a-phone-number-that-qualifies">A phone number that qualifies</h3>
+<p>Meta&#39;s business phone number rules say an eligible number must:</p>
+<ul>
+<li>be owned by you;</li>
+<li>have a country and area code (short codes are not supported);</li>
+<li>be able to receive voice calls or SMS.</li>
+</ul>
+<p>Meta recommends a mobile number. A landline can work, but Meta marks SMS codes as &quot;not recommended&quot; for fixed lines, so choose the voice call option and switch off call forwarding or IVR on that line first.</p>
+<p>The number&#39;s WhatsApp history matters too:</p>
+<ul>
+<li><strong>New number, never on WhatsApp:</strong> the simplest case.</li>
+<li><strong>On the WhatsApp Business app:</strong> you can keep using the app through coexistence, if your provider supports it. Update the app to version 2.24.17 or higher first; any linked devices are unlinked during onboarding and can be linked again. Our guide to <a href="/blog/whatsapp-business-app-and-api-same-number">running the WhatsApp Business app and API on the same number</a> explains what else changes.</li>
+<li><strong>On personal WhatsApp:</strong> Meta says numbers already in use with WhatsApp cannot be registered unless that account is deleted first. Back up anything you need, or use another number.</li>
+<li><strong>Banned on WhatsApp:</strong> it must be unbanned through WhatsApp&#39;s appeal process before you can register it.</li>
+</ul>
+<h3 id="a-display-name">A display name</h3>
+<p>Your display name is the business name customers see on your WhatsApp profile, and Meta requires one when a number is registered. Read Meta&#39;s display name guidelines (linked in the sources below) before you type it. Meta checks the name automatically when your number reaches a higher messaging limit. If Meta declines it, you can edit the name or appeal, and you can change a display name up to 10 times in 30 days.</p>
+<h3 id="a-payment-method-for-metas-charges">A payment method for Meta&#39;s charges</h3>
+<p>Meta charges per delivered message, and that bill is separate from any provider&#39;s fee. If your provider is a Tech Provider, Meta says its customers must add a payment method to their own WhatsApp Messaging account. Our <a href="/blog/whatsapp-business-api-cost-per-month-india">WhatsApp Business API cost per month in India</a> guide works through three example monthly bills.</p>
+<h2 id="which-route-should-you-take">Which route should you take?</h2>
+<p>There are two broad routes, and the second splits by the kind of provider you choose. The difference is how much you build and how Meta&#39;s charges are paid.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Direct Cloud API (your own Meta app)</th>
+<th>Provider that is a Tech Provider</th>
+<th>Provider that is a Solution Partner</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>How you connect</td>
+<td>Create an app in Meta&#39;s App Dashboard, add a number, generate access tokens</td>
+<td>Log in through the provider&#39;s Embedded Signup window</td>
+<td>Log in through the provider&#39;s Embedded Signup window</td>
+</tr>
+<tr>
+<td>Inbox, templates screen, contacts</td>
+<td>You build them, plus a webhook endpoint to receive updates</td>
+<td>Provider&#39;s software</td>
+<td>Provider&#39;s software</td>
+</tr>
+<tr>
+<td>How Meta&#39;s charges are paid</td>
+<td>Your own payment method</td>
+<td>You add a payment method to your Messaging account</td>
+<td>The partner shares its line of credit with you during onboarding</td>
+</tr>
+<tr>
+<td>Who owns the WhatsApp account</td>
+<td>You</td>
+<td>You</td>
+<td>You</td>
+</tr>
+<tr>
+<td>Good fit</td>
+<td>A business with developers and a reason to build its own tools</td>
+<td>Most small and mid-size businesses</td>
+<td>Businesses happy to pay Meta through the partner&#39;s credit line</td>
+</tr>
+</tbody></table></div>
+<p>The direct route is real and free of provider fees, but Meta&#39;s own get-started guide is written for developers: creating an app, generating an access token and setting up a webhook endpoint. If nobody in your business writes code, a provider is the practical choice.</p>
+<h2 id="what-does-metas-signup-window-ask-for">What does Meta&#39;s signup window ask for?</h2>
+<p>Embedded Signup is Meta&#39;s own pop-up, launched from a button on the provider&#39;s site. Meta updates it from time to time and has published more than one version, so the order of the screens you see can vary. Expect it to ask for these:</p>
+<ul>
+<li><strong>Your login.</strong> Sign in with your Facebook or Meta Business Suite credentials.</li>
+<li><strong>Permission.</strong> See what the provider&#39;s app will be allowed to access, and review it again before you finish.</li>
+<li><strong>Your business.</strong> Select an existing business portfolio and WhatsApp account, or create new ones with your business name and details.</li>
+<li><strong>Your phone number.</strong> Enter a new number or choose one already on your account. In the standard path, a number already in use on WhatsApp is refused with an error such as 3441069 or 3441070.</li>
+<li><strong>A verification code.</strong> Choose a text message or a phone call, then type the code you receive.</li>
+<li><strong>A success screen.</strong> Meta confirms the business portfolio, WhatsApp account, Messaging account, display profile and phone number it has created or linked.</li>
+</ul>
+<p>If your number is on the WhatsApp Business app and the provider supports coexistence, the window takes a different path. It shows your Business app profile and asks you to confirm the connection from the WhatsApp Business app on the phone that holds the number.</p>
+<p>Behind the scenes, a new number is then registered for the Cloud API. Meta requires a two-step verification PIN when a business phone number is registered, so that step is part of the connection too.</p>
+<h2 id="how-do-you-get-the-api-through-wasi">How do you get the API through Wasi?</h2>
+<p>Wasi is a WhatsApp CRM built on Meta&#39;s official Cloud API, and its connect button opens this same Meta window.</p>
+<h3 id="step-1-create-your-account-and-pay">Step 1: Create your account and pay</h3>
+<p><a href="/marketing/signup.html">Sign up for Wasi</a>. The signup has three steps: <strong>Create your account</strong>, <strong>Choose your plan</strong> (Growth, ₹2,999 a month; Meta&#39;s message charges are billed by Meta) and <strong>Connect WhatsApp</strong>. Payment is required before the account can be used.</p>
+<h3 id="step-2-connect-whatsapp">Step 2: Connect WhatsApp</h3>
+<p>On the <strong>Connect WhatsApp</strong> step, click <strong>Connect WhatsApp Business Account</strong>. If you are not ready, choose <strong>Skip for now</strong> and connect later from <strong>Settings &gt; WhatsApp &gt; Connect WhatsApp</strong>. That screen lists three things to have before you start:</p>
+<ul>
+<li>&quot;Admin access to your Meta (Facebook) Business account.&quot;</li>
+<li>&quot;The phone with the number you want to use, nearby.&quot;</li>
+<li>&quot;If another provider manages this number, release it there first.&quot;</li>
+</ul>
+<h3 id="step-3-keep-the-window-open-until-it-finishes">Step 3: Keep the window open until it finishes</h3>
+<p>Work through the Meta screens and wait for the success screen before closing anything. Wasi then sets up messaging on the number and syncs your existing templates.</p>
+<h2 id="what-happens-after-you-are-connected">What happens after you are connected?</h2>
+<p>A connected number can receive messages straight away. Sending first, at scale, takes a few more steps.</p>
+<ul>
+<li><strong>Templates need approval.</strong> To message someone who has not written to you in the last 24 hours, you need an approved template. Meta says review can take up to 24 hours. The <a href="/blog/whatsapp-24-hour-window">WhatsApp 24-hour window</a> guide explains when templates are required.</li>
+<li><strong>The 250 limit.</strong> A new business portfolio can message 250 unique people in a moving 24 hours outside that window. Verifying your business is one of three ways to reach 2,000; our <a href="/blog/whatsapp-business-api-limit-250-per-day">250-a-day limit</a> guide covers the others.</li>
+<li><strong>Quality.</strong> Meta rates your number GREEN, YELLOW or RED, based on how people respond to your messages, including blocks and reports. Message only people who opted in.</li>
+<li><strong>More numbers.</strong> A new business portfolio can register two phone numbers. Meta raises the cap to 20 once the business is verified or reaches a 2,000 messaging limit.</li>
+<li><strong>Business verification.</strong> It is also required for the blue tick (Official Business Account) and for holding up to 6,000 templates per Messaging account, against 250 for an unverified portfolio. The 6,000 figure also needs an approved display name.</li>
+</ul>
+<h2 id="a-worked-example-a-diagnostic-lab-in-coimbatore">A worked example: a diagnostic lab in Coimbatore</h2>
+<p>Here is an illustrative plan, not a real customer. A diagnostic lab in Coimbatore wants to send report-ready messages and answer booking questions on WhatsApp. Its front desk already answers patients on the WhatsApp Business app, on the lab&#39;s mobile number.</p>
+<p><strong>Monday, 10 am IST.</strong> The owner checks that her Facebook login is an admin on the lab&#39;s business portfolio. She decides to keep the existing number, since patients know it, and updates the Business app on the front-desk phone to the latest version.</p>
+<p><strong>Monday, 11 am.</strong> She signs up with a provider, opens the signup window, enters the number and lands in the coexistence path. She confirms the connection from the Business app on the front-desk phone and waits for the success screen. New patient messages now reach the provider&#39;s inbox. If that provider is Wasi, one gap matters: replies the front desk sends from the WhatsApp Business app on the phone do not show up in Wasi today, so the team agrees who answers where, as our <a href="/blog/whatsapp-business-app-and-api-same-number">same-number guide</a> suggests.</p>
+<p><strong>Monday, noon.</strong> She adds a payment method to the Messaging account and submits two Utility templates: report ready, and appointment confirmation.</p>
+<p><strong>Tuesday.</strong> Meta reviews templates within up to 24 hours, so by now both should have a decision. Once they are approved, she can send report-ready messages to up to 250 patients a day who have not written in the last 24 hours, which covers the lab&#39;s daily volume.</p>
+<p><strong>Same week.</strong> She starts business verification in Meta Business Suite, because the lab plans a health-camp announcement to 1,500 past patients next month and will need the 2,000 limit first.</p>
+<h2 id="what-blocks-people-and-how-do-you-fix-it">What blocks people, and how do you fix it?</h2>
+<p>Common failures during connection, with the fix for each.</p>
+<ul>
+<li><strong>Not a full admin on the business portfolio.</strong> Facebook may refuse to authorise the connection. Ask the portfolio&#39;s admin to give your login full admin access, or let them run the signup.</li>
+<li><strong>The number is still with another provider.</strong> That provider has to release it first. In your Meta business settings, check which partners have access to the WhatsApp account and remove the old provider, or ask them to do it.</li>
+<li><strong>The number is on personal WhatsApp.</strong> Delete that WhatsApp account first, or choose a number that has never been on WhatsApp.</li>
+<li><strong>The verification code never arrives.</strong> For a landline, choose the voice call option and switch off call forwarding and IVR. Make sure the number can receive international SMS and calls.</li>
+<li><strong>The window closed halfway.</strong> Start again and wait for the success screen. If the pop-up does not appear at all, try a private browser window.</li>
+<li><strong>The display name was declined.</strong> Re-read Meta&#39;s guidelines, edit the name and resubmit. After a name change is approved, the number has to be re-registered within 14 days, or the name goes back for review, so ask your provider to finish it.</li>
+</ul>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can I get the WhatsApp Business API directly from Meta in India?</summary><p>Yes. A developer can create a Meta app with the WhatsApp use case and use the Cloud API directly, but then has to build the inbox, webhook and template screens too. Most small businesses connect through a provider&#39;s Embedded Signup window instead.</p></details>
+            <details class="faq-item"><summary>Do I need business verification before I start?</summary><p>No, you can connect a number without it. Verification matters later: it is one way to raise your messaging limit from 250 to 2,000, and it is required for the blue tick and the 6,000-template allowance.</p></details>
+            <details class="faq-item"><summary>Can I use the number I already have on WhatsApp?</summary><p>A number on the WhatsApp Business app can be connected through coexistence if your provider supports it, with app version 2.24.17 or higher. A number on personal WhatsApp must have that WhatsApp account deleted before it can be registered, or you use a different number.</p></details>
+            <details class="faq-item"><summary>What kind of phone number works for the WhatsApp Business API?</summary><p>Meta says the number must be owned by you, have a country and area code (short codes are not supported) and be able to receive a voice call or SMS. Meta recommends a mobile number; for a landline, use the voice call option.</p></details>
+            <details class="faq-item"><summary>Who owns the WhatsApp account if I connect through a provider?</summary><p>You do. Meta states that businesses onboarded through Embedded Signup own all their WhatsApp assets and keep full access to WhatsApp Manager, which a provider cannot restrict.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview" rel="noopener" target="_blank">Meta: Embedded Signup overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/default-flow" rel="noopener" target="_blank">Meta: Embedded Signup default flow (screens)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers" rel="noopener" target="_blank">Meta: Business phone numbers</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/display-names" rel="noopener" target="_blank">Meta: Display names</a></li><li><a href="https://www.facebook.com/business/help/757569725593362" rel="noopener" target="_blank">Meta Business Help Centre: Display name guidelines for the WhatsApp Business Platform</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started" rel="noopener" target="_blank">Meta: WhatsApp Cloud API get started</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" rel="noopener" target="_blank">Meta: Messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (coexistence)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview (template limits)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

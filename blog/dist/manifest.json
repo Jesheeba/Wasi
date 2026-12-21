@@ -1,6 +1,116 @@
 {
   "posts": [
     {
+      "slug": "edit-approved-whatsapp-template",
+      "title": "Edit approved WhatsApp templates without deleting them",
+      "description": "How to edit approved WhatsApp template content without deleting it: what Meta lets you change, the 24-hour and 30-day edit limits, and what review means.",
+      "cluster": "templates",
+      "primary_keyword": "edit approved whatsapp template",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 5,
+      "redirect_from": []
+    },
+    {
+      "slug": "get-whatsapp-business-api-india",
+      "title": "How to get WhatsApp Business API in India: step by step",
+      "description": "How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta's signup window asks and how to fix common blockers.",
+      "cluster": "basics",
+      "primary_keyword": "how to get whatsapp business api in india",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 9,
+      "redirect_from": []
+    },
+    {
+      "slug": "import-contacts-csv-whatsapp",
+      "title": "Import contacts from CSV or Excel into a WhatsApp CRM",
+      "description": "How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in.",
+      "cluster": "campaigns",
+      "primary_keyword": "import contacts csv whatsapp",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 7,
+      "redirect_from": []
+    },
+    {
+      "slug": "send-whatsapp-message-api-curl",
+      "title": "Send a WhatsApp message with an API call: curl examples",
+      "description": "Send a WhatsApp message with an API call from curl: Meta's Cloud API request beside Wasi's Hub API, template and text sends, status checks and errors.",
+      "cluster": "integrations",
+      "primary_keyword": "send whatsapp message api curl",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-flows-lead-form",
+      "title": "WhatsApp Flows lead form: build one without code, step by step",
+      "description": "Build a WhatsApp Flows lead form without code: question types and limits, sending it inside and outside 24 hours, and where every answer ends up.",
+      "cluster": "automation",
+      "primary_keyword": "whatsapp flows lead form",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-keyword-auto-reply",
+      "title": "WhatsApp keyword auto reply: how it works on the Business API",
+      "description": "WhatsApp keyword auto reply on the Business API: the three match modes, when a rule stays silent, the 24-hour window and a Madurai tuition centre example.",
+      "cluster": "automation",
+      "primary_keyword": "whatsapp keyword auto reply",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-shared-inbox-multiple-agents",
+      "title": "WhatsApp shared inbox for multiple agents: one number, five staff",
+      "description": "How a WhatsApp shared inbox for multiple agents works: assignment, queues, internal notes and roles, with a worked example of five staff on one number.",
+      "cluster": "basics",
+      "primary_keyword": "whatsapp shared inbox multiple agents",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-stop-unsubscribe",
+      "title": "WhatsApp STOP and unsubscribe requests: how to handle them",
+      "description": "How to handle WhatsApp STOP and unsubscribe requests: what WhatsApp's policy asks for, typed STOP versus WhatsApp's own setting, and opting back in.",
+      "cluster": "compliance",
+      "primary_keyword": "whatsapp stop unsubscribe",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
+      "slug": "whatsapp-template-with-image-header",
+      "title": "WhatsApp template with image header: files, limits and fixes",
+      "description": "How to build a WhatsApp template with image header, video or PDF: the file types and sizes Meta accepts, how the sample is reviewed, and common failures.",
+      "cluster": "templates",
+      "primary_keyword": "whatsapp template with image header",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 7,
+      "redirect_from": []
+    },
+    {
+      "slug": "woocommerce-whatsapp-order-notification",
+      "title": "WooCommerce WhatsApp order notifications: a step-by-step setup",
+      "description": "Set up WooCommerce WhatsApp order notifications on Meta's official API: one Utility template per order status, field mapping, consent and cost.",
+      "cluster": "integrations",
+      "primary_keyword": "woocommerce whatsapp order notification",
+      "publish_date": "2026-12-21",
+      "updated_on": "2026-12-21",
+      "read_minutes": 8,
+      "redirect_from": []
+    },
+    {
       "slug": "n8n-whatsapp-integration",
       "title": "n8n WhatsApp integration: send templates and receive replies",
       "description": "An n8n WhatsApp integration guide: install the Wasi node, send approved templates, receive replies in a Webhook node and verify every signature.",

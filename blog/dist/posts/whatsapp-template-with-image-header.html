@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp template with image header: files, limits and fixes | Wasi</title>
+  <meta name="description" content="How to build a WhatsApp template with image header, video or PDF: the file types and sizes Meta accepts, how the sample is reviewed, and common failures." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/whatsapp-template-with-image-header" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/whatsapp-template-with-image-header" />
+  <meta property="og:title" content="WhatsApp template with image header: files, limits and fixes | Wasi" />
+  <meta property="og:description" content="How to build a WhatsApp template with image header, video or PDF: the file types and sizes Meta accepts, how the sample is reviewed, and common failures." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp template with image header: files, limits and fixes","description":"How to build a WhatsApp template with image header, video or PDF: the file types and sizes Meta accepts, how the sample is reviewed, and common failures.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-template-with-image-header","url":"https://wasi.sirahagents.com/blog/whatsapp-template-with-image-header","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp template with image header","articleSection":"Templates","wordCount":1532,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Templates","item":"https://wasi.sirahagents.com/blog/category/templates"},{"@type":"ListItem","position":3,"name":"WhatsApp template with image header: files, limits and fixes","item":"https://wasi.sirahagents.com/blog/whatsapp-template-with-image-header"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What size image can I use in a WhatsApp template header?","acceptedAnswer":{"@type":"Answer","text":"Meta's supported media types page lists JPEG and PNG images up to 5 MB, and says images must be 8-bit RGB or RGBA. Those limits apply to the file you send with each message."}},{"@type":"Question","name":"Can a WhatsApp template have a PDF header?","acceptedAnswer":{"@type":"Answer","text":"Yes. A media header can be an image, a video or a document such as a PDF. Meta's media page lists PDF files up to 100 MB, but a much smaller file opens faster on a customer's phone."}},{"@type":"Question","name":"Do I need a new template every time I change the image?","acceptedAnswer":{"@type":"Answer","text":"No. The image in the template is a sample for review. When you send the template you supply the header file in the send request, so each campaign can carry a different poster or catalogue without a new template."}},{"@type":"Question","name":"Can I use a GIF in a WhatsApp template header?","acceptedAnswer":{"@type":"Answer","text":"Only through Meta's Marketing Messages API for WhatsApp. Meta says GIF headers are MP4 files of up to 3.5 MB, and larger files are shown as video messages."}},{"@type":"Question","name":"How long does approval take for a template with a media header?","acceptedAnswer":{"@type":"Answer","text":"The same as any template. Meta reviews it with automated systems and manual review, the sample file included, and says a decision can take up to 24 hours."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/templates">Templates</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WhatsApp template with image header: files, limits and fixes</h1>
+        <p class="blog-post-lede">How to build a WhatsApp template with image header, video or PDF: the file types and sizes Meta accepts, how the sample is reviewed, and common failures.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-is-a-media-header-and-when-should-you-use-one">What is a media header, and when should you use one?</a></li><li><a href="#which-file-types-and-sizes-does-meta-accept">Which file types and sizes does Meta accept?</a></li><li><a href="#sample-file-at-review-vs-the-file-you-send">Sample file at review vs the file you send</a></li><li><a href="#worked-example-a-pongal-catalogue-pdf-from-coimbatore">Worked example: a Pongal catalogue PDF from Coimbatore</a></li><li><a href="#common-failures-and-how-to-fix-each">Common failures, and how to fix each</a></li><li><a href="#how-wasi-handles-media-header-templates">How Wasi handles media-header templates</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>A WhatsApp template with an image header is a pre-approved message that shows a picture, video or document above its text. You upload a <strong>sample</strong> file when you create the template, Meta reviews that sample along with the words, and every time you send the approved template you attach the actual file for that send. For the files you send, Meta&#39;s limits at the time of writing (December 2026) are 5 MB for a JPEG or PNG image, 16 MB for an MP4 video and 100 MB for a PDF.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>A media header can be an image, a video or a document such as a PDF. GIF headers exist only in Meta&#39;s Marketing Messages API.</li>
+<li>The file you upload at creation is a review sample. The file your customer sees is the one attached to each send.</li>
+<li>One approved template can carry a new poster or catalogue every week. You do not need a new template per campaign.</li>
+<li>The usual failures are file problems: wrong format, too big, the wrong video encoding, or a stored media ID that has expired.</li>
+</ul>
+</blockquote>
+<h2 id="what-is-a-media-header-and-when-should-you-use-one">What is a media header, and when should you use one?</h2>
+<p>A <strong>template message</strong> is a message Meta approves in advance, so you can send it first or send it after the <a href="/blog/whatsapp-24-hour-window">24-hour customer service window</a> has closed. Every template has a body of up to 1,024 characters, and can add a header, a footer and buttons.</p>
+<p>The header is the top slot. It can be text (up to 60 characters), or a <strong>media header</strong>: an image, a video or a document. Meta&#39;s components page says media headers &quot;can be an image, video, gif, or a document such as a PDF&quot;, and that GIF headers are available only through the Marketing Messages API, as MP4 files of up to 3.5 MB.</p>
+<p>Pick the header type by what the customer needs to do with it:</p>
+<ul>
+<li><strong>Image:</strong> a festival poster, a product photo, a new menu.</li>
+<li><strong>Video:</strong> a short product demo or a walkthrough of a new showroom.</li>
+<li><strong>Document (PDF):</strong> an invoice, a price list, a catalogue, a ticket: something the customer will want to keep.</li>
+</ul>
+<p>Meta&#39;s Marketing and Utility template pages both allow one optional header of any type. Authentication templates cannot carry media at all.</p>
+<h2 id="which-file-types-and-sizes-does-meta-accept">Which file types and sizes does Meta accept?</h2>
+<p>Meta publishes size limits for media you upload and send through the WhatsApp Cloud API. Its template pages give no separate list for the review sample. At the time of writing (December 2026), the supported media types page lists:</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Header type</th>
+<th>Formats Meta lists</th>
+<th>Max size</th>
+<th>Extra rules from Meta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Image</td>
+<td>JPEG, PNG, static WebP</td>
+<td>5 MB</td>
+<td>Images must be 8-bit, RGB or RGBA</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>MP4, 3GPP</td>
+<td>16 MB</td>
+<td>H.264 video and AAC audio only, with one audio stream or none</td>
+</tr>
+<tr>
+<td>Document</td>
+<td>PDF, Word, Excel, PowerPoint, plain text</td>
+<td>100 MB</td>
+<td>None listed; a PDF looks the same on every phone</td>
+</tr>
+<tr>
+<td>GIF (Marketing Messages API only)</td>
+<td>MP4</td>
+<td>3.5 MB</td>
+<td>Larger files are shown as a video message</td>
+</tr>
+</tbody></table></div>
+<p>Two of these rules catch people out. A poster your designer exported for printing may be in CMYK colour, which is not RGB. Export a web copy in RGB instead. And Meta warns that videos encoded with the H.264 &quot;High&quot; profile and B-frames do not play on Android WhatsApp; it recommends the &quot;Main&quot; profile without B-frames, or &quot;Baseline&quot;. If a video plays on an iPhone but not on Android, re-encode it.</p>
+<p>The maximum is not a target. A 90 MB catalogue is allowed, but a customer on mobile data may never open it. Keep images light and catalogues to a few pages.</p>
+<h2 id="sample-file-at-review-vs-the-file-you-send">Sample file at review vs the file you send</h2>
+<p>This split is the reason one template can serve a whole season of campaigns.</p>
+<p><strong>At creation</strong>, Meta needs an example of the header. Its overview page says you upload the file through the Resumable Upload API to get an asset handle, include the handle in the creation request, and &quot;the example asset will be reviewed as part of template review&quot;. Review takes up to 24 hours.</p>
+<p><strong>At send time</strong>, the send request carries the header file again. Meta&#39;s send example for a template with a media header includes a header parameter with a media ID, marked &quot;Only required if the template uses a media header component&quot;. So the reviewer approves the template using your sample, and each message then goes out with whatever file you attach to it.</p>
+<p>That has two practical consequences:</p>
+<ol>
+<li><strong>Make the sample representative.</strong> Meta&#39;s review page says samples help reviewers see how the template will look to customers. A blank placeholder image shows them nothing; a real poster in the style you will use is a better sample.</li>
+<li><strong>Keep what you send in line with what was approved.</strong> The text is fixed by the approval, and the file should fit it. A template approved as a &quot;monthly price list&quot; should carry price lists, not something unrelated.</li>
+</ol>
+<p>One more rule matters if you or your developer store files on Meta&#39;s side: Meta says media IDs returned by its upload endpoint expire after 30 days. A media ID saved in January will not work in March. Upload again, or use a tool that refreshes it for you.</p>
+<h2 id="worked-example-a-pongal-catalogue-pdf-from-coimbatore">Worked example: a Pongal catalogue PDF from Coimbatore</h2>
+<p>Say a family-run textile shop in Coimbatore wants to send its Pongal catalogue to customers who have opted in to offers. The catalogue changes every year, and the shop wants to send an updated page once stock arrives.</p>
+<p>The template, created once under <strong>Marketing</strong> (it promotes a collection, so it is not Utility):</p>
+<pre tabindex="0"><code>Name:     pongal_catalogue
+Category: Marketing
+Header:   Document (sample: last season&#39;s 4-page catalogue, PDF, 2 MB)
+Body:     Vanakkam {{customer_name}}, our Pongal collection is here. The catalogue
+          above has new silk and cotton sarees, veshtis and kidswear, with a price
+          for every piece. Reply with the item code to reserve it, or visit our
+          shop before 14 January.
+Footer:   Reply STOP to stop offer messages
+Sample:   customer_name = Lakshmi</code></pre>
+<p>The body opens and ends with fixed words, has one variable surrounded by a full sentence, and gives a sample value. Those are the formatting points behind most rejections; the full list is in <a href="/blog/whatsapp-template-rejected">why WhatsApp templates get rejected</a>.</p>
+<p>Once approved, the shop sends the same template three times in the season, each time with a different PDF attached: the first catalogue in late December, an updated one when new stock arrives, and a last-days list in the second week of January. Nothing new is submitted for approval, and the wording customers see stays consistent.</p>
+<h2 id="common-failures-and-how-to-fix-each">Common failures, and how to fix each</h2>
+<p>Media-header problems are usually about the file, not about policy.</p>
+<ul>
+<li><strong>&quot;Unsupported file type&quot;.</strong> A WebP poster, a .docx price list or a .mov video when the tool only accepts some formats. Convert to JPEG or PNG, MP4 or PDF, which are on Meta&#39;s list for each type.</li>
+<li><strong>File too large.</strong> Check the size limits above. Compress the image or split the catalogue.</li>
+<li><strong>The video plays on some phones only.</strong> Re-encode with H.264 Main or Baseline profile, without B-frames, and AAC audio.</li>
+<li><strong>The image is refused although it looks fine.</strong> Check it is 8-bit RGB or RGBA, not CMYK or 16-bit.</li>
+<li><strong>A send fails weeks after it worked.</strong> A stored media ID has passed Meta&#39;s 30-day expiry. Upload the file again.</li>
+<li><strong>The template was made in WhatsApp Manager, and your CRM has no file for it.</strong> The review sample is not a media ID you can send with. Your sending tool needs its own copy, so upload the file before the first send.</li>
+<li><strong>The template itself was rejected.</strong> That is about the words, the category or the sample, not the send. If Meta moved a Utility template to Marketing instead, see <a href="/blog/whatsapp-utility-template-changed-to-marketing">Utility template changed to Marketing</a>.</li>
+</ul>
+<h2 id="how-wasi-handles-media-header-templates">How Wasi handles media-header templates</h2>
+<p>In Wasi you create one under <strong>Templates &gt; Create Template &gt; Marketing / Utility</strong>: choose <strong>Image</strong>, <strong>Video</strong> or <strong>Document</strong> in the <strong>Header</strong> list and pick a file. The dialog shows the size rule for the type (&quot;Max 5MB - JPEG or PNG.&quot;, &quot;Max 16MB - MP4.&quot;, &quot;Max 100MB - PDF.&quot;) and only accepts those formats, a narrower list than Meta&#39;s. Media headers need a connected number (&quot;Connect WhatsApp to use media headers.&quot;), because the file is uploaded to Meta straight away: once as the review sample, and once as the copy Wasi sends with. That second copy becomes the template&#39;s <strong>default header file</strong>. When the stored copy is more than 25 days old, the next send fetches it back from Meta and uploads it again; if Meta no longer has it, Wasi asks you to upload the file again.</p>
+<p>When you launch a campaign, the <strong>Fill in the content</strong> step has a <strong>Header file</strong> list. Leave it on &quot;Use the template&#39;s default / upload a new file below…&quot;, pick a file uploaded earlier, or upload a new one for this campaign; <strong>Make this the default</strong> promotes the chosen file. A template made in WhatsApp Manager with no file in Wasi yet asks you to upload one before it can be sent. Developers can create a media-header template through the Hub API with a file or a <code>headerMediaUrl</code>, and pass a different <code>headerMediaUrl</code> on each send, as described in Wasi&#39;s API reference. To try it with your own number, <a href="/marketing/signup.html">create a Wasi account</a> and open the Templates screen.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>What size image can I use in a WhatsApp template header?</summary><p>Meta&#39;s supported media types page lists JPEG and PNG images up to 5 MB, and says images must be 8-bit RGB or RGBA. Those limits apply to the file you send with each message.</p></details>
+            <details class="faq-item"><summary>Can a WhatsApp template have a PDF header?</summary><p>Yes. A media header can be an image, a video or a document such as a PDF. Meta&#39;s media page lists PDF files up to 100 MB, but a much smaller file opens faster on a customer&#39;s phone.</p></details>
+            <details class="faq-item"><summary>Do I need a new template every time I change the image?</summary><p>No. The image in the template is a sample for review. When you send the template you supply the header file in the send request, so each campaign can carry a different poster or catalogue without a new template.</p></details>
+            <details class="faq-item"><summary>Can I use a GIF in a WhatsApp template header?</summary><p>Only through Meta&#39;s Marketing Messages API for WhatsApp. Meta says GIF headers are MP4 files of up to 3.5 MB, and larger files are shown as video messages.</p></details>
+            <details class="faq-item"><summary>How long does approval take for a template with a media header?</summary><p>The same as any template. Meta reviews it with automated systems and manual review, the sample file included, and says a decision can take up to 24 hours.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components" rel="noopener" target="_blank">Meta: Template components (media header)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview (media and template review)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media" rel="noopener" target="_blank">Meta: Media (supported media types, media ID expiry)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/utility-templates/utility-templates" rel="noopener" target="_blank">Meta: Utility templates (sending a template with a media header)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/custom-marketing-templates" rel="noopener" target="_blank">Meta: Custom marketing templates (header types)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorization</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/marketing-messages/features" rel="noopener" target="_blank">Meta: Marketing Messages API features (GIF headers)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Import contacts from CSV or Excel into a WhatsApp CRM | Wasi</title>
+  <meta name="description" content="How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp" />
+  <meta property="og:title" content="Import contacts from CSV or Excel into a WhatsApp CRM | Wasi" />
+  <meta property="og:description" content="How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Import contacts from CSV or Excel into a WhatsApp CRM","description":"How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp","url":"https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"import contacts csv whatsapp","articleSection":"Campaigns","wordCount":1608,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Campaigns","item":"https://wasi.sirahagents.com/blog/category/campaigns"},{"@type":"ListItem","position":3,"name":"Import contacts from CSV or Excel into a WhatsApp CRM","item":"https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I upload an Excel file directly to a WhatsApp CRM?","acceptedAnswer":{"@type":"Answer","text":"It depends on the CRM. Wasi reads .csv files only, so in Excel use File > Save As and choose a CSV format. Only the active sheet is saved, so save each sheet as its own file."}},{"@type":"Question","name":"What phone number format should a WhatsApp contact list use?","acceptedAnswer":{"@type":"Answer","text":"The full international number: country code and number, digits only, for example 919842212345. A tool may add 91 to a 10-digit Indian number for you, but numbers from other countries need their code."}},{"@type":"Question","name":"Does importing contacts mean I can message them on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"No. Meta's policy lets a business message only people who gave their number and agreed to receive its messages. An import stores the contacts; permission has to come from the people themselves."}},{"@type":"Question","name":"Why do Tamil or Hindi names turn into question marks after import?","acceptedAnswer":{"@type":"Answer","text":"Usually the file was not saved as UTF-8, and the letters were turned into '?' before the upload, so the CRM cannot recover them. Save the sheet again as a UTF-8 CSV and import that file."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/campaigns">Campaigns</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>Import contacts from CSV or Excel into a WhatsApp CRM</h1>
+        <p class="blog-post-lede">How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#why-convert-the-spreadsheet-to-csv-first">Why convert the spreadsheet to CSV first?</a></li><li><a href="#how-should-the-phone-column-look">How should the phone column look?</a></li><li><a href="#importing-a-list-is-not-permission-to-message-it">Importing a list is not permission to message it</a></li><li><a href="#worked-example-a-coaching-institute-in-madurai">Worked example: a coaching institute in Madurai</a></li><li><a href="#step-by-step-contacts-import-csv-in-wasi">Step by step: Contacts &gt; Import CSV in Wasi</a></li><li><a href="#after-the-import-send-to-the-right-people-first">After the import: send to the right people first</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>To import contacts from Excel or a CSV into a WhatsApp CRM, save the sheet as a CSV in UTF-8, keep one row per person with a phone column that carries the country code, then upload it and tell the CRM which column is the name, the phone, the tags and any extra details. Before you message anyone on the list, make sure each person agreed to hear from you on WhatsApp; an import stores contacts, it does not give you permission.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Save as CSV, not .xlsx, and use UTF-8 so Tamil, Hindi and other non-English names survive.</li>
+<li>The phone column decides everything. Write every non-Indian number with + and its country code.</li>
+<li>Map extra columns (city, course, enquiry date) into contact fields so you can filter on them later.</li>
+<li>Record how and when each batch agreed to messages. Under India&#39;s DPDP Act, consent must be specific and easy to withdraw.</li>
+</ul>
+</blockquote>
+<h2 id="why-convert-the-spreadsheet-to-csv-first">Why convert the spreadsheet to CSV first?</h2>
+<p>A <strong>CSV</strong> (comma-separated values) file is plain text: one line per row, with commas between the cells. Almost every CRM reads it, which is why it is the standard way to move a contact list between tools.</p>
+<p>In Excel, go to <strong>File &gt; Save As</strong>, click <strong>Browse</strong>, open the <strong>Save as type</strong> list and choose a CSV format. If your Excel offers <strong>CSV UTF-8 (Comma delimited)</strong>, pick that one: Microsoft&#39;s Excel for Mac page describes it as a text file that complies with UTF-8 Unicode encoding standards. Two things Microsoft points out:</p>
+<ul>
+<li><strong>Only the active sheet is saved.</strong> If your leads are spread across tabs, save each tab as its own file.</li>
+<li><strong>Formatting is lost.</strong> Formulas, graphics and cell formatting do not carry over, which is fine for a contact list.</li>
+</ul>
+<p>In Google Sheets, Google&#39;s help says to use <strong>File &gt; Download</strong> and choose a file type; for an import, the one you want is the comma-separated (.csv) type.</p>
+<p><strong>Why UTF-8 matters in India.</strong> A CSV that is not saved as UTF-8 can turn Tamil, Hindi or other Indian-script letters into question marks before the file ever reaches your CRM, and no import can bring those names back. Open the CSV in a text editor before uploading; if &quot;Priya&quot; looks right but &quot;ப்ரியா&quot; shows as &quot;?????&quot;, save it again as UTF-8. If one gets through, Wasi drops the question marks, lists the affected names after the import, and keeps the contact&#39;s existing name (or its number, for a new contact) when nothing readable is left.</p>
+<h2 id="how-should-the-phone-column-look">How should the phone column look?</h2>
+<p>WhatsApp identifies people by their full international number. The safest format is digits only, country code first: <code>919842212345</code>. Tools differ in how much they clean up. The table shows how Wasi treats common entries: it strips spaces, dashes and brackets, and adds India&#39;s 91 to a 10-digit mobile number.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Typed in the file</th>
+<th>Saved as</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>98422 12345</code></td>
+<td><code>919842212345</code></td>
+<td>10-digit Indian mobile, 91 added</td>
+</tr>
+<tr>
+<td><code>098422 12345</code></td>
+<td><code>919842212345</code></td>
+<td>Leading 0 dropped, 91 added</td>
+</tr>
+<tr>
+<td><code>+91 98422-12345</code></td>
+<td><code>919842212345</code></td>
+<td>Spaces, dashes and + removed</td>
+</tr>
+<tr>
+<td><code>+65 9123 4567</code></td>
+<td><code>6591234567</code></td>
+<td>The + kept Singapore&#39;s code</td>
+</tr>
+<tr>
+<td><code>6591234567</code></td>
+<td><code>916591234567</code></td>
+<td>No +, so it was read as an Indian mobile (wrong)</td>
+</tr>
+<tr>
+<td><code>98422</code></td>
+<td>Rejected</td>
+<td>Fewer than 10 digits</td>
+</tr>
+</tbody></table></div>
+<p>The second-last row is the trap. A foreign number typed without + can look exactly like an Indian mobile number. If your list has NRI customers or overseas students, write their numbers with + and the country code.</p>
+<p>Other things to fix before upload:</p>
+<ul>
+<li><strong>One person per row.</strong> If the same number appears twice, the second row is skipped as a duplicate.</li>
+<li><strong>Tags in one cell, separated by semicolons</strong>, such as <code>Enquiry;Batch-Jan</code>. Commas would split the cell.</li>
+<li><strong>An opt-in column</strong>, if you track it, with <code>yes</code> for people who agreed. Wasi treats yes, y, true and 1 as opted in and anything else as not.</li>
+</ul>
+<h2 id="importing-a-list-is-not-permission-to-message-it">Importing a list is not permission to message it</h2>
+<p>Meta&#39;s WhatsApp Business Messaging Policy allows you to contact someone only if they gave you their number <strong>and</strong> agreed to receive messages from your business. Since November 2024 that agreement can be general rather than WhatsApp-specific, as long as it names your business, makes clear the person is opting in, and follows local law. It can be collected on a website, by SMS, by phone or on paper.</p>
+<p>Local law here means the Digital Personal Data Protection Act, 2023. It requires consent to be free, specific, informed, unconditional and unambiguous, given by a clear affirmative action, and it lets people withdraw consent as easily as they gave it.</p>
+<p>For every file you import, keep a short note: where the numbers came from (enquiry form, billing counter, event registration), the date, and the exact wording people agreed to. A list bought from a vendor or scraped from a directory fails this test, and messaging it also hurts your number&#39;s quality rating through blocks and reports.</p>
+<h2 id="worked-example-a-coaching-institute-in-madurai">Worked example: a coaching institute in Madurai</h2>
+<p>A coaching institute in Madurai, call it Meenakshi Academy (an invented name), collects enquiries through a web form and exports them to Excel each month. The form says: &quot;I agree to receive course updates from Meenakshi Academy on WhatsApp.&quot; The January export has 412 rows and these columns:</p>
+<p><code>S.No</code>, <code>Student Name</code>, <code>Mobile Number</code>, <code>Course (as entered)</code>, <code>City</code>, <code>Enquiry Message</code></p>
+<p>The office manager saves it as CSV UTF-8 and opens Contacts in Wasi. In the import window, Wasi&#39;s guesses look like this:</p>
+<ul>
+<li><code>S.No</code>: <strong>Don&#39;t import</strong> (a serial number).</li>
+<li><code>Student Name</code>: <strong>Name</strong>.</li>
+<li><code>Mobile Number</code>: <strong>Phone number</strong>.</li>
+<li><code>Course (as entered)</code>: a <strong>New contact field</strong> called <code>course</code>.</li>
+<li><code>City</code>: a new field called <code>city</code>, or the existing City field if one is already set up.</li>
+<li><code>Enquiry Message</code>: <strong>Don&#39;t import</strong> (long free-text answers are left out by default).</li>
+</ul>
+<p>She types <code>Enquiry Jan</code> as the tag for everyone, ticks the opt-in option, confirms the statement, chooses <strong>Website sign-up form</strong> as the method, and marks every row as opted in because the form&#39;s consent line covered all of them. After import, the summary reads like &quot;Imported 405 contacts (380 new, 25 already in Wasi), 7 rejected&quot;, and a popup lists the 7 rows by name with the reason, such as a missing number.</p>
+<p>None of these students has written to the institute on WhatsApp yet, so the first message has to be an approved template: free-form text only works inside the <a href="/blog/whatsapp-24-hour-window">24-hour customer service window</a>. A batch announcement like this one is promotional, so it would be submitted as Marketing:</p>
+<pre tabindex="0"><code>Hi {{student_name}}, thank you for your enquiry about {{course}} at Meenakshi Academy. Our new weekend batch in Madurai starts on 3 February, and seats are limited to 40. Reply to this message with your preferred timing and our counsellor will call you back.</code></pre>
+<p>Because <code>course</code> is now a contact field, she can fill that variable from the import. For the rest of the enquiry-to-admission journey, see <a href="/blog/whatsapp-for-coaching-institutes">WhatsApp for coaching institutes</a>.</p>
+<h2 id="step-by-step-contacts-import-csv-in-wasi">Step by step: Contacts &gt; Import CSV in Wasi</h2>
+<p>Wasi&#39;s import is one window that shows every column in your file and asks what to do with it.</p>
+<h3 id="1-choose-the-file">1. Choose the file</h3>
+<p>Open <strong>Contacts</strong> and press <strong>Import CSV</strong>. Pick a comma-separated <code>.csv</code> file up to 5 MB. Nothing is saved at this point; Wasi only reads the file to build the window.</p>
+<h3 id="2-check-each-column">2. Check each column</h3>
+<p>The <strong>Import Contacts</strong> window has three columns: <strong>Column in your file</strong>, <strong>Example</strong> (up to three values from your file) and <strong>Use as</strong>. For each row choose <strong>Don&#39;t import</strong>, <strong>Name</strong>, <strong>Phone number</strong>, <strong>Tags</strong>, <strong>Opt-in (yes / no)</strong>, one of your existing contact fields, or <strong>New contact field…</strong> with a name you can edit. Wasi guesses from the column names, so you mostly correct rather than choose. Exactly one column must be the phone number.</p>
+<h3 id="3-tag-the-batch-and-decide-on-updates">3. Tag the batch and decide on updates</h3>
+<p>Under <strong>Add a tag to everyone in this file (optional)</strong>, type a tag such as the source and month. The box <strong>Update contacts already in Wasi with this file&#39;s names and field values</strong> is ticked by default; empty cells never erase anything. Untick it if the people already in Wasi have better details than the file.</p>
+<h3 id="4-record-opt-in-if-you-have-it">4. Record opt-in, if you have it</h3>
+<p>Tick <strong>Mark contacts as opted in from this import</strong>, read and confirm the statement, choose how permission was collected (<strong>Website sign-up form</strong>, <strong>In-store / in-person</strong>, <strong>Existing customer agreement</strong> or <strong>Other</strong>), and either mark every row or only rows whose opt-in column says yes. Team members with the Agent role can import contacts but cannot mark them opted in or create new fields.</p>
+<h3 id="5-import-and-read-the-result">5. Import and read the result</h3>
+<p>Press <strong>Import</strong>. Wasi reports how many contacts were new, how many were already in Wasi, how many numbers had 91 added, and how many rows were rejected, with a popup listing each rejected row and the reason. Your column choices are remembered in that browser, so next month&#39;s export with the same headers maps itself.</p>
+<p>You can <a href="/marketing/signup.html">create a Wasi account</a> and run your first import from the Contacts page.</p>
+<h2 id="after-the-import-send-to-the-right-people-first">After the import: send to the right people first</h2>
+<p>A fresh import is the audience you know least about. Blocks and reports count against your number&#39;s message quality, and Meta also limits how many marketing messages each person receives from all businesses, based partly on how they have read recent ones. Start with the contacts who engaged most recently, watch read rates, then widen. If part of a campaign comes back undelivered, <a href="/blog/whatsapp-error-131049">error 131049</a> explains why and what to change.</p>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can I upload an Excel file directly to a WhatsApp CRM?</summary><p>It depends on the CRM. Wasi reads .csv files only, so in Excel use File &gt; Save As and choose a CSV format. Only the active sheet is saved, so save each sheet as its own file.</p></details>
+            <details class="faq-item"><summary>What phone number format should a WhatsApp contact list use?</summary><p>The full international number: country code and number, digits only, for example 919842212345. A tool may add 91 to a 10-digit Indian number for you, but numbers from other countries need their code.</p></details>
+            <details class="faq-item"><summary>Does importing contacts mean I can message them on WhatsApp?</summary><p>No. Meta&#39;s policy lets a business message only people who gave their number and agreed to receive its messages. An import stores the contacts; permission has to come from the people themselves.</p></details>
+            <details class="faq-item"><summary>Why do Tamil or Hindi names turn into question marks after import?</summary><p>Usually the file was not saved as UTF-8, and the letters were turned into &#39;?&#39; before the upload, so the CRM cannot recover them. Save the sheet again as a UTF-8 CSV and import that file.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://support.microsoft.com/en-us/excel/get-started/import-or-export-text-txt-or-csv-files" rel="noopener" target="_blank">Microsoft: Import or export text (.txt or .csv) files</a></li><li><a href="https://support.microsoft.com/en-us/office/file-formats-that-are-supported-in-excel-0943ff2c-6014-4e8d-aaea-b83d51d46247" rel="noopener" target="_blank">Microsoft: File formats that are supported in Excel</a></li><li><a href="https://support.microsoft.com/en-us/excel/file-formats-supported-in-excel-for-mac" rel="noopener" target="_blank">Microsoft: File formats supported in Excel for Mac</a></li><li><a href="https://support.google.com/docs/answer/49114" rel="noopener" target="_blank">Google: Download a file (Docs Editors Help)</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" rel="noopener" target="_blank">Meta: Get opt-in for WhatsApp</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/per-user-limits" rel="noopener" target="_blank">Meta: Per-user marketing template limits</a></li><li><a href="https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf" rel="noopener" target="_blank">Digital Personal Data Protection Act, 2023 (Gazette of India)</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>

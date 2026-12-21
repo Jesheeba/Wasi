@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WooCommerce WhatsApp order notifications: a step-by-step setup | Wasi</title>
+  <meta name="description" content="Set up WooCommerce WhatsApp order notifications on Meta&#39;s official API: one Utility template per order status, field mapping, consent and cost." />
+  
+  <link rel="canonical" href="https://wasi.sirahagents.com/blog/woocommerce-whatsapp-order-notification" />
+  <link rel="alternate" type="application/rss+xml" title="Wasi blog" href="https://wasi.sirahagents.com/blog/rss.xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/blog/woocommerce-whatsapp-order-notification" />
+  <meta property="og:title" content="WooCommerce WhatsApp order notifications: a step-by-step setup | Wasi" />
+  <meta property="og:description" content="Set up WooCommerce WhatsApp order notifications on Meta&#39;s official API: one Utility template per order status, field mapping, consent and cost." />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WooCommerce WhatsApp order notifications: a step-by-step setup","description":"Set up WooCommerce WhatsApp order notifications on Meta's official API: one Utility template per order status, field mapping, consent and cost.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/woocommerce-whatsapp-order-notification","url":"https://wasi.sirahagents.com/blog/woocommerce-whatsapp-order-notification","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"woocommerce whatsapp order notification","articleSection":"Integrations","wordCount":1766,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"WooCommerce WhatsApp order notifications: a step-by-step setup","item":"https://wasi.sirahagents.com/blog/woocommerce-whatsapp-order-notification"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can WooCommerce send WhatsApp order notifications without a plugin?","acceptedAnswer":{"@type":"Answer","text":"You need something that turns WooCommerce's order events into WhatsApp messages: either a WordPress plugin, or an outside service that receives WooCommerce's order webhooks and sends approved WhatsApp templates through Meta's Cloud API."}},{"@type":"Question","name":"Which WhatsApp template category should order updates use?","acceptedAnswer":{"@type":"Answer","text":"Utility. Meta treats a non-promotional message about the customer's own order as Utility. If you add an offer or coupon to it, Meta counts the whole template as Marketing."}},{"@type":"Question","name":"Does WooCommerce have a Shipped order status?","acceptedAnswer":{"@type":"Answer","text":"Not in core. WooCommerce's own guide says the store ships the order and then marks it Completed, so your Completed message is usually your shipping message."}},{"@type":"Question","name":"How much does a WooCommerce WhatsApp order message cost in India?","acceptedAnswer":{"@type":"Answer","text":"Meta charges per delivered message. At the time of writing (December 2026), its India list rate for Utility messages is ₹0.115 per delivered message, before taxes, for the first 25 million a month. Utility messages are charged even inside the 24-hour customer service window."}},{"@type":"Question","name":"Do I need customer consent to send order updates on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"Yes. Meta's policy lets a business message only people who gave their number and agreed to receive its messages. Say clearly at checkout that order updates come on WhatsApp."}}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#post-main">Skip to main content</a>
+  <header class="site-nav">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#features">Features</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/blog" aria-current="page">Blog</a>
+        <a href="/developers">API docs</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <div class="section-tight">
+    <div class="container blog-post-wrap">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
+      </nav>
+      <header class="blog-post-head">
+        <h1>WooCommerce WhatsApp order notifications: a step-by-step setup</h1>
+        <p class="blog-post-lede">Set up WooCommerce WhatsApp order notifications on Meta&#39;s official API: one Utility template per order status, field mapping, consent and cost.</p>
+        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 8 min read</p>
+      </header>
+      <div class="docs-layout blog-layout">
+        <nav class="docs-toc" aria-label="On this page">
+          <p class="docs-toc-title">On this page</p>
+          <ul><li><a href="#what-happens-between-a-woocommerce-order-and-a-whatsapp-message">What happens between a WooCommerce order and a WhatsApp message?</a></li><li><a href="#which-order-statuses-should-send-a-message">Which order statuses should send a message?</a></li><li><a href="#writing-order-templates-meta-will-approve-as-utility">Writing order templates Meta will approve as Utility</a></li><li><a href="#worked-example-a-block-print-clothing-brand-in-jaipur">Worked example: a block-print clothing brand in Jaipur</a></li><li><a href="#setting-it-up-in-wasi-step-by-step">Setting it up in Wasi, step by step</a></li><li><a href="#consent-at-checkout">Consent at checkout</a></li><li><a href="#when-an-order-message-does-not-arrive">When an order message does not arrive</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+        </nav>
+        <main class="blog-article" id="post-main" tabindex="-1">
+          <article class="post-body">
+<p>WooCommerce WhatsApp order notifications work in three parts: WooCommerce sends an order webhook when an order is created or its status changes, a service on Meta&#39;s official WhatsApp Cloud API receives it, and that service sends one approved Utility template for that status with the order&#39;s details filled in. Set up one template per status you care about (placed, processing, completed, cancelled), map each variable to an order field, and the customer hears from you shortly after each change.</p>
+<blockquote>
+<p><strong>Key takeaways</strong></p>
+<ul>
+<li>Order updates are Utility templates. Keep offers out of them, or Meta will count them as Marketing.</li>
+<li>WooCommerce core has no &quot;Shipped&quot; status. Decide which statuses deserve a message before writing any template.</li>
+<li>Each message needs the customer&#39;s billing phone in international form. Indian 10-digit numbers can be converted; others need their country code.</li>
+<li>At Meta&#39;s India list rate (December 2026), two or three updates per order cost well under one rupee in Meta fees.</li>
+</ul>
+</blockquote>
+<h2 id="what-happens-between-a-woocommerce-order-and-a-whatsapp-message">What happens between a WooCommerce order and a WhatsApp message?</h2>
+<p>A <strong>webhook</strong> is a message one system sends to another the moment something happens. WooCommerce can send them for order events; you manage them under WooCommerce &gt; Settings &gt; Advanced &gt; Webhooks. Each webhook can carry a secret, and WooCommerce adds a hash of every delivery to the request headers so the receiver can check it really came from your store.</p>
+<p>A <strong>template message</strong> is a pre-approved WhatsApp message a business can send at any time, including outside the <a href="/blog/whatsapp-24-hour-window">24-hour customer service window</a>. An order update almost always goes to a customer who has not written to you, so it has to be a template.</p>
+<p>The chain is: order event in WooCommerce, signed webhook to your WhatsApp service, the template for that event, the variables filled from the order, and a send through the Cloud API. Two details matter for reliability. WooCommerce counts a connection error, or any response outside 200 to 302, as a failed delivery. At the time of writing (December 2026), its documentation says that by default the seventh failed delivery in a row disables the webhook. So the receiving service must answer quickly and must be reachable over the internet.</p>
+<h2 id="which-order-statuses-should-send-a-message">Which order statuses should send a message?</h2>
+<p>WooCommerce&#39;s own documentation lists these core statuses (plus Draft, a temporary record the block checkout keeps before the order is placed). Not all of them deserve a WhatsApp message.</p>
+<div class="table-wrap" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>WooCommerce status</th>
+<th>What it means (WooCommerce)</th>
+<th>Send a message?</th>
+<th>Suggested template</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pending payment</td>
+<td>Order received, no payment made</td>
+<td>Usually no</td>
+<td>Only if you chase unpaid orders, and keep it factual</td>
+</tr>
+<tr>
+<td>Processing</td>
+<td>Payment received, stock reduced</td>
+<td>Yes</td>
+<td>Order confirmed, what happens next</td>
+</tr>
+<tr>
+<td>On hold</td>
+<td>Awaiting payment confirmation</td>
+<td>Sometimes</td>
+<td>For bank transfers: how and where to pay</td>
+</tr>
+<tr>
+<td>Completed</td>
+<td>Order fulfilled and complete</td>
+<td>Yes</td>
+<td>Shipped or delivered, with the items</td>
+</tr>
+<tr>
+<td>Cancelled</td>
+<td>Cancelled by an admin or the customer</td>
+<td>Yes</td>
+<td>Cancellation note and any refund steps</td>
+</tr>
+<tr>
+<td>Refunded</td>
+<td>Fully refunded after payment</td>
+<td>Yes</td>
+<td>Refund amount and timing</td>
+</tr>
+<tr>
+<td>Failed</td>
+<td>Payment failed or declined</td>
+<td>Optional</td>
+<td>How to retry the payment</td>
+</tr>
+</tbody></table></div>
+<p><strong>There is no Shipped status in core.</strong> WooCommerce&#39;s guide describes the store shipping the order and then marking it Completed, so for most stores the Completed message is the shipping message. Write it to match how your team actually uses Completed. If your store uses an extra status added by a plugin, check whether your WhatsApp service can react to it before you rely on it.</p>
+<p>Cash-on-delivery stores often add one more step: a message right after the order is placed asking the customer to confirm. You can see a worded example in the <a href="/whatsapp-templates/e-commerce/cod-confirmation">COD confirmation template</a>.</p>
+<h2 id="writing-order-templates-meta-will-approve-as-utility">Writing order templates Meta will approve as Utility</h2>
+<p>Meta allows a <strong>Utility</strong> template when it is non-promotional and specific to the customer, such as their order or transaction. A template that mixes an order update with promotional content is treated as Marketing, and so is one whose purpose is unclear. Marketing costs more per message, so this is the first thing to get right.</p>
+<p>Rules that keep an order template in Utility:</p>
+<ol>
+<li>One purpose. &quot;Your order has shipped&quot; is Utility; &quot;Your order has shipped, and here is 10% off your next one&quot; is Marketing.</li>
+<li>Real order details in the body: the order number, items, amount or city.</li>
+<li>Fixed words before the first variable and after the last one. A template that starts or ends with a variable is a common rejection reason.</li>
+<li>A sample value for every variable when you submit. Meta needs one for each.</li>
+</ol>
+<p>If Meta has already moved one of your order templates to Marketing, <a href="/blog/whatsapp-utility-template-changed-to-marketing">this guide to rewriting a Utility template</a> walks through the fix.</p>
+<h2 id="worked-example-a-block-print-clothing-brand-in-jaipur">Worked example: a block-print clothing brand in Jaipur</h2>
+<p>Take a small D2C label in Jaipur, call it Sanganer Threads (an invented name), selling hand block-printed kurtas through WooCommerce: about 600 orders a month, half prepaid and half cash on delivery. The owner wants three messages: order confirmed, shipped, and cancelled.</p>
+<p>The confirmation template, submitted as Utility, using named variables:</p>
+<pre tabindex="0"><code>Hi {{first_name}}, thank you for shopping with Sanganer Threads. Your order {{order_number}} for {{items}} is confirmed, and the total is ₹{{order_total}} by {{payment_method}}. Our team in Jaipur packs most orders within two working days, and we will message you here when it leaves our workshop.</code></pre>
+<p>The shipping template, sent when the order is marked Completed:</p>
+<pre tabindex="0"><code>Hi {{first_name}}, good news. Your order {{order_number}} has left our Jaipur workshop and is on its way to {{shipping_city}}. Please keep your phone close so the courier can reach you, and reply to this message if anything about the delivery looks wrong.</code></pre>
+<p>Sample values for review: <code>Meera</code>, <code>5310</code>, <code>2 x Indigo Dabu Kurta</code>, <code>2,480.00</code>, <code>Cash on delivery</code>, <code>Pune</code>. Keep <code>#</code>, <code>$</code> and <code>%</code> out of variables and their samples, since Meta lists special characters inside variables as a rejection reason. The rupee sign sits in the fixed text because the order total arrives as a plain number.</p>
+<p><strong>Cost.</strong> Meta charges per delivered message. At the time of writing (December 2026), its India list rate for Utility is ₹0.115 per delivered message for the first 25 million a month, before taxes (<a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta&#39;s pricing page</a>). Since 1 October 2026 that applies even when the customer has written to you in the last 24 hours. Most orders get two messages, confirmed and shipped, so 600 orders mean about 1,200 messages, or about ₹138 a month in Meta fees; each cancellation adds one more message at ₹0.115. Your WhatsApp provider&#39;s own plan is a separate cost. Re-check the rate before you budget, because Meta changes it often; the <a href="/blog/whatsapp-business-api-cost-per-month-india">monthly cost guide</a> shows full bills.</p>
+<h2 id="setting-it-up-in-wasi-step-by-step">Setting it up in Wasi, step by step</h2>
+<p>Wasi has a built-in WooCommerce connection on its <strong>Ecommerce</strong> page, so you do not need a WordPress plugin for these messages. It has been tested against a test store and a simulated Meta API, not yet with a live store, so treat your first orders as a check. It needs an Owner, Admin or Manager login.</p>
+<h3 id="1-connect-the-store">1. Connect the store</h3>
+<p>Open <strong>Ecommerce</strong>, type your store address under <strong>Store address</strong> (it must start with https://) and press <strong>Connect store</strong>. You are sent to your store&#39;s admin to approve access, then brought back. If you prefer, open <strong>Use API keys instead</strong>: create a key in WordPress under WooCommerce &gt; Settings &gt; Advanced &gt; REST API with Read/Write permission, then paste the <strong>Consumer key</strong> and <strong>Consumer secret</strong> and press <strong>Connect with keys</strong>. WooCommerce shows the secret only once, and its REST API guide asks for any permalink setting other than Plain before you create keys.</p>
+<p>Once connected, Wasi creates two signed webhooks on your store, named &quot;Wasi order.created&quot; and &quot;Wasi order.updated&quot;. You can see them in WooCommerce&#39;s Webhooks list.</p>
+<h3 id="2-pick-a-template-for-each-event">2. Pick a template for each event</h3>
+<p>The <strong>Order messages</strong> table lists every event: <strong>Order placed</strong>, <strong>Status: pending</strong>, <strong>Status: processing</strong>, <strong>Status: on hold</strong>, <strong>Status: completed</strong>, <strong>Status: cancelled</strong>, <strong>Status: refunded</strong> and <strong>Status: failed</strong>. Press <strong>Set up</strong> on a row. Only approved Utility templates appear in the <strong>Template</strong> list; Wasi refuses Marketing templates for order messages.</p>
+<h3 id="3-map-each-variable-to-an-order-field">3. Map each variable to an order field</h3>
+<p>Under <strong>Fill each variable from the order</strong>, choose a field for each variable: customer full or first name, order number, order total, currency, order status, items, order date, payment method or shipping city. If your variable has the same name as a field, such as <code>{{first_name}}</code> or <code>{{order_number}}</code>, Wasi picks that field for you. Leave <strong>Send this message</strong> ticked and press <strong>Save</strong>.</p>
+<h3 id="4-place-a-test-order">4. Place a test order</h3>
+<p>Place an order with your own phone number and change its status. <strong>Recent order events</strong> shows the last 50 events with the order, event, customer, the result (<strong>Sent</strong>, <strong>Skipped</strong>, <strong>No message set</strong> or <strong>Failed</strong>) and the reason for anything not sent.</p>
+<p>A few behaviours worth knowing:</p>
+<ul>
+<li>Each status sends at most once per order, even if the order is edited again later.</li>
+<li>If you set up both <strong>Order placed</strong> and <strong>Status: processing</strong>, a prepaid order can get both messages. Most stores choose one.</li>
+<li>When the billing country is India or blank, a 10-digit billing number, with or without a leading 0, gets 91 added. Orders from other countries need the number with its country code, or the event is skipped with the reason.</li>
+<li>A customer who replied STOP is skipped.</li>
+<li>An order in a status added by a plugin has no message in Wasi and is logged as <strong>No message set</strong>.</li>
+<li>Wasi does not send abandoned-cart messages from WooCommerce.</li>
+</ul>
+<p>You can <a href="/marketing/signup.html">create a Wasi account</a> and connect your store from the Ecommerce page.</p>
+<h2 id="consent-at-checkout">Consent at checkout</h2>
+<p>Meta&#39;s policy says you may message someone on WhatsApp only if they gave you their number and agreed to receive your messages. Opt-in can be collected on a website, as long as it names your business and makes clear the person is agreeing to messages. For a store, the natural place is checkout: a short line next to the phone field saying order updates are sent on WhatsApp. Keep a record of what the line said and when you added it. And honour any request to stop, whether it arrives on WhatsApp or somewhere else.</p>
+<h2 id="when-an-order-message-does-not-arrive">When an order message does not arrive</h2>
+<p>Work through these in order:</p>
+<ol>
+<li><strong>No event at all.</strong> Open WooCommerce&#39;s Webhooks list and check whether WooCommerce has disabled the webhook after repeated failed deliveries.</li>
+<li><strong>No message set.</strong> The event happened, but no template is chosen for it.</li>
+<li><strong>Skipped.</strong> Usually a missing or unconvertible phone number, or a customer who opted out.</li>
+<li><strong>Failed.</strong> The template is not approved, a variable is not mapped, or Meta refused the send. The reason is shown next to the event.</li>
+<li><strong>Sent but not received.</strong> Check the customer&#39;s number is on WhatsApp and that the template has not been paused for low quality.</li>
+</ol>
+
+          </article>
+          <section class="post-body blog-faq" aria-labelledby="faq">
+            <h2 id="faq">Frequently asked questions</h2>
+            <details class="faq-item"><summary>Can WooCommerce send WhatsApp order notifications without a plugin?</summary><p>You need something that turns WooCommerce&#39;s order events into WhatsApp messages: either a WordPress plugin, or an outside service that receives WooCommerce&#39;s order webhooks and sends approved WhatsApp templates through Meta&#39;s Cloud API.</p></details>
+            <details class="faq-item"><summary>Which WhatsApp template category should order updates use?</summary><p>Utility. Meta treats a non-promotional message about the customer&#39;s own order as Utility. If you add an offer or coupon to it, Meta counts the whole template as Marketing.</p></details>
+            <details class="faq-item"><summary>Does WooCommerce have a Shipped order status?</summary><p>Not in core. WooCommerce&#39;s own guide says the store ships the order and then marks it Completed, so your Completed message is usually your shipping message.</p></details>
+            <details class="faq-item"><summary>How much does a WooCommerce WhatsApp order message cost in India?</summary><p>Meta charges per delivered message. At the time of writing (December 2026), its India list rate for Utility messages is ₹0.115 per delivered message, before taxes, for the first 25 million a month. Utility messages are charged even inside the 24-hour customer service window.</p></details>
+            <details class="faq-item"><summary>Do I need customer consent to send order updates on WhatsApp?</summary><p>Yes. Meta&#39;s policy lets a business message only people who gave their number and agreed to receive its messages. Say clearly at checkout that order updates come on WhatsApp.</p></details>
+          </section>
+          <section class="post-body blog-sources" aria-labelledby="sources">
+            <h2 id="sources">Sources</h2>
+            <ul><li><a href="https://woocommerce.com/document/managing-orders/order-statuses/" rel="noopener" target="_blank">WooCommerce: Order statuses</a></li><li><a href="https://woocommerce.com/document/webhooks/" rel="noopener" target="_blank">WooCommerce: Webhooks</a></li><li><a href="https://woocommerce.com/document/woocommerce-rest-api/" rel="noopener" target="_blank">WooCommerce: REST API keys</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-categorization" rel="noopener" target="_blank">Meta: Template categorization</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: Pricing on the WhatsApp Business Platform</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform pricing: rate calculator (India, INR)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-pausing" rel="noopener" target="_blank">Meta: Template pausing</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" rel="noopener" target="_blank">Meta: Get opt-in for WhatsApp</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li></ul>
+            <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
+          </section>
+          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+          <h2 id="cta-title">Put this into practice on WhatsApp</h2>
+          <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
+          <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
+        </section>
+          <!--RELATED-->
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/developers">API docs</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Learn</h2>
+          <ul>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/marketing/marketing.js" defer></script>
+  <script>
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting || !links[e.target.id]) return;
+          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
+          links[e.target.id].setAttribute('aria-current', 'true');
+        });
+      }, { rootMargin: '-10% 0px -80% 0px' });
+      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
+    })();
+  </script>
+</body>
+</html>
