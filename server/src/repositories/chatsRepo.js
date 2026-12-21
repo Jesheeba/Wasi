@@ -375,13 +375,14 @@ async function noteInboundCall(db, clientId, chatId, at) {
 // source_type, source_id, headline, body, media_type, image_url/video_url,
 // ctwa_clid) - this app never edits or interprets its shape beyond reading
 // it back, so no per-field columns.
-async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt, referral, replyToMessageId }) {
+async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt, referral, replyToMessageId, media }) {
   const { rows } = await db.query(
-    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, referral, reply_to_message_id)
-     values ($1, $2, 'in', $3, 'delivered', $4, coalesce($5, now()), $6, $7)
+    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, referral, reply_to_message_id, media)
+     values ($1, $2, 'in', $3, 'delivered', $4, coalesce($5, now()), $6, $7, $8)
      on conflict (meta_message_id) do nothing
      returning *`,
-    [chatId, clientId, body, metaMessageId, sentAt || null, referral ? JSON.stringify(referral) : null, replyToMessageId || null]
+    [chatId, clientId, body, metaMessageId, sentAt || null, referral ? JSON.stringify(referral) : null, replyToMessageId || null,
+     media ? JSON.stringify(media) : null]
   );
   if (rows[0]) {
     // last_inbound_at (migration 086) is the start of Meta's 24-hour customer

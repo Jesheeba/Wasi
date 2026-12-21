@@ -18,6 +18,7 @@ const whatsappCallsRepo = require('../repositories/whatsappCallsRepo');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const flowTemplates = require('../utils/whatsappFlowTemplates');
 const productMessages = require('../utils/productMessages');
+const { inboundMedia, publicMedia } = require('../utils/inboundMedia');
 const contactAttributeValuesRepo = require('../repositories/contactAttributeValuesRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
@@ -278,6 +279,7 @@ async function handleInboundMessages(waba, value) {
     const callPermissionReply = msg.interactive?.type === 'call_permission_reply' ? (msg.interactive.call_permission_reply || {}) : null;
     const callPermissionText = callPermissionReply ? describeCallPermissionReply(callPermissionReply) : null;
     const body = msg.text?.body || formReply?.body || buttonReply?.title || listReply?.title || templateButtonText || welcomeOpen || cartText || callPermissionText || `[${msg.type}]`; // MVP: other non-text types still render as a type tag
+    const media = inboundMedia(msg);
 
     // Forwarded verbatim alongside `body` in message.received (see below) -
     // body alone only ever carried the reply's title (e.g. "Yes"), never
@@ -344,6 +346,7 @@ async function handleInboundMessages(waba, value) {
       sentAt: msg.timestamp ? new Date(Number(msg.timestamp) * 1000).toISOString() : null,
       referral: msg.referral || null,
       replyToMessageId: replyToMessage?.id || null,
+      media,
     });
 
     if (inserted) {
@@ -538,6 +541,10 @@ async function handleInboundMessages(waba, value) {
         // send_route (migration 114) - internal: which Meta API sent an
         // outbound message; always null on an inbound row.
         send_route: _sendRoute,
+        // media (migration 144) holds Meta's media id and sha256; consumers get
+        // the public part (kind, mime_type, filename, caption) below and download
+        // the file through GET /api/v1/messages/{id}/media.
+        media: _media,
         ...forwardableMessage
       } = inserted;
       await enqueueForwards(waba, 'message.received', {
@@ -545,7 +552,7 @@ async function handleInboundMessages(waba, value) {
         message_id: meta_message_id,
         message_type: msg.type,
         contact: { wa_id: phone, name },
-        message: { ...forwardableMessage, interactive: interactiveReply },
+        message: { ...forwardableMessage, interactive: interactiveReply, ...(media ? { media: publicMedia(media) } : {}) },
       });
     }
   }
@@ -636,8 +643,13 @@ async function handleStatuses(waba, value) {
     const isNewForward = await messageStatusForwardsRepo.recordIfNew(pool, status.id, status.status);
     if (!isNewForward) continue;
 
+    // wasi_message_id: the `id` POST /api/v1/messages returned, so a partner
+    // can match a status to a send that was queued (202) before Meta gave it
+    // an id (partner-api-fixes.md #2). null for a message Wasi did not send.
+    const sentMessage = await chatsRepo.findByMetaMessageId(pool, waba.client_id, status.id);
     await enqueueForwards(waba, 'message.status', {
       message_id: status.id,
+      wasi_message_id: sentMessage?.id || null,
       status: status.status,
       error: status.status === 'failed' ? { code: error?.code || null, message: error?.title || null } : null,
     });

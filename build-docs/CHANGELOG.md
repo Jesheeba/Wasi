@@ -1,3 +1,8 @@
+## feat(partner-api-fixes): Wasi message id in status webhooks, partner revoke, customer files
+- `message.status` webhooks now carry `wasi_message_id` (the `id` a send returned), so a send queued with no WhatsApp id yet can be matched.
+- `POST /api/partner/revoke`: a partner app (Zeedra) can cancel a tenant's key from its own side; same effect as Disconnect in Wasi.
+- Customer photos, videos, voice notes, stickers and documents: `message.received` gains `message.media`, and `GET /api/v1/messages/{id}/media` downloads the file (fetched from WhatsApp each time, kept by WhatsApp about 30 days). Migration 144.
+
 ## fix(partner-api-fixes): Hub API rate limit counted per API key
 - 300 requests a minute now apply to each API key, not to the whole server address, so one Zeedra tenant's burst cannot block the others.
 

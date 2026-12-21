@@ -1,5 +1,10 @@
 # Testing
 
+## partner-api-fixes 2-4 (status id, partner revoke, customer files), 2026-12-21
+- New `partnerApiFixes.test.js` (4 tests: status id known/unknown; document forwarded with `message.media` and downloaded by Wasi id and by WhatsApp id, another account's key 404, Meta failure 502, older than 29 days 410; text message keeps its exact forward keys and 404 `media_not_found`; revoke: wrong secret 401, plain client key untouched, partner key 401 after, webhook removed, repeat ok). 4/4.
+- Regression: webhookForwarding, metaWebhookDispatch, publicApiDocs, sendRetryQueue, partnerConnect, partnerPlan, customerLocation, hubApiMediaMessages, apiV1, apiV1ErrorShape, apiV1ErrorHandler, metaWebhookEchoRouting, coexistenceEchoIngestion, partnerApiFixes: 112/112.
+- Found on the way: an earlier regression run stalled because `chatsRepo.insertInbound` already wrote `messages.media` before migration 144 was applied to the test DB (every inbound webhook 500'd). Apply 144 before deploying this code.
+
 ## partner-api-fixes 1 (rate limit per key), 2026-12-21
 - apiV1ErrorShape (rate-limit tests rewritten: the old one asserted the per-IP bucket this change replaces), apiV1, publicApiDocs: 35/35.
 

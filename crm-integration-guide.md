@@ -167,7 +167,8 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   `"queued": true`, and Wasi keeps retrying in the background for about 70
   minutes. Check `GET /api/v1/messages/:id/status` (`next_retry_at`,
   `retry_count`); it becomes `sent` once Meta accepts it, or `failed` with
-  the reason. **Don't resend a queued message yourself**, or the customer may
+  the reason. The `message.status` webhook carries the same id as
+  `wasi_message_id`. **Don't resend a queued message yourself**, or the customer may
   get it twice. Sends from one number are also paced (about 15 per second),
   so a large batch is queued instead of refused.
 - **Rate limits**: every `/api/v1/*` response carries live
@@ -342,6 +343,13 @@ four are live and wired into `enqueueForwards`
 `{ "type": "nfm_reply", "flow_token": "wasi_flow:<form id>", "response": { ...raw answers } }`.
 Dropdown answers in `response` are option ids (`opt_1`, `opt_2`, ...);
 `body` already shows the option text.
+
+**Customer files** (photo, video, voice note, sticker, document): the
+`message.received` message has `media: { kind, mime_type, filename,
+caption }`. Download the file with `GET /api/v1/messages/{message_id}/media`
+(WhatsApp's `message_id` or Wasi's id; the response is the file). Wasi
+fetches it from WhatsApp each time and keeps no copy; WhatsApp keeps it
+about 30 days (`media_expired`, 410, after that).
 
 ## 4. What's still manual per client
 

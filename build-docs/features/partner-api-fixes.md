@@ -65,6 +65,12 @@ approved fixing all four.
   without Meta's id, and the route returns the bytes; text messages forward
   no `media` key; another client's message is 404.
 
+## As built (2026-12-21)
+- #2 `metaWebhook.js` `handleStatuses` looks the wamid up (`chatsRepo.findByMetaMessageId`) and adds `wasi_message_id` (null if not ours).
+- #3 `routes/partner.js`: `checkPartnerSecret` and `disconnect()` shared by the client's Disconnect and `POST /api/partner/revoke` (`tokenLimiter`, `no-store`, always `{ok:true}` for a valid secret, audit row `partner_disconnected ... (by partner)`).
+- #4 `utils/inboundMedia.js`, migration `144_messages_media.js` (jsonb, table-level grant covers it), `chatsRepo.insertInbound` `media`, forward destructure excludes the raw column and adds `publicMedia` (no Meta id), `apiV1Messages.js` `GET /:id/media` (Wasi uuid or wamid, inbound only; 404 `message_not_found`/`media_not_found`, 410 `media_expired` after 29 days, 502 `media_download_failed`).
+- Tests: `server/test/partnerApiFixes.test.js`.
+
 ## Not done
 - Timestamp in the webhook signature (replay): partner dedupe by id covers it
   for now.

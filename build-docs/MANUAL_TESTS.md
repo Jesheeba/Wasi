@@ -951,6 +951,13 @@ Account support@sirahdigital.in, your phone 9092766740.
 5. Landing page nav and footer show Blog; Template library is in the footer.
 6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.
 
+## 71. Partner API fixes (migration 144 first, then deploy)
+1. Apply migration 144 on production, then deploy (the code writes `messages.media`; without 144 every inbound message fails).
+2. From 9092766740 send a text to the demo number: it arrives in the inbox as before.
+3. From 9092766740 send a PDF: with the demo account's API key, `GET /api/v1/messages/<wamid from the webhook or the message row>/media` downloads that PDF.
+4. Send a template from the Hub API, note `id`: the `message.status` webhook (any test endpoint) has `wasi_message_id` equal to it.
+5. Revoke: after Zeedra is registered, connect a test tenant, then call `POST /api/partner/revoke` from Zeedra's server: the tenant's key answers 401 and Zeedra disappears from its Connected apps.
+
 ## 70. Connect with Wasi for Zeedra (migrations 142 + 143, then deploy)
 1. On the VPS: `node scripts/create-partner-app.js --id=zeedra --name=Zeedra --redirect=<Zeedra callback URL> --webhook-host=<Zeedra webhook host>`. Copy the printed secret straight to the Zeedra server's environment (never into chat or a ticket).
 2. Open `https://wasi.sirahagents.com/marketing/signup.html?partner=zeedra&redirect_uri=https://evil.example/cb`: "This connect link does not work", no redirect.

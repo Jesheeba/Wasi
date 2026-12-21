@@ -49,6 +49,41 @@ function hostOf(value) {
 
 const INVALID_LINK = 'This connect link is not valid. Start again from the partner app.';
 
+// The partner app, if `secret` is its secret (constant-time compare of sha256).
+async function checkPartnerSecret(partner, secret) {
+  const { rows: [app] } = await pool.query('select id, name, secret_hash, webhook_hosts from partner_apps where id = $1', [partner]);
+  const given = Buffer.from(sha256(secret), 'hex');
+  const stored = Buffer.from(app?.secret_hash || '', 'hex');
+  return app && stored.length === given.length && crypto.timingSafeEqual(stored, given) ? app : null;
+}
+
+// One path for every disconnect (the client in Wasi, or the partner's own
+// revoke): the connection is marked revoked, its key stops working (401) and
+// the partner's webhook is removed. A webhook the client has since pointed
+// elsewhere is left alone. `column` is 'client_id' or 'api_key_id'.
+async function disconnect(partnerId, column, value) {
+  const db = await pool.connect();
+  try {
+    await db.query('begin');
+    const { rows: [conn] } = await db.query(
+      `update partner_connections set revoked_at = now()
+        where partner_app_id = $1 and ${column === 'api_key_id' ? 'api_key_id' : 'client_id'} = $2 and revoked_at is null
+        returning *`,
+      [partnerId, value]);
+    if (conn) {
+      if (conn.api_key_id) await db.query('update api_keys set revoked_at = coalesce(revoked_at, now()) where id = $1 and client_id = $2', [conn.api_key_id, conn.client_id]);
+      await db.query('delete from client_webhooks where client_id = $1 and callback_url = $2', [conn.client_id, conn.webhook_url]);
+    }
+    await db.query('commit');
+    return conn || null;
+  } catch (err) {
+    await db.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    db.release();
+  }
+}
+
 // ---------------------------------------------------------------- public
 const publicRouter = Router();
 
@@ -80,10 +115,8 @@ publicRouter.post('/token', tokenLimiter, asyncHandler(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'invalid_request' });
   const { partner, secret, code, redirect_uri: redirectUri, webhook_url: webhookUrl } = parsed.data;
 
-  const { rows: [app] } = await pool.query('select id, name, secret_hash, webhook_hosts from partner_apps where id = $1', [partner]);
-  const given = Buffer.from(sha256(secret), 'hex');
-  const stored = Buffer.from(app?.secret_hash || '', 'hex');
-  if (!app || stored.length !== given.length || !crypto.timingSafeEqual(stored, given)) {
+  const app = await checkPartnerSecret(partner, secret);
+  if (!app) {
     console.warn(`[partner] token exchange refused: bad client credentials for partner "${partner}"`);
     return res.status(401).json({ error: 'invalid_client' });
   }
@@ -144,6 +177,34 @@ publicRouter.post('/token', tokenLimiter, asyncHandler(async (req, res) => {
   } finally {
     db.release();
   }
+}));
+
+// The partner disconnects a tenant from its side (partner-api-fixes.md #3).
+// Always {ok: true} for a valid partner secret, whether or not the key was
+// one of its active connections, so probing teaches nothing. A plain client
+// key or another partner's key is never touched.
+const revokeSchema = z.object({
+  partner: z.string().min(1).max(40),
+  secret: z.string().min(1).max(200),
+  api_key: z.string().min(1).max(200),
+});
+
+publicRouter.post('/revoke', tokenLimiter, asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const parsed = revokeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'invalid_request' });
+  const app = await checkPartnerSecret(parsed.data.partner, parsed.data.secret);
+  if (!app) {
+    console.warn(`[partner] revoke refused: bad client credentials for partner "${parsed.data.partner}"`);
+    return res.status(401).json({ error: 'invalid_client' });
+  }
+  const key = await apiKeysRepo.findActiveByHash(pool, parsed.data.api_key);
+  const conn = key ? await disconnect(app.id, 'api_key_id', key.id) : null;
+  if (conn) {
+    await auditLogRepo.record({ actor_type: 'partner', actor_id: null, action: 'partner_disconnected', target: `${conn.client_id}: ${app.id} (by partner)` })
+      .catch((err) => console.error('[partner] audit write failed:', err.message));
+  }
+  res.json({ ok: true });
 }));
 
 // ---------------------------------------------------------------- client
@@ -219,23 +280,8 @@ router.get('/connections', asyncHandler(async (req, res) => {
 // Disconnect: the partner's key stops working (401) and forwarding to it stops.
 // A webhook the client has since pointed elsewhere is left alone.
 router.delete('/connections/:partner', requireRole('Admin'), asyncHandler(async (req, res) => {
-  const db = await pool.connect();
-  try {
-    await db.query('begin');
-    const { rows: [conn] } = await db.query(
-      `update partner_connections set revoked_at = now()
-        where partner_app_id = $1 and client_id = $2 and revoked_at is null returning *`,
-      [req.params.partner, req.clientId]);
-    if (!conn) { await db.query('rollback'); return res.status(404).json({ error: 'Not connected' }); }
-    if (conn.api_key_id) await db.query('update api_keys set revoked_at = coalesce(revoked_at, now()) where id = $1 and client_id = $2', [conn.api_key_id, req.clientId]);
-    await db.query('delete from client_webhooks where client_id = $1 and callback_url = $2', [req.clientId, conn.webhook_url]);
-    await db.query('commit');
-  } catch (err) {
-    await db.query('rollback').catch(() => {});
-    throw err;
-  } finally {
-    db.release();
-  }
+  const conn = await disconnect(req.params.partner, 'client_id', req.clientId);
+  if (!conn) return res.status(404).json({ error: 'Not connected' });
   await auditLogRepo.record({
     actor_type: req.actorType === 'owner' ? 'client' : 'team_member', actor_id: req.actorId || req.clientId,
     action: 'partner_disconnected', target: `${req.clientId}: ${req.params.partner}`, actor_ip: req.ip,

@@ -117,6 +117,7 @@
           <li><a href="#send-message">Send a message</a></li>
           <li><a href="#send-media">Images &amp; documents</a></li>
           <li><a href="#message-status">Message status</a></li>
+          <li><a href="#customer-files">Customer files</a></li>
           <li><a href="#templates">Templates</a></li>
           <li><a href="#conversations">Conversations</a></li>
           <li><a href="#contacts">Contacts &amp; consent</a></li>
@@ -418,6 +419,15 @@ X-RateLimit-Reset: 41</code></pre>
           <p><code>status</code> moves through <code>pending</code> &rarr; <code>sent</code> &rarr; <code>delivered</code> &rarr; <code>read</code>, or ends at <code>failed</code> with <code>error_reason</code> and Meta's <code>meta_error_code</code>. <code>read</code> is reported only when the customer has read receipts turned on. For real-time updates, use the <code>message.status</code> webhook instead of polling.</p>
         </section>
 
+        <section id="customer-files" class="docs-section">
+          <h2>Customer files</h2>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/messages/{id}/media</p>
+          <p>Downloads a photo, video, voice note, sticker or document a customer sent you. <code>{id}</code> is the <code>message_id</code> from the <code>message.received</code> webhook (WhatsApp's <code>wamid...</code>) or Wasi's message id. The response is the file itself, with its <code>Content-Type</code> and a <code>Content-Disposition</code> file name, not JSON.</p>
+<pre class="docs-code"><code>curl -o invoice.pdf https://wasi.sirahagents.com/api/v1/messages/wamid.HBgMOTE5ODc2NTQzMjEwFQIAEhgU.../media \
+  -H "Authorization: Bearer $WASI_API_KEY"</code></pre>
+          <p>Wasi fetches the file from WhatsApp each time and does not keep a copy. WhatsApp keeps it for about 30 days, so save it on your side when the webhook arrives. Errors: <code>media_not_found</code> (404, the message has no file), <code>media_expired</code> (410, WhatsApp no longer has it), <code>media_download_failed</code> (502, try again in a minute).</p>
+        </section>
+
         <section id="templates" class="docs-section">
           <h2>Templates</h2>
           <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/templates</p>
@@ -692,6 +702,7 @@ http_response_code(200);</code></pre>
 }</code></pre>
           <ul>
             <li><code>message_type</code> is WhatsApp's type: <code>text</code>, <code>image</code>, <code>document</code>, <code>audio</code>, <code>video</code>, <code>location</code>, <code>interactive</code>, <code>button</code> and so on. For media and other non-text messages, <code>body</code> is a placeholder such as <code>[image]</code>; for a button or list reply it is the tapped title.</li>
+            <li><strong>Photos, videos, voice notes, stickers and documents</strong>: <code>message.media</code> is <code>{ "kind": "document", "mime_type": "application/pdf", "filename": "invoice.pdf", "caption": "my bill" }</code> (<code>filename</code> only for documents; <code>caption</code> when the customer wrote one). Download the file with <a href="#customer-files"><code>GET /api/v1/messages/{message_id}/media</code></a>. Other messages have no <code>media</code> field.</li>
             <li><strong>Button and list replies</strong>: <code>message.interactive</code> holds the tapped button or row, including the <code>id</code> you set when sending.</li>
             <li><strong>Completed WhatsApp Forms</strong>: <code>body</code> is readable text ("Form submitted: ..." then one "Label: answer" line per field), and <code>message.interactive</code> is <code>{ "type": "nfm_reply", "flow_token": "...", "response": { ... } }</code> with the raw answers. Dropdown answers in <code>response</code> are option ids; <code>body</code> already shows the option text.</li>
           </ul>
@@ -702,13 +713,14 @@ http_response_code(200);</code></pre>
   "event": "message.status",
   "data": {
     "message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAERgS...",
+    "wasi_message_id": "4f7c2a1e-9b3d-4e6f-8a21-5c0d9e7b3f12",
     "status": "failed",
     "error": { "code": 131047, "message": "Re-engagement message" },
     "waba_id": "987654321098765",
     "enqueued_at": "2026-12-04T09:30:04.118Z"
   }
 }</code></pre>
-          <p><code>message_id</code> is WhatsApp's id: match it to <code>meta_message_id</code> from the send response. <code>status</code> is <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>; <code>error</code> is <code>null</code> unless the status is <code>failed</code>. Each transition is delivered once.</p>
+          <p><code>message_id</code> is WhatsApp's id: match it to <code>meta_message_id</code> from the send response. <code>wasi_message_id</code> is the <code>id</code> the send returned, so a send that was queued (<code>202</code>, no WhatsApp id yet) can be matched too; it is <code>null</code> for a message not sent through Wasi. <code>status</code> is <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>; <code>error</code> is <code>null</code> unless the status is <code>failed</code>. Each transition is delivered once.</p>
 
           <h3><code>message_template_status_update</code></h3>
           <p>Meta approved, rejected, paused or disabled one of your templates. <code>data</code> is Meta's notification as sent, plus <code>waba_id</code> and <code>enqueued_at</code>:</p>
@@ -748,7 +760,7 @@ http_response_code(200);</code></pre>
               <tr><td>402</td><td><code>payment_required</code>, <code>subscription_suspended</code></td><td>The Wasi account is unpaid or suspended.</td></tr>
               <tr><td>403</td><td><code>client_id_mismatch</code></td><td>The <code>client_id</code> you sent is not this key's account. Remove it.</td></tr>
               <tr><td>403</td><td><code>feature_not_enabled</code></td><td>This feature is not turned on for your account.</td></tr>
-              <tr><td>404</td><td><code>not_found</code>, <code>template_not_found</code>, <code>message_not_found</code>, <code>conversation_not_found</code>, <code>contact_not_found</code>, <code>subscription_not_found</code></td><td>Wrong id or name, or it belongs to another account. For a template made directly in Meta's tools, open Templates in Wasi and sync first.</td></tr>
+              <tr><td>404</td><td><code>not_found</code>, <code>template_not_found</code>, <code>message_not_found</code>, <code>conversation_not_found</code>, <code>contact_not_found</code>, <code>subscription_not_found</code>, <code>media_not_found</code></td><td>Wrong id or name, or it belongs to another account. For a template made directly in Meta's tools, open Templates in Wasi and sync first.</td></tr>
               <tr><td>409</td><td><code>session_window_closed</code></td><td>More than 24 hours since the customer last wrote. Send a template instead.</td></tr>
               <tr><td>409</td><td><code>template_not_approved</code></td><td>Wait for Meta's approval, or use an approved template.</td></tr>
               <tr><td>409</td><td><code>consent_required</code></td><td>Marketing template to a contact with no recorded opt-in. Record the opt-in, or confirm consent collection in Settings &gt; Marketing consent.</td></tr>
@@ -759,7 +771,9 @@ http_response_code(200);</code></pre>
               <tr><td>409</td><td><code>plan_limit_reached</code></td><td>Your plan's message allowance is used up. Upgrade in Wasi.</td></tr>
               <tr><td>409</td><td><code>waba_not_connected</code>, <code>whatsapp_not_connected</code></td><td>Connect your WhatsApp number in Wasi first.</td></tr>
               <tr><td>409</td><td><code>template_name_taken</code>, <code>conflict</code>, <code>template_not_on_meta</code></td><td>Something with that name already exists (use another name), or the template is no longer on Meta (delete and create it again).</td></tr>
+              <tr><td>410</td><td><code>media_expired</code></td><td>WhatsApp keeps customer files about 30 days; this one is gone.</td></tr>
               <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests. Wait for <code>X-RateLimit-Reset</code>.</td></tr>
+              <tr><td>502</td><td><code>media_download_failed</code></td><td>WhatsApp did not return the customer's file. Try again in a minute.</td></tr>
               <tr><td>502</td><td><code>send_failed</code></td><td>Meta refused the message. See <code>metaError</code>.</td></tr>
               <tr><td>502</td><td><code>meta_template_rejected</code>, <code>header_media_upload_failed</code>, <code>meta_template_delete_failed</code></td><td>Meta refused the template, its header file or the delete. See <code>detail</code> and <code>metaError</code>.</td></tr>
               <tr><td>500</td><td><code>internal_error</code>, <code>token_decrypt_failed</code></td><td>A problem on our side. Retry later; contact support if it continues.</td></tr>
