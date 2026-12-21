@@ -509,7 +509,7 @@ X-RateLimit-Reset: 41</code></pre>
         <section id="leads" class="docs-section">
           <h2>Ad leads</h2>
           <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/leads</p>
-          <p>Leads from your Facebook and Instagram lead forms, oldest first. Connect your Facebook Page in Wasi first (Ads &gt; Lead forms). If Lead forms is not switched on for your account yet, this answers <code>403</code> with <code>"code": "social_not_enabled"</code>. <code>limit</code> 1 to 500, default 100. To get only new leads, pass the <code>next_since</code> value from the previous response as <code>since</code>; <code>next_since</code> is <code>null</code> when you have everything.</p>
+          <p>Leads from your Facebook and Instagram lead forms, oldest first. Connect your Facebook Page in Wasi first (Ads &gt; Lead forms). If Lead forms is not switched on for your account yet, this answers <code>403</code> with error code <code>social_not_enabled</code>. <code>limit</code> 1 to 500, default 100. To get only new leads, pass the <code>next_since</code> value from the previous response as <code>since</code>; <code>next_since</code> is <code>null</code> when you have everything.</p>
 <pre class="docs-code"><code>{
   "leads": [{
     "id": "8f0c2a4e-5b1d-4f7a-9a51-2f5c3d7e9b10",
@@ -723,7 +723,7 @@ http_response_code(200);</code></pre>
           <p><code>message_id</code> is WhatsApp's id: match it to <code>meta_message_id</code> from the send response. <code>wasi_message_id</code> is the <code>id</code> the send returned, so a send that was queued (<code>202</code>, no WhatsApp id yet) can be matched too; it is <code>null</code> for a message not sent through Wasi. <code>status</code> is <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>; <code>error</code> is <code>null</code> unless the status is <code>failed</code>. Each transition is delivered once.</p>
 
           <h3><code>message_template_status_update</code></h3>
-          <p>Meta approved, rejected, paused or disabled one of your templates. <code>data</code> is Meta's notification as sent, plus <code>waba_id</code> and <code>enqueued_at</code>:</p>
+          <p>Meta approved, rejected, paused or disabled one of your templates. <code>data</code> is Meta's notification as sent, plus <code>wasi_template_id</code>, <code>waba_id</code> and <code>enqueued_at</code>:</p>
 <pre class="docs-code"><code>{
   "event": "message_template_status_update",
   "data": {
@@ -732,10 +732,12 @@ http_response_code(200);</code></pre>
     "message_template_name": "order_shipped",
     "message_template_language": "en_US",
     "reason": "INCORRECT_CATEGORY",
+    "wasi_template_id": "8a3f0c2e-6d1b-4e5a-9c7f-2b4d6e8f0a13",
     "waba_id": "987654321098765",
     "enqueued_at": "2026-12-04T10:02:41.550Z"
   }
 }</code></pre>
+          <p><code>wasi_template_id</code> is the template's <code>id</code> from <a href="#templates">GET /api/v1/templates</a>; it is <code>null</code> for a template Wasi does not know. <code>message_template_id</code> is Meta's id, which the template list returns as <code>meta_template_id</code> (a string).</p>
 
           <h3><code>lead.received</code></h3>
           <p>A new lead arrived from one of your connected Facebook Pages. <code>data.lead</code> has the same fields as <a href="#leads">GET /api/v1/leads</a>, plus <code>waba_id</code> and <code>enqueued_at</code>. Delivered once per lead.</p>

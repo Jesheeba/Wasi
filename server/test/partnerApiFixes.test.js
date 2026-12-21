@@ -64,7 +64,7 @@ before(async () => {
     waba_id: WABA_ID, phone_number_id: `${SUITE}pn`, status: 'connected',
     access_token_encrypted: encrypt('fake-meta-token'),
     forward_to_url: `http://localhost:${target.address().port}/hook`, forward_secret: 'fwd-secret',
-    forward_events: ['message.received', 'message.status'],
+    forward_events: ['message.received', 'message.status', 'message_template_status_update'],
   });
   apiKey = (await apiKeysRepo.create(pool, clientId, `${SUITE}key`)).rawKey;
   savedApp = (await pool.query("select secret_hash from partner_apps where id = 'zeedra'")).rows[0];
@@ -176,6 +176,34 @@ test('#4 a text message has no media field, and asking for its media is 404 medi
   assert.equal((await res.json()).error.code, 'media_not_found');
   const missing = await fetch(`${baseUrl}/api/v1/messages/wamid.nope/media`, { headers: auth });
   assert.equal((await missing.json()).error.code, 'message_not_found');
+});
+
+test('template status webhook carries wasi_template_id for one matching template, null for an unknown one', async () => {
+  const metaId = `${Date.now()}`;
+  const { rows: [tpl] } = await pool.query(
+    `insert into message_templates (client_id, name, category, language, body, status, meta_template_id)
+     values ($1, $2, 'Utility', 'en_US', 'Hello', 'pending', $3) returning id`,
+    [clientId, `${SUITE}tpl_${metaId}`.toLowerCase(), metaId]);
+  const update = (id, name) => signedMetaPost({ object: 'whatsapp_business_account', entry: [{ id: WABA_ID, changes: [{ field: 'message_template_status_update',
+    value: { event: 'APPROVED', reason: 'NONE', message_template_id: Number(id), message_template_name: name, message_template_language: 'en_US' } }] }] });
+
+  assert.equal((await update(metaId, `${SUITE}tpl_${metaId}`.toLowerCase())).status, 200);
+  const known = await waitForForward((f) => f.event === 'message_template_status_update' && String(f.data.message_template_id) === metaId);
+  assert.equal(known.data.wasi_template_id, tpl.id);
+  assert.equal((await pool.query('select status from message_templates where id = $1', [tpl.id])).rows[0].status, 'approved');
+
+  const otherId = `${Number(metaId) + 1}`;
+  await update(otherId, `${SUITE}nope_${otherId}`);
+  const unknown = await waitForForward((f) => f.event === 'message_template_status_update' && String(f.data.message_template_id) === otherId);
+  assert.equal(unknown.data.wasi_template_id, null);
+});
+
+test('GET /api/v1/leads without Lead Ads answers the standard Hub API error shape', async () => {
+  const res = await fetch(`${baseUrl}/api/v1/leads`, { headers: { Authorization: `Bearer ${apiKey}` } });
+  assert.equal(res.status, 403);
+  const body = await res.json();
+  assert.equal(body.error.code, 'social_not_enabled');
+  assert.equal(typeof body.error.message, 'string');
 });
 
 // Last: it adds a client_webhooks row the earlier tests would forward to.

@@ -71,6 +71,10 @@ approved fixing all four.
 - #4 `utils/inboundMedia.js`, migration `144_messages_media.js` (jsonb, table-level grant covers it), `chatsRepo.insertInbound` `media`, forward destructure excludes the raw column and adds `publicMedia` (no Meta id), `apiV1Messages.js` `GET /:id/media` (Wasi uuid or wamid, inbound only; 404 `message_not_found`/`media_not_found`, 410 `media_expired` after 29 days, 502 `media_download_failed`).
 - Tests: `server/test/partnerApiFixes.test.js`.
 
+## 5. Follow-ups from Zeedra's questions (2026-12-21)
+- `wasi_template_id` added to `message_template_status_update` (each status update returns the matched ids; one match = that id, else null).
+- `/api/v1/leads` 403 uses `sendApiError` (CRM routes keep their own `{error, code}` shape).
+
 ## Not done
 - Timestamp in the webhook signature (replay): partner dedupe by id covers it
   for now.

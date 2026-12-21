@@ -3,6 +3,10 @@
 - Each: writer agent checked Wasi claims against code; separate reviewer agent re-read every official source and the code. Notes with every claim and URL in `build-docs/blog/review-notes/2026-12-21/`.
 - facts.md: Flows example list corrected; pointer to the new facts.
 
+## fix(partner-api-fixes): template id in status webhooks, leads error shape
+- `message_template_status_update` webhooks now carry `wasi_template_id` (the template's id in Wasi), so partners no longer match by Meta's numeric id or name + language.
+- `GET /api/v1/leads` without Lead Ads now answers the standard Hub API error shape (`error.code` = `social_not_enabled`).
+
 ## feat(partner-api-fixes): Wasi message id in status webhooks, partner revoke, customer files
 - `message.status` webhooks now carry `wasi_message_id` (the `id` a send returned), so a send queued with no WhatsApp id yet can be matched.
 - `POST /api/partner/revoke`: a partner app (Zeedra) can cancel a tenant's key from its own side; same effect as Disconnect in Wasi.

@@ -686,7 +686,7 @@ async function handleTemplateStatusUpdate(waba, value) {
   if (value.message_template_id) {
     result = await pool.query(
       `update message_templates set status = $1, rejection_reason = $2, updated_at = now()
-       where meta_template_id = $3 and client_id = $4`,
+       where meta_template_id = $3 and client_id = $4 returning id`,
       [status, reason, String(value.message_template_id), waba.client_id]
     );
   }
@@ -694,7 +694,7 @@ async function handleTemplateStatusUpdate(waba, value) {
     if (value.message_template_language) {
       result = await pool.query(
         `update message_templates set status = $1, rejection_reason = $2, updated_at = now()
-         where name = $3 and language = $4 and client_id = $5`,
+         where name = $3 and language = $4 and client_id = $5 returning id`,
         [status, reason, value.message_template_name, value.message_template_language, waba.client_id]
       );
     }
@@ -704,15 +704,19 @@ async function handleTemplateStatusUpdate(waba, value) {
       'metaWebhook: message_template_status_update had no message_template_id/message_template_language match, falling back to name-only (unsafe for multi-language templates):',
       value.message_template_name,
     );
-    await pool.query(
+    result = await pool.query(
       `update message_templates set status = $1, rejection_reason = $2, updated_at = now()
-       where name = $3 and client_id = $4`,
+       where name = $3 and client_id = $4 returning id`,
       [status, reason, value.message_template_name, waba.client_id]
     );
   }
   // A consuming app needs to know when its own template is paused/rejected
   // - it can't poll Meta itself, it only ever talks to Wasi.
-  await enqueueForwards(waba, 'message_template_status_update', value);
+  // wasi_template_id: the id from GET /api/v1/templates, so a consuming app
+  // need not match by Meta's numeric id or name + language. Null when no
+  // Wasi template, or more than one (name-only fallback), matched.
+  const wasiTemplateId = result?.rows?.length === 1 ? result.rows[0].id : null;
+  await enqueueForwards(waba, 'message_template_status_update', { ...value, wasi_template_id: wasiTemplateId });
   return true;
 }
 

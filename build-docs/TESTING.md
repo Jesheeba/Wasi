@@ -1,5 +1,9 @@
 # Testing
 
+## partner-api-fixes 5 (template id in status webhook, leads error shape), 2026-12-21
+- `partnerApiFixes.test.js` +2 tests (one matching template forwards its `wasi_template_id`, unknown is null, status still updated; leads 403 `error.code`). 6/6.
+- Regression: templateStatusUpdateLanguageScoping, webhookForwarding, socialAccess, publicApiDocs, partnerPlan, metaWebhookDispatch, templateCategoryChange: 44/44.
+
 ## partner-api-fixes 2-4 (status id, partner revoke, customer files), 2026-12-21
 - New `partnerApiFixes.test.js` (4 tests: status id known/unknown; document forwarded with `message.media` and downloaded by Wasi id and by WhatsApp id, another account's key 404, Meta failure 502, older than 29 days 410; text message keeps its exact forward keys and 404 `media_not_found`; revoke: wrong secret 401, plain client key untouched, partner key 401 after, webhook removed, repeat ok). 4/4.
 - Regression: webhookForwarding, metaWebhookDispatch, publicApiDocs, sendRetryQueue, partnerConnect, partnerPlan, customerLocation, hubApiMediaMessages, apiV1, apiV1ErrorShape, apiV1ErrorHandler, metaWebhookEchoRouting, coexistenceEchoIngestion, partnerApiFixes: 112/112.
