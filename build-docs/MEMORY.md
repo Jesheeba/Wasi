@@ -44,6 +44,15 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-21 - Meta `page` webhook now points at Wasi (owner asked)
+- Social app 1671800907458020: `page` (leadgen, messages, feed) moved from
+  `https://sirah-crm-tfvi.vercel.app/api/meta/leadgen` to `https://wasi.sirahagents.com/webhooks/meta-social`.
+  Wasi passes every Page event on unchanged to `SOCIAL_RELAY_PAGE_URL` (= that Sirah address).
+- Risk accepted: the pass-on is tried once, not retried; if Sirah CRM is down that event is lost for Sirah.
+- Seen while checking: Sirah's address answered 200 to an unsigned empty POST (does it check signatures?).
+- Undo: `POST /{app-id}/subscriptions` object=page with the Sirah callback_url and the same fields.
+- `user` webhook still at Sirah CRM.
+
 ## 2026-12-21 - Coupon SIRAH1YEAR (owner)
 - Rs 1 for the first month of the **Zeedra plan only** (not a year, despite the name: owner
   chose first month). Once per account, expires end of 31 Dec 2026 IST.
