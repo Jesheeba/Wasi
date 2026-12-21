@@ -25,6 +25,8 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 3. Same account, renewal: enter the code again. Expect "already been used on your account".
 4. A Growth signup with the code. Expect "This coupon is only for the Zeedra plan."
 5. After 31 Dec 2026 (IST) the code says "This coupon has expired."
+6. From Zeedra, create a pay link for a tenant that has not used the code; on the page enter `Sirah1year` > Apply.
+   - Expect: "Coupon SIRAH1YEAR applied: ₹1 instead of ₹2,500." and the button "Pay ₹1".
 
 ## 1. Forms (WhatsApp Flows)
 

@@ -1,3 +1,8 @@
+## feat(coupon-sirah1year): coupon on the Zeedra pay link
+- The partner pay link page has a coupon box: SIRAH1YEAR makes it ₹1 (same rules: Zeedra plan,
+  once per account, until 31 Dec 2026 IST). `POST /api/partner/link/coupon`, `couponCode` on checkout.
+- Coupon rules moved to `services/coupons.js`, shared by signup, CRM renewal and the pay link.
+
 ## feat(coupon-sirah1year): Rs 1 first month on the Zeedra plan with SIRAH1YEAR
 - Zeedra plan only, once per account (a paid invoice uses it up), until the end of 31 Dec 2026 IST.
 - Coupons can now be limited by plan, expiry and once per account; WASIMR10 unchanged.

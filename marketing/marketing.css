@@ -439,6 +439,7 @@ footer.site-footer { background: var(--deep-bg); color: rgba(255, 255, 255, 0.75
 .coupon-status { font-size: 0.8125rem; min-height: 1em; }
 .coupon-status.ok { color: var(--success); }
 .coupon-status.bad { color: var(--danger); }
+.simple-page .coupon-box { text-align: left; margin-top: 0; } /* partner pay link */
 .form-input[readonly] { background: var(--bg-app); color: var(--text-muted); }
 .google-signin-hint { margin: 0; font-size: 0.8125rem; color: var(--text-muted); text-align: center; }
 .or-divider { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--text-muted); font-size: 0.8125rem; }

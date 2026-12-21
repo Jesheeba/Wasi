@@ -26,6 +26,7 @@ const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const invoicesRepo = require('../repositories/invoicesRepo');
 const razorpayClient = require('../utils/razorpayClient');
 const { confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
+const { resolveCouponAmount, couponRefusal } = require('../services/coupons');
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
@@ -254,25 +255,50 @@ publicRouter.post('/link', linkLimiter, asyncHandler(async (req, res) => {
   });
 }));
 
+// The price for this link's plan with an optional coupon (services/coupons.js,
+// same rules as signup and CRM renewal), or a readable refusal.
+async function linkPrice(link, plan, couponCode) {
+  if (couponCode !== undefined && (typeof couponCode !== 'string' || couponCode.length > 40)) {
+    return { refusal: 'Invalid coupon code.' };
+  }
+  const { amountInr, couponApplied } = resolveCouponAmount(plan, couponCode);
+  if (couponCode && couponCode.trim() && !couponApplied) return { refusal: 'Invalid coupon code.' };
+  const refusal = couponApplied && await couponRefusal(pool, link.client_id, couponApplied, plan.id);
+  return refusal ? { refusal } : { amountInr, couponApplied };
+}
+
+publicRouter.post('/link/coupon', linkLimiter, asyncHandler(async (req, res) => {
+  const link = await liveLink(req, res, 'pay');
+  if (!link) return;
+  const plan = await planFor(link.client_id);
+  if (!plan) return res.status(409).json({ error: 'no_plan', message: 'This account has no plan to pay for.' });
+  const price = await linkPrice(link, plan, req.body.couponCode || '');
+  if (price.refusal || !price.couponApplied) return res.status(400).json({ error: 'coupon_refused', message: price.refusal || 'Enter a coupon code.' });
+  res.json({ couponApplied: price.couponApplied, amountInr: price.amountInr, originalAmountInr: plan.price_inr });
+}));
+
 publicRouter.post('/link/checkout', linkLimiter, asyncHandler(async (req, res) => {
   const link = await liveLink(req, res, 'pay');
   if (!link) return;
   const plan = await planFor(link.client_id);
   if (!plan) return res.status(409).json({ error: 'no_plan', message: 'This account has no plan to pay for.' });
+  const price = await linkPrice(link, plan, req.body.couponCode);
+  if (price.refusal) return res.status(400).json({ error: 'coupon_refused', message: price.refusal });
+  const { amountInr, couponApplied } = price;
   let order;
   try {
     order = await razorpayClient.createOrder({
-      amountInPaise: plan.price_inr * 100,
+      amountInPaise: amountInr * 100,
       receipt: `client_${link.client_id}_${plan.id}`,
-      notes: { client_id: link.client_id, plan: plan.id, partner_link: link.id },
+      notes: { client_id: link.client_id, plan: plan.id, partner_link: link.id, ...(couponApplied ? { coupon: couponApplied } : {}) },
     });
   } catch (err) {
     console.error('[partner] link checkout failed:', err.message);
     return res.status(502).json({ error: 'checkout_failed', message: 'Payment is not available right now. Please try again later.' });
   }
   const subscription = await subscriptionsRepo.create(pool, { client_id: link.client_id, plan: plan.id, status: 'pending_payment', payment_provider_ref: order.id });
-  await invoicesRepo.create(pool, { client_id: link.client_id, subscription_id: subscription.id, plan: plan.id, amount_inr: plan.price_inr, razorpay_order_id: order.id });
-  res.json({ razorpayOrderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID || null, businessName: link.client_name, plan: plan.id });
+  await invoicesRepo.create(pool, { client_id: link.client_id, subscription_id: subscription.id, plan: plan.id, amount_inr: amountInr, razorpay_order_id: order.id, coupon_code: couponApplied });
+  res.json({ razorpayOrderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID || null, businessName: link.client_name, plan: plan.id, couponApplied });
 }));
 
 const linkPaymentSchema = z.object({

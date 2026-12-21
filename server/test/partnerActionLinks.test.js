@@ -207,3 +207,79 @@ test('AC10 the CRM Lead Ads connect (no link) still returns to the app as before
   const res = await realFetch(`${base}/api/lead-ads/callback?error=access_denied&state=${encodeURIComponent(signState(c.fb.id))}`, { redirect: 'manual' });
   assert.equal(res.headers.get('location'), 'https://wasi.test/app?leadads=cancelled#ctwa');
 });
+
+test('AC11 coupon (coupon-sirah1year.md): SIRAH1YEAR makes the Zeedra pay link Rs 1, once per account; bad codes are refused', async () => {
+  let token = tokenOf((await (await makeLink(c.fb, 'pay')).json()).url);
+  for (const [code, message] of [['NOPE', 'Invalid coupon code.'], ['', 'Enter a coupon code.'], [{ x: 1 }, 'Invalid coupon code.']]) {
+    const r = await pub('/link/coupon', { token, couponCode: code });
+    assert.equal(r.status, 400);
+    assert.deepEqual(await r.json(), { error: 'coupon_refused', message });
+  }
+  const preview = await pub('/link/coupon', { token, couponCode: 'sirah1year' });
+  assert.deepEqual(await preview.json(), { couponApplied: 'SIRAH1YEAR', amountInr: 1, originalAmountInr: 2500 });
+
+  const ordersBefore = rzpOrders.length;
+  assert.equal((await pub('/link/checkout', { token, couponCode: 'NOPE' })).status, 400);
+  assert.equal(rzpOrders.length, ordersBefore, 'a refused coupon makes no Razorpay order');
+  const order = await (await pub('/link/checkout', { token, couponCode: 'Sirah1year' })).json();
+  assert.equal(order.amount, 100);
+  assert.equal(order.couponApplied, 'SIRAH1YEAR');
+  assert.equal(rzpOrders.at(-1).notes.coupon, 'SIRAH1YEAR');
+  const { rows: [inv] } = await pool.query('select amount_inr, coupon_code from invoices where razorpay_order_id = $1', [order.razorpayOrderId]);
+  assert.deepEqual(inv, { amount_inr: 1, coupon_code: 'SIRAH1YEAR' });
+  const ok = await pub('/link/verify-payment', { token, razorpay_order_id: order.razorpayOrderId, razorpay_payment_id: 'pay_coupon', razorpay_signature: sig(order.razorpayOrderId, 'pay_coupon') });
+  assert.equal(ok.status, 200);
+
+  token = tokenOf((await (await makeLink(c.fb, 'pay')).json()).url);
+  for (const path of ['/link/coupon', '/link/checkout']) {
+    const r = await pub(path, { token, couponCode: 'SIRAH1YEAR' });
+    assert.equal(r.status, 400, path);
+    assert.equal((await r.json()).message, 'This coupon has already been used on your account.');
+  }
+  const full = await (await pub('/link/checkout', { token })).json();
+  assert.equal(full.amount, 250000, 'without a coupon the link charges the plan price');
+});
+
+test('AC12 (UI) the pay page shows a coupon box; SIRAH1YEAR changes the button to Pay ₹1 and checkout carries it', async () => {
+  const { chromium } = require('playwright');
+  c.ui = await makeClient('ui', { status: 'pending_setup', plan: 'Zeedra', subStatus: 'pending_payment' });
+  const token = tokenOf((await (await makeLink(c.ui, 'pay')).json()).url);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    // On localhost the page calls port 4000; send those calls to this test's server.
+    await page.route('http://localhost:4000/api/**', async (route) => {
+      const cors = { 'access-control-allow-origin': base, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const { origin, ...headers } = route.request().headers(); // same-origin to the test server
+      const response = await route.fetch({ url: route.request().url().replace('http://localhost:4000', base), headers });
+      return route.fulfill({ response, headers: { ...response.headers(), ...cors } });
+    });
+    await page.route('https://checkout.razorpay.com/**', (route) => route.abort());
+    await page.goto(`${base}/marketing/partner-action.html#t=${token}`);
+    await page.waitForSelector('#coupon-box:not([hidden])');
+    assert.equal(await page.textContent('#action-btn'), 'Pay ₹2,500');
+    await page.fill('#coupon-code', 'nope');
+    await page.click('#coupon-apply-btn');
+    await page.waitForSelector('#coupon-status.bad');
+    assert.equal(await page.textContent('#coupon-status'), 'Invalid coupon code.');
+    await page.fill('#coupon-code', 'sirah1year');
+    await page.click('#coupon-apply-btn');
+    await page.waitForSelector('#coupon-status.ok');
+    assert.equal(await page.textContent('#coupon-status'), 'Coupon SIRAH1YEAR applied: ₹1 instead of ₹2,500.');
+    assert.equal(await page.textContent('#action-btn'), 'Pay ₹1');
+    const checkout = page.waitForRequest((r) => r.url().endsWith('/api/partner/link/checkout'));
+    await page.click('#action-btn');
+    assert.deepEqual(JSON.parse((await checkout).postData()), { token, couponCode: 'SIRAH1YEAR' });
+    // Razorpay's script is blocked here, so the page reports it and offers the coupon box again.
+    await page.waitForSelector('#action-message.form-error-banner');
+    assert.match(await page.textContent('#action-message'), /payment window could not load/);
+    assert.ok(await page.isVisible('#coupon-box'));
+    assert.deepEqual(errors, []);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  } finally {
+    await browser.close();
+  }
+});

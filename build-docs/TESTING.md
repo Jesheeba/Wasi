@@ -1925,3 +1925,11 @@ Four files failed on master. No app code changed; three tests were stale.
   SIRAH1YEAR in the browser and checkout carries it.
 - Regression (embedded Postgres): partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock 26/27.
   googleLogin "coupon (UI)" fails identically with my changes stashed (pre-existing, noted 2026-10-01).
+
+## coupon-sirah1year (pay link), 2026-12-21
+- partnerActionLinks.test.js 12/12 (embedded Postgres, Razorpay faked): AC11 pay-link preview Rs 1,
+  checkout 100 paise + invoice code + Razorpay note, refused codes make no order, used after paying;
+  AC12 browser: coupon box, bad code message, "Pay ₹1", checkout body carries the code.
+- Regression 43/44: couponSirah1year, partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock;
+  googleLogin "coupon (UI)" pre-existing. seoAeo + marketingBrand green. accessibility "every admin
+  page passes axe" (light/dark) fails identically with these changes stashed (pre-existing, admin only).

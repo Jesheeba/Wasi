@@ -69,7 +69,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261204b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261221a" />
   <link rel="stylesheet" href="/design-system.css" />
   <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js" defer></script>
 </head>
@@ -97,7 +97,15 @@
     <div class="container container-narrow simple-page text-center">
       <h1 id="action-heading">One moment…</h1>
       <p id="action-message" class="page-lede" aria-live="polite"></p>
-      <button type="button" id="action-btn" class="btn btn-primary btn-block" hidden></button>
+      <div class="coupon-box" id="coupon-box" hidden>
+        <label class="form-label" for="coupon-code">Coupon code (optional)</label>
+        <div class="coupon-row">
+          <input class="form-input" type="text" id="coupon-code" placeholder="Enter coupon code" autocomplete="off" autocapitalize="characters" maxlength="40" />
+          <button type="button" class="btn btn-secondary" id="coupon-apply-btn">Apply</button>
+        </div>
+        <div class="coupon-status" id="coupon-status" role="status" aria-live="polite"></div>
+      </div>
+      <button type="button" id="action-btn" class="btn btn-primary btn-block mt-4" hidden></button>
     </div>
   </section>
 
@@ -165,10 +173,24 @@
       }
       if (!token) { show('Link incomplete', 'Open the link again from the app you came from.', 'error'); return; }
 
+      // Coupon: checked by the server (POST /link/coupon, same rules as checkout).
+      let couponCode = null;
+      const couponBox = document.getElementById('coupon-box');
+      const couponInput = document.getElementById('coupon-code');
+      const couponStatus = document.getElementById('coupon-status');
+      const rupees = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+      function setCoupon(text, ok, amount) {
+        couponCode = ok ? couponCode : null;
+        couponStatus.textContent = text;
+        couponStatus.className = `coupon-status${text ? (ok ? ' ok' : ' bad') : ''}`;
+        btn.textContent = `Pay ${rupees(amount)}`;
+      }
+
       async function pay(info) {
         btn.disabled = true;
+        couponBox.hidden = true;
         try {
-          const order = await post('/link/checkout', { token });
+          const order = await post('/link/checkout', couponCode ? { token, couponCode } : { token });
           if (!order.keyId) throw new Error('Payment is not available right now. Please try again later.');
           await loadRazorpay();
           const rzp = new window.Razorpay({
@@ -191,22 +213,42 @@
                 show('Payment received, not yet confirmed', 'Your payment went through. It is usually confirmed within a few minutes; if your WhatsApp is still paused after an hour, contact support@sirahdigital.in.', 'error');
               }
             },
-            modal: { ondismiss: () => { btn.disabled = false; } },
+            modal: { ondismiss: () => { btn.disabled = false; couponBox.hidden = false; } },
           });
-          rzp.on('payment.failed', () => { show('Payment failed', 'The payment did not go through. Try again, or use another method.', 'error'); btn.disabled = false; });
+          rzp.on('payment.failed', () => { show('Payment failed', 'The payment did not go through. Try again, or use another method.', 'error'); btn.disabled = false; couponBox.hidden = false; });
           rzp.open();
         } catch (err) {
           show(`Pay for ${info.business_name}`, err.message, 'error');
           btn.disabled = false;
+          couponBox.hidden = false;
         }
       }
 
       post('/link', { token })
         .then((info) => {
           if (info.purpose === 'pay') {
-            const price = info.plan ? `₹${Number(info.plan.price_inr).toLocaleString('en-IN')}` : '';
+            const price = info.plan ? rupees(info.plan.price_inr) : '';
             show(`Pay for ${info.business_name}`, `${info.plan ? info.plan.id : 'Your'} plan: ${price} for the next month. Payment is handled securely by Razorpay.`);
             button(`Pay ${price}`, () => pay(info));
+            if (info.plan) {
+              couponBox.hidden = false;
+              couponInput.addEventListener('input', () => { if (couponCode) setCoupon('', false, info.plan.price_inr); });
+              const applyBtn = document.getElementById('coupon-apply-btn');
+              applyBtn.addEventListener('click', async () => {
+                const code = couponInput.value.trim();
+                if (!code) { setCoupon('Enter a coupon code.', false, info.plan.price_inr); return; }
+                applyBtn.disabled = true;
+                try {
+                  const r = await post('/link/coupon', { token, couponCode: code });
+                  couponCode = r.couponApplied;
+                  setCoupon(`Coupon ${r.couponApplied} applied: ${rupees(r.amountInr)} instead of ${rupees(r.originalAmountInr)}.`, true, r.amountInr);
+                } catch (err) {
+                  setCoupon(err.message, false, info.plan.price_inr);
+                } finally {
+                  applyBtn.disabled = false;
+                }
+              });
+            }
           } else {
             show(`Connect Facebook Pages for ${info.business_name}`, 'Log in to Facebook and choose the Pages whose lead forms should reach your app.');
             button('Continue with Facebook', async () => {

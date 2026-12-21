@@ -10,41 +10,9 @@ const razorpayClient = require('../utils/razorpayClient');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
 const { findConnectApp } = require('./partner');
+const { resolveCouponAmount, couponRefusal } = require('../services/coupons');
 
 const router = Router();
-
-// Single source of truth for coupon pricing - used by both the live preview
-// (POST /coupon, called while the client types the code in) and the actual
-// checkout below, so the two can never disagree about the price. Hardcoded
-// here rather than a coupons table: one promo code, no admin UI requested to
-// manage others yet - add a table if/when a second coupon or an expiry is needed.
-// Optional per coupon: plans (only these plan ids), expiresAt (instant it
-// stops working) and oncePerClient (refused once an invoice charged with it is paid).
-const COUPONS = {
-  WASIMR10: { amountInr: 1 },
-  // Owner, 2026-12-21: Zeedra plan only, Rs 1 for the first month, once per
-  // account, until the end of 31 Dec 2026 India time (build-docs/features/coupon-sirah1year.md).
-  SIRAH1YEAR: { amountInr: 1, plans: ['Zeedra'], expiresAt: '2026-12-31T18:30:00Z', oncePerClient: true },
-};
-
-function resolveCouponAmount(planRow, couponCode) {
-  const code = (couponCode || '').trim().toUpperCase();
-  if (!code) return { amountInr: planRow.price_inr, couponApplied: null };
-  const coupon = COUPONS[code];
-  if (!coupon) return { amountInr: null, couponApplied: null };
-  return { amountInr: coupon.amountInr, couponApplied: code };
-}
-
-// Why this client may not use a known coupon right now, or null.
-async function couponRefusal(db, clientId, code, planId, now = new Date()) {
-  const coupon = COUPONS[code];
-  if (coupon.plans && !coupon.plans.includes(planId)) return `This coupon is only for the ${coupon.plans.join(' / ')} plan.`;
-  if (coupon.expiresAt && now >= new Date(coupon.expiresAt)) return 'This coupon has expired.';
-  if (coupon.oncePerClient && await invoicesRepo.hasPaidWithCoupon(db, clientId, code)) {
-    return 'This coupon has already been used on your account.';
-  }
-  return null;
-}
 
 // Instant confirmation after Razorpay Checkout succeeds in the browser, so a
 // new customer isn't held at the paywall until the webhook lands. Razorpay's

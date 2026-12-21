@@ -13,19 +13,25 @@ Owner, 2026-12-21: a coupon that makes the first month of the Zeedra plan cost â
 - Code is case-insensitive (`Sirah1year` works).
 
 ## Architecture
-- `routes/billing.js` `COUPONS.SIRAH1YEAR` with optional `plans`, `expiresAt`,
-  `oncePerClient`; `couponRefusal(db, clientId, code, planId, now)` runs on both
-  `POST /coupon` (preview) and `POST /checkout`. WASIMR10 unchanged (no limits).
+- `COUPONS.SIRAH1YEAR` with optional `plans`, `expiresAt`, `oncePerClient`;
+  `couponRefusal(db, clientId, code, planId, now)` runs on both `POST /api/billing/coupon`
+  (preview) and `POST /api/billing/checkout`. WASIMR10 unchanged (no limits).
 - Migration 147: `invoices.coupon_code` (+ partial index). `invoicesRepo.create`
   stores it; `invoicesRepo.hasPaidWithCoupon`.
+- Rules live in `services/coupons.js` (`COUPONS`, `resolveCouponAmount`,
+  `couponRefusal`), shared by every checkout.
 - `marketing/signup.js`: the Zeedra connect signup no longer hides the coupon box.
 - CRM renewal (choose-plan modal) already had a coupon box and calls the same routes.
+- Partner pay link (owner, 2026-12-21): `POST /api/partner/link/coupon` (preview,
+  `{token, couponCode}`) and `couponCode` on `/link/checkout` (invoice stores it,
+  Razorpay notes carry it); refusals are 400 `coupon_refused` with a message.
+  `marketing/partner-action.html` has a coupon box; Apply changes the button to "Pay â‚¹1".
 
 ## Impact map
 - `invoices` (new nullable column, table-level `wasi_app` grant from 013).
 - Signup page in partner mode (coupon box visible), `partnerConnectUI.test.js`.
-- Not covered: the partner pay link (`/api/partner/link/checkout`) has no coupon
-  field and always charges the plan price.
+- Partner pay link page + `routes/partner.js` (public, token-only; coupon checks
+  use the privileged pool for the link's client).
 
 ## Edge cases
 - Two checkouts with the coupon paid at the same time: both go through (the check
@@ -39,3 +45,7 @@ Owner, 2026-12-21: a coupon that makes the first month of the Zeedra plan cost â
 3. An unpaid checkout does not use it up; after a paid one the same account is refused, another is not.
 4. Works at 23:59:59 IST on 31 Dec 2026, refused at 00:00 IST on 1 Jan 2027.
 5. WASIMR10 and unknown codes behave as before.
+6. Pay link: preview Rs 1 from Rs 2,500; checkout 100 paise with the code stored;
+   after paying, a new link refuses it; bad/empty codes refused, no Razorpay order made.
+7. Pay page (browser): coupon box shown, Apply shows the result, button "Pay â‚¹1",
+   checkout sends the code.

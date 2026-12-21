@@ -26,6 +26,8 @@ Chosen over billing Zeedra as the partner: keeps the agreed ₹2,500 per tenant.
   (Meta OAuth URL; the signed state carries the link id so the existing
   callback returns to the link page). A link works until it expires or its
   purpose is done (`used_at`).
+- Coupons (2026-12-21, `coupon-sirah1year.md`): `/link/coupon` preview and
+  `couponCode` on `/link/checkout`, same rules as the CRM checkout.
 - Page `marketing/partner-action.html`: pay or connect, then "You can close
   this window". Same theme and styles as the other site pages, noindex.
 
