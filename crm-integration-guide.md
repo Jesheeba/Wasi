@@ -171,6 +171,12 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   `wasi_message_id`. **Don't resend a queued message yourself**, or the customer may
   get it twice. Sends from one number are also paced (about 15 per second),
   so a large batch is queued instead of refused.
+- **Safe retries**: send an `Idempotency-Key` header (up to 255 printable
+  characters) on `POST /api/v1/messages`. A retry with the same key and body
+  within 24 hours returns the first answer (`Idempotent-Replayed: true`) and
+  does not send again; another body with the same key is 422
+  `idempotency_key_reused`, a request still running is 409
+  `idempotency_key_in_progress`. 5xx answers are not stored.
 - **Rate limits**: every `/api/v1/*` response carries live
   `X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset`
   headers so a well-behaved integration can self-throttle before hitting a

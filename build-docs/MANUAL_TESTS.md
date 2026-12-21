@@ -951,6 +951,12 @@ Account support@sirahdigital.in, your phone 9092766740.
 5. Landing page nav and footer show Blog; Template library is in the footer.
 6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.
 
+## 72. Hub API Idempotency-Key (migration 145 first, then deploy)
+1. Apply migration 145 on production, then deploy.
+2. With the demo account's API key, send a text to 9092766740 (within 24 h of its last message) with header `Idempotency-Key: test-<today>`: 201, one message on the phone.
+3. Send the exact same request again: 201 with `Idempotent-Replayed: true`, the same `id`, and no second message on the phone.
+4. Same key with a different body: 422 `idempotency_key_reused`.
+
 ## 71. Partner API fixes (migration 144 first, then deploy)
 1. Apply migration 144 on production, then deploy (the code writes `messages.media`; without 144 every inbound message fails).
 2. From 9092766740 send a text to the demo number: it arrives in the inbox as before.

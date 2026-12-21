@@ -18,6 +18,7 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { apiMessageSendSchema, uuid } = require('../utils/validate');
 const { requireApiKey } = require('../middleware/requireApiKey');
 const { sendApiError } = require('../utils/apiError');
+const { idempotency } = require('../middleware/idempotency');
 const consentRepo = require('../repositories/consentRepo');
 const wabasRepo = require('../repositories/wabasRepo');
 const { decrypt } = require('../utils/encryption');
@@ -86,7 +87,9 @@ router.get('/:id/media', asyncHandler(async (req, res) => {
   res.send(file.buffer);
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+// Idempotency-Key (optional): a retry with the same key and body gets the
+// first answer back instead of sending twice (hub-api-idempotency.md).
+router.post('/', idempotency, asyncHandler(async (req, res) => {
   const data = apiMessageSendSchema.parse(req.body);
 
   if (data.client_id !== undefined && data.client_id !== req.clientId) {

@@ -1,5 +1,10 @@
 # Testing
 
+## hub-api-idempotency, 2026-12-21
+- New `hubApiIdempotency.test.js`, 8 tests mapped to the feature doc's ACs: same key+body sends once and replays; other body 422; in flight 409; 4xx replayed, 5xx frees the key (Meta called twice); another API key unaffected; no header unchanged, bad header 400; expired key reusable; 3 concurrent identical requests send once. 8/8.
+- Migration 145 up/down/up on the local DB.
+- Regression: publicApiDocs, apiV1, apiV1ErrorShape, apiV1ErrorHandler, sendRetryQueue, partnerApiFixes, apiV1AuthenticationTemplateSend, messagesApiKeyAttribution, hubApiParamsAndRejections, hubApiPhoneValidation (+ the new file): 76/76.
+
 ## partner-api-fixes 5 (template id in status webhook, leads error shape), 2026-12-21
 - `partnerApiFixes.test.js` +2 tests (one matching template forwards its `wasi_template_id`, unknown is null, status still updated; leads 403 `error.code`). 6/6.
 - Regression: templateStatusUpdateLanguageScoping, webhookForwarding, socialAccess, publicApiDocs, partnerPlan, metaWebhookDispatch, templateCategoryChange: 44/44.

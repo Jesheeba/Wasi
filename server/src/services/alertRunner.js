@@ -419,6 +419,8 @@ async function tick() {
     await apiRejectionsRepo.purgeOld();
     // Setup assistant chats are kept 90 days (build-docs/features/agentic-onboarding.md).
     await require('./setupAgent').purgeOldSessions();
+    // Hub API Idempotency-Keys last 24 hours (migration 145).
+    await require('../repositories/idempotencyKeysRepo').purgeOld();
   } catch (err) {
     console.error('alertRunner tick failed:', err.message);
   }

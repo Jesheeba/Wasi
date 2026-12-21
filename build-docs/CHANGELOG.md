@@ -3,6 +3,9 @@
 - Each: writer agent checked Wasi claims against code; separate reviewer agent re-read every official source and the code. Notes with every claim and URL in `build-docs/blog/review-notes/2026-12-21/`.
 - facts.md: Flows example list corrected; pointer to the new facts.
 
+## feat(hub-api-idempotency): safe retries for Hub API sends
+- `POST /api/v1/messages` accepts an `Idempotency-Key` header: a retry with the same key and body within 24 hours gets the first answer (`Idempotent-Replayed: true`) instead of sending the message again. Asked for by Zeedra. Migration 145.
+
 ## fix(partner-api-fixes): template id in status webhooks, leads error shape
 - `message_template_status_update` webhooks now carry `wasi_template_id` (the template's id in Wasi), so partners no longer match by Meta's numeric id or name + language.
 - `GET /api/v1/leads` without Lead Ads now answers the standard Hub API error shape (`error.code` = `social_not_enabled`).
