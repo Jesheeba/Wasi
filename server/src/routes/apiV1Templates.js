@@ -25,8 +25,9 @@ const metaClient = require('../utils/metaClient');
 const mediaHeaderService = require('../services/mediaHeaderService');
 const { decrypt } = require('../utils/encryption');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { messageTemplateCreateSchema, uuid } = require('../utils/validate');
-const { validateTemplateText } = require('../utils/templateParams');
+const { messageTemplateCreateSchema, messageTemplateUpdateSchema, uuid } = require('../utils/validate');
+const { validateTemplateText, checkCategoryContentMismatch } = require('../utils/templateParams');
+const { validateStandardTemplateFields } = require('./templates');
 const { requireApiKey } = require('../middleware/requireApiKey');
 const { sendApiError } = require('../utils/apiError');
 
@@ -176,6 +177,139 @@ router.post('/', uploadFile, asyncHandler(async (req, res) => {
   }
   const categoryWarning = categoryChangeWarning(template);
   res.status(201).json(categoryWarning ? { ...template, warnings: [categoryWarning] } : template);
+}));
+
+// The connected WABA and its decrypted token, or an error response already
+// sent (returns null). Shared by edit and delete.
+function wabaForMetaChange(res, waba) {
+  if (!waba || waba.status !== 'connected' || !waba.access_token_encrypted) {
+    sendApiError(res, 409, 'whatsapp_not_connected', 'This template is on Meta, but WhatsApp is not connected right now. Reconnect before changing it.');
+    return null;
+  }
+  try {
+    return decrypt(waba.access_token_encrypted);
+  } catch {
+    sendApiError(res, 500, 'token_decrypt_failed', 'Could not decrypt this WhatsApp connection\'s access token - the request never reached Meta.');
+    return null;
+  }
+}
+
+// Edit in place: Meta's edit endpoint, same rules as the CRM's PUT /api/templates/:id
+// (build-docs/features/hub-api-template-edit-delete.md). Name, category and
+// language cannot change. The old approved content keeps sending while Meta
+// reviews the new one. A media header needs its file again on every edit.
+router.put('/:id', uploadFile, asyncHandler(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const template = await messageTemplatesRepo.findById(pool, req.clientId, id);
+  if (!template) return sendApiError(res, 404, 'template_not_found', 'Not found.');
+  if (template.orphaned_at) {
+    return sendApiError(res, 409, 'template_not_on_meta', 'This template is no longer on Meta, so there is nothing to edit. Delete it and create a new one.');
+  }
+
+  let rawBody = req.body;
+  if (req.file) {
+    try {
+      rawBody = JSON.parse(req.body.data || '{}');
+    } catch {
+      return sendApiError(res, 400, 'invalid_request', 'The "data" field must be valid JSON when a file is uploaded.');
+    }
+  }
+  const headerMediaUrl = rawBody?.headerMediaUrl;
+  const data = messageTemplateUpdateSchema.parse(rawBody);
+  const isMediaHeader = mediaHeaderService.isMediaHeaderType(data.header?.type);
+
+  if (template.category === 'Authentication') {
+    if (data.body || data.header || data.footer || data.buttons) {
+      return sendApiError(res, 400, 'invalid_request', 'Authentication templates cannot have a body, header, footer or buttons - Meta writes that text itself.');
+    }
+  } else {
+    if (!data.body) return sendApiError(res, 400, 'invalid_template_body', 'Invalid template body.', { details: ['Body is required.'] });
+    const invalid = validateStandardTemplateFields(data);
+    if (invalid) return sendApiError(res, 400, 'invalid_template_body', invalid.body.error, { details: invalid.body.details });
+  }
+
+  if (!isMediaHeader && (req.file || headerMediaUrl)) {
+    return sendApiError(res, 400, 'unexpected_header_media', 'A file or headerMediaUrl was sent, but header.type is not IMAGE, VIDEO or DOCUMENT.');
+  }
+  if (req.file && headerMediaUrl) return sendApiError(res, 400, 'invalid_request', 'Send either a file or headerMediaUrl, not both.');
+  if (isMediaHeader && !req.file && !headerMediaUrl) {
+    return sendApiError(res, 400, 'header_media_required', `A ${data.header.type.toLowerCase()} header needs its file on every edit (Meta asks for a fresh upload): send it as multipart "file" or as "headerMediaUrl".`);
+  }
+  if (req.file) {
+    const check = mediaHeaderService.checkHeaderFile(data.header.type, req.file);
+    if (check.error) return sendApiError(res, 400, 'invalid_header_media', `${check.error}: ${check.detail}`);
+  }
+
+  const templateData = { ...data, name: template.name, category: template.category, language: template.language };
+  let seededMedia = null;
+
+  if (template.meta_template_id) {
+    const waba = await wabasRepo.findByClientId(req.clientId);
+    const accessToken = wabaForMetaChange(res, waba);
+    if (!accessToken) return undefined;
+
+    if (isMediaHeader) {
+      let file = req.file;
+      if (!file) {
+        try {
+          file = await mediaHeaderService.fetchPublicMediaFile(headerMediaUrl, data.header.type);
+        } catch (err) {
+          if (err instanceof mediaHeaderService.MediaResolutionError) return sendApiError(res, 400, 'invalid_header_media', err.message);
+          throw err;
+        }
+      }
+      const mimeType = MEDIA_HEADER_LIMITS[data.header.type].mimeTypes[file.mimetype];
+      try {
+        const uploaded = await mediaHeaderService.uploadTemplateHeaderMedia(waba, accessToken, data.header.type, file, mimeType);
+        templateData.header.handle = uploaded.handle;
+        seededMedia = uploaded.seededMedia;
+      } catch (err) {
+        return sendApiError(res, 502, 'header_media_upload_failed', 'Could not upload the header media to Meta.', { detail: describeMetaError(err), metaError: err.metaError || undefined });
+      }
+    }
+
+    try {
+      await metaClient.updateMessageTemplate(template.meta_template_id, accessToken, templateData);
+    } catch (err) {
+      if (err instanceof metaClient.TemplateValidationError) {
+        return sendApiError(res, 400, 'invalid_template_body', 'Invalid template body.', { details: err.errors });
+      }
+      return sendApiError(res, 502, 'meta_template_rejected', 'Meta rejected this edit.', { detail: describeMetaError(err), metaError: err.metaError || undefined });
+    }
+  } else if (isMediaHeader) {
+    return sendApiError(res, 409, 'whatsapp_not_connected', 'A media header has to be uploaded to the connected WhatsApp number - connect WhatsApp first.');
+  }
+
+  const updated = await messageTemplatesRepo.updateContent(pool, req.clientId, template.id, templateData);
+  if (seededMedia) await templateMediaCacheRepo.upsert(pool, req.clientId, template.id, seededMedia);
+  const categoryCheck = checkCategoryContentMismatch(templateData.body, templateData.category);
+  res.json(categoryCheck.mismatch ? { ...updated, warnings: [categoryCheck.warning] } : updated);
+}));
+
+// Delete on Meta first (only that language's version, by hsm_id), then the
+// local row, so the two never disagree. A template Meta already lost is
+// deleted locally only. Same rules as the CRM's DELETE /api/templates/:id.
+router.delete('/:id', asyncHandler(async (req, res) => {
+  const id = uuid.parse(req.params.id);
+  const template = await messageTemplatesRepo.findById(pool, req.clientId, id);
+  if (!template) return sendApiError(res, 404, 'template_not_found', 'Not found.');
+
+  if (template.meta_template_id && !template.orphaned_at) {
+    const waba = await wabasRepo.findByClientId(req.clientId);
+    const accessToken = wabaForMetaChange(res, waba);
+    if (!accessToken) return undefined;
+    try {
+      await metaClient.deleteMessageTemplate(waba.waba_id, accessToken, template.name, template.meta_template_id);
+    } catch (err) {
+      const alreadyGone = /does not exist|cannot be found|no longer exists/i.test(err.message || '');
+      if (!alreadyGone) {
+        return sendApiError(res, 502, 'meta_template_delete_failed', 'Meta refused to delete this template.', { detail: describeMetaError(err), metaError: err.metaError || undefined });
+      }
+    }
+  }
+
+  await messageTemplatesRepo.remove(pool, req.clientId, template.id);
+  res.status(204).send();
 }));
 
 module.exports = router;

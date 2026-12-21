@@ -467,6 +467,11 @@ X-RateLimit-Reset: 41</code></pre>
   -F "file=@poster.jpg;type=image/jpeg"</code></pre>
           <p>The file also becomes the template's default header for sends, so nothing more is needed once Meta approves it. Your WhatsApp number must be connected first (<code>whatsapp_not_connected</code> otherwise). Carousel templates cannot be created through the API yet; create them in the Wasi app.</p>
 
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-put">PUT</span> /api/v1/templates/{id}</p>
+          <p>Edits a template in place and sends the change to Meta for review. The fields are the same as above except <code>name</code>, <code>category</code> and <code>language</code>, which cannot change. The template goes back to <code>pending</code>; until Meta approves the new version, sends keep using the version Meta approved before. An image, video or document header needs its file again on every edit (upload or <code>headerMediaUrl</code>), even if the picture is the same. Answers <code>200</code> with the updated template. A template Meta no longer has cannot be edited (<code>template_not_on_meta</code>): delete it and create it again.</p>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-delete">DELETE</span> /api/v1/templates/{id}</p>
+          <p>Deletes the template on Meta (only this language) and in Wasi. Answers <code>204</code>. If Meta refuses, nothing is deleted (<code>meta_template_delete_failed</code>).</p>
+
           <h3>Response</h3>
           <p><code>201 Created</code> with the stored template. If Meta changed the category on submission, the response also has <code>"warnings": ["..."]</code> explaining it. Marketing templates follow the consent rules in <a href="#send-message">Send a message</a>.</p>
         </section>
@@ -753,10 +758,10 @@ http_response_code(200);</code></pre>
               <tr><td>409</td><td><code>media_resolution_failed</code></td><td>The header file could not be fetched or uploaded. Check that <code>headerMediaUrl</code> is public and within the size limits.</td></tr>
               <tr><td>409</td><td><code>plan_limit_reached</code></td><td>Your plan's message allowance is used up. Upgrade in Wasi.</td></tr>
               <tr><td>409</td><td><code>waba_not_connected</code>, <code>whatsapp_not_connected</code></td><td>Connect your WhatsApp number in Wasi first.</td></tr>
-              <tr><td>409</td><td><code>template_name_taken</code>, <code>conflict</code></td><td>Something with that name already exists. Use another name.</td></tr>
+              <tr><td>409</td><td><code>template_name_taken</code>, <code>conflict</code>, <code>template_not_on_meta</code></td><td>Something with that name already exists (use another name), or the template is no longer on Meta (delete and create it again).</td></tr>
               <tr><td>429</td><td><code>rate_limited</code></td><td>Too many requests. Wait for <code>X-RateLimit-Reset</code>.</td></tr>
               <tr><td>502</td><td><code>send_failed</code></td><td>Meta refused the message. See <code>metaError</code>.</td></tr>
-              <tr><td>502</td><td><code>meta_template_rejected</code>, <code>header_media_upload_failed</code></td><td>Meta refused the template or its header file. See <code>detail</code> and <code>metaError</code>.</td></tr>
+              <tr><td>502</td><td><code>meta_template_rejected</code>, <code>header_media_upload_failed</code>, <code>meta_template_delete_failed</code></td><td>Meta refused the template, its header file or the delete. See <code>detail</code> and <code>metaError</code>.</td></tr>
               <tr><td>500</td><td><code>internal_error</code>, <code>token_decrypt_failed</code></td><td>A problem on our side. Retry later; contact support if it continues.</td></tr>
             </tbody>
           </table>

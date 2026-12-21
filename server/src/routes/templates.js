@@ -756,3 +756,5 @@ router.delete('/:id', requireRole('Admin', 'Manager'), asyncHandler(async (req, 
 }));
 
 module.exports = router;
+// Shared with the Hub API's edit route (routes/apiV1Templates.js).
+module.exports.validateStandardTemplateFields = validateStandardTemplateFields;

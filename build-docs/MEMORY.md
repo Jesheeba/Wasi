@@ -1,4 +1,19 @@
 # Project memory
+## 2026-12-21 - Zeedra uses Wasi as its WhatsApp gateway (plan awaiting approval)
+- Zeedra (`Desktop/zeedra_crm`, Next.js) is a Sirah partner product. Its session
+  proposed a separate WhatsApp gateway service; challenged: Wasi already is one
+  (Embedded Signup, tokens, forwarding, templates, Lead Ads, Hub API).
+- Owner: each Zeedra tenant pays ₹2,500/month, collected by Wasi, no Wasi
+  conversation limit (Meta bills its own charges to the tenant's WABA).
+- Owner: tenants create templates, send and pull Facebook leads from Zeedra.
+  The plan is API-only so it does not undercut Growth (approved with "start building
+  everything", 2026-12-21).
+- Templates are managed from Zeedra (option 1): the Hub API got PUT/DELETE
+  `/api/v1/templates/{id}` rather than leaving Wasi's Templates page open.
+- Owner chose "Connect with Wasi" over manual key pasting. Design hands Zeedra a
+  normal Hub API key via a single-use code, not OAuth access/refresh tokens.
+- Docs: PLAN.md 2026-12-21, `features/partner-plan.md`, `features/partner-connect.md`,
+  `features/hub-api-template-edit-delete.md`.
 ## 2026-12-14 - ManyChat parity ("from tag to AI flow")
 - Owner approved the 7-phase plan (PLAN.md) and asked to build phase by phase.
 - MC-1: the flow "Assign tag" step overwrote `contacts.tag_id` and never wrote

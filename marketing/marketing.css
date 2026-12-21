@@ -470,7 +470,7 @@ footer.site-footer { background: var(--deep-bg); color: rgba(255, 255, 255, 0.75
 .docs-verb { display: inline-block; min-width: 58px; font-weight: 700; font-size: 0.78rem; text-align: center; padding: 2px 6px; border-radius: 4px; margin-right: 6px; border: 1px solid transparent; }
 .docs-verb-get { color: var(--info); background: var(--info-bg); border-color: var(--info-border); }
 .docs-verb-post { color: var(--success); background: var(--success-bg); border-color: var(--success-border); }
-.docs-verb-patch { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
+.docs-verb-patch, .docs-verb-put { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-border); }
 .docs-verb-delete { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
 .docs-code { position: relative; background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 10px 0 16px; overflow-x: auto; font-size: 0.83rem; line-height: 1.55; }
 .docs-code code { background: none; color: inherit; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }

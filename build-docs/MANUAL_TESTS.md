@@ -950,3 +950,9 @@ Account support@sirahdigital.in, your phone 9092766740.
 4. https://wasi.sirahagents.com/sitemap.xml lists /blog, the 10 posts and the template pages.
 5. Landing page nav and footer show Blog; Template library is in the footer.
 6. Read the cost and coexistence posts yourself: say if anything about Wasi is wrong.
+
+## 68. Hub API template edit and delete (after deploy, no migration)
+1. With a demo account API key, `GET /api/v1/templates` and pick a test template (not one a client uses).
+2. `PUT /api/v1/templates/{id}` with a changed body and its sample values: 200, status `pending`; in WhatsApp Manager the template shows "In review".
+3. Until Meta approves, a send of that template still delivers the old text.
+4. `DELETE /api/v1/templates/{id}`: 204; it is gone from WhatsApp Manager and from Wasi's Templates page.

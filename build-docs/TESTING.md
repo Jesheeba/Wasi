@@ -1,5 +1,10 @@
 # Testing
 
+## hub-api-template-edit-delete, 2026-12-21
+- hubApiTemplateEditDelete.test.js 8/8 (private embedded Postgres :5546, all 141 migrations, Meta faked): AC1-AC6 plus orphaned and disconnected cases.
+- Regression 60/60: publicApiDocs (new endpoints and codes documented), templateEdit, templateDelete, apiV1TemplateMediaAndMessagingLimit, apiV1, templateApprovalGuard.
+- First apiV1 run failed only because the private DB was not seeded (`seed.js`), not a code fault.
+
 ## blog-site + first 10 posts, 2026-12-16
 - blogChecks 8/8, blogSite 16/16, blogDraft 6/6 (Claude API stubbed), seoAeo and marketingBrand green (46 total). No database.
 - New: AC7b axe A/AA on every real post + `/blog`, light 1360px and dark 390px, plus a horizontal-overflow check; AC5b empty topic is 404 and has no chip; AC12 the routes run with `marked` made unloadable (production is `npm ci --omit=dev`).

@@ -4,6 +4,21 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2026-12-21 - Zeedra on Wasi: partner plan + "Connect with Wasi" (awaiting approval)
+- Goal: Zeedra (Sirah partner product) gets WhatsApp sending, templates and
+  Facebook lead pull for its tenants through Wasi, instead of building its own
+  WhatsApp gateway. Wasi already has every gateway piece except the partner
+  onboarding handoff.
+- Out of scope: Zeedra's own code (its session plans the switch from
+  `graph.facebook.com` to the Hub API); full OAuth access/refresh tokens;
+  auto-debit; Instagram for partner tenants.
+- Build order (each = design doc -> tests -> commit + push):
+  1. `features/partner-plan.md` - ₹2,500 Zeedra plan, Wasi collects, no limit,
+     API-only access, Lead Ads on. About 2 days.
+  2. `features/partner-connect.md` - partner registry, connect page, consent,
+     single-use code, server exchange returning an API key + webhook. About 4 days.
+- Zeedra can start on the Hub API with a manually created key before step 2 ships.
+
 ## Proposed 2026-12-16 - Blog program, 10 posts a day (awaiting approval)
 - Goal: 1,000+ unique, reviewed blog posts on wasi.sirahagents.com, at least 10 a
   day (owner). Readers: Indian SMB owners/marketers; developers for integrations.

@@ -192,8 +192,11 @@ activity first. Query parameters:
 `GET /api/v1/conversations/:id/messages?limit=` (1-200, default 50) returns
 that conversation's most recent messages, oldest first.
 
-**Manage templates** — `GET /api/v1/templates`, `POST /api/v1/templates`
-(same auth). A template must be Meta-approved before it can be used in a
+**Manage templates** — `GET /api/v1/templates`, `POST /api/v1/templates`,
+`PUT /api/v1/templates/{id}` (edit; name, category and language fixed; back to
+`pending`, the old approved version keeps sending meanwhile; a media header
+needs its file again), `DELETE /api/v1/templates/{id}` (on Meta, then in Wasi;
+`meta_template_delete_failed` 502 keeps it) (same auth). A template must be Meta-approved before it can be used in a
 `type: "template"` send; submitted templates go through the normal
 approval turnaround (minutes to a day, per Meta).
 

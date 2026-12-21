@@ -1,3 +1,8 @@
+## feat(hub-api-template-edit-delete): edit and delete templates through the Hub API
+- `PUT /api/v1/templates/{id}` edits a template on Meta and in Wasi (same rules as the CRM edit); `DELETE /api/v1/templates/{id}` deletes on Meta, then locally.
+- Needed for Zeedra (partner product) tenants, who manage templates from Zeedra. Documented on `/developers` and in `crm-integration-guide.md`.
+- Plan for the Zeedra partner plan and "Connect with Wasi" added (PLAN.md 2026-12-21).
+
 ## feat(blog-site): /blog with the first 10 reviewed posts and /whatsapp-templates
 - Public blog at `/blog` (topics, RSS, related posts) and 37 template pages at `/whatsapp-templates` from the Template Library, all in the sitemap; Blog and Template library links on the landing page and in `llms.txt`.
 - First 10 posts (coexistence, 24-hour window, API cost per month in India, 250 limit, template rejected, Utility moved to Marketing, error 131049, clinic reminders, coaching institutes, n8n). Each written by one agent from `build-docs/blog/facts.md` (Meta's official pages, checked 2026-12-16) and `product-notes.md` (Wasi code), then reviewed by a second agent. Reviewers fixed, among others: "five price changes" (six dates), an incoherent 250-limit timeline, unsourced claims about what counts toward the limit, costs that implied held-back 131049 messages are free, wrong INR billing scope, and a plan-allowance explanation the owner has not confirmed.
