@@ -1916,3 +1916,12 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression (local crm_dev + own DBs) 129/129: aiAgent, aiAgentEnqueue, aiAgentUI, igAutomation,
   mc6InstagramFlows, mc6bInstagramContactLink, needsPersonAlert, webhookForwarding, metaWebhookDispatch,
   chatAssignment, instagramUI, flowEngine. aiAgent AC3 (2 h cooldown) still passes on the default 120.
+
+## coupon-sirah1year, 2026-12-21
+- couponSirah1year.test.js 5/5 (own embedded Postgres, Razorpay faked): AC1 preview Rs 1 +
+  invoice stores the code, AC2 other plan refused, AC3 unpaid checkout does not use it up / paid
+  one does / other account still can, AC4 expiry boundary 23:59:59 vs 00:00 IST, AC5 WASIMR10 + unknown code.
+- partnerConnectUI updated (owner decision: coupon box now shown on the Zeedra plan); applies
+  SIRAH1YEAR in the browser and checkout carries it.
+- Regression (embedded Postgres): partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock 26/27.
+  googleLogin "coupon (UI)" fails identically with my changes stashed (pre-existing, noted 2026-10-01).

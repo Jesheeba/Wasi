@@ -18,6 +18,14 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 71. Coupon SIRAH1YEAR on the Zeedra plan (migration 147 first, then deploy)
+1. From Zeedra, Connect with a new test tenant; on the plan step enter `Sirah1year` > Apply.
+   - Expect: "SIRAH1YEAR applied: ₹1/month instead of ₹2500."; Razorpay asks for ₹1.
+2. Pay ₹1. Expect the account active for 30 days and the invoice ₹1.
+3. Same account, renewal: enter the code again. Expect "already been used on your account".
+4. A Growth signup with the code. Expect "This coupon is only for the Zeedra plan."
+5. After 31 Dec 2026 (IST) the code says "This coupon has expired."
+
 ## 1. Forms (WhatsApp Flows)
 
 1. Forms > New form > Lead form. Name it "Wasi Demo Lead". Change one

@@ -44,6 +44,12 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-21 - Coupon SIRAH1YEAR (owner)
+- Rs 1 for the first month of the **Zeedra plan only** (not a year, despite the name: owner
+  chose first month). Once per account, expires end of 31 Dec 2026 IST.
+- Zeedra signup now shows the coupon box (was hidden). Partner pay link has no coupon.
+- Feature doc: `features/coupon-sirah1year.md`.
+
   connect time via a guarded DNS lookup, so a hostname that resolves public then
   private is still refused); header values encrypted with `encryption.encrypt` and
   masked in every API answer. No redirects followed. No new migration.

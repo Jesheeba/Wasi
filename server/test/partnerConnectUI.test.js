@@ -114,11 +114,15 @@ test('a new account in partner mode is offered only the Zeedra plan and checks o
   newClients.push((await page.evaluate(() => JSON.parse(localStorage.getItem('client_info')))).id);
   assert.equal(await page.locator('.plan-option').count(), 1);
   assert.match(await page.textContent('.plan-option'), /Zeedra[\s\S]*₹2,500/);
-  assert.equal(await page.isVisible('#coupon-code'), false, 'no coupon box on the partner plan');
+  // Owner 2026-12-21: the coupon box is shown here for SIRAH1YEAR (Zeedra plan only).
+  await page.fill('#coupon-code', 'sirah1year');
+  await page.click('#coupon-apply-btn');
+  await page.waitForSelector('#coupon-status.ok');
+  assert.match(await page.textContent('#coupon-status'), /SIRAH1YEAR applied: ₹1\/month instead of ₹2500/);
   const checkout = page.waitForRequest((r) => r.url().endsWith('/api/billing/checkout'));
   await page.click('#step2-checkout-btn');
   const sent = JSON.parse((await checkout).postData());
-  assert.deepEqual(sent, { plan: 'Zeedra', partner: 'zeedra', partnerRedirectUri: REDIRECT });
+  assert.deepEqual(sent, { plan: 'Zeedra', couponCode: 'SIRAH1YEAR', partner: 'zeedra', partnerRedirectUri: REDIRECT });
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

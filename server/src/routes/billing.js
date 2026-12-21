@@ -18,8 +18,13 @@ const router = Router();
 // checkout below, so the two can never disagree about the price. Hardcoded
 // here rather than a coupons table: one promo code, no admin UI requested to
 // manage others yet - add a table if/when a second coupon or an expiry is needed.
+// Optional per coupon: plans (only these plan ids), expiresAt (instant it
+// stops working) and oncePerClient (refused once an invoice charged with it is paid).
 const COUPONS = {
   WASIMR10: { amountInr: 1 },
+  // Owner, 2026-12-21: Zeedra plan only, Rs 1 for the first month, once per
+  // account, until the end of 31 Dec 2026 India time (build-docs/features/coupon-sirah1year.md).
+  SIRAH1YEAR: { amountInr: 1, plans: ['Zeedra'], expiresAt: '2026-12-31T18:30:00Z', oncePerClient: true },
 };
 
 function resolveCouponAmount(planRow, couponCode) {
@@ -28,6 +33,17 @@ function resolveCouponAmount(planRow, couponCode) {
   const coupon = COUPONS[code];
   if (!coupon) return { amountInr: null, couponApplied: null };
   return { amountInr: coupon.amountInr, couponApplied: code };
+}
+
+// Why this client may not use a known coupon right now, or null.
+async function couponRefusal(db, clientId, code, planId, now = new Date()) {
+  const coupon = COUPONS[code];
+  if (coupon.plans && !coupon.plans.includes(planId)) return `This coupon is only for the ${coupon.plans.join(' / ')} plan.`;
+  if (coupon.expiresAt && now >= new Date(coupon.expiresAt)) return 'This coupon has expired.';
+  if (coupon.oncePerClient && await invoicesRepo.hasPaidWithCoupon(db, clientId, code)) {
+    return 'This coupon has already been used on your account.';
+  }
+  return null;
 }
 
 // Instant confirmation after Razorpay Checkout succeeds in the browser, so a
@@ -64,6 +80,8 @@ router.post('/coupon', asyncHandler(async (req, res) => {
 
   const { amountInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
   if (!couponApplied) return res.status(400).json({ error: 'Invalid coupon code.' });
+  const refusal = await couponRefusal(req.db, req.clientId, couponApplied, plan);
+  if (refusal) return res.status(400).json({ error: refusal });
   res.json({ couponApplied, amountInr, originalAmountInr: planRow.price_inr });
 }));
 
@@ -105,6 +123,8 @@ router.post('/checkout', asyncHandler(async (req, res) => {
   if (couponCode && !couponApplied) {
     return res.status(400).json({ error: 'Invalid coupon code.' });
   }
+  const refusal = couponApplied && await couponRefusal(req.db, req.clientId, couponApplied, plan);
+  if (refusal) return res.status(400).json({ error: refusal });
   const amountInPaise = amountInr * 100;
 
   try {
@@ -127,6 +147,7 @@ router.post('/checkout', asyncHandler(async (req, res) => {
       plan,
       amount_inr: amountInr,
       razorpay_order_id: order.id,
+      coupon_code: couponApplied,
     });
 
     res.json({
@@ -159,5 +180,7 @@ router.post('/cancel', asyncHandler(async (req, res) => {
   const updated = await subscriptionsRepo.updateByProviderRef(req.db, subscription.payment_provider_ref, { status: 'cancelled' });
   res.json(updated);
 }));
+
+router.couponRefusal = couponRefusal; // exposed for tests (expiry needs a fixed clock)
 
 module.exports = router;

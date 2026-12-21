@@ -116,8 +116,7 @@
             <div class="plan-option-desc">WhatsApp and Facebook leads through ${name}. No message limit from Wasi.</div></div></div>
           <div class="plan-option-price">₹${Number(app.plan.price_inr).toLocaleString('en-IN')}<small>/mo</small></div>
         </label>`;
-      selectPlan(app.plan.id);
-      document.querySelector('.coupon-box').style.display = 'none';
+      selectPlan(app.plan.id); // coupon box stays: SIRAH1YEAR is for the Zeedra plan
     }
     return true;
   }

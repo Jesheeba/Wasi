@@ -1,11 +1,21 @@
-async function create(db, { client_id, subscription_id, plan, amount_inr, razorpay_order_id }) {
+async function create(db, { client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code = null }) {
   const { rows } = await db.query(
-    `insert into invoices (client_id, subscription_id, plan, amount_inr, razorpay_order_id)
-     values ($1, $2, $3, $4, $5)
+    `insert into invoices (client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code)
+     values ($1, $2, $3, $4, $5, $6)
      returning *`,
-    [client_id, subscription_id, plan, amount_inr, razorpay_order_id]
+    [client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code]
   );
   return rows[0];
+}
+
+// A coupon counts as used once an invoice charged with it is paid. An
+// abandoned checkout ('created') does not count, so the client can retry.
+async function hasPaidWithCoupon(db, clientId, couponCode) {
+  const { rowCount } = await db.query(
+    "select 1 from invoices where client_id = $1 and coupon_code = $2 and status = 'paid' limit 1",
+    [clientId, couponCode]
+  );
+  return rowCount > 0;
 }
 
 // Razorpay-webhook-triggered - looked up by order/payment id, not a known
@@ -35,4 +45,4 @@ async function listByClientId(db, clientId) {
   return rows;
 }
 
-module.exports = { create, markStatusByOrderId, markStatusByPaymentId, listByClientId };
+module.exports = { create, hasPaidWithCoupon, markStatusByOrderId, markStatusByPaymentId, listByClientId };

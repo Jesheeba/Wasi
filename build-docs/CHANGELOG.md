@@ -1,3 +1,8 @@
+## feat(coupon-sirah1year): Rs 1 first month on the Zeedra plan with SIRAH1YEAR
+- Zeedra plan only, once per account (a paid invoice uses it up), until the end of 31 Dec 2026 IST.
+- Coupons can now be limited by plan, expiry and once per account; WASIMR10 unchanged.
+- Zeedra's connect signup shows the coupon box. Migration 147 (`invoices.coupon_code`).
+
 ## fix(consent-answer-words): "yes" no longer opts in, "cancel" no longer opts out
 - A one-word "yes"/"aam"/"ஆம்"/"resume" (typed or a button tap) opted contacts in to marketing; "cancel" opted them out. Removed from the keyword lists.
 - `scripts/revert-answer-word-optins.js` restores contacts whose latest consent came only from such a word; `consentRepo.resetOptInToUnknown`.
