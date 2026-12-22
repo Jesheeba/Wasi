@@ -208,6 +208,40 @@ test('google on partner signup: an existing Google account stays in the connect 
   await page.context().close();
 });
 
+test('fix (Kl Solar Tech): after WhatsApp connects in partner mode the page goes straight to Allow, no Next click', async () => {
+  const page = await freshPage();
+  // Meta is faked: the shared helper returns a code, and the connect call
+  // records the number the way the real route would.
+  await page.route('**/embeddedSignup.js*', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: "window.WasiEmbeddedSignup = { connect: async () => ({ code: 'test-code', waba_id: 'w', phone_number_id: 'p', via_coexistence: false }) };",
+  }));
+  await page.route('**/api/onboarding/config', (route) => route.fulfill({ json: { configured: true, appId: 'a', configId: 'c' } }));
+  await page.route('**/api/onboarding/whatsapp/connect', async (route) => {
+    const id = (await page.evaluate(() => JSON.parse(localStorage.getItem('client_info')))).id;
+    await pool.query("insert into wabas (client_id, waba_id, phone_number_id, status, display_phone_number) values ($1, $2, 'pn', 'connected', '+91 90000 22222')",
+      [id, `${SUITE}waba_auto_${Date.now()}`]);
+    await route.fulfill({ json: { waba: { display_name: 'Auto Test' } } });
+  });
+  await page.goto(`${base}${connectUrl()}`);
+  await page.waitForSelector('#partner-banner.visible');
+  await page.fill('#businessName', `${SUITE}autoallow`);
+  await page.fill('#email', `test-suite-partnerconnectui-autoallow-${Date.now()}@wasi.local`);
+  await page.fill('#password', PASSWORD);
+  await page.click('#step1-submit');
+  await page.waitForSelector('.wizard-step[data-step="2"]:not([hidden])');
+  const id = (await page.evaluate(() => JSON.parse(localStorage.getItem('client_info')))).id;
+  newClients.push(id);
+  await pool.query("update clients set status = 'pending_setup' where id = $1", [id]);
+  await page.click('#step2-trial-btn');
+  await page.click('#step2-next-btn');
+  await page.click('#fb-connect-btn');
+  await page.waitForSelector('#partner-allow:not([disabled])');
+  assert.match(await page.textContent('#partner-consent'), /\+91 90000 22222/);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
 test('Settings > Developer lists the connected app, and Disconnect revokes its key', async () => {
   const page = await freshPage();
   await page.goto(`${base}/app`);

@@ -840,6 +840,10 @@
       state.wabaConnected = true;
       statusEl.innerHTML = `<div class="status-pill success">Connected: ${(data.waba && data.waba.display_name) || phone_number_id}</div>`;
       document.getElementById('step3-next-btn').hidden = false;
+      // Partner connect: go straight to Allow. With a "Next" click in between,
+      // tenants saw "Connected", closed the window and the partner never got
+      // its key (Kl Solar Tech, 2026-12-22).
+      if (PARTNER) goToStep(4);
     } catch (err) {
       serverProgressTimers.forEach(clearTimeout);
       // onboarding.js's /whatsapp/connect always puts the SPECIFIC reason in

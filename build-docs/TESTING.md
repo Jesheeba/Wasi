@@ -1962,6 +1962,11 @@ Four files failed on master. No app code changed; three tests were stale.
   page passes axe" (light/dark) fails identically with these changes stashed (pre-existing, admin only).
 
 
+## fix(partner-connect) straight to Allow, 2026-12-22
+- partnerConnectUI 8/8 incl. new "after WhatsApp connects in partner mode the page goes straight to Allow" (Meta faked:
+  embeddedSignup.js and the connect call stubbed in the browser, wabas row written by the test).
+- partnerPlanUI 2/2: the API-only page now asserts the "not linked to this account yet" message.
+
 ## fix(partner-connect) Google on the connect page, 2026-12-22
 - partnerConnectUI: "google on partner login" (button shown in login mode, `intent: 'login'`, reaches Allow, stays on signup.html) and "google on partner signup" (existing Google account, `created: false`, stays in the flow). Google script and `/api/auth/google` faked.
 - Regression 24/25 on local embedded Postgres: partnerConnectUI 7/7, partnerConnect, googleLogin. googleLogin "coupon (UI)" times out identically with the change stashed (pre-existing).

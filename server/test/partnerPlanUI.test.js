@@ -50,6 +50,10 @@ test('an API-only client sees the partner page with status, billing and log out,
   assert.equal(await page.textContent('#api-only-title'), 'Your WhatsApp runs through Zeedra');
   await page.waitForFunction(() => !document.getElementById('api-only-whatsapp').textContent.includes('Checking'));
   assert.match(await page.textContent('#api-only-whatsapp'), /Not connected yet/);
+  // Never clicked Allow: sent back to Zeedra to finish (Kl Solar Tech, 2026-12-22).
+  await page.waitForFunction(() => /not linked to this account yet/.test(document.getElementById('api-only-message').textContent));
+  assert.equal(await page.textContent('#api-only-message'),
+    'Zeedra is not linked to this account yet. Go back to Zeedra, click Connect WhatsApp and then Allow. You will not need to sign up or pay again.');
   assert.ok(await page.isVisible('#api-only-billing-btn'));
 
   await page.click('#api-only-billing-btn');

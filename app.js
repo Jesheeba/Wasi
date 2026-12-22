@@ -496,7 +496,13 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('api-only-pages-btn').style.display = st?.enabled && st?.configured ? '' : 'none';
     } catch { pagesEl.textContent = 'Could not check right now.'; }
     const connected = document.getElementById('api-only-connected');
-    renderConnectedApps(connected, connected);
+    const apps = await renderConnectedApps(connected, connected);
+    // Signed up through the partner but never clicked Allow: the partner has no
+    // key yet, so nothing works there. Send them back to finish it.
+    if (name && apps && !apps.length) {
+      document.getElementById('api-only-message').textContent =
+        `${name} is not linked to this account yet. Go back to ${name}, click Connect WhatsApp and then Allow. You will not need to sign up or pay again.`;
+    }
   }
   document.getElementById('api-only-pages-btn')?.addEventListener('click', () => connectLeadAdsPage());
   document.getElementById('api-only-billing-btn')?.addEventListener('click', async () => {
@@ -11099,7 +11105,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function renderConnectedApps(listEl, cardEl) {
     if (!listEl) return;
     let apps;
-    try { apps = await authFetch('/api/partner/connections'); } catch { apps = []; }
+    try { apps = await authFetch('/api/partner/connections'); } catch { return null; }
     cardEl.hidden = !apps.length;
     const canDisconnect = state.actorRole === 'Owner' || state.actorRole === 'Admin';
     listEl.innerHTML = apps.map((a) => `
@@ -11125,6 +11131,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       });
     }));
+    return apps;
   }
 
   async function renderApiKeysManager() {

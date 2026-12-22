@@ -86,6 +86,13 @@ Quality drops and number changes already reach Zeedra as `account_update`.
   `POST https://wasi.sirahagents.com/api/partner/token` with JSON
   `{partner, secret, code, redirect_uri, webhook_url}` from the server only.
   Errors: 401 `invalid_client`, 400 `invalid_grant` / `invalid_request`.
+- 2026-12-22 fix (Kl Solar Tech): after WhatsApp connected, the page showed
+  "Connected" and a Next button; the tenant closed it before Allow, so Zeedra
+  never got a key. In partner mode the page now goes straight to Allow. The
+  CRM's partner page says "<Partner> is not linked to this account yet. Go back
+  to <Partner>, click Connect WhatsApp and then Allow" when there is no
+  connection. An account that is already paid and connected that opens the
+  partner link again goes straight to Allow (after logging in).
 
 ## Impact map
 - New: `routes/partner.js`, partner page, `scripts/create-partner-app.js`,

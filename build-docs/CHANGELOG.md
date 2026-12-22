@@ -1,3 +1,7 @@
+## fix(partner-connect): go straight to Allow after WhatsApp connects (2026-12-22)
+- Kl Solar Tech connected its number, saw "Connected" with a Next button and closed the window before Allow, so Zeedra never got a key. In partner mode the page now opens Allow at once.
+- The CRM's partner page tells an account with no partner link to go back to Zeedra, click Connect WhatsApp and Allow.
+
 ## fix(partner-connect): Continue with Google on the Zeedra connect page (2026-12-22)
 - "Log in instead" no longer hides the Google button; there it signs in an existing account (`intent: 'login'`) and stays in the connect flow.
 - On "Create your account", a Google account that already has Wasi was sent to `/app`, dropping the connect; in partner mode it now continues to plan / WhatsApp / Allow.
