@@ -20,6 +20,12 @@ it can't. Replaces silence (or a canned "*" greeting) with a real answer.
   `AI_LIVE_ALLOWLIST` (`clientId:phone10` pairs). Every other client runs in
   `shadow` mode at most (reply generated and logged, never sent), and shadow
   for a real client also needs P6, so it stays off by default.
+  2026-12-22: two more test numbers added for the demo
+  account (owner). The Settings checklist now uses the same rule as the reply
+  check (`config.pilotScope`, `pilot_scope` in `GET /api/ai-agent`): "all your
+  customers" only for `clientId:*` or `*`, else "only for test numbers (...)".
+  It used to tick "Available for this account" when any one number was listed
+  (`server/test/aiPilotScope.test.js`).
 - Unit 0.5 (suspension send-block) not built; gate 1 refuses suspended clients.
 - **No `temperature`** (spec 9.5 said 0.3): API version 2026-10-21 rejects
   sampling parameters on every model. Model is a setting, default

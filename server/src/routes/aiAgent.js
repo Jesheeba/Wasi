@@ -99,6 +99,7 @@ async function view(req, agent) {
     key_source: keySource,
     key_provider: provider,
     in_pilot: config.pilotIncludesClient(req.clientId),
+    pilot_scope: config.pilotScope(req.clientId),
     always_blocked_reason: (await coexistenceBlocksAlways(req.clientId))
       ? 'This number uses the WhatsApp Business app. Replies you send from your phone are not visible to the assistant yet, so it can only run outside your staff hours.'
       : null,

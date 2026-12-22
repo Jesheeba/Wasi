@@ -15124,8 +15124,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ai-enabled-label').textContent = a.is_enabled ? (a.mode === 'live' ? 'On - replying to customers' : 'On - practice mode') : 'Off';
     document.getElementById('ai-mode').value = a.mode;
 
+    const testNumbers = Array.isArray(a.pilot_scope) ? a.pilot_scope : [];
     const checks = [
-      [a.in_pilot, 'Available for this account'],
+      a.pilot_scope === 'all' ? [true, 'Available for all your customers']
+        : testNumbers.length ? [false, `Available only for test numbers (${testNumbers.join(', ')}). Other customers get no AI reply.`]
+        : [false, 'Available for this account'],
       [Boolean(a.ai_consent_at), 'Data-processing statement agreed'],
       [Boolean(a.key_source), 'API key added'],
       [Boolean(a.business_name), 'Business name set'],
