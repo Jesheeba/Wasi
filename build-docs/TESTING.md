@@ -1926,6 +1926,20 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression (embedded Postgres): partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock 26/27.
   googleLogin "coupon (UI)" fails identically with my changes stashed (pre-existing, noted 2026-10-01).
 
+## renewal-check, 2026-12-22
+- renewalCheck.test.js 8/8 (embedded Postgres, Razorpay faked): AC1 suspended + 402 after 3 days, AC2 grace
+  works with `paid_until`/`renewal`, AC3 offline/no date/unchecked/trial untouched, AC4 paying lifts it and
+  extends from the end (both confirmations agree), AC5 admin suspension kept, AC6 admin on / Paid stops it,
+  migration 149 TNPSC rule.
+- partnerTrial AC4 now repeats the confirmation: fails with the f80dc3e code (renews_at moved), passes now.
+- renewalCheckUI.test.js 2/2. Found and fixed: `.banner` is display:flex, so `hidden` did not hide the empty
+  banner for every account; the test fails without the `#renewal-banner[hidden]` rule.
+- Regression 129/131 (partner*, unpaidSignupBlock, clientSuspensionPaywall, paymentReminder(+Schedules), api,
+  apiV1, publicApiDocs, googleLogin, teamMemberAuth, adminRoleEnforcement); couponSirah1year 5/5. The one
+  failure, googleLogin "coupon (UI)", comes from the local `.env` Razorpay keys (checkout opens Razorpay);
+  passes with them blanked. partnerConnectUI, partnerPlanUI, oneSystem green; accessibility admin axe
+  light/dark still failing as before.
+
 ## partner-trial, 2026-12-22
 - partnerTrial.test.js 8/8 (embedded Postgres, Razorpay faked): AC1 trial without paying, AC2 Hub API/API-only/
   Lead Ads/consent not blocked, AC3 runner blocks at the end (402, pay link still 201, no second trial),

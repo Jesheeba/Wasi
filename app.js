@@ -809,6 +809,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // actor - item 5.5: { type: 'owner'|'team_member', role, id }. Defaults to
   // an owner session so every pre-existing call site (nothing before this
   // pass ever passed a second argument) keeps working unchanged.
+  // Renewal check (build-docs/features/renewal-check.md): warn from 3 days
+  // before the paid month ends; after it, say when the account is blocked.
+  function renderRenewalBanner(renewal) {
+    const banner = document.getElementById('renewal-banner');
+    if (!banner) return;
+    const soon = renewal && new Date(renewal.paidUntil).getTime() - Date.now() < 3 * 24 * 60 * 60 * 1000;
+    banner.hidden = !soon;
+    if (!soon) return;
+    const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    document.getElementById('renewal-banner-title').textContent = renewal.lapsed
+      ? `Your plan ended on ${day(renewal.paidUntil)}`
+      : `Your plan ends on ${day(renewal.paidUntil)}`;
+    document.getElementById('renewal-banner-text').textContent = renewal.lapsed
+      ? `Pay by ${day(renewal.graceEndsAt)} to keep Wasi running. After that, sending stops until you pay.`
+      : 'Pay now to keep Wasi running without a break. Your new month starts when this one ends.';
+    // Same plan picker as the suspended screen, with the current plan chosen.
+    document.getElementById('renewal-banner-pay').onclick = async () => {
+      try {
+        const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
+        openChoosePlanModal(plans, subscription?.plan);
+        if (subscription?.plan) document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(subscription.plan)}"]`)?.click();
+      } catch (err) {
+        reportError(err);
+      }
+    };
+  }
+
   async function enterApp(client, actor) {
     state.user = client;
     state.actorType = actor?.type || 'owner';
@@ -833,6 +860,7 @@ document.addEventListener('DOMContentLoaded', () => {
     suspendedView.style.display = 'none';
     apiOnlyView.style.display = 'none';
     appShell.style.display = 'flex';
+    renderRenewalBanner(client?.renewal);
 
     // The sidebar account indicator was a hardcoded "Mohamed" left over from
     // the original mockup - every client saw the same name/avatar regardless

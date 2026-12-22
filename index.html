@@ -341,6 +341,15 @@
 
       <!-- Dynamic View Containers -->
       <main class="main-content main-full" id="main" tabindex="-1">
+        <!-- Renewal check (build-docs/features/renewal-check.md): shown near
+             and after the end of a paid month; app.js renderRenewalBanner. -->
+        <div class="banner warning mb-4" id="renewal-banner" role="status" hidden>
+          <div class="banner-body">
+            <div class="banner-title" id="renewal-banner-title"></div>
+            <div id="renewal-banner-text"></div>
+          </div>
+          <div class="banner-actions"><button type="button" class="btn btn-primary btn-auto" id="renewal-banner-pay">Pay now</button></div>
+        </div>
 
         <!-- 0. HOME (pro-redesign-program phase 3): what needs you now, then how
              WhatsApp is doing. Agents see only their own work. -->

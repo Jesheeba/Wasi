@@ -5,6 +5,7 @@ const { pool } = require('../db/pool');
 const clientsRepo = require('../repositories/clientsRepo');
 const apiKeysRepo = require('../repositories/apiKeysRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const renewalCheck = require('../services/renewalCheck');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { uuid, clientCreateSchema, clientUpdateSchema } = require('../utils/validate');
 const { hashPassword } = require('../utils/auth');
@@ -161,6 +162,9 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
   if (data.status) {
     fields.auto_suspended_for_nonpayment = false;
   }
+  // Turning an account on by hand moves it to offline billing: the renewal
+  // check (renewal-check.md) would otherwise suspend it again within the hour.
+  if (data.status === 'active') await renewalCheck.stopChecking(pool, req.params.id);
 
   const client = await clientsRepo.update(pool, req.params.id, fields);
   if (!client) return res.status(404).json({ error: 'Not found' });
@@ -200,6 +204,8 @@ router.post('/:id/payment-status', billingOrFull, asyncHandler(async (req, res) 
     fields.status = 'active';
     fields.auto_suspended_for_nonpayment = false;
   }
+  // Paid offline: the renewal check stops until the next online payment.
+  if (paid) await renewalCheck.stopChecking(pool, req.params.id);
 
   const client = await clientsRepo.update(pool, req.params.id, fields);
 

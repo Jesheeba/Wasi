@@ -80,6 +80,13 @@ Paying early loses no days: the paid month starts when the trial ends. When
 the trial ends (checked hourly) Wasi answers `402 payment_required`, the same
 as an unpaid account.
 
+**Monthly renewal (since 2026-12-22).** `GET /api/v1/account` returns
+`paid_until`, the end of the paid month. Show "Plan ends on <date>" with the
+same "Pay now" link from 3 days before it. Three days after `paid_until`,
+unless the next month is paid, Wasi answers `402 subscription_suspended`;
+paying through the pay link lifts it at once. Paying early loses no days (the
+new month starts when the current one ends).
+
 ## 5. Callback route (server side)
 
 Wasi sends the browser back to `redirect_uri` with either

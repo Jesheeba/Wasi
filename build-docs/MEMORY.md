@@ -708,3 +708,13 @@ further since the account was confirmed working.
 - Paying early keeps the free days (paid month starts at the trial end).
 - Known gap, owner informed: `renews_at` is never enforced, so after the first payment
   nothing blocks a tenant who stops paying (only admin's manual Unpaid). Next change.
+
+## 2026-12-22 - Renewal check: online-paid accounts blocked 3 days after the paid month (owner asked)
+- Only accounts that paid through Wasi (a subscription with `renews_at`); offline billing untouched.
+- Owner chose 3 days of grace and to leave TNPSC mentors NEW out: migration 149 marks every
+  already-lapsed paid row `renewal_checked = false` (only TNPSC today).
+- Admin turning an account on, or marking it Paid, stops the check (billed offline from then on).
+- Sets `suspended` + `auto_suspended_for_nonpayment` only; not `payment_status`, no WhatsApp
+  (the manual Paid/Unpaid runner would send its own messages).
+- Fixed in the same change: the webhook's second confirmation of a trial payment restarted the
+  month from today (lost trial days). Period start is now computed without the order's own row.

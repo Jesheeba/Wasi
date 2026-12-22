@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 75. Renewal check (migration 149 first, then deploy)
+1. Apply migration 149 on production, then deploy.
+2. Admin > Clients: TNPSC mentors NEW is still active and sending (left out on purpose).
+3. Sirah Digital (Zeedra test, paid until 2027-01-20): `GET /api/v1/account` shows `paid_until` 2027-01-20.
+4. From 17 Jan 2027 log in to a CRM account that paid online: a banner "Your plan ends on ..." with Pay now.
+5. (When one lapses) 3 days after the end the account shows as suspended in admin and the Hub API answers 402 `subscription_suspended`; paying lifts it at once.
+
 ## 74. Zeedra 7-day free trial (migration 148 first, then deploy)
 1. From Zeedra, Connect with a new test tenant (new email, a WhatsApp number never trialled).
    On the plan step click "Start 7-day free trial".

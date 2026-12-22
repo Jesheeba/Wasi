@@ -1,3 +1,8 @@
+## feat(renewal-check): block online-paid accounts 3 days after their paid month ends (2026-12-22)
+- Hourly: an account whose Wasi-paid subscription ended more than 3 days ago is suspended (auto, Hub API 402); paying lifts it.
+- Paying early extends from the current end. Fixes the trial bug where the webhook's second confirmation restarted the month from today.
+- `GET /api/v1/account` `paid_until`; CRM banner from 3 days before the end. Offline billing, admin-activated accounts and TNPSC left out. Migration 149.
+
 ## feat(partner-trial): 7-day free trial for Zeedra tenants (2026-12-22)
 - Partner signup can "Start 7-day free trial" instead of paying; pay any time, the paid month starts at the trial end.
 - One trial per account and per WhatsApp number (`trial_numbers`); expired trials blocked hourly (402).

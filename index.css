@@ -3765,3 +3765,6 @@ a.ig-file { text-decoration: none; }
 .api-only-status { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; text-align: left; }
 .api-only-status dt { font-weight: 600; color: var(--text); }
 .api-only-status dd { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* Renewal banner (build-docs/features/renewal-check.md): .banner is display:flex, so hidden needs its own rule. */
+#renewal-banner[hidden] { display: none !important; }

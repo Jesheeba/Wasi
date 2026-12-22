@@ -24,6 +24,7 @@ const { sendApiError } = require('../utils/apiError');
 const partnerActionLinks = require('../services/partnerActionLinks');
 const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const partnerPlan = require('../services/partnerPlan');
+const renewalCheck = require('../services/renewalCheck');
 const leadAds = require('./leadAds');
 
 const router = Router();
@@ -60,18 +61,23 @@ async function messagingLimitForApi(clientId) {
 }
 
 router.get('/', asyncHandler(async (req, res) => {
-  const [waba, { rows: [client] }] = await Promise.all([
+  const [waba, { rows: [client] }, renewal] = await Promise.all([
     wabasRepo.findByClientId(req.clientId),
     pool.query('select status, trial_ends_at from clients where id = $1', [req.clientId]),
+    renewalCheck.status(req.clientId),
   ]);
   // Partner trial (partner-trial.md): the end of the free days, null when not on trial.
   const trialEndsAt = client?.status === 'trial' ? client.trial_ends_at : null;
+  // Renewal check (renewal-check.md): end of the paid month; the account is
+  // blocked GRACE_DAYS later unless paid. Null for offline billing.
+  const paidUntil = renewal ? renewal.paidUntil : null;
   if (!waba) {
-    return res.json({ client_id: req.clientId, connected: false, status: 'not_connected', trial_ends_at: trialEndsAt });
+    return res.json({ client_id: req.clientId, connected: false, status: 'not_connected', trial_ends_at: trialEndsAt, paid_until: paidUntil });
   }
   res.json({
     client_id: req.clientId,
     trial_ends_at: trialEndsAt,
+    paid_until: paidUntil,
     connected: waba.status === 'connected',
     status: waba.status,
     display_name: waba.display_name || null,

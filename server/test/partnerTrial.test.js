@@ -129,6 +129,10 @@ test('AC4 paying during the trial unblocks for good; the paid month starts when 
   assert.equal((await statusOf(c.early)).status, 'payment_confirmed');
   const { rows: [paid] } = await pool.query('select renews_at from subscriptions where payment_provider_ref = $1', [orderId]);
   assert.equal(new Date(paid.renews_at).getTime(), new Date(ends).getTime() + 30 * DAY);
+  // Razorpay's webhook confirms the same payment again: the free days stay.
+  await require('../src/services/subscriptionPayment').confirmSubscriptionPayment(orderId, paymentId, { actorType: 'system', action: 'test_webhook_repeat' });
+  const { rows: [again] } = await pool.query('select renews_at from subscriptions where payment_provider_ref = $1', [orderId]);
+  assert.equal(new Date(again.renews_at).getTime(), new Date(ends).getTime() + 30 * DAY);
   const { rows: trials } = await pool.query("select 1 from subscriptions where client_id = $1 and status = 'trial'", [c.early.id]);
   assert.equal(trials.length, 0);
   await pool.query("update clients set trial_ends_at = now() - interval '1 minute' where id = $1", [c.early.id]);

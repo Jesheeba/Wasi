@@ -13,13 +13,15 @@ const { authLimiter, sessionCheckLimiter } = require('../middleware/rateLimit');
 const { z } = require('zod');
 const { verifyGoogleIdToken, GoogleTokenError } = require('../utils/googleIdToken');
 const partnerPlan = require('../services/partnerPlan');
+const renewalCheck = require('../services/renewalCheck');
 
 const router = Router();
 
 // apiOnly/partnerName tell the app to show its API-only page (build-docs/features/partner-plan.md).
+// renewal: { paidUntil, graceEndsAt, lapsed } for the CRM's "please pay" banner (renewal-check.md).
 async function withPlanFlags(client) {
-  const plan = await partnerPlan.activePlan(client.id);
-  return { ...client, apiOnly: Boolean(plan?.api_only), partnerName: plan?.api_only ? plan.partner_name : null };
+  const [plan, renewal] = await Promise.all([partnerPlan.activePlan(client.id), renewalCheck.status(client.id)]);
+  return { ...client, apiOnly: Boolean(plan?.api_only), partnerName: plan?.api_only ? plan.partner_name : null, renewal };
 }
 
 const APP_URL = process.env.APP_URL || 'http://localhost:3000';

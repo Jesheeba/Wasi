@@ -9,6 +9,7 @@ const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const invoicesRepo = require('../repositories/invoicesRepo');
 const clientsRepo = require('../repositories/clientsRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const renewalCheck = require('./renewalCheck');
 
 const RENEWAL_PERIOD_DAYS = 30;
 
@@ -16,11 +17,11 @@ const RENEWAL_PERIOD_DAYS = 30;
 // subscription checkout (e.g. a wallet recharge).
 async function confirmSubscriptionPayment(orderId, paymentId, { actorType, action }) {
   const { rows: [order] } = await pool.query('select client_id from subscriptions where payment_provider_ref = $1', [orderId]);
-  const before = order ? await clientsRepo.findById(pool, order.client_id) : null;
-  // Paying during a partner trial (partner-trial.md) keeps the free days:
-  // the paid period starts when the trial ends.
-  const trialLeft = before?.status === 'trial' && before.trial_ends_at && new Date(before.trial_ends_at) > new Date();
-  const start = trialLeft ? new Date(before.trial_ends_at).getTime() : Date.now();
+  // Paying early loses no days: the period starts at the end of a running
+  // paid month or trial (renewal-check.md, partner-trial.md). Computed without
+  // this order's own row, so the browser's and the webhook's confirmation of
+  // the same payment agree.
+  const start = order ? (await renewalCheck.nextPeriodStart(order.client_id, orderId)).getTime() : Date.now();
   const renewsAt = new Date(start + RENEWAL_PERIOD_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const subscription = await subscriptionsRepo.updateByProviderRef(pool, orderId, { status: 'active', renews_at: renewsAt });
   await invoicesRepo.markStatusByOrderId(pool, orderId, 'paid', paymentId);
