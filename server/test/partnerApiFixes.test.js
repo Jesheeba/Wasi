@@ -198,12 +198,9 @@ test('template status webhook carries wasi_template_id for one matching template
   assert.equal(unknown.data.wasi_template_id, null);
 });
 
-test('GET /api/v1/leads without Lead Ads answers the standard Hub API error shape', async () => {
+test('GET /api/v1/leads works for an account not in SOCIAL_CLIENTS (Lead Ads on for all)', async () => {
   const res = await fetch(`${baseUrl}/api/v1/leads`, { headers: { Authorization: `Bearer ${apiKey}` } });
-  assert.equal(res.status, 403);
-  const body = await res.json();
-  assert.equal(body.error.code, 'social_not_enabled');
-  assert.equal(typeof body.error.message, 'string');
+  assert.equal(res.status, 200);
 });
 
 // Last: it adds a client_webhooks row the earlier tests would forward to.

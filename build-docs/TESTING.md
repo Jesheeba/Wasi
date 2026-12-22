@@ -1977,3 +1977,9 @@ Four files failed on master. No app code changed; three tests were stale.
 ## fix(partner-connect) Google on the connect page, 2026-12-22
 - partnerConnectUI: "google on partner login" (button shown in login mode, `intent: 'login'`, reaches Allow, stays on signup.html) and "google on partner signup" (existing Google account, `created: false`, stays in the flow). Google script and `/api/auth/google` faked.
 - Regression 24/25 on local embedded Postgres: partnerConnectUI 7/7, partnerConnect, googleLogin. googleLogin "coupon (UI)" times out identically with the change stashed (pre-existing).
+
+## feat(lead-ads) on for every account, 2026-12-22
+- `socialAccess.test.js` new "lead-ads-for-all" (an account outside `SOCIAL_CLIENTS`: CRM status enabled, `/api/lead-ads/leads` 200, Hub `/api/v1/leads` 200); Instagram tests still gated. 10/10.
+- Tests that asserted the old Lead Ads gate updated to the owner decision: partnerActionLinks AC4 (Pages link 201), partnerApiFixes (`/api/v1/leads` 200), partnerPlan AC5 (Growth enabled), comingSoonPages (Ads has no Soon badge; waits for the status answer before counting).
+- Local embedded Postgres, file by file: comingSoonPages 3/3, leadAdsUI 5/5, ctwaAdsPage 6/6, socialAccess 10/10, partnerPlan 6/6, partnerActionLinks 12/12, partnerApiFixes 6/6, instagramUI 15/15.
+- accessibility 9/11: admin Health and Payment Reminders `scrollable-region-focusable`, admin only (not touched here), the known pre-existing one.

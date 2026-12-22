@@ -82,19 +82,22 @@ async function webhook(payload, secret = SECRET) {
 const igDm = (mid, ig = IG) => ({ object: 'instagram', entry: [{ id: ig, time: 1, messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: ig }, timestamp: Date.now(), message: { mid, text: 'hi' } }] }] });
 const lead = (id) => ({ object: 'page', entry: [{ id: PAGE, time: 1, changes: [{ field: 'leadgen', value: { leadgen_id: id, page_id: PAGE, form_id: 'F1' } }] }] });
 
-test('switch: a listed client gets Lead Ads and Instagram; others get "not enabled", never data', async () => {
+test('switch: a listed client gets Instagram; others get "not enabled", never data', async () => {
   assert.equal((await (await api('/api/instagram/status', tnpscToken)).json()).enabled, true);
-  assert.equal((await (await api('/api/lead-ads/status', tnpscToken)).json()).enabled, true);
   assert.deepEqual(await (await api('/api/instagram/status', otherToken)).json(), { enabled: false });
-  assert.deepEqual(await (await api('/api/lead-ads/status', otherToken)).json(), { enabled: false });
-  for (const p of ['/api/instagram/conversations', '/api/instagram/rules', '/api/lead-ads/leads']) {
+  for (const p of ['/api/instagram/conversations', '/api/instagram/rules']) {
     const r = await api(p, otherToken);
     assert.equal(r.status, 403, p);
     assert.equal((await r.json()).code, 'social_not_enabled');
   }
   assert.equal((await api('/api/instagram/connect', otherToken, { method: 'POST' })).status, 403);
+});
+
+test('lead-ads-for-all: Lead Ads is on for a client not in SOCIAL_CLIENTS (CRM and Hub API)', async () => {
+  assert.equal((await (await api('/api/lead-ads/status', otherToken)).json()).enabled, true);
+  assert.equal((await api('/api/lead-ads/leads', otherToken)).status, 200);
   const hub = await realFetch(`${base}/api/v1/leads`, { headers: { Authorization: `Bearer ${otherKey}` } });
-  assert.equal(hub.status, 403);
+  assert.equal(hub.status, 200);
 });
 
 test('switch: unset or empty means nobody; * means everyone', async () => {
@@ -107,18 +110,16 @@ test('switch: unset or empty means nobody; * means everyone', async () => {
 });
 
 test('switch: a connect sign-in for a client that is not listed is refused', async () => {
-  for (const path of ['/api/instagram/callback', '/api/lead-ads/callback']) {
+  for (const path of ['/api/instagram/callback']) {
     const r = await realFetch(`${base}${path}?state=${encodeURIComponent(signState(other))}&code=abc`, { redirect: 'manual' });
     assert.match(r.headers.get('location'), /=not_enabled/, path);
   }
   assert.equal((await pool.query('select count(*)::int as n from ig_accounts where client_id = $1', [other])).rows[0].n, 1, 'nothing new saved');
 });
 
-test('switch: webhook events for an account of a client that is not listed are not stored', async () => {
+test('switch: Instagram webhook events for a client that is not listed are not stored', async () => {
   assert.equal((await webhook(igDm('mid.off.1'))).status, 200);
-  assert.equal((await webhook(lead('LEADOFF1'))).status, 200);
   assert.equal((await pool.query("select count(*)::int as n from ig_events where provider_id = 'mid.off.1'")).rows[0].n, 0);
-  assert.equal((await pool.query("select count(*)::int as n from leads where leadgen_id = 'LEADOFF1'")).rows[0].n, 0);
 });
 
 test('pass-on: every signed payload goes to the other system unchanged, with Meta\'s own signature', async () => {

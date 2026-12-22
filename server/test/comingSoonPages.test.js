@@ -23,7 +23,8 @@ const PASSWORD = 'test-suite-password-12345';
 // Ads (Lead forms) and Instagram are live only for clients listed in
 // SOCIAL_CLIENTS (2026-12-11); this test's client is not listed, so both
 // keep their Soon badge. socialAccess.test.js covers a listed client.
-const SOON = ['instagram', 'ctwa'];
+// Ads lost its Soon badge 2026-12-22: Lead Ads is on for every account.
+const SOON = ['instagram'];
 delete process.env.SOCIAL_CLIENTS;
 const MANAGEMENT = ['whatsapp-flows', 'ctwa', 'ecommerce', 'integrations'];
 let server, browser, token;
@@ -63,6 +64,8 @@ async function openApp(hash = 'chat') {
 
 test('every planned page is in the nav with a Soon badge and opens a Coming soon view', async () => {
   const page = await openApp();
+  // The Ads badge is hidden once /api/lead-ads/status answers.
+  await page.waitForSelector('.nav-item[data-view="ctwa"] .nav-soon', { state: 'hidden' });
   assert.equal(await page.locator('.sidebar-nav .nav-soon:visible').count(), SOON.length, 'only planned pages carry Soon');
   for (const view of SOON) {
     const nav = page.locator(`.nav-item[data-view="${view}"]`);
@@ -74,6 +77,7 @@ test('every planned page is in the nav with a Soon badge and opens a Coming soon
     const text = await page.locator(`#view-${view}`).innerText();
     assert.match(text, /coming soon/i, `${view} says coming soon`);
   }
+  assert.equal(await page.locator('.nav-item[data-view="ctwa"] .nav-soon:visible').count(), 0, 'Ads is live');
   await page.close();
 });
 

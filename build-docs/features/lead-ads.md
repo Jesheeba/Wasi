@@ -52,6 +52,14 @@ pulled by the client's own systems. Ported from Sirah CRM (`lib/meta.ts`,
   **Click-to-WhatsApp** (unchanged, still behind `CTWA_COMING_SOON`).
   Agents still don't see the page (`agentHiddenViews`). Help text updated.
 
+## Access (2026-12-22, owner)
+- Lead Ads is on for every account: `partnerPlan.leadAdsAllowed` returns true
+  (CRM routes, Hub API `/api/v1/leads`, Pages link, `leadgen` webhook).
+  `SOCIAL_CLIENTS` now switches Instagram only. The CRM asks
+  `/api/lead-ads/status` for the Ads tab and its Soon badge, separately from
+  Instagram's status. Unpaid or suspended accounts are still blocked by the
+  usual subscription checks.
+
 ## Impact map
 - `contacts`, `contact_tags`: inserts only through existing repo functions.
 - `webhookEvents.js`, `validate.js` schemas, `client_webhooks.events` and

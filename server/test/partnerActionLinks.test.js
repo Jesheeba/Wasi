@@ -114,10 +114,8 @@ test('AC3 bad requests: unknown purpose 400, pay without a plan 409 no_plan, no 
   assert.equal(noKey.status, 401);
 });
 
-test('AC4 facebook_pages: refused for an account without Lead Ads (403 social_not_enabled), allowed on a partner plan', async () => {
-  const refused = await makeLink(c.plain, 'facebook_pages');
-  assert.equal(refused.status, 403);
-  assert.equal((await refused.json()).error.code, 'social_not_enabled');
+test('AC4 facebook_pages: allowed for every account (Lead Ads on for all, 2026-12-22)', async () => {
+  assert.equal((await makeLink(c.plain, 'facebook_pages')).status, 201);
   assert.equal((await makeLink(c.fb, 'facebook_pages')).status, 201);
 });
 

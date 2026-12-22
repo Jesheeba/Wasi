@@ -118,12 +118,12 @@ test('AC4: an API-only client is refused the CRM screens and keeps the open ones
   assert.equal((await created.json()).code, 'plan_api_only');
 });
 
-test('AC5: the Zeedra plan switches Lead Ads on without SOCIAL_CLIENTS; Growth does not', async () => {
+test('AC5: Lead Ads is on without SOCIAL_CLIENTS for the Zeedra plan and Growth alike (on for all, 2026-12-22)', async () => {
   assert.equal((await (await get(clients.zeedra, '/api/lead-ads/status')).json()).enabled, true);
-  assert.equal((await (await get(clients.growth, '/api/lead-ads/status')).json()).enabled, false);
+  assert.equal((await (await get(clients.growth, '/api/lead-ads/status')).json()).enabled, true);
   const v1 = (key) => fetch(`${baseUrl}/api/v1/leads`, { headers: { Authorization: `Bearer ${key}` } });
   assert.equal((await v1(clients.zeedra.apiKey)).status, 200);
-  assert.equal((await v1(clients.growth.apiKey)).status, 403);
+  assert.equal((await v1(clients.growth.apiKey)).status, 200);
 });
 
 test('AC6: Growth clients see no change; upgrading an API-only client to Growth opens the app', async () => {

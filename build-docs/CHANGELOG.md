@@ -1,3 +1,7 @@
+## feat(lead-ads): Lead Ads on for every account (2026-12-22)
+- `partnerPlan.leadAdsAllowed` is true for all; `SOCIAL_CLIENTS` gates Instagram only.
+- CRM: the Ads page's Lead forms tab and Soon badge follow `/api/lead-ads/status`, not Instagram's.
+
 ## feat(partner-plan): Zeedra tenants are sent back to Zeedra (2026-12-22)
 - A partner-plan account that logs in to the Wasi app sees only "Your account is managed in Zeedra", a "Go to Zeedra" link and Log out (owner decision); status, Facebook Pages and billing buttons removed (all in Zeedra).
 - `/api/auth/me` and login return `partnerUrl` (origin of the partner's registered redirect URI).

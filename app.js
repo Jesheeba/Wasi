@@ -12509,7 +12509,7 @@ document.addEventListener('DOMContentLoaded', () => {
   })();
 
   function setAdsTab(tab) {
-    adsView.tab = tab === 'ctwa' || !state.socialEnabled ? 'ctwa' : 'leads';
+    adsView.tab = tab === 'ctwa' || !state.leadAdsEnabled ? 'ctwa' : 'leads';
     document.querySelectorAll('.ads-tab').forEach((btn) => {
       const active = btn.dataset.adsTab === adsView.tab;
       btn.classList.toggle('active', active);
@@ -13093,15 +13093,18 @@ document.addEventListener('DOMContentLoaded', () => {
     draw();
   }
 
-  // Lead Ads + Instagram are on only for clients in SOCIAL_CLIENTS (server).
-  // Others keep the "Soon" badges and the Click-to-WhatsApp tab only.
+  // Instagram is on only for clients in SOCIAL_CLIENTS (server); Lead Ads is on
+  // for every account (2026-12-22), asked separately so the two never mix.
+  // Agents get 403 from lead-ads/status and never see the Ads page anyway.
   async function applySocialAccess() {
-    let enabled = false;
-    try { enabled = Boolean((await authFetch('/api/instagram/status')).enabled); } catch { enabled = false; }
-    state.socialEnabled = enabled;
-    document.querySelectorAll('[data-social-soon]').forEach((el) => { el.hidden = enabled; });
-    document.getElementById('ads-tab-leads').hidden = !enabled;
-    if (!enabled) adsView.tab = 'ctwa';
+    const [ig, leads] = await Promise.all(['/api/instagram/status', '/api/lead-ads/status']
+      .map((u) => authFetch(u).then((r) => Boolean(r.enabled), () => false)));
+    state.socialEnabled = ig;
+    state.leadAdsEnabled = leads;
+    document.querySelectorAll('[data-social-soon]').forEach((el) => { el.hidden = ig; });
+    document.querySelectorAll('[data-leadads-soon]').forEach((el) => { el.hidden = leads; });
+    document.getElementById('ads-tab-leads').hidden = !leads;
+    if (!leads) adsView.tab = 'ctwa';
   }
 
   // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
