@@ -1,3 +1,7 @@
+## feat(partner-plan): Zeedra tenants are sent back to Zeedra (2026-12-22)
+- A partner-plan account that logs in to the Wasi app sees only "Your account is managed in Zeedra", a "Go to Zeedra" link and Log out (owner decision); status, Facebook Pages and billing buttons removed (all in Zeedra).
+- `/api/auth/me` and login return `partnerUrl` (origin of the partner's registered redirect URI).
+
 ## fix(partner-connect): go straight to Allow after WhatsApp connects (2026-12-22)
 - Kl Solar Tech connected its number, saw "Connected" with a Next button and closed the window before Allow, so Zeedra never got a key. In partner mode the page now opens Allow at once.
 - The CRM's partner page tells an account with no partner link to go back to Zeedra, click Connect WhatsApp and Allow.

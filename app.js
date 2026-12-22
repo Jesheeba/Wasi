@@ -468,6 +468,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // API-only partner plan page (build-docs/features/partner-plan.md). Only
   // calls routes that stay open for that plan: onboarding status, lead-ads,
   // billing.
+  // Partner-plan accounts (build-docs/features/partner-plan.md) are managed in
+  // the partner app: this page only sends them back there (owner, 2026-12-22).
   async function showApiOnlyScreen(partnerName) {
     if (location.hash) location.hash = '';
     appShell.style.display = 'none';
@@ -476,41 +478,22 @@ document.addEventListener('DOMContentLoaded', () => {
     apiOnlyView.style.display = 'flex';
     stopSendabilityBannerPolling();
     stopCallPolling();
-    const name = partnerName || state.user?.partnerName;
-    if (name) document.getElementById('api-only-title').textContent = `Your WhatsApp runs through ${name}`;
-    const isOwner = state.actorType !== 'team_member';
-    document.getElementById('api-only-billing-btn').style.display = isOwner ? '' : 'none';
-    const waEl = document.getElementById('api-only-whatsapp');
-    const pagesEl = document.getElementById('api-only-pages');
-    try {
-      const wa = await authFetch('/api/onboarding/whatsapp/status');
-      waEl.textContent = wa?.connected
-        ? `Connected${wa.waba?.display_phone_number ? ` (${wa.waba.display_phone_number})` : ''}`
-        : 'Not connected yet. Connect it from your partner app.';
-    } catch { waEl.textContent = 'Could not check right now.'; }
-    try {
-      const st = await authFetch('/api/lead-ads/status');
-      const pages = st?.pages || [];
-      pagesEl.textContent = !st?.enabled || !st?.configured ? 'Not available yet.'
-        : pages.length ? pages.map((p) => p.pageName || p.pageId).join(', ') : 'None connected.';
-      document.getElementById('api-only-pages-btn').style.display = st?.enabled && st?.configured ? '' : 'none';
-    } catch { pagesEl.textContent = 'Could not check right now.'; }
-    const connected = document.getElementById('api-only-connected');
-    const apps = await renderConnectedApps(connected, connected);
+    const name = partnerName || state.user?.partnerName || 'your partner app';
+    const link = document.getElementById('api-only-partner-link');
+    const message = document.getElementById('api-only-message');
+    document.getElementById('api-only-title').textContent = `Your account is managed in ${name}`;
+    message.textContent = `Use ${name} for WhatsApp, payments and Facebook leads. There is nothing to do here.`;
+    link.textContent = `Go to ${name}`;
+    link.hidden = !state.user?.partnerUrl;
+    if (state.user?.partnerUrl) link.href = state.user.partnerUrl;
     // Signed up through the partner but never clicked Allow: the partner has no
-    // key yet, so nothing works there. Send them back to finish it.
-    if (name && apps && !apps.length) {
-      document.getElementById('api-only-message').textContent =
-        `${name} is not linked to this account yet. Go back to ${name}, click Connect WhatsApp and then Allow. You will not need to sign up or pay again.`;
+    // key yet, so nothing works there. Tell them how to finish it.
+    let apps = null;
+    try { apps = await authFetch('/api/partner/connections'); } catch { /* keep the plain message */ }
+    if (Array.isArray(apps) && !apps.length) {
+      message.textContent = `${name} is not linked to this account yet. Go back to ${name}, click Connect WhatsApp and then Allow. You will not need to sign up or pay again.`;
     }
   }
-  document.getElementById('api-only-pages-btn')?.addEventListener('click', () => connectLeadAdsPage());
-  document.getElementById('api-only-billing-btn')?.addEventListener('click', async () => {
-    try {
-      const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
-      openChoosePlanModal(plans, subscription?.plan);
-    } catch (err) { reportError(err); }
-  });
   document.getElementById('api-only-logout-btn')?.addEventListener('click', () => {
     stopPolling();
     localStorage.removeItem('client_token');
@@ -11105,7 +11088,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function renderConnectedApps(listEl, cardEl) {
     if (!listEl) return;
     let apps;
-    try { apps = await authFetch('/api/partner/connections'); } catch { return null; }
+    try { apps = await authFetch('/api/partner/connections'); } catch { apps = []; }
     cardEl.hidden = !apps.length;
     const canDisconnect = state.actorRole === 'Owner' || state.actorRole === 'Admin';
     listEl.innerHTML = apps.map((a) => `
@@ -11131,7 +11114,6 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       });
     }));
-    return apps;
   }
 
   async function renderApiKeysManager() {

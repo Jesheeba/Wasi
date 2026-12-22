@@ -245,8 +245,10 @@ Leads come from the tenant's own Facebook Pages, connected in Wasi (Wasi
 holds Meta's Lead Ads permission). In Zeedra, a "Connect Facebook Pages"
 button calls `POST /api/v1/account/links` `{ "purpose": "facebook_pages" }` and
 opens the returned `url` in a popup: the tenant logs in to Facebook and picks
-Pages, with no Wasi login. (They can also do it in Wasi at
-`https://wasi.sirahagents.com/app`, page "Your WhatsApp runs through Zeedra".)
+Pages, with no Wasi login. (Since 2026-12-22 a tenant who logs in to
+`https://wasi.sirahagents.com/app` only sees "Your account is managed in
+Zeedra" with a link back to Zeedra: pay, Facebook Pages and Disconnect are
+done from Zeedra.)
 New leads then arrive as `lead.received` webhooks; use
 `GET /api/v1/leads` to backfill or catch up.
 

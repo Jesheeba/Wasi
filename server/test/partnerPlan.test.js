@@ -110,6 +110,7 @@ test('AC4: an API-only client is refused the CRM screens and keeps the open ones
   const me = await (await get(clients.zeedra, '/api/auth/me')).json();
   assert.equal(me.apiOnly, true);
   assert.equal(me.partnerName, 'Zeedra');
+  assert.equal(me.partnerUrl, 'https://zeedra.test', 'the CRM sends the account back to Zeedra (origin of its redirect URI)');
   assert.ok(API_ONLY_OPEN.has('/api/support-tickets'));
   // No self-made API keys on a partner plan: creating one is refused too.
   const created = await post(clients.zeedra, '/api/api-keys', { app_name: 'mine' });

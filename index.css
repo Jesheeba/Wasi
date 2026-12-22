@@ -3761,10 +3761,10 @@ a.ig-file { text-decoration: none; }
 }
 .needs-person-toast .toast-open:focus-visible, .needs-person-toast .toast-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* API-only partner plan page (build-docs/features/partner-plan.md) */
-.api-only-status { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; text-align: left; }
-.api-only-status dt { font-weight: 600; color: var(--text); }
-.api-only-status dd { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* Renewal banner (build-docs/features/renewal-check.md): .banner is display:flex, so hidden needs its own rule. */
 #renewal-banner[hidden] { display: none !important; }
+
+/* Partner page link (build-docs/features/partner-plan.md): a button-styled <a>; .btn-primary sets display, so hidden needs its own rule. */
+#api-only-partner-link { text-decoration: none; }
+#api-only-partner-link[hidden] { display: none !important; }

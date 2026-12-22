@@ -18,6 +18,10 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 76. Zeedra tenants sent back to Zeedra (after deploy, no migration)
+1. Log in to https://wasi.sirahagents.com/app as a Zeedra tenant (e.g. the Sirah Digital Zeedra test account).
+2. Expect only "Your account is managed in Zeedra", a "Go to Zeedra" button that opens https://zeedra.sirahdigital.in, and Log out; no CRM, no billing or Facebook buttons.
+
 ## 75. Renewal check (migration 149 first, then deploy)
 1. Apply migration 149 on production, then deploy.
 2. Admin > Clients: TNPSC mentors NEW is still active and sending (left out on purpose).

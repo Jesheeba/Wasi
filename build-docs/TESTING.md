@@ -1962,6 +1962,13 @@ Four files failed on master. No app code changed; three tests were stale.
   page passes axe" (light/dark) fails identically with these changes stashed (pre-existing, admin only).
 
 
+## partner-plan: sent back to Zeedra, 2026-12-22
+- partnerPlanUI 2/2: page shows only "Your account is managed in Zeedra", "Go to Zeedra" (href = origin of the
+  registered redirect) and Log out; unlinked message, plain message once linked. partnerPlan AC4 checks `partnerUrl`.
+- Screenshots light/dark checked (link had an underline, fixed). Regression 109/111 (partner*, renewalCheck(+UI),
+  api, googleLogin with Razorpay keys blanked, teamMemberAuth, unpaidSignupBlock, clientSuspensionPaywall,
+  oneSystem, accessibility); the 2 failures are the known admin axe light/dark.
+
 ## fix(partner-connect) straight to Allow, 2026-12-22
 - partnerConnectUI 8/8 incl. new "after WhatsApp connects in partner mode the page goes straight to Allow" (Meta faked:
   embeddedSignup.js and the connect call stubbed in the browser, wabas row written by the test).

@@ -17,11 +17,23 @@ const renewalCheck = require('../services/renewalCheck');
 
 const router = Router();
 
-// apiOnly/partnerName tell the app to show its API-only page (build-docs/features/partner-plan.md).
+// apiOnly/partnerName/partnerUrl tell the app to send the account back to its
+// partner app (build-docs/features/partner-plan.md). partnerUrl is the origin of
+// the partner's registered redirect URI: no extra setting to keep in step.
 // renewal: { paidUntil, graceEndsAt, lapsed } for the CRM's "please pay" banner (renewal-check.md).
+function partnerOrigin(plan) {
+  try { return new URL(plan.partner_redirect_uris[0]).origin; } catch { return null; }
+}
 async function withPlanFlags(client) {
   const [plan, renewal] = await Promise.all([partnerPlan.activePlan(client.id), renewalCheck.status(client.id)]);
-  return { ...client, apiOnly: Boolean(plan?.api_only), partnerName: plan?.api_only ? plan.partner_name : null, renewal };
+  const apiOnly = Boolean(plan?.api_only);
+  return {
+    ...client,
+    apiOnly,
+    partnerName: apiOnly ? plan.partner_name : null,
+    partnerUrl: apiOnly ? partnerOrigin(plan) : null,
+    renewal,
+  };
 }
 
 const APP_URL = process.env.APP_URL || 'http://localhost:3000';

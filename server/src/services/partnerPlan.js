@@ -10,7 +10,7 @@ const socialMeta = require('../utils/socialMeta');
 async function activePlan(clientId) {
   if (!clientId) return null;
   const { rows } = await pool.query(
-    `select p.*, pa.name as partner_name from (
+    `select p.*, pa.name as partner_name, pa.redirect_uris as partner_redirect_uris from (
        select plan, status from subscriptions where client_id = $1 order by created_at desc limit 1
      ) s join plans p on p.id = s.plan
      left join partner_apps pa on pa.id = p.partner_app_id
