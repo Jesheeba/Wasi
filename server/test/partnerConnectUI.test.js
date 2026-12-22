@@ -153,6 +153,61 @@ test('partner-trial AC1 (UI): a new account starts the 7-day free trial without 
   await page.context().close();
 });
 
+// Google sign-in on the connect page (fix 2026-12-22): Google's script and our
+// /api/auth/google are faked, so only this page's handling is under test.
+async function withFakeGoogle(page, onAuth) {
+  await page.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.google = { accounts: { id: {
+      initialize(o) { window.__googleCallback = o.callback; },
+      renderButton(el) {
+        el.innerHTML = '<button type="button" id="fake-google">Continue with Google</button>';
+        el.firstChild.onclick = () => window.__googleCallback({ credential: 'h.eyJlbWFpbCI6ImFAYi5jIn0.s' });
+      },
+    } } };`,
+  }));
+  await page.route('**/api/auth/google/config', (route) => route.fulfill({ json: { clientId: 'test-client-id' } }));
+  const me = await fetch(`${base}/api/auth/me`, { headers: { Authorization: `Bearer ${client.token}` } }).then((r) => r.json());
+  const sent = [];
+  await page.route('**/api/auth/google', (route) => {
+    sent.push(JSON.parse(route.request().postData()));
+    route.fulfill({ json: { token: client.token, client: me, created: false } });
+  });
+  return sent;
+}
+
+test('google on partner login: Log in instead keeps the Google button, and it logs in without leaving the connect flow', async () => {
+  const page = await freshPage();
+  const sent = await withFakeGoogle(page);
+  await page.goto(`${base}${connectUrl()}`);
+  await page.waitForSelector('#partner-banner.visible');
+  await page.click('#partner-login-toggle');
+  await page.waitForSelector('#fake-google');
+  assert.equal(await page.isVisible('#fake-google'), true);
+  assert.match(await page.textContent('#google-signin-hint'), /Log in with the Google account/);
+  await page.click('#fake-google');
+  await page.waitForSelector('text=Allow Zeedra to use your Wasi account?');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].intent, 'login');
+  assert.equal(new URL(page.url()).pathname, '/marketing/signup.html');
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('google on partner signup: an existing Google account stays in the connect flow instead of opening the CRM', async () => {
+  const page = await freshPage();
+  const sent = await withFakeGoogle(page);
+  await page.goto(`${base}${connectUrl()}`);
+  await page.waitForSelector('#partner-banner.visible');
+  await page.fill('#businessName', `${SUITE}google`);
+  await page.click('#fake-google');
+  await page.waitForSelector('text=Allow Zeedra to use your Wasi account?');
+  assert.equal(sent[0].intent, 'signup');
+  assert.equal(new URL(page.url()).pathname, '/marketing/signup.html');
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
 test('Settings > Developer lists the connected app, and Disconnect revokes its key', async () => {
   const page = await freshPage();
   await page.goto(`${base}/app`);

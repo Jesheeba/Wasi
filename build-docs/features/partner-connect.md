@@ -112,6 +112,8 @@ Quality drops and number changes already reach Zeedra as `account_update`.
 - Same tenant connects twice: old key revoked, one connection row.
 - Wrong partner secret: 401, logged; no detail on which part failed.
 - Wasi account suspended later: Hub API 402, Zeedra shows renew link.
+- Google sign-in on the connect page (fixed 2026-12-22): an existing account
+  signs in and continues the connect flow; it is never sent to `/app`.
 
 ## Acceptance criteria
 1. Unregistered `redirect_uri` never redirects.

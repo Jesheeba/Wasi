@@ -1,3 +1,7 @@
+## fix(partner-connect): Continue with Google on the Zeedra connect page (2026-12-22)
+- "Log in instead" no longer hides the Google button; there it signs in an existing account (`intent: 'login'`) and stays in the connect flow.
+- On "Create your account", a Google account that already has Wasi stayed in the flow only for normal signups' redirect to `/app`; in partner mode it now continues to plan / WhatsApp / Allow.
+
 ## feat(renewal-check): block online-paid accounts 3 days after their paid month ends (2026-12-22)
 - Hourly: an account whose Wasi-paid subscription ended more than 3 days ago is suspended (auto, Hub API 402); paying lifts it.
 - Paying early extends from the current end. Fixes the trial bug where the webhook's second confirmation restarted the month from today.

@@ -79,7 +79,10 @@
       const toLogin = loginForm.hidden;
       loginForm.hidden = !toLogin;
       document.getElementById('step1-form').hidden = toLogin;
-      document.getElementById('google-signin').style.display = toLogin ? 'none' : '';
+      partnerLoginMode = toLogin;
+      document.getElementById('google-signin-hint').textContent = toLogin
+        ? 'Log in with the Google account you use for Wasi - or use email and password.'
+        : GOOGLE_SIGNUP_HINT;
       document.querySelector('[data-step="1"] h2').textContent = toLogin ? 'Log in to Wasi' : 'Create your account';
       e.currentTarget.textContent = toLogin ? 'Create an account instead' : 'Log in instead';
       showStep1Error('');
@@ -95,10 +98,7 @@
           auth: false,
           body: { email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-password').value },
         });
-        state.token = data.token;
-        localStorage.setItem('client_token', data.token);
-        localStorage.setItem('client_info', JSON.stringify(data.client));
-        resumeSession();
+        continueAsLoggedIn(data);
       } catch (err) {
         showStep1Error(err.message || 'Could not log in.');
       } finally {
@@ -306,6 +306,19 @@
   // here; the main button then finishes the signup with it.
   // ---------------------------------------------------------------------
   let pendingGoogleCredential = null;
+  // Partner connect page with "Log in instead" open: Google signs in an
+  // existing account and never creates one.
+  let partnerLoginMode = false;
+  const GOOGLE_SIGNUP_HINT = 'Enter your business name below, then continue with Google - or use email and password.';
+
+  // Logged in to an existing account during a partner connect: stay in this
+  // wizard (plan, WhatsApp, Allow) instead of leaving for the CRM.
+  function continueAsLoggedIn(data) {
+    state.token = data.token;
+    localStorage.setItem('client_token', data.token);
+    localStorage.setItem('client_info', JSON.stringify(data.client));
+    resumeSession();
+  }
 
   function setSubmitLabel(html) {
     document.getElementById('step1-submit').innerHTML = html;
@@ -321,6 +334,7 @@
       pendingGoogleCredential = null;
       if (data.created === false) {
         // This Google account already has a Wasi account: just sign them in.
+        if (PARTNER) { setGoogleMode(false); continueAsLoggedIn(data); return; }
         localStorage.setItem('client_token', data.token);
         window.location.href = '/app';
         return;
@@ -355,9 +369,19 @@
     document.getElementById('password-group').hidden = on;
   }
 
+  async function loginWithGoogle(credential) {
+    try {
+      const data = await api('/api/auth/google', { method: 'POST', auth: false, body: { credential, intent: 'login' } });
+      continueAsLoggedIn(data);
+    } catch (err) {
+      showStep1Error(err.message || 'Google sign-in failed. Please try again.');
+    }
+  }
+
   function onGoogleCredential(credential) {
     clearFieldErrors();
     showStep1Error('');
+    if (partnerLoginMode) { loginWithGoogle(credential); return; }
     setGoogleMode(true, googleEmail(credential));
     const businessName = document.getElementById('businessName').value.trim();
     if (!businessName) {

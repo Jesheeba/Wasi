@@ -1960,3 +1960,8 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression 43/44: couponSirah1year, partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock;
   googleLogin "coupon (UI)" pre-existing. seoAeo + marketingBrand green. accessibility "every admin
   page passes axe" (light/dark) fails identically with these changes stashed (pre-existing, admin only).
+
+
+## fix(partner-connect) Google on the connect page, 2026-12-22
+- partnerConnectUI: "google on partner login" (button shown in login mode, `intent: 'login'`, reaches Allow, stays on signup.html) and "google on partner signup" (existing Google account, `created: false`, stays in the flow). Google script and `/api/auth/google` faked.
+- Regression 24/25 on local embedded Postgres: partnerConnectUI 7/7, partnerConnect, googleLogin. googleLogin "coupon (UI)" times out identically with the change stashed (pre-existing).
