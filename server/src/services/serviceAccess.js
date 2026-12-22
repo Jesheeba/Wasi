@@ -3,7 +3,8 @@
 // the AI assistant all check this one function.
 //   pending_setup - signed up, never paid
 //   suspended     - service turned off (admin, or non-payment)
-// payment_confirmed and active are allowed. Admin's Service toggle sets
+// payment_confirmed, active and trial (a partner tenant's 7 free days,
+// partner-trial.md; ended by paymentReminderRunner) are allowed. Admin's Service toggle sets
 // 'active', which is how an offline-paying or trial client is let in.
 const BLOCKED = {
   pending_setup: 'payment_required',

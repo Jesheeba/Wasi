@@ -5,7 +5,7 @@ const { pool } = require('../db/pool');
 const socialMeta = require('../utils/socialMeta');
 
 // The plan of the client's latest subscription when that subscription is
-// active, else null. "Latest" matches subscriptionsRepo.findByClientId and
+// active (or a partner trial, partner-trial.md), else null. "Latest" matches subscriptionsRepo.findByClientId and
 // messagingService's plan limit, so every check agrees on the current plan.
 async function activePlan(clientId) {
   if (!clientId) return null;
@@ -14,7 +14,7 @@ async function activePlan(clientId) {
        select plan, status from subscriptions where client_id = $1 order by created_at desc limit 1
      ) s join plans p on p.id = s.plan
      left join partner_apps pa on pa.id = p.partner_app_id
-     where s.status = 'active'`,
+     where s.status in ('active', 'trial')`,
     [clientId]
   );
   return rows[0] || null;

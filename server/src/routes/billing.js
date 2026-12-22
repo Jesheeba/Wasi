@@ -11,6 +11,7 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
 const { findConnectApp } = require('./partner');
 const { resolveCouponAmount, couponRefusal } = require('../services/coupons');
+const partnerTrial = require('../services/partnerTrial');
 
 const router = Router();
 
@@ -69,6 +70,24 @@ async function partnerPlanAllowed(req, planRow, partner, redirectUri) {
   const latest = await subscriptionsRepo.findByClientId(req.db, req.clientId);
   return latest?.plan === planRow.id;
 }
+
+// 7 days free on a partner plan, only from the partner's connect page
+// (build-docs/features/partner-trial.md). Once per account and per WhatsApp
+// number (checked when the number connects, wabaConnectionService.js).
+router.post('/start-trial', asyncHandler(async (req, res) => {
+  const { plan, partner, partnerRedirectUri } = checkoutSchema.parse(req.body);
+  const planRow = await plansRepo.findById(plan);
+  if (!planRow?.partner_app_id || partner !== planRow.partner_app_id || !(await findConnectApp(partner, partnerRedirectUri))) {
+    return res.status(400).json({ error: 'A free trial is only available through a partner app.', code: 'trial_not_available' });
+  }
+  await req.commitAndRelease();
+  const result = await partnerTrial.start(req.clientId, planRow.id);
+  if (result.refused) {
+    const error = result.refused === 'trial_used' ? 'This account has already had its free trial.' : 'A free trial is only for a new account that has not paid yet.';
+    return res.status(409).json({ error, code: result.refused });
+  }
+  res.json({ ok: true, status: 'trial', trialEndsAt: result.trialEndsAt, trialDays: partnerTrial.TRIAL_DAYS });
+}));
 
 router.get('/subscription', asyncHandler(async (req, res) => {
   const subscription = await subscriptionsRepo.findByClientId(req.db, req.clientId);

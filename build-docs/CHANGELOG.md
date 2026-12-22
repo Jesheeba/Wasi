@@ -1,3 +1,8 @@
+## feat(partner-trial): 7-day free trial for Zeedra tenants (2026-12-22)
+- Partner signup can "Start 7-day free trial" instead of paying; pay any time, the paid month starts at the trial end.
+- One trial per account and per WhatsApp number (`trial_numbers`); expired trials blocked hourly (402).
+- `GET /api/v1/account` returns `trial_ends_at`; admin Clients shows "trial until". Migration 148.
+
 ## feat(blog-posts): 10 OAuth and access-token posts (2026-12-21)
 - Embedded Signup OAuth, Facebook Login for Business config_id, Cloud API access tokens, error 190, WhatsApp permissions, OAuth vs API keys, OAuth state/redirect_uri, COOP and OAuth popups, Google ID token vs access token, storing tokens safely (topics 164-173, cluster integrations).
 - Written and reviewed by separate agents (fact, product, SEO); sources and checks in `build-docs/blog/review-notes/2026-12-21/`. No post claims Wasi offers third-party OAuth; posts state what Wasi does, not its security gaps.

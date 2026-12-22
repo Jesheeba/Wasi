@@ -9,6 +9,7 @@ const wabasRepo = require('../repositories/wabasRepo');
 const clientsRepo = require('../repositories/clientsRepo');
 const metaClient = require('../utils/metaClient');
 const templateSyncService = require('./templateSyncService');
+const partnerTrial = require('./partnerTrial');
 const crypto = require('crypto');
 const { encrypt } = require('../utils/encryption');
 
@@ -169,6 +170,10 @@ async function completeWabaConnection(db, clientId, { waba_id, phone_number_id, 
   const client = await clientsRepo.findById(db, clientId);
   if (client && client.status === 'payment_confirmed') {
     await clientsRepo.update(db, clientId, { status: 'active' });
+  } else if (client && client.status === 'trial') {
+    // One trial per WhatsApp number (partner-trial.md): a number that already
+    // had a trial on another account ends this one now.
+    await partnerTrial.claimNumber(clientId, details.display_phone_number);
   }
 
   return { waba, templateSync };

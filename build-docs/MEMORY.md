@@ -700,3 +700,11 @@ further since the account was confirmed working.
   counts outbound messages); landing page says "Start Free Trial" but signup needs
   payment; the words-per-variable template rule warns in the editor but the server
   refuses it (400 "Invalid template body").
+
+## 2026-12-22 - Zeedra tenants get a 7-day free trial (owner asked)
+- Partner signup offers a 7-day trial instead of paying first (`partner-trial.md`).
+- One trial per account and per WhatsApp number (owner chose per number too), checked
+  when the number connects; `trial_numbers` keeps numbers after an account is deleted.
+- Paying early keeps the free days (paid month starts at the trial end).
+- Known gap, owner informed: `renews_at` is never enforced, so after the first payment
+  nothing blocks a tenant who stops paying (only admin's manual Unpaid). Next change.

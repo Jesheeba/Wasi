@@ -25,6 +25,7 @@ const auditLogRepo = require('../repositories/auditLogRepo');
 const paymentNotificationService = require('../services/paymentNotificationService');
 const paymentReminderSchedulesRepo = require('../repositories/paymentReminderSchedulesRepo');
 const { pool } = require('../db/pool');
+const partnerTrial = require('./partnerTrial');
 
 const TICK_MS = 60 * 60 * 1000; // hourly - cheap, and a once-a-day-per-client event tolerates an hour's slack fine
 const WARNING_AFTER_DAYS = 3;
@@ -259,6 +260,7 @@ async function runDueSchedules(now = new Date()) {
 
 async function tick() {
   try {
+    await partnerTrial.expireTrials();
     await runDueSchedules();
     await sendReminders();
     await enforceNonpayment();

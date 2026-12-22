@@ -70,6 +70,16 @@ connect their WhatsApp number through Meta's popup, then click **Allow**
 templates, read leads, receive messages and delivery updates"). A tenant who
 is already paid and connected goes straight to Allow.
 
+**7-day free trial (since 2026-12-22).** On the plan step a new tenant can
+pick "Start 7-day free trial" instead of paying. The trial is once per Wasi
+account and once per WhatsApp number (a number that already had a trial
+gets no second one). During the trial everything works. `GET /api/v1/account`
+returns `trial_ends_at` (null when not on trial): show "Free trial until
+<date>" and a "Pay now" button (`POST /api/v1/account/links {"purpose":"pay"}`).
+Paying early loses no days: the paid month starts when the trial ends. When
+the trial ends (checked hourly) Wasi answers `402 payment_required`, the same
+as an unpaid account.
+
 ## 5. Callback route (server side)
 
 Wasi sends the browser back to `redirect_uri` with either

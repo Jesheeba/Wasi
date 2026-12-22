@@ -60,12 +60,18 @@ async function messagingLimitForApi(clientId) {
 }
 
 router.get('/', asyncHandler(async (req, res) => {
-  const waba = await wabasRepo.findByClientId(req.clientId);
+  const [waba, { rows: [client] }] = await Promise.all([
+    wabasRepo.findByClientId(req.clientId),
+    pool.query('select status, trial_ends_at from clients where id = $1', [req.clientId]),
+  ]);
+  // Partner trial (partner-trial.md): the end of the free days, null when not on trial.
+  const trialEndsAt = client?.status === 'trial' ? client.trial_ends_at : null;
   if (!waba) {
-    return res.json({ client_id: req.clientId, connected: false, status: 'not_connected' });
+    return res.json({ client_id: req.clientId, connected: false, status: 'not_connected', trial_ends_at: trialEndsAt });
   }
   res.json({
     client_id: req.clientId,
+    trial_ends_at: trialEndsAt,
     connected: waba.status === 'connected',
     status: waba.status,
     display_name: waba.display_name || null,

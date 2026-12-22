@@ -18,6 +18,17 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 74. Zeedra 7-day free trial (migration 148 first, then deploy)
+1. From Zeedra, Connect with a new test tenant (new email, a WhatsApp number never trialled).
+   On the plan step click "Start 7-day free trial".
+   - Expect: "Your free trial runs until <date 7 days ahead>. Next, connect WhatsApp."; no Razorpay.
+2. Connect the number, click Allow. Expect Zeedra connected and sends working.
+3. Admin > Clients: the tenant shows "trial until <date>".
+4. Another new tenant with the SAME number: start the trial, connect the number.
+   - Expect: the trial ends at once; Zeedra shows "payment required".
+5. First tenant: "Pay now" from Zeedra (SIRAH1YEAR works). Expect status paid, renewal date = trial end + 30 days.
+6. (Optional) A trial left unpaid is blocked within an hour after its 7 days.
+
 ## 71. Coupon SIRAH1YEAR on the Zeedra plan (migration 147 first, then deploy)
 1. From Zeedra, Connect with a new test tenant; on the plan step enter `Sirah1year` > Apply.
    - Expect: "SIRAH1YEAR applied: ₹1/month instead of ₹2500."; Razorpay asks for ₹1.

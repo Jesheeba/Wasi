@@ -201,7 +201,7 @@ const BADGE_TONE = {
   pending: 'warning', pending_setup: 'warning', payment_confirmed: 'warning', connecting: 'warning',
   open: 'warning', unpaid: 'warning', incomplete_meta_linked: 'warning', needs_manual_resolution: 'warning',
   suspended: 'danger', failed: 'danger', revoked: 'danger', rejected: 'danger', blocked: 'danger',
-  in_progress: 'info', delivered: 'info',
+  in_progress: 'info', delivered: 'info', trial: 'info',
   closed: 'neutral', unknown: 'neutral', sent: 'neutral',
 };
 
@@ -1113,7 +1113,7 @@ function renderClientsTable() {
     <tr data-client-id="${esc(c.id)}">
       <td data-label="Name">${esc(c.name)}</td>
       <td data-label="Email">${esc(c.email)}</td>
-      <td data-label="Status">${statusBadge(c.status)}</td>
+      <td data-label="Status">${statusBadge(c.status)}${c.status === 'trial' && c.trial_ends_at ? ` <small>until ${formatDate(c.trial_ends_at)}</small>` : ''}</td>
       <td data-label="Billing">${billingBadgeHtml(c)}</td>
       <td data-label="Tenant Slug">${esc(c.tenant_slug)}</td>
       <td data-label="Created">${formatDate(c.created_at)}</td>
@@ -1457,7 +1457,9 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
   const { client, subscription, waba, templates, auditTrail, apiKeys, hubApiActivity, hubApiRejections, failedSends, mmDeliveryByRoute } = detail;
   const flags = clientDetailAttention(client, waba);
 
-  const statusOptionsHtml = CLIENT_STATUS_OPTIONS.map((s) =>
+  // 'trial' is only ever set by a partner signup (it needs trial_ends_at),
+  // so it is offered only to show a client already on it.
+  const statusOptionsHtml = [...CLIENT_STATUS_OPTIONS, ...(client.status === 'trial' ? ['trial'] : [])].map((s) =>
     `<option value="${esc(s)}" ${s === client.status ? 'selected' : ''}>${esc(s.replace(/_/g, ' '))}</option>`
   ).join('');
 

@@ -74,7 +74,7 @@ test('AC1: an unregistered redirect_uri or unknown partner is refused and never 
   res = await fetch(`${baseUrl}/api/partner/app?partner=nope&redirect_uri=${encodeURIComponent(REDIRECT)}`);
   assert.equal(res.status, 404);
   res = await fetch(`${baseUrl}/api/partner/app?partner=zeedra&redirect_uri=${encodeURIComponent(REDIRECT)}`);
-  assert.deepEqual(await res.json(), { id: 'zeedra', name: 'Zeedra', plan: { id: 'Zeedra', price_inr: 2500 } });
+  assert.deepEqual(await res.json(), { id: 'zeedra', name: 'Zeedra', plan: { id: 'Zeedra', price_inr: 2500, trial_days: 7 } });
 
   res = await authorize(clients.ready, { redirect_uri: 'https://evil.example/cb' });
   assert.equal(res.status, 400);

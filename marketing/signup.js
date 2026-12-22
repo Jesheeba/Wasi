@@ -117,6 +117,14 @@
           <div class="plan-option-price">₹${Number(app.plan.price_inr).toLocaleString('en-IN')}<small>/mo</small></div>
         </label>`;
       selectPlan(app.plan.id); // coupon box stays: SIRAH1YEAR is for the Zeedra plan
+      // Partner trial (build-docs/features/partner-trial.md): start free, pay later.
+      if (app.plan.trial_days) {
+        const trialBtn = document.getElementById('step2-trial-btn');
+        trialBtn.textContent = `Start ${app.plan.trial_days}-day free trial`;
+        trialBtn.hidden = false;
+        trialBtn.addEventListener('click', startTrial);
+        setBanner('step2-info', `Try it free for ${app.plan.trial_days} days, or pay now. After the trial, pay to keep using WhatsApp through ${name}.`, infoIconSvg);
+      }
     }
     return true;
   }
@@ -535,6 +543,25 @@
 
   // Razorpay's success callback -> server-side signature check -> account
   // unblocked at once, without waiting for the webhook.
+  async function startTrial() {
+    const btn = document.getElementById('step2-trial-btn');
+    btn.disabled = true;
+    setBanner('step2-error', '');
+    setBanner('step2-warn', '');
+    try {
+      const r = await api('/api/billing/start-trial', { method: 'POST', body: checkoutBody() });
+      state.checkoutOutcome = 'success';
+      const ends = new Date(r.trialEndsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+      setBanner('step2-info', `Your free trial runs until ${esc(ends)}. Next, connect WhatsApp.`, infoIconSvg);
+      btn.hidden = true;
+      document.getElementById('step2-checkout-btn').hidden = true;
+      revealStep2Next();
+    } catch (err) {
+      btn.disabled = false;
+      setBanner('step2-error', esc(err.message || 'Could not start the free trial. Please try again.'));
+    }
+  }
+
   async function confirmPayment(response) {
     setBanner('step2-warn', '');
     setBanner('step2-info', 'Confirming your payment…', infoIconSvg);
@@ -850,7 +877,7 @@
       goToStep(2);
       api('/api/auth/me').then(async (client) => {
         state.client = client;
-        if (client.status === 'payment_confirmed' || client.status === 'active') {
+        if (client.status === 'payment_confirmed' || client.status === 'active' || client.status === 'trial') {
           state.checkoutOutcome = 'success';
           if (PARTNER) {
             const c = await api(`/api/partner/consent?${partnerQuery()}`).catch(() => null);

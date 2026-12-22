@@ -17,6 +17,7 @@ const wabasRepo = require('../repositories/wabasRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const { WEBHOOK_EVENT_TYPES } = require('../utils/webhookEvents');
 const { serviceBlockReason } = require('../services/serviceAccess');
+const partnerTrial = require('../services/partnerTrial');
 const { requireRole } = require('../middleware/requireRole');
 const { asyncHandler } = require('../utils/asyncHandler');
 const partnerActionLinks = require('../services/partnerActionLinks');
@@ -98,7 +99,7 @@ const publicRouter = Router();
 publicRouter.get('/app', asyncHandler(async (req, res) => {
   const app = await findConnectApp(req.query.partner, req.query.redirect_uri);
   if (!app) return res.status(404).json({ error: INVALID_LINK });
-  res.json({ id: app.id, name: app.name, plan: app.plan_id ? { id: app.plan_id, price_inr: app.price_inr } : null });
+  res.json({ id: app.id, name: app.name, plan: app.plan_id ? { id: app.plan_id, price_inr: app.price_inr, trial_days: partnerTrial.TRIAL_DAYS } : null });
 }));
 
 const tokenLimiter = rateLimit({

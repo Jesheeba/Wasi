@@ -1926,6 +1926,19 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression (embedded Postgres): partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock 26/27.
   googleLogin "coupon (UI)" fails identically with my changes stashed (pre-existing, noted 2026-10-01).
 
+## partner-trial, 2026-12-22
+- partnerTrial.test.js 8/8 (embedded Postgres, Razorpay faked): AC1 trial without paying, AC2 Hub API/API-only/
+  Lead Ads/consent not blocked, AC3 runner blocks at the end (402, pay link still 201, no second trial),
+  AC4 paying early: renews_at = trial end + 30 days, runner leaves it alone, AC5 once per account / not for
+  paid or non-partner, AC6 one per number (+ connect hook), AC7 `trial_ends_at` on GET /api/v1/account.
+- partnerConnectUI 5/5 incl. new "partner-trial AC1 (UI)" (button, request body, banner, status trial).
+- Regression: partnerConnect (exact /app shape now has `trial_days`: expectation updated, intended change),
+  partnerActionLinks, partnerApiFixes, partnerPlan, unpaidSignupBlock, clientSuspensionPaywall, paymentReminder(+Schedules),
+  onboardingServerSideDiscovery, api, apiV1, publicApiDocs: 108/108; couponSirah1year 5/5 (hung once at its
+  own embedded-Postgres stop in the combined run, passes and exits alone). partnerPlanUI, marketingBrand green.
+  Failing, not caused here: accessibility admin axe light/dark (known pre-existing); adminSummaryRedesign
+  "onboarding stage tiles" needs a stuck client in the local DB (none: the test helper activates signups).
+
 ## coupon-sirah1year (pay link), 2026-12-21
 - partnerActionLinks.test.js 12/12 (embedded Postgres, Razorpay faked): AC11 pay-link preview Rs 1,
   checkout 100 paise + invoice code + Razorpay note, refused codes make no order, used after paying;

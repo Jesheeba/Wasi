@@ -569,6 +569,7 @@ X-RateLimit-Reset: 41</code></pre>
   "waba_id": "987654321098765",
   "quality_rating": "GREEN",
   "verified_at": "2026-10-01T06:12:00.000Z",
+  "trial_ends_at": null,
   "messaging_limit": {
     "tier": "TIER_1K",
     "unlimited": false,
@@ -579,6 +580,7 @@ X-RateLimit-Reset: 41</code></pre>
   }
 }</code></pre>
           <p>Meta caps how many different people a number can message first (outside an open 24-hour window) per rolling 24 hours, and rejects sends over the cap. <code>used_last_24h</code> is Wasi's estimate from messages sent through Wasi; send in batches that fit <code>remaining</code>.</p>
+          <p><code>trial_ends_at</code> is the end of a free trial when the account is on one (accounts that signed up through a partner app), otherwise <code>null</code>. After it the API answers <code>402</code> until the plan is paid.</p>
 
           <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/account/rate-limit</p>
           <p>The API's request limit as a fixed reference (<code>limit_per_minute</code>, <code>window_seconds</code>). Prefer the <code>X-RateLimit-*</code> headers, which are live.</p>

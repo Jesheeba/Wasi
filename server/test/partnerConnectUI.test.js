@@ -127,6 +127,32 @@ test('a new account in partner mode is offered only the Zeedra plan and checks o
   await page.context().close();
 });
 
+test('partner-trial AC1 (UI): a new account starts the 7-day free trial without paying and moves on to WhatsApp', async () => {
+  const page = await freshPage();
+  await page.goto(`${base}${connectUrl()}`);
+  await page.waitForSelector('#partner-banner.visible');
+  await page.fill('#businessName', `${SUITE}trial`);
+  await page.fill('#email', `test-suite-partnerconnectui-trial-${Date.now()}@wasi.local`);
+  await page.fill('#password', PASSWORD);
+  await page.click('#step1-submit');
+  await page.waitForSelector('.wizard-step[data-step="2"]:not([hidden])');
+  const id = (await page.evaluate(() => JSON.parse(localStorage.getItem('client_info')))).id;
+  newClients.push(id);
+  // test/helpers/activateRegisteredClients.js activates every signup; a real one starts unpaid.
+  await pool.query("update clients set status = 'pending_setup' where id = $1", [id]);
+  assert.equal((await page.textContent('#step2-trial-btn')).trim(), 'Start 7-day free trial');
+  assert.match(await page.textContent('#step2-info'), /Try it free for 7 days, or pay now/);
+  const started = page.waitForRequest((r) => r.url().endsWith('/api/billing/start-trial'));
+  await page.click('#step2-trial-btn');
+  assert.deepEqual(JSON.parse((await started).postData()), { plan: 'Zeedra', partner: 'zeedra', partnerRedirectUri: REDIRECT });
+  await page.waitForSelector('#step2-next-btn:not([hidden])');
+  assert.match(await page.textContent('#step2-info'), /Your free trial runs until .+\. Next, connect WhatsApp\./);
+  assert.equal(await page.isHidden('#step2-checkout-btn'), true);
+  assert.equal((await pool.query('select status from clients where id = $1', [id])).rows[0].status, 'trial');
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
 test('Settings > Developer lists the connected app, and Disconnect revokes its key', async () => {
   const page = await freshPage();
   await page.goto(`${base}/app`);

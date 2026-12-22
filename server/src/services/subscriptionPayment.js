@@ -15,15 +15,24 @@ const RENEWAL_PERIOD_DAYS = 30;
 // Returns the subscription row, or null when the order is not a
 // subscription checkout (e.g. a wallet recharge).
 async function confirmSubscriptionPayment(orderId, paymentId, { actorType, action }) {
-  const renewsAt = new Date(Date.now() + RENEWAL_PERIOD_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { rows: [order] } = await pool.query('select client_id from subscriptions where payment_provider_ref = $1', [orderId]);
+  const before = order ? await clientsRepo.findById(pool, order.client_id) : null;
+  // Paying during a partner trial (partner-trial.md) keeps the free days:
+  // the paid period starts when the trial ends.
+  const trialLeft = before?.status === 'trial' && before.trial_ends_at && new Date(before.trial_ends_at) > new Date();
+  const start = trialLeft ? new Date(before.trial_ends_at).getTime() : Date.now();
+  const renewsAt = new Date(start + RENEWAL_PERIOD_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const subscription = await subscriptionsRepo.updateByProviderRef(pool, orderId, { status: 'active', renews_at: renewsAt });
   await invoicesRepo.markStatusByOrderId(pool, orderId, 'paid', paymentId);
   if (!subscription) return null;
 
   const client = await clientsRepo.findById(pool, subscription.client_id);
-  if (client && client.status === 'pending_setup') {
-    // First payment: unblocks the account (services/serviceAccess.js).
-    await clientsRepo.update(pool, client.id, { status: 'payment_confirmed' });
+  if (client && (client.status === 'pending_setup' || client.status === 'trial')) {
+    // First payment: unblocks the account (services/serviceAccess.js). A
+    // trial account may already have WhatsApp connected, which is 'active'.
+    await pool.query("update subscriptions set status = 'trial_ended' where client_id = $1 and status = 'trial'", [client.id]);
+    const { rows: [waba] } = await pool.query("select 1 from wabas where client_id = $1 and status = 'connected' limit 1", [client.id]);
+    await clientsRepo.update(pool, client.id, { status: waba ? 'active' : 'payment_confirmed' });
   } else if (client && client.status === 'suspended' && client.auto_suspended_for_nonpayment) {
     // Paying lifts a suspension only when non-payment caused it - same rule
     // as admin's "mark paid" (routes/clients.js); an admin's own suspension stays.
