@@ -1,5 +1,10 @@
 # Testing
 
+## inbox-media-and-unsupported, 2026-12-23
+- `inboxMediaAndUnsupported.test.js` (9) and `inboxMediaAndUnsupportedUI.test.js` (5) map to AC1-AC9; Meta faked, local Postgres. All pass.
+- Regression, all pass: partnerApiFixes, webhookForwarding, metaWebhookDispatch, metaWebhookEchoRouting, customerLocation, optInKeywordPhase4, consentHardeningPhase1, chatsLastInboundAt, apiV1, publicApiDocs, marketingBrand, messagesApiKeyAttribution, aiAgentEnqueue, whatsappQuickWins(UI), oneSystem.
+- `chatUiPass` 2, 3, 5 and 9 (team login) fail, and fail the same on the commit before this one. Not fixed here.
+
 ## partner-marketing-consent, 2026-12-23
 - `partnerMarketingConsent.test.js` AC1-AC11: 11 acceptance criteria, all pass. Migration 150 run up, down, up on a fresh local Postgres.
 - Regression, all pass: publicApiDocs, marketingBrand, marketingConsentAttestation, partnerConnect, partnerPlan, partnerActionLinks, partnerTrial, partnerApiFixes, hubApiIdempotency, apiV1, renewalCheck, consentHardeningPhase1/2, optInKeywordPhase4.

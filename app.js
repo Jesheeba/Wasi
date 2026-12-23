@@ -185,6 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
       err.body = body;
       throw err;
     }
+    if (options.asBlob) return res.blob();
     return res.status === 204 ? null : res.json();
   }
 
@@ -631,7 +632,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (state.currentView !== 'chat' || !state.user) return;
       try {
         if (state.activeChatId) {
-          const since = state.lastMessageAt;
+          let since = state.lastMessageAt;
+          // Meta can fill in an "unsupported" message seconds later under the
+          // same id and time, which a plain "since the newest" would miss.
+          const pending = (state.activeChatMessages || []).find((m) => isUnsupported(m) && Date.now() - new Date(m.sent_at) < 120000);
+          if (pending) since = new Date(new Date(pending.sent_at) - 1000).toISOString();
           const fresh = await authFetch(`/api/chats/${state.activeChatId}/messages${since ? `?since=${encodeURIComponent(since)}` : ''}`);
           if (fresh.length) {
             const byId = new Map((state.activeChatMessages || []).map(m => [m.id, m]));
@@ -1417,8 +1422,80 @@ document.addEventListener('DOMContentLoaded', () => {
   // own UX and needs no picker library).
   const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
+  // Customer files and messages WhatsApp won't share
+  // (build-docs/features/inbox-media-and-unsupported.md).
+  const isUnsupported = (m) => m.direction === 'in' && m.body === '[unsupported]';
+  const UNSUPPORTED_TEXT = {
+    edit: "The customer edited a message. WhatsApp doesn't share the new text.",
+    poll_creation: "The customer sent a poll. WhatsApp doesn't share polls with Wasi.",
+    poll_update: "The customer voted in a poll. WhatsApp doesn't share poll votes with Wasi.",
+    group_invite: "The customer sent a group invite. WhatsApp doesn't share it with Wasi.",
+    pin: "The customer pinned a message.",
+    gif: "The customer sent a GIF that WhatsApp didn't share. Ask them to send it as a photo or video.",
+    hsm: "A template message from another business, such as a login code. WhatsApp doesn't share these with Wasi.",
+  };
+  function unsupportedText(m) {
+    if (Number(m.meta_error_code) === 131060) return "WhatsApp hasn't shared this message with Wasi. If this number is also on the WhatsApp Business app, open the chat on that phone to read it.";
+    return UNSUPPORTED_TEXT[m.error_reason] || "WhatsApp didn't share this message with Wasi. Ask the customer to send it again as text.";
+  }
+
+  const MEDIA_LABEL = { image: 'Photo', video: 'Video', audio: 'Voice message', sticker: 'Sticker', document: 'Document' };
+  const mediaLabel = (m) => (m.media.kind === 'document' && m.media.filename) || MEDIA_LABEL[m.media.kind] || 'File';
+  const loadedMedia = new Map(); // message id -> object URL, for the open chat only
+
+  // One plain line for a message: used by quotes and the reply banner.
+  function messageText(m) {
+    if (isUnsupported(m)) return unsupportedText(m);
+    if (m.media) return [mediaLabel(m), m.media.caption].filter(Boolean).join(': ');
+    return m.body || '';
+  }
+
+  function mediaHtml(m) {
+    const label = escapeHtml(mediaLabel(m));
+    const url = loadedMedia.get(m.id);
+    const caption = m.media.caption ? `<div>${escapeHtml(m.media.caption)}</div>` : '';
+    if (!url) {
+      const verb = { audio: 'Play', document: 'Download' }[m.media.kind] || 'View';
+      return `<button type="button" class="btn-secondary btn-sm btn-auto msg-media-btn" data-open-media="${m.id}" aria-label="${verb} ${escapeAttr(mediaLabel(m))}">${verb}: ${label}</button>${caption}`;
+    }
+    const view = { video: `<video class="msg-media" controls src="${url}" aria-label="Video from the customer"></video>`, audio: `<audio class="msg-media" controls src="${url}" aria-label="Voice message from the customer"></audio>` }[m.media.kind]
+      || `<img class="msg-media" src="${url}" alt="${escapeAttr(m.media.caption || `${mediaLabel(m)} from the customer`)}">`;
+    return `${view}<div><a class="msg-media-save" href="${url}" download="${m.media.kind}">Save</a></div>${caption}`;
+  }
+
+  async function openMessageMedia(messageId, btn) {
+    const chatId = state.activeChatId;
+    const m = (state.activeChatMessages || []).find((x) => x.id === messageId);
+    if (!m?.media) return;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      const blob = await authFetch(`/api/chats/${chatId}/messages/${messageId}/media`, { asBlob: true, timeoutMs: 120_000 });
+      const url = URL.createObjectURL(blob);
+      if (m.media.kind === 'document') {
+        // Saved, never opened here: a customer's HTML file must not run in Wasi.
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = m.media.filename || 'document';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      } else if (state.activeChatId === chatId) {
+        loadedMedia.set(messageId, url);
+        renderMessages(state.activeChatMessages);
+      } else URL.revokeObjectURL(url);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
+  }
+
   function renderMessageBubble(m, showMeta) {
-    const bodyHtml = m.body.replace(/</g, '&lt;');
+    const bodyHtml = isUnsupported(m) ? `<span class="msg-unavailable">${escapeHtml(unsupportedText(m))}</span>`
+      : m.media ? mediaHtml(m) : m.body.replace(/</g, '&lt;');
     const isEcho = m.source === 'whatsapp_app';
     const sentViaAppHtml = m.sent_via_app
       ? `<span class="msg-api-label" title="Sent by your own app/integration using a Wasi API key">🔌 via ${escapeHtml(m.sent_via_app)}</span>`
@@ -1438,7 +1515,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? (state.activeChatMessages || []).find((x) => x.id === m.reply_to_message_id)
       : null;
     const quoteHtml = replyTarget
-      ? `<div class="msg-quote">${escapeHtml((replyTarget.body || '').slice(0, 120))}</div>`
+      ? `<div class="msg-quote">${escapeHtml(messageText(replyTarget).slice(0, 120))}</div>`
       : '';
 
     // Each party has at most one active reaction on a message (Meta's own
@@ -1562,6 +1639,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let dividerId;
     if (isInitialOpen) {
+      loadedMedia.forEach((url) => URL.revokeObjectURL(url));
+      loadedMedia.clear();
       dividerId = computeUnreadDividerMessageId(messages, state.activeChatUnreadCountAtOpen);
       state.activeChatUnreadDividerMessageId = dividerId;
     } else {
@@ -1602,6 +1681,12 @@ document.addEventListener('DOMContentLoaded', () => {
           reportError(err);
         }
       }
+      return;
+    }
+
+    const mediaBtn = e.target.closest('[data-open-media]');
+    if (mediaBtn) {
+      openMessageMedia(mediaBtn.dataset.openMedia, mediaBtn);
       return;
     }
 
@@ -2584,7 +2669,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.composerReplyToMessageId = messageId;
     const banner = document.getElementById('chat-reply-banner');
     if (!banner) return;
-    document.getElementById('chat-reply-banner-text').textContent = (target.body || '').slice(0, 160);
+    document.getElementById('chat-reply-banner-text').textContent = messageText(target).slice(0, 160);
     banner.style.display = 'flex';
     chatMessageInput?.focus();
   }

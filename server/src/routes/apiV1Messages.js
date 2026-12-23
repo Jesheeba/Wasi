@@ -21,9 +21,9 @@ const { sendApiError } = require('../utils/apiError');
 const { idempotency } = require('../middleware/idempotency');
 const consentRepo = require('../repositories/consentRepo');
 const wabasRepo = require('../repositories/wabasRepo');
-const { decrypt } = require('../utils/encryption');
 const { normalizePhone, isValidPhone, invalidPhoneMessage } = require('../utils/csvContacts');
 const { checkSendParams } = require('../utils/templateParams');
+const { fetchInboundMedia, sendMediaFile } = require('../services/inboundMediaFile');
 const { recordHubApiConsent } = require('../services/hubApiConsent');
 
 const router = Router();
@@ -56,8 +56,6 @@ router.get('/:id/status', asyncHandler(async (req, res) => {
 // (partner-api-fixes.md #4). id is Wasi's message id or Meta's
 // (message.received's message_id). The file is fetched from Meta on each
 // call and never stored by Wasi; Meta keeps it about 30 days.
-const MEDIA_KEPT_BY_META_MS = 29 * 24 * 60 * 60 * 1000;
-
 router.get('/:id/media', asyncHandler(async (req, res) => {
   const byUuid = uuid.safeParse(req.params.id);
   const { rows: [message] } = await pool.query(
@@ -67,24 +65,12 @@ router.get('/:id/media', asyncHandler(async (req, res) => {
   if (!message) return sendApiError(res, 404, 'message_not_found', 'No message from a customer with this id.');
   if (!message.media?.id) return sendApiError(res, 404, 'media_not_found', 'This message has no photo, video, voice note or document.');
 
-  const waba = await wabasRepo.findByClientId(req.clientId);
-  let file;
   try {
-    const accessToken = decrypt(waba.access_token_encrypted);
-    const { url } = await metaClient.getMediaUrl(message.media.id, accessToken);
-    file = await metaClient.downloadMediaBytes(url, accessToken);
+    sendMediaFile(res, await fetchInboundMedia(req.clientId, message));
   } catch (err) {
-    console.warn(`[apiV1Messages] media download failed for message ${message.id}: ${err.message}`);
-    if (Date.now() - new Date(message.sent_at).getTime() > MEDIA_KEPT_BY_META_MS) {
-      return sendApiError(res, 410, 'media_expired', 'WhatsApp no longer has this file (kept about 30 days).');
-    }
-    return sendApiError(res, 502, 'media_download_failed', 'WhatsApp did not return the file. Try again in a minute.');
+    if (!['media_expired', 'media_download_failed'].includes(err.code)) throw err;
+    return sendApiError(res, err.code === 'media_expired' ? 410 : 502, err.code, err.message);
   }
-  const name = (message.media.filename || `${message.media.kind}-${message.id}`).replace(/["\\\r\n]/g, '_');
-  res.set('Content-Type', message.media.mime_type || file.mimeType || 'application/octet-stream');
-  res.set('Content-Disposition', `attachment; filename="${name}"`);
-  res.set('Cache-Control', 'private, no-store');
-  res.send(file.buffer);
 }));
 
 // Idempotency-Key (optional): a retry with the same key and body gets the

@@ -18,6 +18,12 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 79. Customer files and unsupported messages in the inbox (after deploy, no migration)
+1. From 9092766740 send the demo number a photo with a caption, a voice note and a PDF. In Chat: View shows the photo, Play plays the voice note, Download saves the PDF under its own name.
+2. Send a text, then edit it on the phone. The chat says "The customer edited a message", not `[unsupported]`.
+3. Open the old +44 chat: it explains the message instead of `[unsupported]`.
+4. When a client with the WhatsApp Business app next gets one, tell Claude so the saved kind and code can be checked against Meta's docs.
+
 ## 78. Marketing consent from Zeedra (migration 150 first, then deploy)
 1. Apply migration 150 on production, then deploy.
 2. With a Zeedra test tenant's key, `GET /api/v1/account`: `marketing_consent.confirmed` is false and `statement.text` is the full wording.

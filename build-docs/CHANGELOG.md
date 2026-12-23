@@ -1,3 +1,8 @@
+## feat(inbox-media): open customer files, keep second copies, explain unsupported messages (2026-12-23)
+- The inbox opens photos, videos, voice notes and stickers, downloads documents, and shows captions.
+- `[unsupported]` is replaced by the reason; Meta's kind and code are saved. If Meta sends the real content later under the same id, it fills the same message.
+- Media downloads (inbox and Hub API) try every connected number of the client and accept non-English file names. No migration.
+
 ## feat(partner-marketing-consent): partner apps record marketing consent (2026-12-23)
 - `PUT /api/v1/account/marketing-consent` (partner-connection keys only) and `marketing_consent` with the exact wording in `GET /api/v1/account`, so Zeedra tenants can confirm or withdraw without the Wasi app. Migration 150.
 - The Allow screen says the partner can record it; Settings names who confirmed in the partner app.

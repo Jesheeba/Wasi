@@ -19,6 +19,7 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const flowTemplates = require('../utils/whatsappFlowTemplates');
 const productMessages = require('../utils/productMessages');
 const { inboundMedia, publicMedia } = require('../utils/inboundMedia');
+const { unsupportedDetails, UNAVAILABLE_CODE } = require('../utils/unsupportedMessage');
 const contactAttributeValuesRepo = require('../repositories/contactAttributeValuesRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
@@ -280,6 +281,7 @@ async function handleInboundMessages(waba, value) {
     const callPermissionText = callPermissionReply ? describeCallPermissionReply(callPermissionReply) : null;
     const body = msg.text?.body || formReply?.body || buttonReply?.title || listReply?.title || templateButtonText || welcomeOpen || cartText || callPermissionText || `[${msg.type}]`; // MVP: other non-text types still render as a type tag
     const media = inboundMedia(msg);
+    const unsupported = unsupportedDetails(msg);
 
     // Forwarded verbatim alongside `body` in message.received (see below) -
     // body alone only ever carried the reply's title (e.g. "Yes"), never
@@ -340,17 +342,25 @@ async function handleInboundMessages(waba, value) {
     // reason (a message that predates this feature, or arrived out of
     // order).
     const replyToMessage = msg.context?.id ? await chatsRepo.findByMetaMessageId(pool, clientId, msg.context.id) : null;
-    const inserted = await chatsRepo.insertInbound(pool, clientId, chat.id, {
-      metaMessageId: msg.id,
+    const fields = {
       body,
-      sentAt: msg.timestamp ? new Date(Number(msg.timestamp) * 1000).toISOString() : null,
       referral: msg.referral || null,
       replyToMessageId: replyToMessage?.id || null,
       media,
+    };
+    let inserted = await chatsRepo.insertInbound(pool, clientId, chat.id, {
+      ...fields,
+      metaMessageId: msg.id,
+      sentAt: msg.timestamp ? new Date(Number(msg.timestamp) * 1000).toISOString() : null,
+      unsupported,
     });
+    const isNewRow = Boolean(inserted);
+    // The real content of a message first delivered as "unsupported": handled
+    // below like a new message (STOP, flows, AI, forwarding), counted once.
+    if (!inserted && !unsupported) inserted = await chatsRepo.fillUnsupported(pool, clientId, msg.id, fields);
 
     if (inserted) {
-      await usageRepo.incrementReceived(pool, clientId);
+      if (isNewRow) await usageRepo.incrementReceived(pool, clientId);
       if (callPermissionReply) continue;
 
       // Completed form -> whatsapp_flow_responses. Isolated like the blocks
@@ -452,10 +462,14 @@ async function handleInboundMessages(waba, value) {
       // skipped for good. Fire-and-forget past the enqueue itself (the
       // runner's attemptImmediately is never awaited). For every client today
       // this is a no-op: no client is eligible until the agent exists.
+      // One AI job per message, so a message whose real content may still be
+      // coming (131060) must not use it up on an empty placeholder.
       try {
-        await aiAgentRunner.enqueueIfEligible({
-          clientId, conversationId: chat.id, inboundMessageId: inserted.id, flowOutcome,
-        });
+        if (unsupported?.code !== UNAVAILABLE_CODE) {
+          await aiAgentRunner.enqueueIfEligible({
+            clientId, conversationId: chat.id, inboundMessageId: inserted.id, flowOutcome,
+          });
+        }
       } catch (err) {
         console.error('metaWebhook: AI agent enqueue FAILED - forwarding continues regardless:', {
           clientId, metaMessageId: msg.id, error: err.message,
@@ -480,8 +494,8 @@ async function handleInboundMessages(waba, value) {
       // inbound messages reach this handler), so it's pure redundancy with
       // the event name itself. error_reason/meta_error_code are dropped -
       // both columns are shared with outbound-send-failure rows in this same
-      // messages table and are always null on an inbound row; forwarding
-      // them here would just be two guaranteed-null fields. referral is
+      // messages table; on an inbound row they are set only for an
+      // "unsupported" message (its kind and Meta's code), for the inbox. referral is
       // dropped too - a real regression, caught by this file's own key-set
       // test (webhookForwarding.test.js:168): PLAN.md item 14 added
       // messages.referral, and without this exclusion it leaked into every

@@ -10,6 +10,7 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const wabasRepo = require('../repositories/wabasRepo');
 const productMessages = require('../utils/productMessages');
 const callingAccess = require('../utils/callingAccess');
+const { fetchInboundMedia, sendMediaFile } = require('../services/inboundMediaFile');
 const metaClient = require('../utils/metaClient');
 const { decrypt } = require('../utils/encryption');
 const { z } = require('zod');
@@ -208,6 +209,23 @@ router.get('/:id/messages', requireRole('Admin', 'Manager', 'Agent'), asyncHandl
   const chat = await chatsRepo.findById(req.db, req.clientId, req.params.id);
   if (!chat) return res.status(404).json({ error: 'Not found' });
   res.json(await chatsRepo.listMessages(req.db, req.clientId, req.params.id, { since: req.query.since }));
+}));
+
+// A customer's photo, video, voice note, sticker or document, opened from the
+// inbox (inbox-media-and-unsupported.md).
+router.get('/:id/messages/:messageId/media', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
+  uuid.parse(req.params.id);
+  uuid.parse(req.params.messageId);
+  const message = await chatsRepo.findMessageById(req.db, req.clientId, req.params.id, req.params.messageId);
+  if (!message || message.direction !== 'in' || !message.media?.id) return res.status(404).json({ error: 'This message has no file.' });
+  // Give the connection back before the slow download from Meta.
+  await req.commitAndRelease();
+  try {
+    sendMediaFile(res, await fetchInboundMedia(req.clientId, message));
+  } catch (err) {
+    if (!['media_expired', 'media_download_failed'].includes(err.code)) throw err;
+    res.status(err.code === 'media_expired' ? 410 : 502).json({ error: err.message, code: err.code });
+  }
 }));
 
 // Real send: goes through messagingService (session-window check, Meta

@@ -1237,6 +1237,13 @@ body {
   gap: 5px;
 }
 
+/* Customer files and messages WhatsApp won't share. */
+.msg-media { display: block; max-width: min(280px, 100%); max-height: 320px; border-radius: 8px; }
+audio.msg-media { width: 260px; }
+.msg-media-btn { max-width: 100%; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; }
+.msg-media-save { font-size: 0.78rem; color: inherit; text-decoration: underline; }
+.msg-unavailable { font-style: italic; }
+
 /* Reply/quote + reactions (WhatsApp-parity, 2026-11-23). */
 .msg-quote {
   border-left: 3px solid var(--wa-link, var(--color-primary-600));

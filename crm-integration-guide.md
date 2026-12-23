@@ -368,6 +368,11 @@ caption }`. Download the file with `GET /api/v1/messages/{message_id}/media`
 fetches it from WhatsApp each time and keeps no copy; WhatsApp keeps it
 about 30 days (`media_expired`, 410, after that).
 
+**Messages WhatsApp doesn't share** arrive with `message_type: "unsupported"`
+and `body: "[unsupported]"`. If WhatsApp sends the real content afterwards,
+you get another `message.received` with the **same** `message_id`: replace the
+placeholder instead of ignoring it as a duplicate.
+
 ## 4. What's still manual per client
 
 - **Inbound forwarding URL** — inherently client-specific, can't be

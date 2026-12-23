@@ -375,14 +375,16 @@ async function noteInboundCall(db, clientId, chatId, at) {
 // source_type, source_id, headline, body, media_type, image_url/video_url,
 // ctwa_clid) - this app never edits or interprets its shape beyond reading
 // it back, so no per-field columns.
-async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt, referral, replyToMessageId, media }) {
+async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt, referral, replyToMessageId, media, unsupported }) {
   const { rows } = await db.query(
-    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, referral, reply_to_message_id, media)
-     values ($1, $2, 'in', $3, 'delivered', $4, coalesce($5, now()), $6, $7, $8)
+    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, referral, reply_to_message_id, media, error_reason, meta_error_code)
+     values ($1, $2, 'in', $3, 'delivered', $4, coalesce($5, now()), $6, $7, $8, $9, $10)
      on conflict (meta_message_id) do nothing
      returning *`,
     [chatId, clientId, body, metaMessageId, sentAt || null, referral ? JSON.stringify(referral) : null, replyToMessageId || null,
-     media ? JSON.stringify(media) : null]
+     media ? JSON.stringify(media) : null,
+     // An "unsupported" message: what kind it was and Meta's code, for the inbox.
+     unsupported?.kind || null, unsupported?.code || null]
   );
   if (rows[0]) {
     // last_inbound_at (migration 086) is the start of Meta's 24-hour customer
@@ -404,6 +406,23 @@ async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt
       [clientId, chatId, rows[0].sent_at]
     );
   }
+  return rows[0] || null;
+}
+
+// Meta can send a message as "unsupported" and, seconds later, again with its
+// real content under the SAME id. insertInbound ignores the second copy, so
+// this puts the content into the stored row. Null unless that row is still the
+// unsupported placeholder, so an ordinary redelivery changes nothing.
+async function fillUnsupported(db, clientId, metaMessageId, { body, referral, replyToMessageId, media }) {
+  const { rows } = await db.query(
+    `update messages
+        set body = $3, referral = coalesce($4, referral), reply_to_message_id = coalesce($5, reply_to_message_id),
+            media = $6, error_reason = null, meta_error_code = null
+      where client_id = $1 and meta_message_id = $2 and direction = 'in' and body = '[unsupported]'
+      returning *`,
+    [clientId, metaMessageId, body, referral ? JSON.stringify(referral) : null, replyToMessageId || null,
+     media ? JSON.stringify(media) : null]
+  );
   return rows[0] || null;
 }
 
@@ -661,6 +680,7 @@ module.exports = {
   markSent,
   markFailed,
   insertInbound,
+  fillUnsupported,
   insertEcho,
   markAgentReplyNonFatal,
   updateStatusByMetaId,
