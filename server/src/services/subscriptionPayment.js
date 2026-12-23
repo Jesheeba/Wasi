@@ -32,8 +32,11 @@ async function confirmSubscriptionPayment(orderId, paymentId, { actorType, actio
     // First payment: unblocks the account (services/serviceAccess.js). A
     // trial account may already have WhatsApp connected, which is 'active'.
     await pool.query("update subscriptions set status = 'trial_ended' where client_id = $1 and status = 'trial'", [client.id]);
-    const { rows: [waba] } = await pool.query("select 1 from wabas where client_id = $1 and status = 'connected' limit 1", [client.id]);
-    await clientsRepo.update(pool, client.id, { status: waba ? 'active' : 'payment_confirmed' });
+    // An Instagram-only plan has no number to wait for.
+    const { rows: [ready] } = await pool.query(
+      `select 1 where exists (select 1 from wabas where client_id = $1 and status = 'connected')
+                   or exists (select 1 from plans where id = $2 and not whatsapp)`, [client.id, subscription.plan]);
+    await clientsRepo.update(pool, client.id, { status: ready ? 'active' : 'payment_confirmed' });
   } else if (client && client.status === 'suspended' && client.auto_suspended_for_nonpayment) {
     // Paying lifts a suspension only when non-payment caused it - same rule
     // as admin's "mark paid" (routes/clients.js); an admin's own suspension stays.

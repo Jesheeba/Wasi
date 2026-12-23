@@ -3631,7 +3631,7 @@ function renderSettings(settings) {
       </div>
       <div class="detail-card">
         <h2 class="detail-card-title">Plan Pricing (INR/mo)</h2>
-        ${settings.plans.map((p) => detailRow(esc(p.id), `₹${esc(p.price_inr)}${p.conversation_limit ? ` · ${esc(p.conversation_limit)}/mo` : ' · unlimited'}`)).join('')}
+        ${settings.plans.map((p) => detailRow(esc(p.id), `₹${esc(p.price_inr)}${p.gst_inr ? ` + ₹${esc(p.gst_inr)} GST` : ''}${p.whatsapp === false ? ' · Instagram only' : p.conversation_limit ? ` · ${esc(p.conversation_limit)}/mo` : ' · unlimited'}${p.instagram && p.whatsapp ? ' · with Instagram' : ''}`)).join('')}
       </div>
     </div>
     <div class="alert alert-info">

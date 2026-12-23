@@ -18,6 +18,14 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 81. Instagram plans (migrations 151 and 152 first, then deploy)
+1. Open the pricing page: three plans; Instagram shows ₹800 + ₹144 GST = ₹944, Growth + Instagram ₹3,943.
+2. Sign up with a new email, choose Instagram: Razorpay asks for exactly ₹944. After paying, step 3 is "Connect Instagram".
+3. Connect a Creator or Business Instagram account that is in a Meta business portfolio, with no Facebook Page.
+4. The app shows Home, Instagram, Contacts, Automation, Support and Settings only. Add a rule, comment its keyword from another account: the reply arrives.
+5. Settings > Billing: the invoice says it includes ₹144 GST.
+6. Demo account (Growth): every screen is as before.
+
 ## 80. Customers who hide their phone number (migration 151 first, then deploy)
 1. Apply migration 151 on production, then deploy (the code writes `contacts.wa_user_id`).
 2. From 9092766740 send a text to the demo number: it lands in the usual chat with the number shown.

@@ -4,6 +4,9 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Built 2026-12-23 - Instagram plans (owner: "yes, build both plans at those prices")
+- See [instagram-plans](features/instagram-plans.md).
+
 ## Proposed 2026-12-21 - Zeedra on Wasi: partner plan + "Connect with Wasi" (awaiting approval)
 - Goal: Zeedra (Sirah partner product) gets WhatsApp sending, templates and
   Facebook lead pull for its tenants through Wasi, instead of building its own

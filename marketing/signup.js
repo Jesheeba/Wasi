@@ -15,7 +15,8 @@
   // take effect in the actual checkout math (the static plan cards' marked-up
   // copy below is a separate, rarely-changed concern - this project has no
   // build step to template them from the same source).
-  let PLAN_PRICING_INR = { Growth: 2999 };
+  // What is charged a month, GST included (instagram-plans.md).
+  let PLAN_PRICING_INR = Object.fromEntries(window.WasiPlans.plans.map((p) => [p.id, window.WasiPlans.total(p)]));
 
   const state = {
     step: 1,
@@ -499,6 +500,16 @@
     document.querySelectorAll('.plan-option').forEach((el) => {
       el.classList.toggle('selected', el.dataset.plan === plan);
     });
+    const channel = isInstagramOnly() ? 'Instagram' : 'WhatsApp';
+    document.getElementById('step2-next-channel').textContent = channel;
+    document.querySelector('[data-step="3"] h2').textContent = `Connect ${channel}`;
+    document.getElementById('step3-sub').textContent = isInstagramOnly()
+      ? 'You log in on Instagram\'s own page and allow Wasi to read and answer your comments and DMs.'
+      : 'This uses Meta\'s official Embedded Signup flow - you\'ll log into your own Facebook Business Manager in a popup.';
+  }
+  // The Instagram-only plan has no WhatsApp step (instagram-plans.md).
+  function isInstagramOnly() {
+    return window.WasiPlans.plans.some((p) => p.id === state.selectedPlan && p.whatsapp === false);
   }
 
   // Coupon - checked by the server (POST /api/billing/coupon, the same lookup
@@ -593,7 +604,7 @@
     try {
       await api('/api/billing/verify-payment', { method: 'POST', body: response });
       state.checkoutOutcome = 'success';
-      setBanner('step2-info', 'Payment received. Next, connect WhatsApp.', infoIconSvg);
+      setBanner('step2-info', `Payment received. Next, connect ${isInstagramOnly() ? 'Instagram' : 'WhatsApp'}.`, infoIconSvg);
       revealStep2Next();
       document.getElementById('step2-checkout-btn').hidden = true;
     } catch (err) {
@@ -692,7 +703,7 @@
     document.querySelector('[data-back="1"]').addEventListener('click', () => goToStep(1));
 
     api('/api/billing/plans').then((plans) => {
-      Object.assign(PLAN_PRICING_INR, Object.fromEntries(plans.map((p) => [p.id, p.price_inr])));
+      Object.assign(PLAN_PRICING_INR, Object.fromEntries(plans.map((p) => [p.id, p.price_inr + (p.gst_inr || 0)])));
     }).catch(() => { /* keep the fallback defaults */ });
   }
 
@@ -705,7 +716,34 @@
     document.getElementById('step3-body').innerHTML = html;
   }
 
+  // Instagram login leaves this page; Meta's callback opens the Instagram page
+  // in Wasi, already logged in (same browser, same saved session).
+  function initInstagramStep() {
+    renderStep3Body(`
+      <div class="connect-box">
+        <h3>Connect your Instagram account</h3>
+        <p>You need a Creator or Business account, inside a free Meta business portfolio (create one at business.facebook.com). A Facebook Page is not needed.</p>
+        <div id="step3-status" role="status"></div>
+        <button type="button" class="btn btn-primary" id="ig-connect-btn">Connect Instagram</button>
+      </div>
+      <p style="text-align:center;"><button type="button" class="btn-link" id="step3-skip-link">Skip for now</button></p>
+    `);
+    document.getElementById('step3-skip-link').addEventListener('click', () => goToStep(4));
+    const btn = document.getElementById('ig-connect-btn');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const { url } = await api('/api/instagram/connect', { method: 'POST' });
+        window.location.href = url;
+      } catch (err) {
+        btn.disabled = false;
+        document.getElementById('step3-status').innerHTML = `<div class="status-pill error">${esc(err.message)}</div>`;
+      }
+    });
+  }
+
   async function initStep3() {
+    if (isInstagramOnly()) { step3Initialized = false; initInstagramStep(); return; }
     if (step3Initialized) return;
     step3Initialized = true;
 
@@ -874,7 +912,9 @@
       <div class="row"><span class="lbl">Email</span><span class="val">${(state.client && state.client.email) || '-'}</span></div>
       <div class="row"><span class="lbl">Plan</span><span class="val">${state.selectedPlan || '-'} (₹${PLAN_PRICING_INR[state.selectedPlan] || '-'}/mo)</span></div>
       <div class="row"><span class="lbl">Payment</span><span class="val">${paymentLine}</span></div>
-      <div class="row"><span class="lbl">WhatsApp</span><span class="val">${wabaLine}</span></div>
+      ${isInstagramOnly()
+    ? '<div class="row"><span class="lbl">Instagram</span><span class="val">Not connected - open Instagram in Wasi to connect</span></div>'
+    : `<div class="row"><span class="lbl">WhatsApp</span><span class="val">${wabaLine}</span></div>`}
     `;
   }
 
@@ -911,6 +951,9 @@
           if (PARTNER) {
             const c = await api(`/api/partner/consent?${partnerQuery()}`).catch(() => null);
             if (c?.wabaConnected) { goToStep(4); return; }
+          } else {
+            const sub = await api('/api/billing/subscription').catch(() => null);
+            if (window.WasiPlans.plans.some((p) => p.id === sub?.plan)) selectPlan(sub.plan);
           }
           goToStep(3);
         }

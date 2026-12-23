@@ -67,7 +67,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261223b" />
+  <link rel="stylesheet" href="index.css?v=20261223d" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -261,7 +261,7 @@
           <i data-lucide="camera"></i>
           <span class="nav-text">Instagram</span>
           <span class="nav-count" id="nav-needs-person-ig" hidden title="Instagram conversations that need a person"></span>
-          <span class="nav-soon" data-social-soon>Soon</span>
+          <span class="nav-soon" data-social-soon>Add-on</span>
         </a>
         <div class="nav-group-label">Audience</div>
         <a class="nav-item" data-view="contacts" role="button" tabindex="0">
@@ -351,7 +351,7 @@
           <div class="page-header">
             <div class="page-header-text">
               <h1 class="page-title" id="home-greeting">Home</h1>
-              <p class="page-subtitle">What needs you now, and how your WhatsApp is doing.</p>
+              <p class="page-subtitle" id="home-subtitle">What needs you now, and how your WhatsApp is doing.</p>
             </div>
           </div>
           <!-- Tour invitation (phase 4): offered, never forced, until taken or declined. -->
@@ -389,7 +389,7 @@
             <h2 class="section-title" id="home-attention-title">Needs you now</h2>
             <div class="home-attention" id="home-attention"></div>
           </section>
-          <section class="home-section" data-manage-only aria-labelledby="home-overview-title">
+          <section class="home-section" data-manage-only data-whatsapp-only aria-labelledby="home-overview-title">
             <h2 class="section-title" id="home-overview-title">How your WhatsApp is doing</h2>
             <div class="overview" data-overview="home" aria-live="polite">
               <div class="overview-filter">
@@ -417,13 +417,13 @@
               <div class="error-state" id="home-error" role="alert" hidden><div id="home-error-text">Couldn&rsquo;t load these numbers.</div><button type="button" class="btn-secondary btn-auto" data-overview-retry="home">Try again</button></div>
             </div>
           </section>
-          <section class="home-section" data-manage-only aria-labelledby="home-costs-title">
+          <section class="home-section" data-manage-only data-whatsapp-only aria-labelledby="home-costs-title">
             <h2 class="section-title" id="home-costs-title">What your messages cost</h2>
             <div class="stat-tiles" id="home-costs" aria-live="polite"></div>
             <p class="form-hint" id="home-costs-note"></p>
             <div class="row-gap mt-2" id="home-costs-links"></div>
           </section>
-          <div class="overview-grid home-section" data-manage-only>
+          <div class="overview-grid home-section" data-manage-only data-whatsapp-only>
             <section class="messaging-limit-card" id="home-limit-card" aria-label="WhatsApp daily sending limit" hidden></section>
             <section class="chart-card" aria-labelledby="home-campaigns-title">
               <div class="chart-card-head"><p class="chart-card-sub" id="home-campaigns-title">How did your recent campaigns do?</p><button type="button" class="btn-ghost btn-sm" data-goto-view="campaigns">All campaigns</button></div>
@@ -1187,12 +1187,13 @@
               <p class="page-subtitle">Comments, mentions and DMs from your Instagram account, and what Wasi replied</p>
             </div>
           </div>
-          <!-- Shown until SOCIAL_CLIENTS lists this client (instagram-automation.md). -->
+          <!-- Shown while the plan has no Instagram (instagram-plans.md). -->
           <div class="table-card" id="ig-soon" hidden>
             <div class="empty-state">
               <i data-lucide="camera" class="empty-icon" aria-hidden="true"></i>
-              <div class="empty-title">Instagram is coming soon</div>
-              <p>Answer Instagram comments and DMs automatically, with keyword rules and your AI assistant.</p>
+              <div class="empty-title">Instagram is not in your plan yet</div>
+              <p>Answer Instagram comments and DMs automatically with keyword rules and bot flows. Add it to your plan for ₹800 a month + GST.</p>
+              <button type="button" class="btn-primary btn-auto" id="ig-see-plans">See plans</button>
             </div>
           </div>
           <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>
@@ -4184,7 +4185,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261223c"></script>
+  <script src="app.js?v=20261223d"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

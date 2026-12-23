@@ -806,6 +806,26 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Instagram-only plan (build-docs/features/instagram-plans.md): the WhatsApp
+  // pages, settings and Home sections are hidden. The server refuses WhatsApp
+  // changes for that plan too (requireActiveSubscription.js).
+  const WHATSAPP_VIEWS = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
+  const WHATSAPP_SETTINGS = ['whatsapp', 'ai-assistant', 'marketing-consent', 'canned-responses', 'developer', 'webhook'];
+  const hasWhatsapp = () => state.user?.whatsapp !== false;
+  function applyPlanGating() {
+    const off = !hasWhatsapp();
+    WHATSAPP_VIEWS.forEach((v) => { document.querySelector(`.nav-item[data-view="${v}"]`).hidden = off; });
+    WHATSAPP_SETTINGS.forEach((s) => { document.querySelector(`.sec-nav-item[data-sec-view="${s}"]`).hidden = off; });
+    document.querySelectorAll('.sec-nav-group').forEach((g) => g.classList.toggle('plan-hidden', !g.querySelector('.sec-nav-item:not([hidden])')));
+    document.querySelectorAll('[data-whatsapp-only]').forEach((el) => el.classList.toggle('plan-hidden', off));
+    document.getElementById('page-help-tour').hidden = off; // the tour shows the WhatsApp pages
+    document.getElementById('automation-tab-rules').hidden = off;
+    document.getElementById('automation-tab-sequences').hidden = off;
+    document.getElementById('home-subtitle').textContent = off
+      ? 'What needs you now, and getting your Instagram set up.'
+      : 'What needs you now, and how your WhatsApp is doing.';
+  }
+
   // actor - item 5.5: { type: 'owner'|'team_member', role, id }. Defaults to
   // an owner session so every pre-existing call site (nothing before this
   // pass ever passed a second argument) keeps working unchanged.
@@ -882,6 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (avatarEl) avatarEl.textContent = initialsFor(client.name || client.email || state.actorRole);
     }
     applyRoleGating();
+    applyPlanGating();
 
     try {
       await loadInitialData();
@@ -1017,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // (build-docs/features/client-suspension-paywall.md). One extra call,
       // same endpoint session-resume already uses for exactly this reason.
       const me = await authFetch('/api/auth/team/me');
-      await enterApp({ name: me.name, email: me.email, status: me.clientStatus }, { type: 'team_member', role: me.role, id: me.id });
+      await enterApp({ name: me.name, email: me.email, status: me.clientStatus, whatsapp: me.whatsapp }, { type: 'team_member', role: me.role, id: me.id });
     } catch (err) {
       reportError(err);
     } finally {
@@ -1092,7 +1113,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       if (actorType === 'team_member') {
         const me = await authFetch('/api/auth/team/me');
-        await enterApp({ name: me.name, email: me.email, status: me.clientStatus }, { type: 'team_member', role: me.role, id: me.id });
+        await enterApp({ name: me.name, email: me.email, status: me.clientStatus, whatsapp: me.whatsapp }, { type: 'team_member', role: me.role, id: me.id });
       } else {
         const client = await authFetch('/api/auth/me');
         await enterApp(client, { type: 'owner', role: 'Owner', id: client.id });
@@ -1146,6 +1167,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let isProgrammaticHashChange = false;
 
   const switchView = (targetView) => {
+    if (!hasWhatsapp() && WHATSAPP_VIEWS.includes(targetView)) targetView = 'home'; // an old link or reload
     state.currentView = targetView;
     // Keeps the URL hash in sync with whatever view is showing, so a reload
     // (or the browser's own back/forward) lands back here instead of always
@@ -1273,7 +1295,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // indefinitely. renderWhatsAppSettings itself no-ops safely if the
     // client hasn't clicked into a different sub-tab (its target selector
     // only matches inside #sec-view-whatsapp).
-    if (targetView === 'settings') renderWhatsAppSettings();
+    if (targetView === 'settings') {
+      if (document.querySelector('.sec-nav-item.active')?.hidden) document.querySelector('.sec-nav-item[data-sec-view="team"]').click();
+      else renderWhatsAppSettings();
+    }
 
     refreshIcons();
   };
@@ -4294,6 +4319,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function setAutomationTab(tab) {
     automationView.tab = ['flows', 'sequences'].includes(tab) ? tab : 'rules';
+    if (!hasWhatsapp()) automationView.tab = 'flows'; // Instagram rules live on the Instagram page
     document.querySelectorAll('.automation-tab').forEach((btn) => {
       const active = btn.dataset.automationTab === automationView.tab;
       btn.classList.toggle('active', active);
@@ -4315,7 +4341,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ruleBtn) ruleBtn.hidden = automationView.tab !== 'rules';
     if (flowBtn) flowBtn.hidden = automationView.tab !== 'flows';
     const aiBtn = document.getElementById('open-ai-flow-builder-btn');
-    if (aiBtn) aiBtn.hidden = automationView.tab !== 'flows' || !state.aiFlowBuilder?.enabled;
+    if (aiBtn) aiBtn.hidden = automationView.tab !== 'flows' || !state.aiFlowBuilder?.enabled || !hasWhatsapp();
     if (automationView.tab === 'flows' && !state.aiFlowBuilder) loadAiFlowBuilderStatus();
   }
 
@@ -4324,7 +4350,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.querySelector('.automation-tabs')?.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const tabs = [...document.querySelectorAll('.automation-tab')];
+    const tabs = [...document.querySelectorAll('.automation-tab:not([hidden])')];
     const next = tabs[(tabs.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
     if (!next) return;
     next.focus();
@@ -10061,6 +10087,17 @@ document.addEventListener('DOMContentLoaded', () => {
     failed: { cls: 'badge-danger', label: 'Failed' },
   };
 
+  const planTotal = (p) => Number(p.price_inr) + Number(p.gst_inr || 0);
+  const gstText = (p) => `+ ₹${p.gst_inr} GST (18% of ₹800 for Instagram) = ₹${planTotal(p).toLocaleString('en-IN')} a month`;
+  // What a plan includes, one line each (instagram-plans.md).
+  function planFeatures(p) {
+    if (!p) return [];
+    const out = [];
+    if (p.whatsapp !== false) out.push(p.conversation_limit == null ? 'Unlimited WhatsApp conversations a month' : `${Number(p.conversation_limit).toLocaleString('en-IN')} WhatsApp conversations a month`);
+    if (p.instagram) out.push('Instagram comments and DMs: inbox, rules and bot flows');
+    return out;
+  }
+
   async function renderSubscriptionTab() {
     const container = document.getElementById('subscription-content');
     if (!container) return;
@@ -10072,7 +10109,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ]);
 
       const planName = (id) => String(id || '').replace(/^\w/, (c) => c.toUpperCase());
-      const limitText = (p) => (p?.conversation_limit == null ? 'Unlimited conversations a month' : `${Number(p.conversation_limit).toLocaleString('en-IN')} conversations a month`);
+      const limitText = (p) => planFeatures(p).join(' · ');
       const current = subscription ? plans.find((p) => p.id === subscription.plan) : null;
       const style = subscription ? (SUBSCRIPTION_STATUS_STYLE[subscription.status] || { cls: 'badge-neutral', label: subscription.status }) : null;
       const summary = subscription ? `
@@ -10081,7 +10118,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div>
               <div class="channel-meta">Current plan</div>
               <div class="settings-plan-name">${escapeHtml(planName(subscription.plan))} Plan</div>
-              <div class="channel-meta">${current ? `₹${esc(Number(current.price_inr).toLocaleString('en-IN'))}/month · ${esc(limitText(current))}` : ''}</div>
+              <div class="channel-meta">${current ? `₹${esc(Number(current.price_inr).toLocaleString('en-IN'))}/month${current.gst_inr ? ` + ₹${esc(current.gst_inr)} GST` : ''} · ${esc(limitText(current))}` : ''}</div>
             </div>
             <span class="badge ${style.cls}">${escapeHtml(style.label)}</span>
           </div>
@@ -10096,10 +10133,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="plan-card${isCurrent ? ' current' : ''}">
           <div class="plan-card-name">${escapeHtml(planName(p.id))}${isCurrent ? '<span class="badge badge-success">Your plan</span>' : ''}</div>
           <div class="plan-card-price">₹${esc(Number(p.price_inr).toLocaleString('en-IN'))}<small>/month</small></div>
-          <ul class="plan-card-features"><li><i data-lucide="check"></i> ${esc(limitText(p))}</li></ul>
+          ${p.gst_inr ? `<div class="channel-meta">${esc(gstText(p))}</div>` : ''}
+          <ul class="plan-card-features">${planFeatures(p).map((f) => `<li><i data-lucide="check"></i> ${esc(f)}</li>`).join('')}</ul>
           ${isCurrent
             ? '<button type="button" class="btn-secondary" disabled>Current plan</button>'
-            : `<button type="button" class="btn-primary" data-choose-plan="${escapeHtml(p.id)}">Choose ${escapeHtml(planName(p.id))}</button>`}
+            : `<button type="button" class="btn-primary" data-choose-plan="${escapeHtml(p.id)}" aria-label="Choose plan: ${escapeHtml(planName(p.id))}">Choose plan</button>`}
         </div>`;
       }).join('');
       container.innerHTML = `${summary}
@@ -10124,7 +10162,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let appliedCouponCode = null; // server-confirmed, never trust the input alone
 
   function renderPlanPrice(el, planRow) {
-    const original = `₹${esc(Number(planRow.price_inr).toLocaleString('en-IN'))}`;
+    const original = `₹${esc(planTotal(planRow).toLocaleString('en-IN'))}`;
     if (appliedCouponCode && el.dataset.planId === selectedPlanId) {
       el.innerHTML = `<span class="strike-price">${original}</span> ₹1<small>/mo</small>`;
     } else {
@@ -10144,9 +10182,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let currentPlansForModal = [];
 
-  // Only Growth is offered for new purchases (owner, 2026-12-14). The server
+  // Offered for new purchases: Growth, and the Instagram plans (instagram-plans.md). The server
   // still lists every plan, so a client on Starter/Scale keeps its own summary.
-  const OFFERED_PLAN_IDS = ['Growth'];
+  const OFFERED_PLAN_IDS = ['Growth', 'Instagram', 'Growth + Instagram'];
   // A partner plan (e.g. Zeedra) only reaches the app for the client already on
   // it, so it can renew (GET /api/billing/plans, build-docs/features/partner-plan.md).
   const offeredPlans = (plans) => plans.filter((p) => OFFERED_PLAN_IDS.includes(p.id) || p.partner_app_id);
@@ -10165,14 +10203,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (couponInput) couponInput.value = '';
     if (couponStatus) couponStatus.textContent = '';
     optionsEl.innerHTML = `<div class="plan-option-grid">${plans.map(p => {
-      const limitText = p.conversation_limit == null ? 'Unlimited conversations/mo' : `${Number(p.conversation_limit).toLocaleString('en-IN')} conversations/mo`;
+      const limitText = [...planFeatures(p), ...(p.gst_inr ? [`₹${Number(p.price_inr).toLocaleString('en-IN')} + ₹${p.gst_inr} GST`] : [])].join(' · ');
       return `
         <label class="plan-option" data-plan-id="${escapeHtml(p.id)}">
           <div class="plan-option-main"><span class="radio"></span><div>
             <div class="plan-option-name">${escapeHtml(p.id)}${p.id === currentPlanId ? ' (current)' : ''}</div>
             <div class="plan-option-desc">${esc(limitText)}</div>
           </div></div>
-          <div class="plan-option-price">₹${esc(Number(p.price_inr).toLocaleString('en-IN'))}<small>/mo</small></div>
+          <div class="plan-option-price">₹${esc(planTotal(p).toLocaleString('en-IN'))}<small>/mo</small></div>
         </label>`;
     }).join('')}</div>`;
     optionsEl.querySelectorAll('.plan-option').forEach(el => {
@@ -10292,7 +10330,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <td data-label="Invoice" class="analytics-name">${escapeHtml(inv.id.slice(0, 8))}</td>
             <td data-label="Date">${esc(formatShortDate(inv.created_at))}</td>
             <td data-label="Plan">${escapeHtml(inv.plan)}</td>
-            <td data-label="Amount">₹ ${esc(Number(inv.amount_inr).toLocaleString('en-IN', { minimumFractionDigits: 2 }))}</td>
+            <td data-label="Amount">₹ ${esc(Number(inv.amount_inr).toLocaleString('en-IN', { minimumFractionDigits: 2 }))}${inv.gst_inr ? `<div class="cell-secondary">includes ₹${esc(inv.gst_inr)} GST</div>` : ''}</td>
             <td data-label="Status"><span class="badge ${style.cls}">${escapeHtml(style.label)}</span></td>
           </tr>
         `;
@@ -10527,7 +10565,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Create Bot Flow Modal ---
   document.getElementById('open-create-bot-flow-btn')?.addEventListener('click', () => {
-    document.getElementById('new-bot-flow-channel-group').hidden = !state.socialEnabled; // Instagram flows (mc-6)
+    document.getElementById('new-bot-flow-channel-group').hidden = !state.socialEnabled || !hasWhatsapp(); // Instagram flows (mc-6)
     document.getElementById('modal-create-bot-flow')?.classList.add('open');
   });
 
@@ -10535,7 +10573,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const name = document.getElementById('new-bot-flow-name').value.trim();
     if (!name) return;
-    const channel = state.socialEnabled ? document.getElementById('new-bot-flow-channel').value : 'whatsapp';
+    const channel = !hasWhatsapp() ? 'instagram' : state.socialEnabled ? document.getElementById('new-bot-flow-channel').value : 'whatsapp';
     const restoreSubmit = withSubmitLoading(e.target, 'Creating…');
     try {
       const flow = await authFetch('/api/automation-flows', { method: 'POST', body: JSON.stringify({ name, channel }) });
@@ -10562,7 +10600,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.aiFlowBuilder = { enabled: false };
     }
     const aiBtn = document.getElementById('open-ai-flow-builder-btn');
-    if (aiBtn) aiBtn.hidden = automationView.tab !== 'flows' || !state.aiFlowBuilder.enabled;
+    if (aiBtn) aiBtn.hidden = automationView.tab !== 'flows' || !state.aiFlowBuilder.enabled || !hasWhatsapp();
   }
 
   function renderAiFlowBuilderUsage() {
@@ -12162,8 +12200,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTourInvite();
     if (state.actorRole === 'Agent') { renderHomeAttention(null); return; }
     renderHomeSetup();
-    renderSetupAssistantCard();
     renderHomeAttention(null);
+    if (!hasWhatsapp()) return;
+    renderSetupAssistantCard();
     renderHomeCampaigns();
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
     renderHomeCosts();
@@ -12197,14 +12236,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const setGuideOff = (name, off) => { guideSession[name] = off ? '1' : ''; guideSet(name, off ? '1' : null); };
 
   // Order follows what each step needs first. go = [view, settings section].
-  const SETUP_STEPS = [
+  const WHATSAPP_SETUP_STEPS = [
     { key: 'whatsapp', label: 'Connect your WhatsApp number', why: 'Nothing can be sent or received until it is connected.', action: 'Connect', go: ['settings', 'whatsapp'] },
     { key: 'template', label: 'Get your first template approved', why: 'WhatsApp needs an approved template to start a conversation or send a campaign.', action: 'Create a template', go: ['template'] },
     { key: 'contacts', label: 'Add your contacts', why: 'Campaigns go to the contacts you add or import.', action: 'Add contacts', go: ['contacts'] },
     { key: 'consent', label: 'Confirm marketing consent', why: 'Marketing messages only go to people who agreed to hear from you.', action: 'Review', go: ['settings', 'marketing-consent'] },
     { key: 'message', label: 'Send your first message', why: 'Your first campaign shows how many people your messages reach.', action: 'New campaign', go: ['campaigns'] },
-    { key: 'team', label: 'Invite your team', why: 'Share the inbox so customers get answers faster.', action: 'Invite', go: ['settings', 'team'] },
   ];
+  const INSTAGRAM_CONNECT_STEP = { key: 'instagram', label: 'Connect your Instagram account', why: 'Wasi can only see comments and DMs after you connect a Creator or Business account.', action: 'Connect', go: ['instagram'] };
+  const INSTAGRAM_SETUP_STEPS = [
+    INSTAGRAM_CONNECT_STEP,
+    { key: 'ig_rule', label: 'Add your first rule', why: 'A rule answers a comment or DM that contains your keyword.', action: 'Add a rule', go: ['instagram'] },
+    { key: 'ig_reply', label: 'Send your first reply', why: 'Comment on your post from another account to see the rule answer.', action: 'Open Instagram', go: ['instagram'] },
+  ];
+  const TEAM_SETUP_STEP = { key: 'team', label: 'Invite your team', why: 'Share the inbox so customers get answers faster.', action: 'Invite', go: ['settings', 'team'] };
+  const setupSteps = () => (!hasWhatsapp()
+    ? [...INSTAGRAM_SETUP_STEPS, TEAM_SETUP_STEP]
+    : [...WHATSAPP_SETUP_STEPS, ...(state.socialEnabled ? [INSTAGRAM_CONNECT_STEP] : []), TEAM_SETUP_STEP]);
   function goToSetupStep([view, section]) {
     switchView(view);
     if (section) document.querySelector(`.sec-nav-item[data-sec-view="${section}"]`)?.click();
@@ -12212,6 +12260,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function renderHomeSetup() {
     const card = document.getElementById('home-setup');
     if (!card) return;
+    const SETUP_STEPS = setupSteps();
     if (state.actorRole === 'Agent' || isGuideOff('setup-hidden')) { card.hidden = true; return; }
     let status;
     try { status = await authFetch('/api/analytics/setup'); } catch { card.hidden = true; return; } // a guide, not data: hide rather than show an error
@@ -12415,11 +12464,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // so it never stands between someone and what they logged in to do.
   function renderTourInvite() {
     const invite = document.getElementById('home-tour-invite');
-    if (invite) invite.hidden = isGuideOff('tour-done');
+    if (invite) invite.hidden = isGuideOff('tour-done') || !hasWhatsapp(); // the tour shows the WhatsApp pages
   }
   let tourSteps = [];
   let tourIndex = 0;
   function startTour() {
+    if (!hasWhatsapp()) return;
     if (state.currentView !== 'home') switchView('home');
     const setupShown = !document.getElementById('home-setup').hidden;
     tourSteps = window.WasiHelp.TOUR.filter((s) => !s.manageOnly || (state.actorRole !== 'Agent' && setupShown));
@@ -12805,6 +12855,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) { reportError(err); }
   }
 
+  document.getElementById('ig-see-plans').addEventListener('click', () => goToSetupStep(['settings', 'subscription']));
+
   async function renderInstagram() {
     const box = document.getElementById('ig-connect');
     const layout = document.getElementById('ig-layout');
@@ -12815,6 +12867,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     document.getElementById('ig-soon').hidden = st.enabled;
+    document.getElementById('ig-see-plans').hidden = IS_ANDROID_APP || state.actorType === 'team_member'; // only the owner can pay
     box.hidden = !st.enabled;
     if (!st.enabled) { hideIgPanels(); refreshIcons(); return; }
     const canManage = state.actorRole !== 'Agent';

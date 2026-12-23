@@ -83,6 +83,7 @@ test('UI AC1: New Flow offers Instagram; the flow is badged and its Add Step lis
   await page.fill('#new-bot-flow-name', `IG welcome ${STAMP}`);
   await page.selectOption('#new-bot-flow-channel', 'instagram');
   await page.click('#create-bot-flow-form button[type="submit"]');
+  await page.waitForSelector('#modal-create-bot-flow:not(.open)', { state: 'attached' }); // saved
   await page.waitForSelector('#bot-flow-editor-add-node-btn', { state: 'visible' });
   const saved = (await pool.query('select channel from automation_flows where name = $1', [`IG welcome ${STAMP}`])).rows[0];
   assert.equal(saved.channel, 'instagram');

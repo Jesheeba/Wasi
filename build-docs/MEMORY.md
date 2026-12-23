@@ -50,6 +50,13 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-23 - Instagram plans (owner)
+- Instagram ₹800 + GST = ₹944; Growth + Instagram ₹3,799 + GST on the ₹800 only = ₹3,943. Growth and Zeedra stay without a GST line.
+- One combined plan, not a second subscription: Wasi keeps one current plan per client.
+- `partnerPlan.instagramAllowed` decides Instagram access (plan, or `SOCIAL_CLIENTS`). AI replies on Instagram are not in either plan.
+- The current plan is the newest paid or trial subscription; an unpaid checkout never counts.
+- Open: days left on ₹944 count as full days after an upgrade; no GST invoice document or GSTIN.
+
 ## 2026-12-23 - Partner apps may record marketing consent (owner)
 - Only the key from Connect with Wasi, never an ordinary API key: the confirmation binds the business.
 - The partner must send the wording version it showed; `confirmed_by` is stored as reported, unverified.

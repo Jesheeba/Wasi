@@ -27,7 +27,9 @@ Numbers already on another WhatsApp provider can be moved to Wasi; Wasi coordina
 
 ## Pricing (INR per month, plus Meta's WhatsApp message charges at cost)
 
-- Growth - Rs 2,999/month (the one plan offered): 1 WhatsApp number, 3,000 conversations/month, shared inbox, contacts, keyword automation, broadcast campaigns, templates and tags, analytics.
+- Growth - Rs 2,999/month: 1 WhatsApp number, 3,000 conversations/month, shared inbox, contacts, keyword automation, broadcast campaigns, templates and tags, analytics.
+- Instagram - Rs 800/month + 18% GST (Rs 944 in total): Instagram comment and DM keyword rules, story reply and mention rules, bot flows, inbox, contacts. No WhatsApp.
+- Growth + Instagram - Rs 3,799/month + Rs 144 GST (Rs 3,943 in total): everything in Growth plus the Instagram features.
 
 Meta bills its WhatsApp message charges separately; Wasi passes them through at cost.
 

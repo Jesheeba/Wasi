@@ -14,12 +14,16 @@ const COUPONS = {
   SIRAH1YEAR: { amountInr: 1, plans: ['Zeedra'], expiresAt: '2026-12-31T18:30:00Z', oncePerClient: true },
 };
 
+// amountInr is what is charged: price plus the plan's GST (instagram-plans.md).
+// A coupon amount is a fixed total with no separate GST line.
+const planTotal = (planRow) => planRow.price_inr + (planRow.gst_inr || 0);
+
 function resolveCouponAmount(planRow, couponCode) {
   const code = (couponCode || '').trim().toUpperCase();
-  if (!code) return { amountInr: planRow.price_inr, couponApplied: null };
+  if (!code) return { amountInr: planTotal(planRow), gstInr: planRow.gst_inr || 0, couponApplied: null };
   const coupon = COUPONS[code];
   if (!coupon) return { amountInr: null, couponApplied: null };
-  return { amountInr: coupon.amountInr, couponApplied: code };
+  return { amountInr: coupon.amountInr, gstInr: 0, couponApplied: code };
 }
 
 // Why this client may not use a known coupon right now, or null.
@@ -33,4 +37,4 @@ async function couponRefusal(db, clientId, code, planId, now = new Date()) {
   return null;
 }
 
-module.exports = { COUPONS, resolveCouponAmount, couponRefusal };
+module.exports = { COUPONS, planTotal, resolveCouponAmount, couponRefusal };

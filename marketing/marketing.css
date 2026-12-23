@@ -219,7 +219,7 @@ html[data-theme="dark"] .step-num { background: var(--bg-muted); color: var(--te
 .step-card.highlight .step-num { background: var(--brand-strong); color: var(--on-brand); }
 
 /* ---------- Pricing ---------- */
-.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 460px)); justify-content: center; gap: 24px; align-items: stretch; }
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 340px)); justify-content: center; gap: 24px; align-items: stretch; }
 .price-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; padding: 32px 28px; display: flex; flex-direction: column; position: relative; }
 .price-card.featured { border: 2px solid var(--color-primary); box-shadow: 0 12px 32px rgba(20, 53, 24, 0.1); }
 .price-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--brand-strong); color: var(--on-brand); font-size: 0.7rem; font-weight: 600; padding: 4px 14px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
@@ -228,6 +228,7 @@ html[data-theme="dark"] .step-num { background: var(--bg-muted); color: var(--te
 .price-amount { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
 .price-amount .amt { font-size: 2.6rem; color: var(--text); }
 .price-amount .per { font-size: 0.85rem; color: var(--text-muted); }
+.price-card .price-gst { font-size: 0.8rem; color: var(--text); margin-bottom: 4px; }
 .price-card .price-note { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 22px; }
 .price-features { display: flex; flex-direction: column; gap: 11px; margin-bottom: 26px; flex: 1; }
 .price-features li { display: flex; align-items: flex-start; gap: 9px; font-size: 0.85rem; }

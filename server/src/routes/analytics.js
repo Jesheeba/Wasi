@@ -185,7 +185,14 @@ async function setupState(db, clientId) {
 }
 
 router.get('/setup', asyncHandler(async (req, res) => {
-  res.json(await setupState(req.db, req.clientId));
+  const { rows: [ig] } = await req.db.query(
+    `select
+       exists (select 1 from ig_accounts where client_id = $1 and status = 'active') as instagram,
+       exists (select 1 from ig_rules where client_id = $1) as ig_rule,
+       exists (select 1 from ig_sends where client_id = $1 and status = 'sent') as ig_reply`,
+    [req.clientId]
+  );
+  res.json({ ...(await setupState(req.db, req.clientId)), ...ig });
 }));
 
 // Per-tag contact counts + a "conversion" proxy: share of a tag's contacts

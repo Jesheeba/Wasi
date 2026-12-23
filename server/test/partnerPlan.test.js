@@ -131,7 +131,7 @@ test('AC6: Growth clients see no change; upgrading an API-only client to Growth 
   assert.equal((await (await get(clients.growth, '/api/auth/me')).json()).apiOnly, false);
   // A pending (unpaid) Growth checkout does not change anything yet ...
   await subscribe(clients.zeedra.id, 'Growth', 'pending_payment');
-  assert.equal((await get(clients.zeedra, '/api/chats')).status, 200, 'latest subscription is not active: not API-only');
+  assert.equal((await get(clients.zeedra, '/api/chats')).status, 403, 'an unpaid checkout never unlocks another plan (instagram-plans.md)');
   // ... a paid one is the latest active plan.
   await pool.query("update subscriptions set status = 'active' where client_id = $1 and plan = 'Growth'", [clients.zeedra.id]);
   assert.equal((await get(clients.zeedra, '/api/chats')).status, 200);

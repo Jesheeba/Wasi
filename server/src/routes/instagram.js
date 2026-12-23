@@ -15,6 +15,7 @@ const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const partnerPlan = require('../services/partnerPlan');
 
 const LIST_LIMIT = 50;
 const baseUrl = () => String(process.env.APP_URL || '').replace(/\/+$/, '');
@@ -36,7 +37,13 @@ const accountView = (a) => ({
 });
 
 const router = Router();
-router.use(socialMeta.requireSocialClient);
+// Off unless the plan includes Instagram (instagram-plans.md): GET /status
+// answers { enabled: false } so the app can offer the plans; everything else 403.
+router.use(asyncHandler(async (req, res, next) => {
+  if (await partnerPlan.instagramAllowed(req.clientId)) return next();
+  if (req.method === 'GET' && req.path === '/status') return res.json({ enabled: false });
+  return res.status(403).json({ error: 'Instagram is not included in your plan. Choose a plan with Instagram in Settings, Subscription.', code: 'social_not_enabled' });
+}));
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
@@ -605,7 +612,7 @@ callbackRouter.get('/', asyncHandler(async (req, res) => {
   const back = (result, n) => res.redirect(`${baseUrl()}/app?instagram=${encodeURIComponent(result)}${n != null ? `&n=${n}` : ''}#instagram`);
   const clientId = readState(req.query.state);
   if (!clientId) return back('expired');
-  if (!socialMeta.clientAllowed(clientId)) return back('not_enabled');
+  if (!(await partnerPlan.instagramAllowed(clientId))) return back('not_enabled');
   if (req.query.error || !req.query.code) return back('cancelled');
   if (!socialMeta.isConfigured()) return back('failed');
   try {

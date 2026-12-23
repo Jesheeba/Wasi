@@ -127,7 +127,7 @@
           <!-- ===== STEP 1 - ACCOUNT ===== -->
           <section class="wizard-step" data-step="1">
             <h2>Create your account</h2>
-            <p class="panel-sub">Takes less than a minute. You'll pick a plan and connect WhatsApp next.</p>
+            <p class="panel-sub">Takes less than a minute. You'll pick a plan and connect your account next.</p>
 
             <div class="form-error-banner" id="step1-error"></div>
 
@@ -187,7 +187,7 @@
           <!-- ===== STEP 2 - PLAN & PAYMENT ===== -->
           <section class="wizard-step" data-step="2" hidden>
             <h2>Choose your plan</h2>
-            <p class="panel-sub">Prices are in INR per month. WhatsApp conversation charges from Meta are billed separately.</p>
+            <p class="panel-sub">Prices are in INR per month, with GST included where it is shown. WhatsApp conversation charges from Meta are billed separately.</p>
 
             <div class="form-error-banner" id="step2-error"></div>
             <div class="form-warn-banner" id="step2-warn"></div>
@@ -215,7 +215,7 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
               <button type="button" class="btn btn-primary" id="step2-next-btn" hidden>
-                Next: Connect WhatsApp
+                Next: Connect <span id="step2-next-channel">WhatsApp</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </div>
@@ -224,7 +224,7 @@
           <!-- ===== STEP 3 - CONNECT WHATSAPP ===== -->
           <section class="wizard-step" data-step="3" hidden>
             <h2>Connect WhatsApp</h2>
-            <p class="panel-sub">This uses Meta's official Embedded Signup flow - you'll log into your own Facebook Business Manager in a popup.</p>
+            <p class="panel-sub" id="step3-sub">This uses Meta's official Embedded Signup flow - you'll log into your own Facebook Business Manager in a popup.</p>
 
             <div class="form-error-banner" id="step3-error"></div>
 
@@ -276,9 +276,9 @@
        plain refresh; neither file had ANY cache-busting before this). Bump
        both values whenever the corresponding file changes. -->
   <script src="/embeddedSignup.js?v=20261104a"></script>
-  <script src="/marketing/plans.js?v=20261214a"></script>
+  <script src="/marketing/plans.js?v=20261223a"></script>
   <script>WasiPlans.renderSignupOptions(document.getElementById('plan-options'));</script>
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script src="/marketing/signup.js?v=20261223a"></script>
+  <script src="/marketing/signup.js?v=20261223b"></script>
 </body>
 </html>

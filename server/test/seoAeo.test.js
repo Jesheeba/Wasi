@@ -91,7 +91,7 @@ test('AC6: JSON-LD parses, has Organization/WebSite/SoftwareApplication/FAQPage,
   const byType = Object.fromEntries(graph.map((n) => [n['@type'], n]));
   for (const t of ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']) assert.ok(byType[t], t);
   const plans = read('marketing/plans.js');
-  const realPrices = [...plans.matchAll(/id: '(\w+)',[^}]*?price: (\d+)/g)].map((x) => `${x[1]}:${x[2]}`).sort();
+  const realPrices = [...plans.matchAll(/id: '([^']+)',[^}]*?price: (\d+)/g)].map((x) => `${x[1]}:${x[2]}`).sort();
   const ldPrices = byType.SoftwareApplication.offers.map((o) => `${o.name}:${o.price}`).sort();
   assert.deepEqual(ldPrices, realPrices);
 });

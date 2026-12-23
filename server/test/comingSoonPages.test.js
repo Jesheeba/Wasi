@@ -62,20 +62,20 @@ async function openApp(hash = 'chat') {
   return page;
 }
 
-test('every planned page is in the nav with a Soon badge and opens a Coming soon view', async () => {
+test('Instagram is in the nav with an Add-on badge and says it is not in the plan', async () => {
   const page = await openApp();
   // The Ads badge is hidden once /api/lead-ads/status answers.
   await page.waitForSelector('.nav-item[data-view="ctwa"] .nav-soon', { state: 'hidden' });
-  assert.equal(await page.locator('.sidebar-nav .nav-soon:visible').count(), SOON.length, 'only planned pages carry Soon');
+  assert.equal(await page.locator('.sidebar-nav .nav-soon:visible').count(), SOON.length, 'only pages outside the plan carry a badge');
   for (const view of SOON) {
     const nav = page.locator(`.nav-item[data-view="${view}"]`);
     assert.equal(await nav.count(), 1, `${view} has a nav entry`);
-    assert.equal((await nav.locator('.nav-soon').textContent()).trim(), 'Soon');
+    assert.equal((await nav.locator('.nav-soon').textContent()).trim(), 'Add-on');
     await nav.click();
     await page.waitForSelector(`#view-${view}.active`);
     assert.equal(await page.evaluate(() => location.hash), `#${view}`, 'deep link updates');
     const text = await page.locator(`#view-${view}`).innerText();
-    assert.match(text, /coming soon/i, `${view} says coming soon`);
+    assert.match(text, /not in your plan yet/i, `${view} says it is not in the plan`); // instagram-plans.md
   }
   assert.equal(await page.locator('.nav-item[data-view="ctwa"] .nav-soon:visible').count(), 0, 'Ads is live');
   await page.close();

@@ -31,7 +31,7 @@ const pageView = (p) => ({
 
 const router = Router();
 router.use(requireRole('Admin', 'Manager'));
-// Same answers as socialMeta.requireSocialClient, but a partner plan (Zeedra)
+// Same answers as Instagram's gate (routes/instagram.js), but a partner plan (Zeedra)
 // also switches Lead Ads on (build-docs/features/partner-plan.md).
 router.use(asyncHandler(async (req, res, next) => {
   if (await partnerPlan.leadAdsAllowed(req.clientId)) return next();

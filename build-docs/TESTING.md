@@ -5,6 +5,12 @@
 - `metaWebhookDispatch`: its example of a failed write was a message without `from`, now a supported case; it uses a NUL character instead. Same assertions.
 - Regression, all pass (about 440 tests): webhook, echoes, calls (server and browser), consent, Hub API, flows, sequences, Instagram link, campaigns, forms, CSV import, phone duplicates, contacts delete, oneSystem, publicApiDocs.
 
+## instagram-plans, 2026-12-23
+- `instagramPlans.test.js` (9) and `instagramPlansUI.test.js` (5) map to AC1-AC11; Razorpay and Meta faked, throwaway Postgres. All pass.
+- Changed because the behaviour changed: `partnerPlan` AC6 (an unpaid checkout no longer unlocks a plan), `comingSoonPages` (Instagram badge), `settingsRedesign` and `googleLogin` (3 plans, not 1), `firstTimeGuidance` (setup status has 3 Instagram fields), `seoAeo` (plan ids with spaces). `mc6InstagramFlowsUI` read the database before the save finished; it now waits.
+- Regression, all pass: partnerConnect(UI), partnerPlan(UI), partnerTrial, partnerActionLinks, couponSirah1year, renewalCheck(UI), unpaidSignupBlock, clientSuspensionPaywall, api, teamMemberAuth, hiddenPhoneNumbers(UI), instagram(UI/Files/Rich/PostPicker), socialAccess, leadAds(UI), mc6InstagramFlows, mc6bInstagramContactLink, setupAgent, marketingConsentAttestation, publicApiDocs, seoAeo, marketingBrand, oneSystem, supportPanel, adminUiRedesign, themeAndVisualRefresh.
+- Fail the same on the commit before this one, not fixed here: partnerApiFixes (4), chatsLastAgentReplyAt source scan, settingsRedesign webhook form, firstTimeGuidance and homeDashboard Agent login, accessibility admin Health, the two Visual Editor UI tests (editor not built in this checkout). messagingServiceCoexistence gives no result on either.
+
 ## inbox-media-and-unsupported, 2026-12-23
 - `inboxMediaAndUnsupported.test.js` (9) and `inboxMediaAndUnsupportedUI.test.js` (5) map to AC1-AC9; Meta faked, local Postgres. All pass.
 - Regression, all pass: partnerApiFixes, webhookForwarding, metaWebhookDispatch, metaWebhookEchoRouting, customerLocation, optInKeywordPhase4, consentHardeningPhase1, chatsLastInboundAt, apiV1, publicApiDocs, marketingBrand, messagesApiKeyAttribution, aiAgentEnqueue, whatsappQuickWins(UI), oneSystem.

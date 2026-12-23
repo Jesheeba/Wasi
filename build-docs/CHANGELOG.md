@@ -1,3 +1,8 @@
+## feat(instagram-plans): sell Instagram on its own or with Growth (2026-12-23)
+- Plans "Instagram" (₹800 + ₹144 GST) and "Growth + Instagram" (₹3,799 + ₹144 GST) on the landing page, signup, Billing and admin. Paying switches Instagram on; no env change per client. Migration 152.
+- Instagram-only accounts see only Instagram screens and steps; WhatsApp changes answer 403 `plan_no_whatsapp`.
+- Fixed on the way: an unpaid checkout counted as the current plan (an API-only account could open the whole app by starting a checkout, and a paid client lost its message limit).
+
 ## feat(hidden-phone-numbers): receive and answer customers who hide their number (2026-12-23)
 - Messages, calls and phone replies from customers with a hidden number are saved in their own chat instead of being lost; replies, campaigns, flows and the Hub API reach them by WhatsApp user ID. Migration 151.
 - A known customer stays in the same chat; when the number becomes visible the contact gets it or is merged. Merging now also keeps running flows and sequences.

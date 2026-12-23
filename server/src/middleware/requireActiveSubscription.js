@@ -12,6 +12,10 @@
 // Connect with Wasi, and a self-made key would give unlimited API use outside
 // the partner at the partner price. Disconnect lives in /api/partner, which
 // does not use this middleware. Billing is mounted without this middleware, so it is open too.
+//
+// An Instagram-only plan (build-docs/features/instagram-plans.md) may read
+// everywhere (the lists are simply empty) but cannot change anything on the
+// WhatsApp-only routes below.
 const { serviceBlockReason } = require('../services/serviceAccess');
 const partnerPlan = require('../services/partnerPlan');
 
@@ -20,11 +24,26 @@ const API_ONLY_OPEN = new Set([
   '/api/marketing-consent', '/api/support-tickets',
 ]);
 
+const WHATSAPP_ONLY = new Set([
+  '/api/onboarding', '/api/broadcasts', '/api/templates', '/api/template-library',
+  '/api/automation-rules', '/api/sequences', '/api/whatsapp-flows', '/api/ecommerce',
+  '/api/whatsapp-tools', '/api/calls', '/api/ads',
+]);
+
 async function requireActiveSubscription(req, res, next) {
   const reason = serviceBlockReason(req.clientStatus);
   if (reason) return res.status(402).json({ error: reason });
   try {
-    if (!API_ONLY_OPEN.has(req.baseUrl) && await partnerPlan.isApiOnly(req.clientId)) {
+    const apiOnlyChecked = !API_ONLY_OPEN.has(req.baseUrl);
+    const whatsappChange = WHATSAPP_ONLY.has(req.baseUrl) && req.method !== 'GET';
+    const plan = apiOnlyChecked || whatsappChange ? await partnerPlan.activePlan(req.clientId) : null;
+    if (whatsappChange && plan && !plan.whatsapp) {
+      return res.status(403).json({
+        error: 'Your Instagram plan does not include WhatsApp. Choose Growth + Instagram in Settings, Subscription to use it.',
+        code: 'plan_no_whatsapp',
+      });
+    }
+    if (apiOnlyChecked && plan?.api_only) {
       return res.status(403).json({
         error: 'This account uses Wasi through a partner app, so this part of Wasi is not included. Upgrade to the Growth plan in Billing to use it.',
         code: 'plan_api_only',

@@ -10,7 +10,7 @@ const razorpayClient = require('../utils/razorpayClient');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
 const { findConnectApp } = require('./partner');
-const { resolveCouponAmount, couponRefusal } = require('../services/coupons');
+const { resolveCouponAmount, couponRefusal, planTotal } = require('../services/coupons');
 const partnerTrial = require('../services/partnerTrial');
 
 const router = Router();
@@ -51,7 +51,7 @@ router.post('/coupon', asyncHandler(async (req, res) => {
   if (!couponApplied) return res.status(400).json({ error: 'Invalid coupon code.' });
   const refusal = await couponRefusal(req.db, req.clientId, couponApplied, plan);
   if (refusal) return res.status(400).json({ error: refusal });
-  res.json({ couponApplied, amountInr, originalAmountInr: planRow.price_inr });
+  res.json({ couponApplied, amountInr, originalAmountInr: planTotal(planRow) });
 }));
 
 // Public plans, plus the partner plan this client is on (so it can renew it).
@@ -106,7 +106,15 @@ router.post('/checkout', asyncHandler(async (req, res) => {
     return res.status(400).json({ error: `The ${plan} plan is only available through its partner app.` });
   }
 
-  const { amountInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
+  // The Instagram-only plan would cut off a connected WhatsApp number.
+  if (!planRow.whatsapp) {
+    const { rows } = await req.db.query("select 1 from wabas where client_id = $1 and status = 'connected' limit 1", [req.clientId]);
+    if (rows[0]) {
+      return res.status(409).json({ error: 'This account has a WhatsApp number connected. Choose Growth + Instagram to keep it working.', code: 'whatsapp_connected' });
+    }
+  }
+
+  const { amountInr, gstInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
   if (couponCode && !couponApplied) {
     return res.status(400).json({ error: 'Invalid coupon code.' });
   }
@@ -117,7 +125,7 @@ router.post('/checkout', asyncHandler(async (req, res) => {
   try {
     const order = await razorpayClient.createOrder({
       amountInPaise,
-      receipt: `client_${req.clientId}_${plan}`,
+      receipt: `client_${req.clientId}_${plan}`.slice(0, 50), // Razorpay limits the length; notes carry the full plan
       notes: { client_id: req.clientId, plan, ...(couponApplied ? { coupon: couponApplied } : {}) },
     });
 
@@ -133,6 +141,7 @@ router.post('/checkout', asyncHandler(async (req, res) => {
       subscription_id: subscription.id,
       plan,
       amount_inr: amountInr,
+      gst_inr: gstInr,
       razorpay_order_id: order.id,
       coupon_code: couponApplied,
     });

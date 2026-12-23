@@ -30,6 +30,7 @@ async function withPlanFlags(client) {
   return {
     ...client,
     apiOnly,
+    whatsapp: plan ? plan.whatsapp : true, // false = Instagram-only plan (instagram-plans.md)
     partnerName: apiOnly ? plan.partner_name : null,
     partnerUrl: apiOnly ? partnerOrigin(plan) : null,
     renewal,

@@ -1,6 +1,9 @@
+// The current subscription: the newest one that was paid for (or a trial). A
+// checkout opened but not paid only counts when there is nothing else, so it
+// never hides the plan the client is on (partnerPlan.activePlan agrees).
 async function findByClientId(db, clientId) {
   const { rows } = await db.query(
-    'select * from subscriptions where client_id = $1 order by created_at desc limit 1',
+    "select * from subscriptions where client_id = $1 order by (status in ('active', 'trial', 'cancelled')) desc, created_at desc limit 1",
     [clientId]
   );
   return rows[0] || null;
@@ -31,7 +34,7 @@ async function updateByProviderRef(db, payment_provider_ref, fields) {
   return rows[0] || null;
 }
 
-// Latest subscription per client, joined with client identity - powers the
+// Current subscription per client (same choice as findByClientId), joined with client identity - powers the
 // admin Billing page (spec §5 "Billing" row). Admin-only, privileged.
 async function listAllWithClient(db) {
   const { rows } = await db.query(`
@@ -39,7 +42,7 @@ async function listAllWithClient(db) {
       s.*, c.name as client_name, c.email as client_email, c.tenant_slug
     from subscriptions s
     join clients c on c.id = s.client_id
-    order by s.client_id, s.created_at desc
+    order by s.client_id, (s.status in ('active', 'trial', 'cancelled')) desc, s.created_at desc
   `);
   return rows;
 }

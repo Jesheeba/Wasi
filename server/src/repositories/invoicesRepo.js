@@ -1,9 +1,9 @@
-async function create(db, { client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code = null }) {
+async function create(db, { client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code = null, gst_inr = 0 }) {
   const { rows } = await db.query(
-    `insert into invoices (client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code)
-     values ($1, $2, $3, $4, $5, $6)
+    `insert into invoices (client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code, gst_inr)
+     values ($1, $2, $3, $4, $5, $6, $7)
      returning *`,
-    [client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code]
+    [client_id, subscription_id, plan, amount_inr, razorpay_order_id, coupon_code, gst_inr]
   );
   return rows[0];
 }

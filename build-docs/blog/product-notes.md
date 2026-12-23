@@ -23,7 +23,7 @@ General rules for every post:
 - Company: **Sirah Digital**, India.
 - Site: https://wasi.sirahagents.com
 - Plan and price (source of truth: `marketing/plans.js`, landing JSON-LD in `marketing/index.html`):
-  - One plan only: **Growth, ₹2,999 / month** (INR). Card note: "1 WABA number · 3,000 conversations/mo".
+  - **Growth, ₹2,999 / month** (INR). Since 2026-12-23 also Instagram (₹800 + GST = ₹944) and Growth + Instagram (₹3,943 with GST). Card note: "1 WABA number · 3,000 conversations/mo".
   - Card features, exact: "1 WhatsApp number", "3,000 conversations / month", "Shared chat inbox", "Contacts & CRM", "Keyword automation", "Broadcast campaigns", "Message templates & tags", "Analytics dashboard".
   - Starter and Scale are no longer sold (owner, 2026-12-14). Do not mention them.
   - Landing copy: "All prices in INR per month. WhatsApp conversation charges from Meta are billed separately and pass through at cost."

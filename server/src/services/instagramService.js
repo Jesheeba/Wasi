@@ -4,6 +4,7 @@
 const { pool } = require('../db/pool');
 const { PERSON_ACTED_SQL } = require('./aiAgent/handoverOffer');
 const socialMeta = require('../utils/socialMeta');
+const partnerPlan = require('./partnerPlan');
 const { decrypt } = require('../utils/encryption');
 const crypto = require('crypto');
 const objectStorage = require('../utils/objectStorage');
@@ -225,7 +226,7 @@ async function handleInstagramEntry(entry) {
   const account = rows[0];
   // Ids only, never message text: shows an id mismatch instead of a silent drop.
   if (!account) console.warn('[instagram] event for an unknown account', { entryId: str(entry.id), events: events.length });
-  if (!account || !socialMeta.clientAllowed(account.client_id)) return;
+  if (!account || !(await partnerPlan.instagramAllowed(account.client_id))) return;
   // A reaction to one of our messages: shown on that message in the thread.
   for (const r of reactions) {
     await pool.query('update ig_sends set customer_reaction = $3 where account_id = $1 and provider_id = $2', [account.id, r.mid, r.emoji]);

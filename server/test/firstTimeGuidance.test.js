@@ -67,7 +67,7 @@ after(async () => {
 
 test('AC1: a fresh account sees the checklist with nothing ticked, WhatsApp first', async () => {
   const body = await setup(fresh.token).then((r) => r.json());
-  assert.deepEqual(body, { whatsapp: false, template: false, contacts: false, message: false, team: false, consent: false });
+  assert.deepEqual(body, { whatsapp: false, template: false, contacts: false, message: false, team: false, consent: false, instagram: false, ig_rule: false, ig_reply: false });
   const { ctx, page } = await login(fresh.email);
   await page.waitForSelector('#home-setup:not([hidden]) .setup-item');
   assert.equal(await page.textContent('#home-setup-progress'), '0 of 6 done');
