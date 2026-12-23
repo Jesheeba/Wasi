@@ -572,6 +572,8 @@ async function handleInboundMessages(waba, value) {
         // the public part (kind, mime_type, filename, caption) below and download
         // the file through GET /api/v1/messages/{id}/media.
         media: _media,
+        // undelivered_at (migration 153) - outbound login codes only.
+        undelivered_at: _undeliveredAt,
         ...forwardableMessage
       } = inserted;
       await enqueueForwards(waba, 'message.received', {

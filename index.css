@@ -1352,6 +1352,9 @@ audio.msg-media { width: 260px; }
 .msg-status {
   font-weight: 600;
 }
+.msg-status[data-status="undelivered"] {
+  color: var(--danger);
+}
 .msg-status[data-status="read"] {
   color: var(--wa-tick-read, #34b7f1); /* V1 Component Specs §16 */
 }

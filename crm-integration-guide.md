@@ -359,6 +359,13 @@ four are live and wired into `enqueueForwards`
 `message.status` wasn't forwarded yet; that was corrected once it shipped
 (migration `032_widen_forward_events.js`).
 
+**Login code not delivered** (`message.undelivered`): sent once when a one-time
+code (Authentication template) has no delivery confirmation after about 11
+minutes. WhatsApp drops a code after 10 minutes without a `failed` status, so
+`message.status` stays at `sent`. Data: `message_id`, `wasi_message_id`, `to`,
+`template`, `sent_at`, `reason` (`delivery_not_confirmed`). A later `delivered`
+status corrects it. Switch the event on in Settings > Webhook.
+
 **Completed WhatsApp Forms** arrive as a normal `message.received`. Its
 `body` is readable text ("Form submitted: <form>" followed by one
 "Label: answer" line per field). Its `interactive` field is

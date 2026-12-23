@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 82. Login codes that never arrived (migration 153 first, then deploy)
+1. Apply migration 153 on production, then deploy.
+2. Admin > demo account > forwarding: tick `message.undelivered` for LexDraft (it is off for every existing account).
+3. Turn off internet on the phone with 9092766740 and send it a login code from LexDraft. After 11-12 minutes Home shows "Login code to 919092766740 from LEXDRAFT ... was not delivered" and the chat shows "Not delivered".
+4. LexDraft's webhook got one `message.undelivered` for that code.
+5. Turn the phone back on and send a new code: it arrives and shows delivered.
+
 ## 81. Instagram plans (migrations 151 and 152 first, then deploy)
 1. Open the pricing page: three plans; Instagram shows ₹800 + ₹144 GST = ₹944, Growth + Instagram ₹3,943.
 2. Sign up with a new email, choose Instagram: Razorpay asks for exactly ₹944. After paying, step 3 is "Connect Instagram".

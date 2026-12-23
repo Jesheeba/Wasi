@@ -5,6 +5,11 @@
 - `metaWebhookDispatch`: its example of a failed write was a message without `from`, now a supported case; it uses a NUL character instead. Same assertions.
 - Regression, all pass (about 440 tests): webhook, echoes, calls (server and browser), consent, Hub API, flows, sequences, Instagram link, campaigns, forms, CSV import, phone duplicates, contacts delete, oneSystem, publicApiDocs.
 
+## undelivered-login-codes, 2026-12-23
+- `undeliveredLoginCodes.test.js` (6) maps to AC1-AC7; throwaway Postgres, local webhook receiver, browser check of Home and the chat. All pass. Migration 153 run up, down, up.
+- Regression, all pass: webhookForwarding, sendRetryQueue, partnerConnect, metaWebhookDispatch, messagesApiKeyAttribution, publicApiDocs, apiV1, leadAds, partnerApiFixes, hiddenPhoneNumbers, apiV1AuthenticationTemplateSend, oneSystem, needsPersonAlert.
+- 6 tests in chatUiPass (2, 3, 5, 9), homeDashboard (Agent login) and settingsRedesign (webhook form) fail, and fail the same on the commit before this one. Not fixed here.
+
 ## instagram-plans, 2026-12-23
 - `instagramPlans.test.js` (9) and `instagramPlansUI.test.js` (5) map to AC1-AC11; Razorpay and Meta faked, throwaway Postgres. All pass.
 - Changed because the behaviour changed: `partnerPlan` AC6 (an unpaid checkout no longer unlocks a plan), `comingSoonPages` (Instagram badge), `settingsRedesign` and `googleLogin` (3 plans, not 1), `firstTimeGuidance` (setup status has 3 Instagram fields), `seoAeo` (plan ids with spaces). `mc6InstagramFlowsUI` read the database before the save finished; it now waits.

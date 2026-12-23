@@ -1425,6 +1425,15 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="msg-tooltip" role="tooltip">${escapeHtml(reason)}<br>${lines.map(escapeHtml).join('<br>')}</span>
         </span>`;
     }
+    // A login code Meta never confirmed (undelivered-login-codes.md). No Retry:
+    // the code has expired, so the app has to send a new one.
+    if (m.status === 'sent' && m.undelivered_at) {
+      return `
+        <span class="msg-status-wrap" data-status="undelivered" tabindex="0">
+          <span class="msg-status" data-status="undelivered">⚠ Not delivered</span>
+          <span class="msg-tooltip" role="tooltip">The phone could not be reached in time. This code has expired, send a new one.<br>${lines.map(escapeHtml).join('<br>')}</span>
+        </span>`;
+    }
     const tick = { pending: '🕒', sent: '✓', delivered: '✓✓', read: '✓✓' }[m.status] || '';
     return `
       <span class="msg-status-wrap" data-status="${m.status}" tabindex="0">
@@ -11486,6 +11495,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const CLIENT_WEBHOOK_EVENTS = [
     { value: 'message.received', label: 'Message received (a customer’s reply)' },
     { value: 'message.status', label: 'Message status (sent / delivered / read / failed)' },
+    { value: 'message.undelivered', label: 'Login code not delivered (phone not reached in time)' },
     { value: 'message_template_status_update', label: 'Template status update (approved / rejected)' },
     { value: 'account_update', label: 'Account update' },
     { value: 'lead.received', label: 'New lead from a Facebook / Instagram lead form' },
@@ -12083,6 +12093,13 @@ document.addEventListener('DOMContentLoaded', () => {
     switchView('chat');
     document.querySelector(`.queue-tab-btn[data-queue-filter="${queue}"]`)?.click();
   }
+  // Login codes of the last 24 hours that never reached the phone
+  // (build-docs/features/undelivered-login-codes.md).
+  let undeliveredCodes = [];
+  async function loadUndeliveredCodes() {
+    try { undeliveredCodes = await authFetch('/api/chats/undelivered-codes'); } catch { undeliveredCodes = []; }
+  }
+  const UNDELIVERED_SHOWN = 5;
   function renderHomeAttention(daily) {
     const host = document.getElementById('home-attention');
     if (!host) return;
@@ -12096,6 +12113,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (needsPerson) host.append(attentionItem('hand', `${ovPlural(needsPerson, 'chat needs', 'chats need')} a person (the assistant handed over)`, 'Open', () => openChatQueue('needs-person'), 'warning'));
     const today = daily && daily.series[daily.series.length - 1];
     if (today && today.failed) host.append(attentionItem('alert-circle', `${ovPlural(today.failed, 'message', 'messages')} could not be delivered today`, 'See why', () => switchView('analytics'), 'danger'));
+    undeliveredCodes.slice(0, UNDELIVERED_SHOWN).forEach((c) => {
+      const at = new Date(c.sent_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+      host.append(attentionItem('smartphone', `Login code to ${phoneLabel(c.phone)}${c.app_name ? ` from ${c.app_name}` : ''} at ${at} was not delivered. Their phone could not be reached in time.`, 'Open chat', () => openChatById(c.chat_id), 'warning'));
+    });
+    const moreCodes = undeliveredCodes.length - UNDELIVERED_SHOWN;
+    if (moreCodes > 0) {
+      const more = document.createElement('p');
+      more.className = 'attention-text';
+      more.textContent = `and ${ovPlural(moreCodes, 'more login code', 'more login codes')} not delivered in the last 24 hours`;
+      host.append(more);
+    }
     if (!host.children.length) {
       const ok = document.createElement('div');
       ok.className = 'attention-empty';
@@ -12198,7 +12226,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     document.getElementById('home-greeting').textContent = name ? `${greeting}, ${name.split(' ')[0]}` : greeting;
     renderTourInvite();
-    if (state.actorRole === 'Agent') { renderHomeAttention(null); return; }
+    const codes = hasWhatsapp() ? loadUndeliveredCodes() : null;
+    if (state.actorRole === 'Agent') { await codes; renderHomeAttention(null); return; }
     renderHomeSetup();
     renderHomeAttention(null);
     if (!hasWhatsapp()) return;
@@ -12206,6 +12235,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderHomeCampaigns();
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
     renderHomeCosts();
+    await codes;
+    renderHomeAttention(null);
     const daily = await renderOverview('home');
     if (daily) renderHomeAttention(daily);
   }

@@ -48,6 +48,8 @@ router.get('/:id/status', asyncHandler(async (req, res) => {
     meta_error_code: message.meta_error_code,
     meta_message_id: message.meta_message_id,
     sent_at: message.sent_at,
+    // A login code with no delivery update in time; null once it is delivered.
+    undelivered_at: message.status === 'sent' ? message.undelivered_at : null,
     // Set while a send is queued for retry (status stays 'pending').
     next_retry_at: message.next_retry_at || null,
     retry_count: message.retry_count || 0,

@@ -737,3 +737,9 @@ further since the account was confirmed working.
   (the manual Paid/Unpaid runner would send its own messages).
 - Fixed in the same change: the webhook's second confirmation of a trial payment restarted the
   month from today (lost trial days). Period start is now computed without the order's own row.
+
+## 2026-12-23 - Undelivered login codes (owner approved all three parts)
+- Meta drops an Authentication message after 10 minutes without promising a failed webhook, and delivers it only to the primary phone. Wasi waits 11 minutes, then flags it.
+- `messages.status` stays `sent` (no new status value); `undelivered_at` carries the flag, so a late "delivered" needs no special case.
+- New event `message.undelivered` instead of a new `message.status` value: connected apps must not break. Off for existing accounts; new webhook setups and new partner connections get it.
+- Login codes only. Utility and marketing messages can still arrive for up to 30 days, so "not delivered" would be wrong for them.

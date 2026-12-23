@@ -422,10 +422,12 @@ X-RateLimit-Reset: 41</code></pre>
   "meta_error_code": null,
   "meta_message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAERgS...",
   "sent_at": "2026-12-04T09:30:00.000Z",
+  "undelivered_at": null,
   "next_retry_at": null,
   "retry_count": 0
 }</code></pre>
           <p><code>status</code> moves through <code>pending</code> &rarr; <code>sent</code> &rarr; <code>delivered</code> &rarr; <code>read</code>, or ends at <code>failed</code> with <code>error_reason</code> and Meta's <code>meta_error_code</code>. <code>read</code> is reported only when the customer has read receipts turned on. For real-time updates, use the <code>message.status</code> webhook instead of polling.</p>
+          <p><code>undelivered_at</code> is set when a one-time code had no delivery confirmation after about 11 minutes. See <a href="#webhooks"><code>message.undelivered</code></a>.</p>
         </section>
 
         <section id="customer-files" class="docs-section">
@@ -762,6 +764,23 @@ http_response_code(200);</code></pre>
   }
 }</code></pre>
           <p><code>message_id</code> is WhatsApp's id: match it to <code>meta_message_id</code> from the send response. <code>wasi_message_id</code> is the <code>id</code> the send returned, so a send that was queued (<code>202</code>, no WhatsApp id yet) can be matched too; it is <code>null</code> for a message not sent through Wasi. <code>status</code> is <code>sent</code>, <code>delivered</code>, <code>read</code> or <code>failed</code>; <code>error</code> is <code>null</code> unless the status is <code>failed</code>. Each transition is delivered once.</p>
+
+          <h3><code>message.undelivered</code></h3>
+          <p>A one-time code (Authentication template) had no delivery confirmation after about 11 minutes. WhatsApp stops trying to deliver a code after 10 minutes and sends no failure for it, so <code>message.status</code> stays at <code>sent</code>.</p>
+<pre class="docs-code"><code>{
+  "event": "message.undelivered",
+  "data": {
+    "message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAERgS...",
+    "wasi_message_id": "4f7c2a1e-9b3d-4e6f-8a21-5c0d9e7b3f12",
+    "to": "919876543210",
+    "template": "login_otp",
+    "sent_at": "2026-12-04T09:30:00.000Z",
+    "reason": "delivery_not_confirmed",
+    "waba_id": "987654321098765",
+    "enqueued_at": "2026-12-04T09:41:20.118Z"
+  }
+}</code></pre>
+          <p>Sent once per code. If WhatsApp confirms delivery later, you still get the normal <code>message.status</code> <code>delivered</code>. Do not make the user wait for this event: show "Resend code" or an SMS or email option when no <code>delivered</code> status arrives within about 30 seconds.</p>
 
           <h3><code>message_template_status_update</code></h3>
           <p>Meta approved, rejected, paused or disabled one of your templates. <code>data</code> is Meta's notification as sent, plus <code>wasi_template_id</code>, <code>waba_id</code> and <code>enqueued_at</code>:</p>

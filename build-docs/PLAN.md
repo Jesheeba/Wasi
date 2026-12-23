@@ -290,3 +290,7 @@ first, then gets that kind's own minimal send UI).
   complete 2026-12-08 (owner: "yes build", 30-day cutoff, red unticked).
   Recipient list with colours and tick boxes on the campaign Review step;
   unticked contacts left out on the server.
+
+- [undelivered-login-codes](features/undelivered-login-codes.md) -
+  built 2026-12-23 (owner approved): flag, webhook event and Home notice for
+  login codes that never arrived. Migration 153. Live check pending (MANUAL_TESTS #82).

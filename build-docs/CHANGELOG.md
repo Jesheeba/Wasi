@@ -1,3 +1,6 @@
+## feat(undelivered-login-codes): say when a login code never arrived (2026-12-23)
+- A login code with no delivery update after 11 minutes shows "Not delivered" in the chat and on Home (app, number, time), and sends a new webhook event `message.undelivered` to accounts that switch it on. A late "delivered" corrects it. Migration 153.
+
 ## feat(instagram-plans): sell Instagram on its own or with Growth (2026-12-23)
 - Plans "Instagram" (₹800 + ₹144 GST) and "Growth + Instagram" (₹3,799 + ₹144 GST) on the landing page, signup, Billing and admin. Paying switches Instagram on; no env change per client. Migration 152.
 - Instagram-only accounts see only Instagram screens and steps; WhatsApp changes answer 403 `plan_no_whatsapp`.

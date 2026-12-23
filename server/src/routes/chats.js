@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const chatsRepo = require('../repositories/chatsRepo');
+const undeliveredCodesRepo = require('../repositories/undeliveredCodesRepo');
 const contactsRepo = require('../repositories/contactsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
 const chatNotesRepo = require('../repositories/chatNotesRepo');
@@ -54,6 +55,12 @@ router.get('/needs-person', requireRole('Admin', 'Manager', 'Agent'), asyncHandl
     [req.clientId]
   );
   res.json(rows);
+}));
+
+// Home notice: login codes of the last 24 hours that never arrived
+// (build-docs/features/undelivered-login-codes.md).
+router.get('/undelivered-codes', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
+  res.json(await undeliveredCodesRepo.listRecent(req.db, req.clientId));
 }));
 
 router.get('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
