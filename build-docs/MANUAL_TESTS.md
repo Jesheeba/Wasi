@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 78. Marketing consent from Zeedra (migration 150 first, then deploy)
+1. Apply migration 150 on production, then deploy.
+2. With a Zeedra test tenant's key, `GET /api/v1/account`: `marketing_consent.confirmed` is false and `statement.text` is the full wording.
+3. In Zeedra, confirm as the owner: the same call now says true with a time.
+4. With the demo account's own API key, the PUT answers 403 `partner_key_required`.
+5. Withdraw in Zeedra: `confirmed` is false again.
+
 ## 76. Zeedra tenants sent back to Zeedra (after deploy, no migration)
 1. Log in to https://wasi.sirahagents.com/app as a Zeedra tenant (e.g. the Sirah Digital Zeedra test account).
 2. Expect only "Your account is managed in Zeedra", a "Go to Zeedra" button that opens https://zeedra.sirahdigital.in, and Log out; no CRM, no billing or Facebook buttons.

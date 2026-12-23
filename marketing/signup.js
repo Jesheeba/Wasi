@@ -160,6 +160,7 @@
         <li>create, change and delete your message templates</li>
         <li>read leads from the Facebook Pages you connect in Wasi</li>
         <li>receive your incoming messages and delivery updates</li>
+        <li>record your marketing consent confirmation when you give it in ${name}</li>
       </ul>
       <p class="panel-sub">You can disconnect ${name} at any time in Wasi, under Settings &gt; Developer.</p>
       ${c.otherWebhookUrl ? `<label class="partner-webhook-ok"><input type="checkbox" id="partner-replace-webhook" />

@@ -26,6 +26,9 @@ const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const partnerPlan = require('../services/partnerPlan');
 const renewalCheck = require('../services/renewalCheck');
 const leadAds = require('./leadAds');
+const marketingConsentRepo = require('../repositories/marketingConsentRepo');
+const auditLogRepo = require('../repositories/auditLogRepo');
+const { ACCOUNT_CONSENT_VERSION, ACCOUNT_CONSENT_STATEMENT } = require('../utils/consentStatement');
 
 const router = Router();
 
@@ -60,24 +63,81 @@ async function messagingLimitForApi(clientId) {
   };
 }
 
+// Marketing consent for accounts managed in a partner app
+// (partner-marketing-consent.md). The statement is returned so the partner
+// shows the exact text that gets stored.
+function consentForApi(current) {
+  const confirmed = current?.event === 'attested';
+  return {
+    confirmed,
+    confirmed_at: confirmed ? current.created_at : null,
+    statement: { version: ACCOUNT_CONSENT_VERSION, text: ACCOUNT_CONSENT_STATEMENT },
+  };
+}
+
+const marketingConsentSchema = z.object({
+  confirmed: z.boolean(),
+  confirmed_by: z.string().trim().min(1).max(200),
+  statement_version: z.string().max(40).optional(),
+}).strict().refine((b) => !b.confirmed || b.statement_version, {
+  path: ['statement_version'], message: 'Required when confirmed is true: the version of the statement the business accepted.',
+});
+
+router.put('/marketing-consent', asyncHandler(async (req, res) => {
+  // It binds the business legally, so an ordinary API key is not enough: only
+  // the key the business gave a partner through Connect with Wasi.
+  const { rowCount } = await pool.query(
+    'select 1 from partner_connections where api_key_id = $1 and client_id = $2 and revoked_at is null', [req.apiKeyId, req.clientId]);
+  if (!rowCount) {
+    return sendApiError(res, 403, 'partner_key_required', 'Only a partner app connected through Connect with Wasi can set this. Otherwise the account owner or an Admin confirms it in Settings > Marketing consent.');
+  }
+  const { confirmed, confirmed_by: actorName, statement_version: version } = marketingConsentSchema.parse(req.body);
+  if (confirmed && version !== ACCOUNT_CONSENT_VERSION) {
+    return sendApiError(res, 409, 'statement_outdated', 'The statement wording has changed. Show the current text from GET /api/v1/account and ask the business to accept it again.');
+  }
+
+  let current = await marketingConsentRepo.getCurrent(pool, req.clientId);
+  const wasConfirmed = current?.event === 'attested';
+  const unchanged = confirmed ? wasConfirmed && current.statement_version === version : !wasConfirmed;
+  if (!unchanged) {
+    current = await marketingConsentRepo.record(pool, req.clientId, {
+      event: confirmed ? 'attested' : 'withdrawn',
+      statementVersion: ACCOUNT_CONSENT_VERSION,
+      statementText: ACCOUNT_CONSENT_STATEMENT,
+      actorType: 'partner',
+      actorName,
+      apiKeyId: req.apiKeyId,
+    });
+    await auditLogRepo.record({
+      actor_type: 'api_key', actor_id: req.apiKeyId,
+      action: confirmed ? 'marketing_consent_attested' : 'marketing_consent_withdrawn',
+      target: `${req.clientId}: partner, reported as ${actorName}, statement ${ACCOUNT_CONSENT_VERSION}`,
+    });
+  }
+  res.json({ marketing_consent: consentForApi(current) });
+}));
+
 router.get('/', asyncHandler(async (req, res) => {
-  const [waba, { rows: [client] }, renewal] = await Promise.all([
+  const [waba, { rows: [client] }, renewal, consent] = await Promise.all([
     wabasRepo.findByClientId(req.clientId),
     pool.query('select status, trial_ends_at from clients where id = $1', [req.clientId]),
     renewalCheck.status(req.clientId),
+    marketingConsentRepo.getCurrent(pool, req.clientId),
   ]);
+  const marketingConsent = consentForApi(consent);
   // Partner trial (partner-trial.md): the end of the free days, null when not on trial.
   const trialEndsAt = client?.status === 'trial' ? client.trial_ends_at : null;
   // Renewal check (renewal-check.md): end of the paid month; the account is
   // blocked GRACE_DAYS later unless paid. Null for offline billing.
   const paidUntil = renewal ? renewal.paidUntil : null;
   if (!waba) {
-    return res.json({ client_id: req.clientId, connected: false, status: 'not_connected', trial_ends_at: trialEndsAt, paid_until: paidUntil });
+    return res.json({ client_id: req.clientId, connected: false, status: 'not_connected', trial_ends_at: trialEndsAt, paid_until: paidUntil, marketing_consent: marketingConsent });
   }
   res.json({
     client_id: req.clientId,
     trial_ends_at: trialEndsAt,
     paid_until: paidUntil,
+    marketing_consent: marketingConsent,
     connected: waba.status === 'connected',
     status: waba.status,
     display_name: waba.display_name || null,

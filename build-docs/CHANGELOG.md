@@ -1,3 +1,7 @@
+## feat(partner-marketing-consent): partner apps record marketing consent (2026-12-23)
+- `PUT /api/v1/account/marketing-consent` (partner-connection keys only) and `marketing_consent` with the exact wording in `GET /api/v1/account`, so Zeedra tenants can confirm or withdraw without the Wasi app. Migration 150.
+- The Allow screen says the partner can record it; Settings names who confirmed in the partner app.
+
 ## feat(lead-ads): Lead Ads on for every account (2026-12-22)
 - `partnerPlan.leadAdsAllowed` is true for all; `SOCIAL_CLIENTS` gates Instagram only.
 - CRM: the Ads page's Lead forms tab and Soon badge follow `/api/lead-ads/status`, not Instagram's.

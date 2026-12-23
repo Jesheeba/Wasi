@@ -44,6 +44,12 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-23 - Partner apps may record marketing consent (owner)
+- Only the key from Connect with Wasi, never an ordinary API key: the confirmation binds the business.
+- The partner must send the wording version it showed; `confirmed_by` is stored as reported, unverified.
+- Open: the partner's written promise that only an owner/admin confirms; legal review of the wording (still draft).
+- Open: `marketing/privacy.html` does not cover partner apps, and its AI and hosting statements are out of date. Draft: `build-docs/legal/privacy-policy-changes-draft.md`, not published. No AI on client accounts before it is.
+
 ## 2026-12-21 - Meta `page` webhook now points at Wasi (owner asked)
 - Social app 1671800907458020: `page` (leadgen, messages, feed) moved from
   `https://sirah-crm-tfvi.vercel.app/api/meta/leadgen` to `https://wasi.sirahagents.com/webhooks/meta-social`.

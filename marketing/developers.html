@@ -571,6 +571,11 @@ X-RateLimit-Reset: 41</code></pre>
   "verified_at": "2026-10-01T06:12:00.000Z",
   "trial_ends_at": null,
   "paid_until": "2027-01-20T09:30:00.000Z",
+  "marketing_consent": {
+    "confirmed": false,
+    "confirmed_at": null,
+    "statement": { "version": "v1", "text": "I confirm that my business only sends ..." }
+  },
   "messaging_limit": {
     "tier": "TIER_1K",
     "unlimited": false,
@@ -583,6 +588,17 @@ X-RateLimit-Reset: 41</code></pre>
           <p>Meta caps how many different people a number can message first (outside an open 24-hour window) per rolling 24 hours, and rejects sends over the cap. <code>used_last_24h</code> is Wasi's estimate from messages sent through Wasi; send in batches that fit <code>remaining</code>.</p>
           <p><code>trial_ends_at</code> is the end of a free trial when the account is on one (accounts that signed up through a partner app), otherwise <code>null</code>. After it the API answers <code>402</code> until the plan is paid.</p>
           <p><code>paid_until</code> is the end of the month paid through Wasi (<code>null</code> when billing is arranged with the Wasi team). Three days after it, unless the next month is paid, the API answers <code>402 subscription_suspended</code>; paying lifts it at once.</p>
+          <p><code>marketing_consent</code> says whether the business has confirmed that it collects opt-in, which lets Marketing templates reach contacts with no recorded choice. <code>confirmed_at</code> is <code>null</code> when not confirmed or withdrawn. <code>statement</code> is the full text the business accepts.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-put">PUT</span> /api/v1/account/marketing-consent</p>
+<pre class="docs-code"><code>{ "confirmed": true, "confirmed_by": "priya@example.com", "statement_version": "v1" }</code></pre>
+          <p>For partner apps connected through Connect with Wasi, whose users manage their account in the partner's app. It has the same effect as Settings &gt; Marketing consent. Returns <code>{ "marketing_consent": { ... } }</code> as above.</p>
+          <ul>
+            <li>Show <code>statement.text</code> from <code>GET /api/v1/account</code> exactly as returned, next to a box that is not ticked in advance, and only to the owner or an admin of the business. Never confirm on their behalf.</li>
+            <li><code>confirmed_by</code> (required, up to 200 characters) is the name or email of the person who confirmed or withdrew. <code>statement_version</code> is the version they saw; it is required to confirm.</li>
+            <li><code>"confirmed": false</code> withdraws it. Contacts who opted out are never sent Marketing templates, confirmed or not.</li>
+            <li>Errors: <code>403 partner_key_required</code> (this is not a partner app's key), <code>409 statement_outdated</code> (the wording changed: show the new text and ask again).</li>
+          </ul>
 
           <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/account/rate-limit</p>
           <p>The API's request limit as a fixed reference (<code>limit_per_minute</code>, <code>window_seconds</code>). Prefer the <code>X-RateLimit-*</code> headers, which are live.</p>
@@ -787,11 +803,13 @@ http_response_code(200);</code></pre>
               <tr><td>403</td><td><code>client_id_mismatch</code></td><td>The <code>client_id</code> you sent is not this key's account. Remove it.</td></tr>
               <tr><td>403</td><td><code>feature_not_enabled</code></td><td>This feature is not turned on for your account.</td></tr>
               <tr><td>403</td><td><code>social_not_enabled</code></td><td>Lead forms (Facebook Lead Ads) are not switched on for this account.</td></tr>
+              <tr><td>403</td><td><code>partner_key_required</code></td><td>Only a partner app connected through Connect with Wasi can set marketing consent by API. Otherwise confirm it in Settings &gt; Marketing consent.</td></tr>
               <tr><td>404</td><td><code>not_found</code>, <code>template_not_found</code>, <code>message_not_found</code>, <code>conversation_not_found</code>, <code>contact_not_found</code>, <code>subscription_not_found</code>, <code>media_not_found</code></td><td>Wrong id or name, or it belongs to another account. For a template made directly in Meta's tools, open Templates in Wasi and sync first.</td></tr>
               <tr><td>409</td><td><code>idempotency_key_in_progress</code></td><td>A request with this <code>Idempotency-Key</code> is still running. Retry in a few seconds.</td></tr>
               <tr><td>409</td><td><code>session_window_closed</code></td><td>More than 24 hours since the customer last wrote. Send a template instead.</td></tr>
               <tr><td>409</td><td><code>template_not_approved</code></td><td>Wait for Meta's approval, or use an approved template.</td></tr>
               <tr><td>409</td><td><code>consent_required</code></td><td>Marketing template to a contact with no recorded opt-in. Record the opt-in, or confirm consent collection in Settings &gt; Marketing consent.</td></tr>
+              <tr><td>409</td><td><code>statement_outdated</code></td><td>The marketing consent wording changed. Show the current text from <code>GET /api/v1/account</code> and ask again.</td></tr>
               <tr><td>409</td><td><code>contact_opted_out</code></td><td>The contact opted out. Do not retry.</td></tr>
               <tr><td>409</td><td><code>auth_code_invalid</code>, <code>auth_code_required</code></td><td>Authentication template: pass exactly one code of at most 15 characters.</td></tr>
               <tr><td>409</td><td><code>limited_time_offer_expiration_required</code></td><td>Send <code>limitedTimeOfferExpirationMs</code> for this offer template.</td></tr>

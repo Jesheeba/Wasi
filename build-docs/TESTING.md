@@ -1,5 +1,10 @@
 # Testing
 
+## partner-marketing-consent, 2026-12-23
+- `partnerMarketingConsent.test.js` AC1-AC11: 11 acceptance criteria, all pass. Migration 150 run up, down, up on a fresh local Postgres.
+- Regression, all pass: publicApiDocs, marketingBrand, marketingConsentAttestation, partnerConnect, partnerPlan, partnerActionLinks, partnerTrial, partnerApiFixes, hubApiIdempotency, apiV1, renewalCheck, consentHardeningPhase1/2, optInKeywordPhase4.
+- `partnerConnect` AC2 failed before this change too: it expected Lead Ads off for an unconnected account, out of date since 3461c5f turned them on for everyone. Test line corrected.
+
 ## consent-answer-words, 2026-12-21
 - `consentAnswerWords.test.js` AC1-AC5: 5/5. Mutation check: against the old word lists 3 of 5 fail.
 - Regression on a local embedded Postgres (npm test's activate helper): optInKeywordPhase4, consentHardeningPhase1/2, consentTracking, marketingConsentAttestation, consentAnswerWords: 40/40. `optInKeywordPhase4` test 1 changed: it asserted "yes" opts in, which was the bug.

@@ -181,6 +181,13 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   or `{"purpose": "facebook_pages"}` returns a URL your user opens to pay the
   plan or connect Facebook Pages without a Wasi login. It works even when the
   account answers 402; a link works once, for 30 minutes.
+- **Marketing consent from a partner app**: `PUT /api/v1/account/marketing-consent`
+  with `{"confirmed": true, "confirmed_by": "<name or email>", "statement_version": "v1"}`
+  does what Settings > Marketing consent does; `"confirmed": false` withdraws.
+  Only a key issued by Connect with Wasi may call it (403
+  `partner_key_required`). The wording and its version are in
+  `marketing_consent.statement` of `GET /api/v1/account`; an old version is
+  409 `statement_outdated`. Opted-out contacts stay blocked.
 - **Rate limits**: every `/api/v1/*` response carries live
   `X-RateLimit-Limit` / `X-RateLimit-Remaining` / `X-RateLimit-Reset`
   headers so a well-behaved integration can self-throttle before hitting a

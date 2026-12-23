@@ -108,8 +108,8 @@ test('AC2: Allow returns a code; the exchange gives a working key and webhook se
   assert.equal(key.app_name, 'Zeedra');
 
   const leadsStatus = (await (await call(clients.ready, 'GET', '/api/lead-ads/status')).json()).enabled;
-  assert.equal(leadsStatus, true, 'a connected partner app turns Lead Ads on without SOCIAL_CLIENTS');
-  assert.equal((await (await call(clients.nowaba, 'GET', '/api/lead-ads/status')).json()).enabled, false);
+  assert.equal(leadsStatus, true, 'Lead Ads is on for a connected partner account');
+  assert.equal((await (await call(clients.nowaba, 'GET', '/api/lead-ads/status')).json()).enabled, true, 'Lead Ads is on for every account since 2026-12-22');
   const list = await (await call(clients.ready, 'GET', '/api/partner/connections')).json();
   assert.equal(list.length, 1);
   assert.equal(list[0].partner, 'zeedra');

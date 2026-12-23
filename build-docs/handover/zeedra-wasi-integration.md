@@ -156,6 +156,8 @@ signing. Full field lists: https://wasi.sirahagents.com/developers
 | Delete template | `DELETE /api/v1/templates/{id}` → 204 |
 | Send | `POST /api/v1/messages` (send `Idempotency-Key: <Zeedra's message id>` so a retry never sends twice) |
 | One-time link for the tenant (pay, connect Facebook Pages) | `POST /api/v1/account/links` `{ "purpose": "pay" \| "facebook_pages" }` → `{ url, purpose, expires_at }`; open `url` in a popup; works once, 30 minutes |
+| Marketing consent state and exact wording | `GET /api/v1/account` → `marketing_consent: { confirmed, confirmed_at, statement: { version, text } }` |
+| Confirm or withdraw marketing consent | `PUT /api/v1/account/marketing-consent` `{ "confirmed": true, "confirmed_by": "<name or email>", "statement_version": "<version shown>" }`. Show `statement.text` unchanged with an unticked box, to the tenant's owner or admin only; never confirm for them. 409 `statement_outdated`: show the new text and ask again |
 | A message's status | `GET /api/v1/messages/{id}/status` (`id` = Wasi's `id` from the send) |
 | A customer's photo / video / voice note / document | `GET /api/v1/messages/{message_id}/media` (returns the file, not JSON) |
 | Leads | `GET /api/v1/leads?since=<next_since>` (first call without `since`; `next_since: null` = caught up) |

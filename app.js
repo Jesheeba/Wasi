@@ -15061,7 +15061,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const canChange = state.actorRole === 'Owner' || state.actorRole === 'Admin';
     box.checked = mc.attested;
     box.disabled = !canChange;
-    const who = mc.current ? (mc.current.actor_type === 'owner' ? 'the account owner' : 'a team member') : '';
+    const who = mc.current ? (mc.current.actor_type === 'owner' ? 'the account owner'
+      : mc.current.actor_type === 'partner' ? `${mc.current.actor_name || 'someone'} in your connected partner app` : 'a team member') : '';
     document.getElementById('mc-meta').textContent = mc.attested
       ? `Confirmed by ${who} on ${formatShortDate(mc.current.created_at)}.${canChange ? ' Untick to withdraw.' : ''}`
       : (mc.current ? `Withdrawn by ${who} on ${formatShortDate(mc.current.created_at)}. ` : '')
