@@ -343,7 +343,10 @@ function dmMessage(req) {
 // the ig_sends row (status sent / skipped / failed) so callers can report it.
 async function send(account, req) {
   const { channel, body, event } = req;
-  const why = account.status === 'active' ? await refusal(req) : 'This Instagram account is disconnected. Reconnect it in Wasi.';
+  // instagramAllowed also refuses a blocked account (A2, TC-0746), whoever sends.
+  const why = account.status !== 'active' ? 'This Instagram account is disconnected. Reconnect it in Wasi.'
+    : !(await partnerPlan.instagramAllowed(account.client_id)) ? 'Instagram is off for this account, or the account is not active.'
+      : await refusal(req);
   if (why) return record(account, req, 'skipped', { reason: why });
   const token = decrypt(account.access_token_encrypted);
   try {

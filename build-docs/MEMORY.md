@@ -10,6 +10,10 @@
   transaction (`contactFlowStateRepo.endActive`, event `run_ended`, migration 155). A STOP message never
   reaches flows, rules or the AI (`flowOutcome` how `opted_out`). Not built: Meta `user_preferences`
   (TC-0137/0732), payload never captured.
+- A2: one rule for "account may send": `serviceAccess.accountBlockReason` (clients.status in pending_setup/suspended).
+  `sendChatMessage` throws `account_blocked` for every caller; the runners' claim queries skip blocked clients so
+  their rows stay due (held, not stalled) and resume on payment. API-only plans end waiting runs instead of
+  holding them (automation never runs there) - `partnerPlan.automationBlockReason`, checked in the webhook.
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

@@ -14,6 +14,7 @@ const messageRetryRepo = require('../repositories/messageRetryRepo');
 const metaClient = require('../utils/metaClient');
 const { decrypt } = require('../utils/encryption');
 const { runPaced, isTransientMetaError } = require('../utils/metaSendThrottle');
+const { accountBlockReason } = require('./serviceAccess');
 
 const TICK_MS = 15_000;
 // Waits before retry 1, 2, ... (seconds): 1, 2, 5, 10, 20, 30 minutes after
@@ -31,6 +32,11 @@ async function processRow(row) {
   const attempt = (row.retry_count || 0) + 1;
   if (!call || !REPLAYABLE.has(call.fn) || !Array.isArray(call.args)) {
     await chatsRepo.markFailed(pool, clientId, id, 'Could not retry: the stored send request is not valid.');
+    return 'failed';
+  }
+  // A queued message is not sent once the account is blocked (A2, TC-0748).
+  if (await accountBlockReason(pool, clientId)) {
+    await chatsRepo.markFailed(pool, clientId, id, 'Not sent: this account is not active (payment required or service suspended).');
     return 'failed';
   }
   const waba = await wabasRepo.findByClientId(clientId);

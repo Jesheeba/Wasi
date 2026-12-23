@@ -15,4 +15,15 @@ function serviceBlockReason(status) {
   return BLOCKED[status] || null;
 }
 
-module.exports = { serviceBlockReason };
+// For SQL filters: the background runners hold a blocked client's work
+// (automation-fix-plan.md A2) by leaving it out of their claims.
+const BLOCKED_STATUSES = Object.keys(BLOCKED);
+
+// The send-time check (messagingService.sendChatMessage). db is the caller's
+// connection; wasi_app may read clients.status.
+async function accountBlockReason(db, clientId) {
+  const { rows } = await db.query('select status from clients where id = $1', [clientId]);
+  return rows[0] ? serviceBlockReason(rows[0].status) : 'payment_required';
+}
+
+module.exports = { serviceBlockReason, accountBlockReason, BLOCKED_STATUSES };

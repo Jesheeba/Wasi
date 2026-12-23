@@ -1,6 +1,6 @@
 # Automation fix plan: closing every hole from the 1,000 test cases
 
-Status: **approved 2026-12-23** (owner: go with the recommendations, D1-D5 below). A1 done.
+Status: **approved 2026-12-23** (owner: go with the recommendations, D1-D5 below). A1 and A2 done.
 Source: `unified-flow-builder/root-causes.md` (272 Fails, 82 Unclear), the five `unified-flow-builder/test-cases-*.md` files, and the 66 "Not built" rows. Automation only; AI assistant, AI step and intent rules are out of scope and must not change (`docs/ai-agent/SPEC.md` gates, `flowEngine.agentMayAnswer` allow-list).
 
 ## 1. Rules for every fix
@@ -26,7 +26,7 @@ These are the failures that hurt trust: messaging after STOP, unpaid accounts se
 | A1 `automation-optout` (done) | R1 + own | 0161, 0162, 0168, 0340, 0345, 0368, 0369, 0412, 0503, 0720, 0721, 0723, 0736 | In the opt-out branch (`metaWebhook.js:391`): cancel the active run (`cancelled` + flow_event), call `sequencesRepo.stopForContact`, and skip flows and rules for that message. Free-form flow sends refuse opted-out contacts. `optOutKeywords` strips emoji and `\p{Cf}` before matching |
 | | waits on Meta | 0137, 0732 | `user_preferences` ("Stop promotions"): capture structure only first (keys, no text), build once the shape is confirmed |
 | | decision D5 | 0725 | A flow button labelled "Stop" |
-| A2 `automation-blocked-account` | R2 + own | 0177, 0356, 0738-0741, 0743, 0745-0748 | `sendChatMessage` and the Instagram send throw `account_blocked` when `serviceBlockReason` is set. flowRunner, sequenceRunner and broadcastRunner skip blocked clients and leave their rows due. Runs are held, not stalled, and continue when the account is paid. Flows pause on a switch to an API-only plan |
+| A2 `automation-blocked-account` (done) | R2 + own | 0177, 0356, 0738-0741, 0743, 0745-0748 | `sendChatMessage` and the Instagram send throw `account_blocked` when `serviceBlockReason` is set. flowRunner, sequenceRunner and broadcastRunner skip blocked clients and leave their rows due. Runs are held, not stalled, and continue when the account is paid. Flows pause on a switch to an API-only plan. Built: an API-only (partner) account never runs flows or rules, and a run already waiting there is ended (`run_ended`, reason `api_only_plan`), not held, because no automation can ever run on that plan |
 | A3 `automation-human-takeover` | R3 + own | 0090, 0091, 0348-0351, 0549, 0702, 0703, 0708-0711, 0785 | One `endRunForHuman(chatId, reason)`, called from inbox send, assign, resolve, `insertEcho` and Instagram echoes (decision D1: stop or pause). The `*` rule skips assigned chats and chats with a human reply under 15 min. The Hand-off step ends the run |
 | | owner action | 0704 | Subscribe `smb_message_echoes` in the App Dashboard (phone replies are invisible until then) |
 | A4 `automation-variables` | R9 + own | 0075, 0393, 0403-0406, 0417, 0419-0421, 0425, 0435, 0440, 0537, 0538, 0553, 0632 | New `utils/renderVariables.js`: contact fields and attributes, case-insensitive, a replacer function (fixes `$&`), and trim/collapse for Meta. Used by text, buttons, list, caption, form, notify, set-field, rule action text, template body params and URL button params. Unknown tokens and unmapped params become a go-live check |

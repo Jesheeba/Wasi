@@ -133,7 +133,8 @@ async function startHarness(tag) {
   h.stop = async () => {
     h.messagingService.sendChatMessage = h.realSend;
     global.fetch = realFetch;
-    if (h.server) await new Promise((r) => h.server.close(r));
+    // Kept-alive test connections would otherwise hold server.close() open.
+    if (h.server) { h.server.closeAllConnections?.(); await new Promise((r) => h.server.close(r)); }
     await h.pool?.end().catch(() => {});
     if (h.pgServer) await h.pgServer.stop();
   };

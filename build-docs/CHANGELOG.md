@@ -1,3 +1,8 @@
+## fix(automation-blocked-account): an unpaid or suspended account sends nothing automatically (2026-12-23)
+- A suspended account, or an account whose partner trial ended, no longer runs flows, keyword rules, "*" replies, follow-ups (sequences), campaigns or queued retries, and no message of any kind is sent from it (`account_blocked`). Instagram sends are refused the same way.
+- Waiting flows, sequence steps and scheduled campaigns are held, not lost: they carry on once the account is paid or switched back on.
+- An API-only partner account (Zeedra) never runs flows or rules; a flow already waiting there is ended. No migration.
+
 ## fix(automation-optout): STOP ends running flows and nothing answers it (2026-12-23)
 - A customer's STOP (any case, Tamil words, with emoji or invisible characters) ends every running flow and follow-up at once; later waits, texts and templates are never sent. Opting someone out on the Contacts screen, by CSV or the Hub API ends their flows too.
 - No flow step, keyword rule, "*" reply or AI reply answers a STOP, including a tap on a flow button titled "Stop". Migration 155 (flow event `run_ended`).

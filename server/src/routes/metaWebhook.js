@@ -25,6 +25,7 @@ const contactAttributeValuesRepo = require('../repositories/contactAttributeValu
 const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
 const aiAgentRunner = require('../services/aiAgentRunner');
+const partnerPlan = require('../services/partnerPlan');
 const handoverOffer = require('../services/aiAgent/handoverOffer');
 const forwardRunner = require('../services/forwardRunner');
 const displayNameService = require('../services/displayNameService');
@@ -460,10 +461,15 @@ async function handleInboundMessages(waba, value) {
       // recordOptOutDurable has already ended the contact's runs, and no "*"
       // or keyword reply may answer an opt-out, even a flow button titled Stop.
       // handled:true keeps the AI agent silent too (agentMayAnswer).
+      // A blocked or API-only account runs no flow or rule at all (A2); the
+      // message is still stored and forwarded. how is not null, so the AI
+      // stays silent too (it has its own account gate as well).
       const offerAnswer = handoverOffer.answerOf(buttonReply?.id);
+      const automationOff = optedOut || offerAnswer ? null : await partnerPlan.automationBlockReason(clientId).catch(() => null);
       const flowOutcome = optedOut ? { handled: true, how: 'opted_out' }
         : offerAnswer ? await applyHandoverOfferAnswer(clientId, chat.id, offerAnswer)
-          : await flowEngine.evaluateSafely(pool, clientId, contact, chat, msg, body);
+          : automationOff ? { handled: false, how: 'account_blocked' }
+            : await flowEngine.evaluateSafely(pool, clientId, contact, chat, msg, body);
       if (flowOutcome.how === 'flow_error') {
         console.error('metaWebhook: flowEngine.evaluate FAILED - forwarding continues regardless:', {
           clientId, metaMessageId: msg.id, error: flowOutcome.error,

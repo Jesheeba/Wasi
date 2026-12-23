@@ -1,6 +1,7 @@
 // MC-5 sequences (build-docs/features/mc-5-sequences.md). Every function takes
 // `db` first: req.db (tenant role, RLS) from routes, the privileged pool from
 // sequenceRunner / flowEngine, which is why every query also scopes by client_id.
+const { BLOCKED_STATUSES } = require('../services/serviceAccess');
 
 async function list(db, clientId) {
   const { rows } = await db.query(
@@ -149,12 +150,14 @@ async function claimDue(db, limit) {
     `with due as (
        select id, next_due_at from sequence_enrolments
        where status = 'active' and next_due_at <= now()
+         -- held while the account is blocked (automation-fix-plan.md A2)
+         and client_id not in (select id from clients where status = any($2::text[]))
        order by next_due_at limit $1 for update skip locked
      )
      update sequence_enrolments e set next_due_at = now() + ${LEASE}
      from due where e.id = due.id
      returning e.*, due.next_due_at as due_at`,
-    [limit]
+    [limit, BLOCKED_STATUSES]
   );
   return rows;
 }

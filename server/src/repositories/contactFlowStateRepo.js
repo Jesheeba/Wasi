@@ -1,5 +1,7 @@
 // A run belongs to a WhatsApp contact OR an Instagram conversation (mc-6,
 // migration 137). Every keyed query picks its column from the caller's fields.
+const { BLOCKED_STATUSES } = require('../services/serviceAccess');
+
 function subject({ contactId, igConversationId }) {
   return igConversationId ? ['ig_conversation_id', igConversationId] : ['contact_id', contactId];
 }
@@ -79,14 +81,17 @@ async function claimDueBatch(db, limit) {
      set status = 'processing', updated_at = now()
      where id in (
        select id from contact_flow_state
-       where (status = 'active' and due_at is not null and due_at <= now())
-          or (status = 'processing' and updated_at < now() - interval '5 minutes')
+       where ((status = 'active' and due_at is not null and due_at <= now())
+          or (status = 'processing' and updated_at < now() - interval '5 minutes'))
+         -- A blocked account's runs are held, not run (automation-fix-plan.md
+         -- A2): they stay due and continue once the account is active again.
+         and client_id not in (select id from clients where status = any($2::text[]))
        order by due_at asc nulls last, updated_at asc
        limit $1
        for update skip locked
      )
      returning *`,
-    [limit]
+    [limit, BLOCKED_STATUSES]
   );
   return rows;
 }

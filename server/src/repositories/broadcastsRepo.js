@@ -1,3 +1,5 @@
+const { BLOCKED_STATUSES } = require('../services/serviceAccess');
+
 // delivered_count/read_rate are computed live from the underlying messages'
 // real Cloud API delivery status (joined via broadcast_recipients.message_id)
 // rather than trusted as stored columns - one source of truth, no staleness
@@ -128,13 +130,19 @@ async function markStatus(db, id, status) {
 // recipients - the runner promotes these to 'Sending' each tick.
 async function listDueScheduled(db) {
   const { rows } = await db.query(
-    `select * from broadcasts where status = 'Scheduled' and (scheduled_date is null or scheduled_date <= current_date)`
+    `select * from broadcasts where status = 'Scheduled' and (scheduled_date is null or scheduled_date <= current_date)
+       and client_id not in (select id from clients where status = any($1::text[]))`,
+    [BLOCKED_STATUSES]
   );
   return rows;
 }
 
 async function listActive(db) {
-  const { rows } = await db.query(`select * from broadcasts where status = 'Sending'`);
+  // A blocked account's campaigns are held where they are (automation-fix-plan.md A2).
+  const { rows } = await db.query(
+    "select * from broadcasts where status = 'Sending' and client_id not in (select id from clients where status = any($1::text[]))",
+    [BLOCKED_STATUSES]
+  );
   return rows;
 }
 

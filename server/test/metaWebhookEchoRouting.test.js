@@ -33,6 +33,8 @@ const clientWebhooksRepo = require('../src/repositories/clientWebhooksRepo');
 const zapierSubscriptionsRepo = require('../src/repositories/zapierSubscriptionsRepo');
 const flowEngine = require('../src/services/flowEngine');
 const aiAgentRunner = require('../src/services/aiAgentRunner');
+// Routing only: the account is active (the A2 account check reads clients, which is stubbed away here).
+require('../src/services/partnerPlan').automationBlockReason = async () => null;
 
 const TEST_APP_SECRET = 'test-suite-echo-routing-app-secret';
 const WABA_ROW = { id: 'waba-row-echo', client_id: 'client-echo', waba_id: 'echo-routing-waba', forward_to_url: null, forward_events: [] };

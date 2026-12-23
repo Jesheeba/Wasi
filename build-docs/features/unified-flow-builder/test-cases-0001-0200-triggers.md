@@ -249,7 +249,7 @@ File shorthand: AE = `server/src/services/automationEngine.js`, FE = `services/f
 | TC-0174 | Contact deleted, then writes again. | Old chat relinked; "*" 24h state kept. | Survives | chats kept on delete (CLAUDE.md) | - |
 | TC-0175 | Rules query throws (DB blip). | Forwarding continues; logged as flow_error. | Survives | FE:980-989 | - |
 | TC-0176 | Another client's rule with the same keyword. | Never matched. | Survives | ARR:9 client_id filter | - |
-| TC-0177 | Suspended client receives "price". | Rule either skipped or send refused cleanly. | Unclear | AE:124 relies on sendChatMessage gating | Skip rule evaluation for blocked accounts |
+| TC-0177 | Suspended client receives "price". | Rule either skipped or send refused cleanly. | Survives (fixed A2) | AE:124 relies on sendChatMessage gating | Skip rule evaluation for blocked accounts |
 | TC-0178 | Keyword arrives on a resolved chat. | Rule still fires. | Survives | AE:204 no status check | - |
 
 ### Hub API rule switches

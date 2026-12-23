@@ -62,6 +62,12 @@ async function advanceOne(row) {
       await contactFlowStateRepo.finalizeProcessing(pool, { ...base, nodeId: row.current_node_id, status: 'cancelled' });
       return;
     }
+    // An API-only partner tenant's old runs end (A2, TC-0747); a blocked
+    // account's runs are never claimed (claimDueBatch), so they are held.
+    if (await partnerPlan.isApiOnly(row.client_id)) {
+      await contactFlowStateRepo.endActive(pool, row.client_id, { contactId: row.contact_id }, 'api_only_plan');
+      return;
+    }
     const chat = await chatsRepo.findOrCreateByContact(pool, row.client_id, contact);
     const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, chat, row);
     await contactFlowStateRepo.finalizeProcessing(pool, { ...base, ...rest });

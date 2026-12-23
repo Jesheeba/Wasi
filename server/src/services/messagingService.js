@@ -26,6 +26,7 @@ const { runPaced, isTransientMetaError } = require('../utils/metaSendThrottle');
 const messageRetryRepo = require('../repositories/messageRetryRepo');
 const { decrypt } = require('../utils/encryption');
 const { isUserId } = require('../utils/waAddress');
+const { accountBlockReason } = require('./serviceAccess');
 
 const SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -180,6 +181,12 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   // { interactive, summary } from utils/productMessages.js.
   // type 'call_permission_request' (whatsapp-calling-phase2.md) asks the
   // customer to let the business call; free-form, so window-bound too.
+  // A blocked account (unpaid, suspended, trial over) sends nothing, from any
+  // caller: flows, rules, sequences, campaigns, the Hub API, WooCommerce
+  // (automation-fix-plan.md A2). The HTTP routes already answer 402.
+  if (await accountBlockReason(db, clientId)) {
+    throw new MessagingError('This account is not active (payment required or service suspended), so no message is sent.', 'account_blocked');
+  }
   if ((type === 'text' || type === 'interactive' || type === 'flow' || type === 'product' || type === 'call_permission_request' || MEDIA_MESSAGE_TYPES.has(type)) && !(await canSendFreeform(db, clientId, chat.id))) {
     throw new MessagingError(
       'This chat is outside the 24-hour customer service window - send a template message instead.',

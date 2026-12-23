@@ -203,17 +203,17 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
-| TC-0738 | Client suspended; customer messages a flow keyword. | No automated sends. | Fails | MW:354-439, MS:174-200 (no status check) | serviceBlockReason in sendChatMessage. |
-| TC-0739 | Suspended client's Wait steps fire. | Paused. | Fails | FR:79-90 | Same. |
-| TC-0740 | Suspended client's sequences. | Paused. | Fails | SR:113 | Same. |
-| TC-0741 | Suspended client's running campaign. | Paused. | Fails | BR:201-260 | Same. |
+| TC-0738 | Client suspended; customer messages a flow keyword. | No automated sends. | Survives (fixed A2) | MW:354-439, MS:174-200 (no status check) | serviceBlockReason in sendChatMessage. |
+| TC-0739 | Suspended client's Wait steps fire. | Paused. | Survives (fixed A2) | FR:79-90 | Same. |
+| TC-0740 | Suspended client's sequences. | Paused. | Survives (fixed A2) | SR:113 | Same. |
+| TC-0741 | Suspended client's running campaign. | Paused. | Survives (fixed A2) | BR:201-260 | Same. |
 | TC-0742 | Unpaid signup tries to build a flow. | 402. | Survives | RAS:25-27 | - |
-| TC-0743 | Partner trial ends mid-flow (-> pending_setup). | Sends stop. | Fails | SA:9-12 (read by routes only, not senders) | Same as 0738. |
+| TC-0743 | Partner trial ends mid-flow (-> pending_setup). | Sends stop. | Survives (fixed A2) | SA:9-12 (read by routes only, not senders) | Same as 0738. |
 | TC-0744 | Suspended client Hub API send. | 402. | Survives | middleware/requireApiKey.js:19 | - |
-| TC-0745 | Suspended client's keyword text-reply rule fires. | Not sent. | Fails | AE:124, MS:174-200 (no status check) | As 0738. |
-| TC-0746 | Suspended client Instagram rules/flows. | Off. | Fails | IGA:288-320, IGS:345 | Check status in IG send. |
-| TC-0747 | API-only partner tenant has old flows. | Can pause them. | Fails | RAS:28-34, apiV1Automation.js:29 | Open automation toggle, or pause on plan switch. |
-| TC-0748 | Retry queue replays for a suspended client. | Not sent. | Fails | MRR:31-45 | Same as 0738. |
+| TC-0745 | Suspended client's keyword text-reply rule fires. | Not sent. | Survives (fixed A2) | AE:124, MS:174-200 (no status check) | As 0738. |
+| TC-0746 | Suspended client Instagram rules/flows. | Off. | Survives (fixed A2) | IGA:288-320, IGS:345 | Check status in IG send. |
+| TC-0747 | API-only partner tenant has old flows. | Can pause them. | Survives (fixed A2) | RAS:28-34, apiV1Automation.js:29 | Open automation toggle, or pause on plan switch. |
+| TC-0748 | Retry queue replays for a suspended client. | Not sent. | Survives (fixed A2) | MRR:31-45 | Same as 0738. |
 | TC-0749 | Client pays, reactivated. | Flows resume. | Survives | services/subscriptionPayment.js | - |
 
 ### I. Rules and flow lifecycle
