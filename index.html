@@ -67,7 +67,7 @@
     })();
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261223d" />
+  <link rel="stylesheet" href="index.css?v=20261223e" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -261,7 +261,7 @@
           <i data-lucide="camera"></i>
           <span class="nav-text">Instagram</span>
           <span class="nav-count" id="nav-needs-person-ig" hidden title="Instagram conversations that need a person"></span>
-          <span class="nav-soon" data-social-soon>Add-on</span>
+          <span class="nav-soon" data-social-soon>Locked</span>
         </a>
         <div class="nav-group-label">Audience</div>
         <a class="nav-item" data-view="contacts" role="button" tabindex="0">
@@ -1187,13 +1187,25 @@
               <p class="page-subtitle">Comments, mentions and DMs from your Instagram account, and what Wasi replied</p>
             </div>
           </div>
-          <!-- Shown while the plan has no Instagram (instagram-plans.md). -->
+          <!-- Shown while Instagram is off for the account (instagram-admin-switch.md).
+               renderIgLocked() picks the wording. -->
           <div class="table-card" id="ig-soon" hidden>
-            <div class="empty-state">
-              <i data-lucide="camera" class="empty-icon" aria-hidden="true"></i>
-              <div class="empty-title">Instagram is not in your plan yet</div>
-              <p>Answer Instagram comments and DMs automatically with keyword rules and bot flows. Add it to your plan for ₹800 a month + GST.</p>
-              <button type="button" class="btn-primary btn-auto" id="ig-see-plans">See plans</button>
+            <div class="empty-state ig-locked">
+              <i data-lucide="lock" class="empty-icon" aria-hidden="true"></i>
+              <h2 class="empty-title" id="ig-locked-title">Instagram automation is not in your plan</h2>
+              <p id="ig-locked-text"></p>
+              <ul class="plan-card-features" id="ig-locked-features">
+                <li><i data-lucide="check"></i> Answer comments and DMs by keyword, day and night</li>
+                <li><i data-lucide="check"></i> Send a DM to everyone who comments on a post</li>
+                <li><i data-lucide="check"></i> Bot flows with buttons, files and cards</li>
+                <li><i data-lucide="check"></i> Every comment and DM in one inbox for your team</li>
+              </ul>
+              <p class="ig-locked-price" id="ig-locked-price"></p>
+              <div class="ig-locked-actions">
+                <button type="button" class="btn-primary btn-auto" id="ig-add-plan">Add Instagram</button>
+                <button type="button" class="btn-secondary btn-auto" id="ig-ask-team">Message the Wasi team</button>
+              </div>
+              <p class="form-hint">Connected an account before? It is kept, with its rules, and works again once Instagram is on.</p>
             </div>
           </div>
           <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>
@@ -4185,7 +4197,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261223d"></script>
+  <script src="app.js?v=20261223e"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

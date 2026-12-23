@@ -10,6 +10,11 @@
 - Regression, all pass: webhookForwarding, sendRetryQueue, partnerConnect, metaWebhookDispatch, messagesApiKeyAttribution, publicApiDocs, apiV1, leadAds, partnerApiFixes, hiddenPhoneNumbers, apiV1AuthenticationTemplateSend, oneSystem, needsPersonAlert.
 - 6 tests in chatUiPass (2, 3, 5, 9), homeDashboard (Agent login) and settingsRedesign (webhook form) fail, and fail the same on the commit before this one. Not fixed here.
 
+## instagram-locked-page, 2026-12-23
+- `instagramPlansUI.test.js` (7) covers AC7 and AC8 of instagram-admin-switch; `instagramAdminSwitch.test.js` (6) checks the Clients list mark. All pass.
+- Regression, all pass: instagramPlans, socialAccess, instagramUI, comingSoonPages, oneSystem, themeAndVisualRefresh, adminUiRedesign, supportPanel.
+- Still failing, not caused by this: accessibility (admin Health table, light and dark) and settingsRedesign (webhook form).
+
 ## instagram-admin-switch, 2026-12-23
 - `instagramAdminSwitch.test.js` (6 tests, API and one admin UI) maps to AC1-AC6; throwaway Postgres, Meta faked. All pass.
 - A code review found three gaps, fixed and tested: a bot flow waiting on a delay still sent after switch-off, "needs a person" alerts stayed stuck, and a repeated payment confirmation undid a later switch-off.

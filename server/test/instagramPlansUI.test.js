@@ -136,8 +136,51 @@ test('AC9 Growth is unchanged, and the Instagram page offers the plans', async (
   await page.click('.nav-item[data-view="instagram"]');
   await page.waitForSelector('#ig-soon', { state: 'visible' });
   await shot(page, 'ig-upsell');
-  await page.click('#ig-see-plans');
-  await page.waitForSelector('.plan-card');
+  // instagram-admin-switch AC7: says it is not included, the price, and how to get it.
+  assert.match(await page.locator('#ig-soon').innerText(), /not in your plan[\s\S]*₹3,943 a month, GST included/);
+  assert.equal(await page.isVisible('#ig-connect-btn'), false);
+  await page.click('#ig-ask-team');
+  assert.equal(await page.inputValue('#new-ticket-subject'), 'Switch on Instagram for my account');
+  await page.click('#modal-create-ticket [data-close-modal]');
+  await page.click('#ig-add-plan');
+  await page.waitForSelector('#modal-choose-plan.open');
+  assert.match(await page.locator('.plan-option.selected').innerText(), /Growth \+ Instagram[\s\S]*₹3,943/);
+  await page.context().close();
+});
+
+test('AC8 (switch) a tab left open stops offering Connect once Instagram is switched off, and comes back when on', async () => {
+  const set = (v) => pool.query('update clients set instagram_enabled = $2 where id = $1', [growth.client.id, v]);
+  await set(true);
+  const page = await app(growth.token, 'owner', '#instagram');
+  await page.waitForSelector('#ig-connect-btn', { state: 'visible' });
+  await set(false);
+  await page.click('#ig-connect-btn');
+  await page.waitForSelector('#ig-soon', { state: 'visible' });
+  assert.equal(await page.isVisible('#ig-connect-btn'), false);
+  assert.equal(await page.isVisible('.nav-item[data-view="instagram"] .nav-soon'), true);
+  await set(true);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForSelector('#ig-connect-btn', { state: 'visible' });
+  assert.equal(await page.isVisible('#ig-soon'), false);
+  await set(false);
+  await page.context().close();
+});
+
+test('AC7 (switch) a paying Instagram client that was switched off is told to contact Wasi, not to buy again; team members cannot buy', async () => {
+  await pool.query('update clients set instagram_enabled = false where id = $1', [igOnly.client.id]);
+  try {
+    const page = await app(igOnly.token, 'owner', '#instagram');
+    await page.waitForSelector('#ig-soon', { state: 'visible' });
+    assert.match(await page.locator('#ig-soon').innerText(), /switched off for your account[\s\S]*Your plan includes Instagram/);
+    assert.equal(await page.isVisible('#ig-add-plan'), false);
+    assert.equal(await page.isVisible('#ig-ask-team'), true);
+    await page.context().close();
+  } finally { await pool.query('update clients set instagram_enabled = true where id = $1', [igOnly.client.id]); }
+  const { rows: [m] } = await pool.query("insert into team_members (client_id, name, email, role, status) values ($1, 'Ravi', 'ravi-igplan@wasi.local', 'Manager', 'active') returning *", [growth.client.id]);
+  const page = await app(require('../src/utils/auth').signTeamMemberToken(m), 'team_member', '#instagram');
+  await page.waitForSelector('#ig-soon', { state: 'visible' });
+  assert.match(await page.locator('#ig-soon').innerText(), /Ask the account owner/);
+  assert.equal(await page.isVisible('#ig-add-plan'), false);
   await page.context().close();
 });
 

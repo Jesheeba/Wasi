@@ -83,7 +83,7 @@ const lead = (id) => ({ object: 'page', entry: [{ id: PAGE, time: 1, changes: [{
 
 test('switch: an account has Instagram by default; a switched-off one gets "not enabled", never data', async () => {
   assert.equal((await (await api('/api/instagram/status', tnpscToken)).json()).enabled, true);
-  assert.deepEqual(await (await api('/api/instagram/status', otherToken)).json(), { enabled: false });
+  assert.deepEqual(await (await api('/api/instagram/status', otherToken)).json(), { enabled: false, inPlan: false });
   for (const p of ['/api/instagram/conversations', '/api/instagram/rules']) {
     const r = await api(p, otherToken);
     assert.equal(r.status, 403, p);

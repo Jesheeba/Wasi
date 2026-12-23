@@ -21,7 +21,7 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 ## 83. Instagram switch in admin (migration 154 first, then deploy)
 1. Apply migration 154 on production, then deploy.
 2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is on. Click it once: it shows Off, with no question asked.
-3. Log in as that client and open Instagram: it says Instagram is not in your plan yet and offers See plans. The menu shows "Add-on".
+3. Log in as that client and open Instagram: the menu shows "Locked" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram off" for that account.
 4. In admin, switch Instagram on again.
 5. Reload the client's Instagram page: Connect works, or the account connected before is still there with its rules.
 

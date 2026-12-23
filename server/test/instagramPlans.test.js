@@ -121,7 +121,7 @@ test('AC3 paying for Instagram switches it on and makes the account active', asy
 test('AC4 Growth switched off by an admin has no Instagram', async () => {
   const c = await client({ status: 'active', plan: 'Growth' });
   await switchOff(c);
-  assert.deepEqual((await call(c, 'GET', '/api/instagram/status')).body, { enabled: false });
+  assert.deepEqual((await call(c, 'GET', '/api/instagram/status')).body, { enabled: false, inPlan: false });
   assert.equal((await call(c, 'POST', '/api/instagram/connect')).body.code, 'social_not_enabled');
 });
 

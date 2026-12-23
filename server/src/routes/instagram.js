@@ -38,10 +38,12 @@ const accountView = (a) => ({
 
 const router = Router();
 // Off when an admin switched it off (instagram-admin-switch.md): GET /status
-// answers { enabled: false } so the app can offer the plans; everything else 403.
+// answers { enabled: false, inPlan } so the app can explain it; everything else 403.
 router.use(asyncHandler(async (req, res, next) => {
   if (await partnerPlan.instagramAllowed(req.clientId)) return next();
-  if (req.method === 'GET' && req.path === '/status') return res.json({ enabled: false });
+  if (req.method === 'GET' && req.path === '/status') {
+    return res.json({ enabled: false, inPlan: Boolean((await partnerPlan.activePlan(req.clientId))?.instagram) });
+  }
   return res.status(403).json({ error: 'Instagram is switched off for this account. Contact the Wasi team, or choose a plan with Instagram in Settings, Subscription.', code: 'social_not_enabled' });
 }));
 

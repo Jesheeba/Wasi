@@ -1111,7 +1111,7 @@ function renderClientsTable() {
   const rows = pageSlice('clients', clients, 25, 'clients-pager', renderClientsTable);
   tbody.innerHTML = rows.map((c) => `
     <tr data-client-id="${esc(c.id)}">
-      <td data-label="Name">${esc(c.name)}</td>
+      <td data-label="Name">${esc(c.name)}${c.instagram_enabled ? '' : ' <span class="badge badge-neutral">Instagram off</span>'}</td>
       <td data-label="Email">${esc(c.email)}</td>
       <td data-label="Status">${statusBadge(c.status)}${c.status === 'trial' && c.trial_ends_at ? ` <small>until ${formatDate(c.trial_ends_at)}</small>` : ''}</td>
       <td data-label="Billing">${billingBadgeHtml(c)}</td>
@@ -2059,7 +2059,7 @@ function toggleClientInstagram(client, checkboxEl) {
   resultEl.innerHTML = '';
   apiFetch(`/api/clients/${client.id}`, { method: 'PATCH', body: JSON.stringify({ instagram_enabled: enabled }) })
     .then(() => {
-      showToast(`Instagram turned ${enabled ? 'on' : 'off'} for ${client.name}.`, 'success');
+      showToast(`Instagram turned ${enabled ? 'on' : 'off'} for ${client.name} (${client.email}).`, 'success');
       loadClientDetail(client.id, { quiet: true });
     })
     .catch((err) => {

@@ -132,6 +132,8 @@ test('AC6 the switch on Client Detail works with one click and shows the saved s
   await page.locator('label.wasi-toggle', { has: page.locator('#instagram-toggle') }).click();
   await page.waitForFunction(() => { const t = document.getElementById('instagram-toggle'); return t && !t.checked && t.nextElementSibling.textContent === 'Off'; });
   assert.equal(await enabled(), false);
+  await page.goto(`${BASE}/admin/#clients`);
+  await page.locator('#clients-table-body tr', { hasText: 'Switch Shop' }).locator('.badge', { hasText: 'Instagram off' }).waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
 });

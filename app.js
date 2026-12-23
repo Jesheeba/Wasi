@@ -12883,10 +12883,50 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const { url } = await authFetch('/api/instagram/connect', { method: 'POST' });
       window.location.href = url;
-    } catch (err) { reportError(err); }
+    } catch (err) {
+      // Switched off while this page was open: show the locked page instead.
+      if (err.body?.code === 'social_not_enabled') renderInstagram(); else reportError(err);
+    }
   }
 
-  document.getElementById('ig-see-plans').addEventListener('click', () => goToSetupStep(['settings', 'subscription']));
+  // Instagram off for this account (instagram-admin-switch.md): say so, say what
+  // it does and costs, and give one way to get it.
+  const IG_PLAN = 'Growth + Instagram';
+  async function renderIgLocked(inPlan) {
+    const canPay = !inPlan && !IS_ANDROID_APP && state.actorType !== 'team_member';
+    const el = (id) => document.getElementById(id);
+    el('ig-locked-title').textContent = inPlan ? 'Instagram is switched off for your account' : 'Instagram automation is not in your plan';
+    el('ig-locked-text').textContent = inPlan
+      ? 'Your plan includes Instagram. Message the Wasi team to switch it back on.'
+      : canPay ? 'Add it to answer your Instagram comments and DMs automatically.' : 'Ask the account owner to add it, or message the Wasi team.';
+    el('ig-locked-features').hidden = inPlan;
+    el('ig-add-plan').hidden = !canPay;
+    el('ig-locked-price').hidden = true;
+    if (!canPay) return;
+    const plan = await authFetch('/api/billing/plans').then((plans) => plans.find((p) => p.id === IG_PLAN), () => null);
+    if (plan) {
+      el('ig-locked-price').textContent = `${IG_PLAN}: ₹${planTotal(plan).toLocaleString('en-IN')} a month, GST included`;
+      el('ig-locked-price').hidden = false;
+    }
+  }
+  document.getElementById('ig-add-plan').addEventListener('click', async () => {
+    try {
+      const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
+      openChoosePlanModal(plans, subscription?.plan);
+      document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(IG_PLAN)}"]`)?.click();
+    } catch (err) { reportError(err); }
+  });
+  document.getElementById('ig-ask-team').addEventListener('click', () => {
+    const subject = document.getElementById('new-ticket-subject');
+    if (!subject.value) subject.value = 'Switch on Instagram for my account';
+    openTicketForm();
+  });
+  // An admin can switch Instagram on or off while this tab is open.
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !document.getElementById('view-instagram').classList.contains('active')) return;
+    const st = await authFetch('/api/instagram/status').catch(() => null);
+    if (st && Boolean(st.enabled) !== state.socialEnabled) renderInstagram();
+  });
 
   async function renderInstagram() {
     const box = document.getElementById('ig-connect');
@@ -12897,10 +12937,10 @@ document.addEventListener('DOMContentLoaded', () => {
       hideIgPanels();
       return;
     }
+    setSocialEnabled(st.enabled);
     document.getElementById('ig-soon').hidden = st.enabled;
-    document.getElementById('ig-see-plans').hidden = IS_ANDROID_APP || state.actorType === 'team_member'; // only the owner can pay
     box.hidden = !st.enabled;
-    if (!st.enabled) { hideIgPanels(); refreshIcons(); return; }
+    if (!st.enabled) { hideIgPanels(); renderIgLocked(st.inPlan); refreshIcons(); return; }
     const canManage = state.actorRole !== 'Agent';
     const active = st.accounts.filter((a) => a.status !== 'revoked');
     if (!st.configured && !active.length) {
@@ -13271,12 +13311,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // Instagram is on unless an admin switched it off (server); Lead Ads is on
   // for every account (2026-12-22), asked separately so the two never mix.
   // Agents get 403 from lead-ads/status and never see the Ads page anyway.
+  function setSocialEnabled(on) {
+    state.socialEnabled = Boolean(on);
+    document.querySelectorAll('[data-social-soon]').forEach((el) => { el.hidden = state.socialEnabled; });
+  }
   async function applySocialAccess() {
     const [ig, leads] = await Promise.all(['/api/instagram/status', '/api/lead-ads/status']
       .map((u) => authFetch(u).then((r) => Boolean(r.enabled), () => false)));
-    state.socialEnabled = ig;
+    setSocialEnabled(ig);
     state.leadAdsEnabled = leads;
-    document.querySelectorAll('[data-social-soon]').forEach((el) => { el.hidden = ig; });
     document.querySelectorAll('[data-leadads-soon]').forEach((el) => { el.hidden = leads; });
     document.getElementById('ads-tab-leads').hidden = !leads;
     if (!leads) adsView.tab = 'ctwa';

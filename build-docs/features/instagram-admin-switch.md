@@ -19,8 +19,17 @@ a toggle on Admin". Replaces the `SOCIAL_CLIENTS` env list, which is now ignored
   (`super_admin`, `platform_admin`, `support`; billing admins get 403).
 - No confirm step: nothing is deleted, and switching on restores everything.
 - Each change writes `audit_log`: `instagram_enabled` or `instagram_disabled`.
-- While off, the client sees the "Add-on" badge and the "not in your plan yet"
-  page with See plans.
+- While off, the client sees a "Locked" badge in the menu and a locked page
+  instead of Connect (`renderIgLocked`), worded by case from
+  `GET /api/instagram/status` `{ enabled: false, inPlan }`:
+  - plan has no Instagram: what it does, the price with GST, "Add Instagram"
+    (opens the plan picker on Growth + Instagram), "Message the Wasi team".
+  - plan includes it but it is switched off: no buy button, only the team.
+  - team member: no buy button, told to ask the account owner.
+- A tab already open changes to the locked page when Connect is clicked or the
+  tab is opened again; it unlocks the same way.
+- Admin Clients list marks the account "Instagram off", and the toast after a
+  switch names the account's email (two accounts can have nearly the same name).
 - Paying for a plan that includes Instagram switches it back on
   (`subscriptionPayment.js`).
 - The Home checklist of WhatsApp accounts no longer has a connect-Instagram step.
@@ -54,6 +63,9 @@ a toggle on Admin". Replaces the `SOCIAL_CLIENTS` env list, which is now ignored
   a non-boolean value is 400.
 - AC4 the connected account survives off and on.
 - AC5 an unpaid or suspended account has no Instagram even when switched on.
-- AC6 the switch works with one click on Client Detail.
+- AC6 the switch works with one click on Client Detail; the Clients list shows it.
+- AC7 a switched-off client sees why, the price and how to get it, never Connect;
+  a client whose plan includes it is not asked to buy; team members cannot buy.
+- AC8 a tab left open locks and unlocks without a manual reload.
 
-Tests: `server/test/instagramAdminSwitch.test.js`.
+Tests: `server/test/instagramAdminSwitch.test.js`, `server/test/instagramPlansUI.test.js` (AC7, AC8).
