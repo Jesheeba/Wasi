@@ -7,6 +7,21 @@ This file tracks features built under the global build workflow going forward.
 ## Built 2026-12-23 - Instagram plans (owner: "yes, build both plans at those prices")
 - See [instagram-plans](features/instagram-plans.md).
 
+## Proposed 2026-12-23 - One flow builder, Zeedra-style (approved 2026-12-23)
+- Goal: replace Rules + Bot Flows (two editors) + Sequences screens with one
+  Automations page and one builder: triggers inside the flow, 7 everyday steps,
+  real WhatsApp bubbles on every step, Checks before Go live, recipes.
+- Out of scope: schema changes, engine evaluation changes, new flow settings
+  (quiet hours, re-entry), Hub API changes.
+- Design doc: `features/unified-flow-builder.md` (+ specs in
+  `features/unified-flow-builder/`). Fixes 5 live bugs found in planning.
+- Fix plan for every hole (23 fix units in releases A-D, decisions D1-D5): `features/automation-fix-plan.md`
+- 1,000 automation test cases (579 survive, 272 fail): fix releases A safety,
+  B reliability, C rules first, then the redesign (see design doc).
+- Build order (each = tests -> commit + push): 0 baseline, 1 backend + shared
+  preview, 2 builder in editor, 3 single-editor cut-over, 4 Automations home +
+  recipes, 5 optional step stats.
+
 ## Proposed 2026-12-21 - Zeedra on Wasi: partner plan + "Connect with Wasi" (awaiting approval)
 - Goal: Zeedra (Sirah partner product) gets WhatsApp sending, templates and
   Facebook lead pull for its tenants through Wasi, instead of building its own
