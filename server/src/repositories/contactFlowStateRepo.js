@@ -111,4 +111,37 @@ async function finalizeProcessing(db, { clientId, contactId, igConversationId, e
   return rows[0] || null;
 }
 
-module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing };
+// Stops the subject's run from outside the flow (automation-fix-plan.md,
+// Release A): the contact opted out, a person took over. Ends an 'active' or
+// 'processing' row and logs run_ended with the reason, in one statement. A
+// flowRunner pass that already claimed the row stops sending (runSteps checks
+// isRunning before each step) and its finalize then matches nothing.
+async function endActive(db, clientId, { contactId, igConversationId }, reason) {
+  const [col, subjectId] = subject({ contactId, igConversationId });
+  const { rows } = await db.query(
+    `with ended as (
+       update contact_flow_state set status = 'cancelled', due_at = null, version = version + 1, updated_at = now()
+       where client_id = $1 and ${col} = $2 and status in ('active', 'processing')
+       returning client_id, contact_id, ig_conversation_id, flow_id, current_node_id
+     )
+     insert into flow_events (client_id, contact_id, ig_conversation_id, flow_id, node_id, event_type, detail)
+     select client_id, contact_id, ig_conversation_id, flow_id, current_node_id, 'run_ended', jsonb_build_object('reason', $3::text)
+     from ended
+     returning flow_id`,
+    [clientId, subjectId, reason]
+  );
+  return rows.length;
+}
+
+// Is the subject's run still going? Checked before each step is executed, so
+// a run ended mid-pass (endActive) sends nothing more.
+async function isRunning(db, clientId, { contactId, igConversationId }) {
+  const [col, subjectId] = subject({ contactId, igConversationId });
+  const { rows } = await db.query(
+    `select 1 from contact_flow_state where client_id = $1 and ${col} = $2 and status in ('active', 'processing')`,
+    [clientId, subjectId]
+  );
+  return rows.length > 0;
+}
+
+module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing, endActive, isRunning };

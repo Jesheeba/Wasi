@@ -409,7 +409,8 @@ async function handleInboundMessages(waba, value) {
       // consentRepo.js): it retries once, and on repeated failure writes a
       // durable fallback row and raises an alert instead of losing the
       // opt-out to a log line, which is what this used to do.
-      if (isOptOutMessage(body)) {
+      const optedOut = isOptOutMessage(body);
+      if (optedOut) {
         // phone passed explicitly (not just inside evidence) so
         // recordOptOutDurable's own last-resort log line is guaranteed to
         // have it even if a future caller's evidence shape omits it -
@@ -454,10 +455,15 @@ async function handleInboundMessages(waba, value) {
       // The customer's answer to the AI's "want help meanwhile?" buttons
       // (ai-handover-pause-and-offer.md) is Wasi's own, so it never reaches a
       // flow or keyword rule (a "yes" rule must not fire on it).
+      //
+      // A STOP never reaches a flow or rule either (automation-fix-plan.md A1):
+      // recordOptOutDurable has already ended the contact's runs, and no "*"
+      // or keyword reply may answer an opt-out, even a flow button titled Stop.
+      // handled:true keeps the AI agent silent too (agentMayAnswer).
       const offerAnswer = handoverOffer.answerOf(buttonReply?.id);
-      const flowOutcome = offerAnswer
-        ? await applyHandoverOfferAnswer(clientId, chat.id, offerAnswer)
-        : await flowEngine.evaluateSafely(pool, clientId, contact, chat, msg, body);
+      const flowOutcome = optedOut ? { handled: true, how: 'opted_out' }
+        : offerAnswer ? await applyHandoverOfferAnswer(clientId, chat.id, offerAnswer)
+          : await flowEngine.evaluateSafely(pool, clientId, contact, chat, msg, body);
       if (flowOutcome.how === 'flow_error') {
         console.error('metaWebhook: flowEngine.evaluate FAILED - forwarding continues regardless:', {
           clientId, metaMessageId: msg.id, error: flowOutcome.error,

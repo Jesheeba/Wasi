@@ -2026,3 +2026,9 @@ Four files failed on master. No app code changed; three tests were stale.
 - Tests that asserted the old Lead Ads gate updated to the owner decision: partnerActionLinks AC4 (Pages link 201), partnerApiFixes (`/api/v1/leads` 200), partnerPlan AC5 (Growth enabled), comingSoonPages (Ads has no Soon badge; waits for the status answer before counting).
 - Local embedded Postgres, file by file: comingSoonPages 3/3, leadAdsUI 5/5, ctwaAdsPage 6/6, socialAccess 10/10, partnerPlan 6/6, partnerActionLinks 12/12, partnerApiFixes 6/6, instagramUI 15/15.
 - accessibility 9/11: admin Health and Payment Reminders `scrollable-region-focusable`, admin only (not touched here), the known pre-existing one.
+
+## fix(automation-optout) A1, 2026-12-23
+- `automationOptOut.test.js` 11/11 (own embedded Postgres, real signed webhook, sends recorded not sent): TC-0161, 0162/0345/0721/0723, 0340/0720, 0503, 0736, 0168, 0725, 0412 (run already claimed by the runner), 0368/0369, opt-out from the Contacts screen, no-regression flow.
+- Test first: against the old code 9 fail; 0368/0369 already passed (sequences were already stopped in the consent transaction) and the no-regression test passes either way.
+- DB-free tests (flowEngineCaptureReplyEndToEnd, flowEngineOutcome, flowEngineRunToRest, mc2, mc3, mc3b) stub the new `contactFlowStateRepo.isRunning` (their fake db has no query); assertions unchanged. Green after.
+- Regression: flowEngine, flowEngineCaptureReply, flowValidation, mc1, mc4, mc5, mc6, mc6b, mc7a, mc7b, aiAgentEnqueue, consentAnswerWords, metaWebhookEchoRouting green; on local crm_dev (migrated to 155): aiAgent 20/20, apiV1Automation, automationRuleViewEdit, consentHardeningPhase1/2, consentTracking, metaWebhookDispatch, optInKeywordPhase4, webhookForwarding green.

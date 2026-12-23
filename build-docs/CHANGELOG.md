@@ -1,3 +1,7 @@
+## fix(automation-optout): STOP ends running flows and nothing answers it (2026-12-23)
+- A customer's STOP (any case, Tamil words, with emoji or invisible characters) ends every running flow and follow-up at once; later waits, texts and templates are never sent. Opting someone out on the Contacts screen, by CSV or the Hub API ends their flows too.
+- No flow step, keyword rule, "*" reply or AI reply answers a STOP, including a tap on a flow button titled "Stop". Migration 155 (flow event `run_ended`).
+
 ## feat(instagram-locked-page): a clear page when Instagram is not allowed (2026-12-23)
 - With Instagram switched off, the client sees "Locked" in the menu and a page saying it is not in the plan, what it does, the price with GST, "Add Instagram" and "Message the Wasi team". If the plan already includes it, there is no buy button.
 - An open tab no longer keeps offering Connect after the switch. Admin Clients list shows "Instagram off"; the switch message names the account's email.

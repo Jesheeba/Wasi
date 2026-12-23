@@ -2,6 +2,8 @@
 // the evaluator is pure; the engine and validator run on stubbed repos.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+// No DB here: the run-still-going check before each step (automation-fix-plan.md A1) answers yes.
+require('../src/repositories/contactFlowStateRepo').isRunning = async () => true;
 const { evaluateCondition, checkConditionConfig } = require('../src/utils/flowCondition');
 const flowEngine = require('../src/services/flowEngine');
 const { validateFlow } = require('../src/services/flowValidation');

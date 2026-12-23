@@ -6,6 +6,8 @@
 process.env.SERVER_SECRET = process.env.SERVER_SECRET || 'local-test-secret';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+// No DB here: the run-still-going check before each step (automation-fix-plan.md A1) answers yes.
+require('../src/repositories/contactFlowStateRepo').isRunning = async () => true;
 const http = require('http');
 const flowHttp = require('../src/utils/flowHttp');
 const flowEngine = require('../src/services/flowEngine');

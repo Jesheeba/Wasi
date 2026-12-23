@@ -1,4 +1,16 @@
 # Project memory
+## 2026-12-23 - Automation fix plan approved (owner: "go with your recommendations")
+- Plan: `features/automation-fix-plan.md` (releases A safety, B reliability, C rules, D builder; 1,000 test cases).
+- D1 a person replying, assigning or resolving STOPS the flow for that customer (not pause).
+- D2 a run waiting with no reply ends after 7 days.
+- D3 only "menu"/"restart" always leave a waiting flow; other keywords do not replace it.
+- D4 the stricter go-live checks also block in the Hub API (tell Sirah Digital before that deploy).
+- D5 a flow button titled "Stop" counts as an opt-out (opt-out wins over the button).
+- A1: an opt-out from ANY path (STOP, Contacts screen, CSV, Hub API) ends running flows in the consent
+  transaction (`contactFlowStateRepo.endActive`, event `run_ended`, migration 155). A STOP message never
+  reaches flows, rules or the AI (`flowOutcome` how `opted_out`). Not built: Meta `user_preferences`
+  (TC-0137/0732), payload never captured.
+
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making
   `phone` nullable: it is the address every send uses, so no send path needed its own case.

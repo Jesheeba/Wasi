@@ -53,8 +53,15 @@ const OPT_IN_KEYWORDS = [
 // scripts/revert-answer-word-optins.js, which undoes their past effect.
 const RETIRED_OPT_IN_WORDS = ['yes', 'ஆம்', 'aam', 'resume'];
 
+// Emoji, skin tones, variation selectors and invisible format characters
+// (zero-width space/joiner, \p{Cf}) are dropped first, so "stop 🙏" and
+// "STOP\u200B" still count (automation-fix-plan.md A1, TC-0168). Tamil vowel
+// signs are combining marks (\p{M}) and are kept.
 function normalize(text) {
-  return (text || '').trim().toLowerCase().replace(/[.!?,]+$/, '');
+  return (text || '')
+    .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE00-\uFE0F\p{Cf}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim().toLowerCase().replace(/[.!?,]+$/, '');
 }
 
 function isOptOutMessage(body) {

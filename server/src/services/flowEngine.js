@@ -505,6 +505,11 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
   let steps = 0;
 
   while (true) {
+    // A run ended from outside while this pass was going (opt-out, a person
+    // took over: contactFlowStateRepo.endActive) does nothing more.
+    if (node && !(await contactFlowStateRepo.isRunning(db, clientId, subjectOf(contact, chat)))) {
+      return { nodeId: lastRealNodeId, status: 'cancelled' };
+    }
     if (node && ++steps > MAX_STEPS_PER_RUN) {
       await flowEventsRepo.record(db, {
         clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
@@ -709,7 +714,7 @@ async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge,
     expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version,
     ...rest,
   });
-  if (!updated) {
+  if (!updated && rest.status !== 'cancelled') {
     await flowEventsRepo.record(db, {
       clientId, ...subjectOf(contact, chat), flowId: rest.flowId || flowState.flow_id, nodeId: rest.nodeId,
       eventType: 'superseded',

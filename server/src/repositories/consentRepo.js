@@ -1,4 +1,5 @@
 const { pool } = require('../db/pool');
+const contactFlowStateRepo = require('./contactFlowStateRepo');
 const failedConsentWritesRepo = require('./failedConsentWritesRepo');
 const alertEventsRepo = require('./alertEventsRepo');
 const alertNotifier = require('../services/alertNotifier');
@@ -101,6 +102,9 @@ async function recordEvent(clientId, contactId, { event, source, evidence, actor
          where client_id = $1 and contact_id = $2 and status in ('active', 'paused')`,
         [clientId, contactId]
       );
+      // ...and every running flow (automation-fix-plan.md A1), whatever path
+      // recorded the opt-out: STOP, the Contacts screen, CSV or the Hub API.
+      await contactFlowStateRepo.endActive(client, clientId, { contactId }, 'opted_out');
     }
 
     await client.query(

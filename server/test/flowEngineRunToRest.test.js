@@ -10,6 +10,8 @@
 // - same reasoning server/test/flowValidation.test.js gives for its fake db.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+// No DB here: the run-still-going check before each step (automation-fix-plan.md A1) answers yes.
+require('../src/repositories/contactFlowStateRepo').isRunning = async () => true;
 const flowEngine = require('../src/services/flowEngine');
 const flowNodesRepo = require('../src/repositories/flowNodesRepo');
 const flowEventsRepo = require('../src/repositories/flowEventsRepo');

@@ -10,6 +10,8 @@
 // files, which are run alongside this one.
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+// No DB here: the run-still-going check before each step (automation-fix-plan.md A1) answers yes.
+require('../src/repositories/contactFlowStateRepo').isRunning = async () => true;
 
 const flowEngine = require('../src/services/flowEngine');
 const automationEngine = require('../src/services/automationEngine');
