@@ -86,6 +86,7 @@ before(async () => {
   const { createApp } = require('../src/app');
   const { encrypt } = require('../src/utils/encryption');
   pool = require('../src/db/pool').pool;
+  await pool.query('alter table clients alter column instagram_enabled set default true'); // accounts here have Instagram
   auto = require('../src/services/igAutomation');
   model = require('../src/services/aiAgent/model');
   flowRunner = require('../src/services/flowRunner');

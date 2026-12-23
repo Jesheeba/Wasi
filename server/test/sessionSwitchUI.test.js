@@ -29,6 +29,7 @@ before(async () => {
     }).then((r) => r.json());
     c.id = body.client.id;
   }
+  await pool.query('update clients set instagram_enabled = true where id = any($1)', [[A.id, B.id]]);
   await pool.query("insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted) values ($1, $2, $3, 'x')", [A.id, String(STAMP), IG]);
   browser = await chromium.launch();
 });

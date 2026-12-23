@@ -23,11 +23,11 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 2. On any page press Ctrl+Shift+R: loading screen, then the same page. The login page never shows.
 3. Two tabs open on one account, switch account in one: the other goes to the login page and says why.
 
-## 83. Instagram switch in admin (migration 154 first, then deploy)
+## 83. Instagram switch in admin (migrations 154 and 156 first, then deploy)
 1. Apply migration 154 on production, then deploy.
-2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is on. Click it once: it shows Off, with no question asked.
-3. Log in as that client and open Instagram: the menu shows "Locked" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram off" for that account.
-4. In admin, switch Instagram on again.
+2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is off (off is the default). A connected account such as Auratel still shows On.
+3. Log in as that client and open Instagram: the menu shows "Locked" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
+4. In admin, switch Instagram on: one click, no question asked.
 5. Reload the client's Instagram page: Connect works, or the account connected before is still there with its rules.
 
 ## 82. Login codes that never arrived (migration 153 first, then deploy)

@@ -51,7 +51,10 @@ const call = async (token, method, url, body) => {
 const enabled = async () => (await call(client.token, 'GET', '/api/instagram/status')).body.enabled;
 const set = (role, v) => call(admins[role], 'PATCH', `/api/clients/${client.client.id}`, { instagram_enabled: v });
 
-test('AC1 a new account has Instagram on without any plan or setting', async () => {
+test('AC1 a new account has no Instagram until an admin switches it on', async () => {
+  assert.equal(await enabled(), false);
+  assert.equal((await call(client.token, 'POST', '/api/instagram/connect')).body.code, 'social_not_enabled');
+  await set('super_admin', true);
   assert.equal(await enabled(), true);
   assert.equal((await call(client.token, 'POST', '/api/instagram/connect')).status, 200);
 });
@@ -70,7 +73,7 @@ test('AC2 + AC4 switched off: page off, connect refused, events not processed; o
   await comment('on1');
   assert.equal(await count(), 1, 'the connected account is still there');
   const { rows } = await pool.query("select action from audit_log where target = $1 and action like 'instagram_%abled' order by created_at", [client.client.id]);
-  assert.deepEqual(rows.map((r) => r.action), ['instagram_disabled', 'instagram_enabled']);
+  assert.deepEqual(rows.map((r) => r.action), ['instagram_enabled', 'instagram_disabled', 'instagram_enabled']);
 });
 
 test('AC3 only full and support admins can switch it; a client cannot', async () => {
@@ -133,7 +136,30 @@ test('AC6 the switch on Client Detail works with one click and shows the saved s
   await page.waitForFunction(() => { const t = document.getElementById('instagram-toggle'); return t && !t.checked && t.nextElementSibling.textContent === 'Off'; });
   assert.equal(await enabled(), false);
   await page.goto(`${BASE}/admin/#clients`);
-  await page.locator('#clients-table-body tr', { hasText: 'Switch Shop' }).locator('.badge', { hasText: 'Instagram off' }).waitFor();
+  const row = page.locator('#clients-table-body tr', { hasText: 'Switch Shop' });
+  await row.waitFor();
+  assert.equal(await row.locator('.badge', { hasText: 'Instagram' }).count(), 0);
+  await set('super_admin', true);
+  await page.reload();
+  await row.locator('.badge', { hasText: 'Instagram' }).waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('AC9 migration 156 switches off existing accounts except those paying for Instagram or already connected', async () => {
+  const add = async (name) => (await pool.query("insert into clients (name, email, status, tenant_slug, password_hash, instagram_enabled) values ($1::text, $1 || '@mig.local', 'active', $1, 'x', true) returning id", [name])).rows[0].id;
+  const ids = {};
+  for (const name of ['none', 'growth', 'unpaid', 'paid', 'connected', 'expired', 'disconnected']) ids[name] = await add(name);
+  const sub = (id, plan, status) => pool.query('insert into subscriptions (client_id, plan, status) values ($1, $2, $3)', [id, plan, status]);
+  await sub(ids.growth, 'Growth', 'active');
+  await sub(ids.unpaid, 'Instagram', 'pending_payment');
+  await sub(ids.paid, 'Instagram', 'active');
+  for (const [name, status] of [['connected', 'active'], ['expired', 'expired'], ['disconnected', 'revoked']]) {
+    await pool.query("insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted, status) values ($1, $2, $2, 'x', $3)", [ids[name], `mig-${name}`, status]);
+  }
+  const sql = [];
+  require('../src/db/migrations/156_clients_instagram_default_off').up({ alterColumn() {}, sql: (q) => sql.push(q) });
+  for (const q of sql) await pool.query(q);
+  const { rows } = await pool.query("select name from clients where instagram_enabled and email like '%@mig.local' order by name");
+  assert.deepEqual(rows.map((r) => r.name), ['connected', 'expired', 'paid']);
 });

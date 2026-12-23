@@ -61,6 +61,7 @@ before(async () => {
   global.fetch = async (url, opts = {}) => (String(url).includes('graph.facebook.com') ? fakeGraph(String(url), opts) : realFetch(url, opts));
   const { createApp } = require('../src/app');
   pool = require('../src/db/pool').pool;
+  await pool.query('alter table clients alter column instagram_enabled set default true'); // accounts here have Instagram
   ({ encrypt } = require('../src/utils/encryption'));
   ({ signState } = require('../src/routes/ads'));
   server = createApp().listen(0);

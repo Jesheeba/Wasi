@@ -33,8 +33,8 @@ async function leadAdsAllowed() {
   return true;
 }
 
-// Instagram is on for every account unless an admin switched it off on Client
-// Detail, and while the account is not blocked for non-payment
+// Instagram is off by default. Paying for a plan with Instagram or an admin on
+// Client Detail switches it on; never while blocked for non-payment
 // (build-docs/features/instagram-admin-switch.md).
 async function instagramAllowed(clientId) {
   const { rows: [client] } = await pool.query('select status, instagram_enabled from clients where id = $1', [clientId]);

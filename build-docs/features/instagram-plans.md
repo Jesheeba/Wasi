@@ -15,8 +15,8 @@ own, or together with Growth.
   one current plan per client, and an add-on row would replace Growth.
 - Upgrading: full new price, unused days carried over (existing renewal rule).
 - AI replies on Instagram are not part of either plan (`AI_IG_LIVE_CLIENTS` unchanged).
-- Later the same day: Instagram is on for every account and an admin can switch
-  it off per account, so access no longer depends on the plan. See
+- Later the same day: Instagram is off unless paid for, and an admin can switch
+  it on or off per account, so access no longer depends on the plan. See
   [instagram-admin-switch.md](instagram-admin-switch.md).
 
 ## Architecture

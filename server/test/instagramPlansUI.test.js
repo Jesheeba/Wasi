@@ -30,12 +30,12 @@ before(async () => {
     }).then((x) => x.json());
     await pool.query('update clients set status = $2 where id = $1', [r.client.id, status]);
     if (plan) await pool.query("insert into subscriptions (client_id, plan, status, renews_at) values ($1, $2, 'active', now() + interval '20 days')", [r.client.id, plan]);
+    await pool.query('update clients set instagram_enabled = exists (select 1 from plans where id = $2 and instagram) where id = $1', [r.client.id, plan || null]); // what paying does
     return r;
   };
   igOnly = await register('IG Shop', 'active', 'Instagram');
   growth = await register('Growth Shop', 'active', 'Growth');
   fresh = await register('New Shop', 'pending_setup');
-  await pool.query('update clients set instagram_enabled = false where id = $1', [growth.client.id]); // admin switched it off
   await pool.query("insert into invoices (client_id, plan, amount_inr, gst_inr, status) values ($1, 'Instagram', 944, 144, 'paid')", [igOnly.client.id]);
   const { rows: [member] } = await pool.query("insert into team_members (client_id, name, email, role, status) values ($1, 'Asha', 'asha-igplan@wasi.local', 'Agent', 'active') returning *", [igOnly.client.id]);
   teamToken = signTeamMemberToken(member);

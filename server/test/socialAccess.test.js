@@ -39,6 +39,7 @@ before(async () => {
   const { createApp } = require('../src/app');
   const { encrypt } = require('../src/utils/encryption');
   pool = require('../src/db/pool').pool;
+  await pool.query('alter table clients alter column instagram_enabled set default true'); // accounts here have Instagram
   router = require('../src/routes/socialWebhook');
   ({ signState } = require('../src/routes/ads'));
   server = createApp().listen(0);

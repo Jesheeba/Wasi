@@ -62,10 +62,13 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-23 - Instagram off by default without an Instagram plan (owner)
+- Replaces the default in the entry below: off unless the account pays for a plan with Instagram or an admin switches it on. Migration 156 switched existing accounts off, but kept Auratel-Sirah Digital, Sirah Digital and TNPSC mentors NEW on, because they already have Instagram connected. Whether those pay is the owner's call.
+
 ## 2026-12-23 - Instagram on for every account, admin switch (owner)
 - `clients.instagram_enabled` (default true, migration 154) decides Instagram access, not the plan. It replaces the `SOCIAL_CLIENTS` env list, which is ignored. An unpaid or suspended account still has none.
 - Switched per account on admin Client Detail (full and support admins). Off keeps the connected account and rules; events while off are not stored. Paying for a plan with Instagram switches it on.
-- Open: Growth (₹2,999) accounts now get Instagram without paying for Growth + Instagram (₹3,943) unless switched off.
+- Growth accounts getting Instagram free: closed by the entry above.
 
 ## 2026-12-23 - Instagram plans (owner)
 - Instagram ₹800 + GST = ₹944; Growth + Instagram ₹3,799 + GST on the ₹800 only = ₹3,943. Growth and Zeedra stay without a GST line.

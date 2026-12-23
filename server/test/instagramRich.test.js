@@ -80,6 +80,7 @@ before(async () => {
   };
   const { createApp } = require('../src/app');
   pool = require('../src/db/pool').pool;
+  await pool.query('alter table clients alter column instagram_enabled set default true'); // accounts here have Instagram
   ig = require('../src/services/instagramService');
   const { encrypt } = require('../src/utils/encryption');
   server = createApp().listen(0);

@@ -10,6 +10,7 @@ const invoicesRepo = require('../repositories/invoicesRepo');
 const clientsRepo = require('../repositories/clientsRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const renewalCheck = require('./renewalCheck');
+const partnerPlan = require('./partnerPlan');
 
 const RENEWAL_PERIOD_DAYS = 30;
 
@@ -23,13 +24,19 @@ async function confirmSubscriptionPayment(orderId, paymentId, { actorType, actio
   // the same payment agree.
   const start = order ? (await renewalCheck.nextPeriodStart(order.client_id, orderId)).getTime() : Date.now();
   const renewsAt = new Date(start + RENEWAL_PERIOD_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const before = order?.status === 'pending_payment' ? await partnerPlan.activePlan(order.client_id) : null;
   const subscription = await subscriptionsRepo.updateByProviderRef(pool, orderId, { status: 'active', renews_at: renewsAt });
   await invoicesRepo.markStatusByOrderId(pool, orderId, 'paid', paymentId);
   if (!subscription) return null;
 
-  // Paying for a plan with Instagram switches it back on if an admin had it off.
-  // First confirmation only: a repeated webhook must not undo a later switch-off.
-  if (order.status === 'pending_payment') await pool.query('update clients set instagram_enabled = true where id = $1 and exists (select 1 from plans where id = $2 and instagram)', [subscription.client_id, subscription.plan]);
+  // Instagram is off unless paid for or switched on by an admin: paying for a
+  // plan with it switches it on, moving from such a plan to one without it
+  // switches it off, and any other payment leaves an admin's choice alone.
+  // First confirmation only: a repeated webhook must not undo a later switch.
+  if (order.status === 'pending_payment') {
+    await pool.query('update clients set instagram_enabled = p.instagram from plans p where clients.id = $1 and p.id = $2 and (p.instagram or $3)',
+      [subscription.client_id, subscription.plan, Boolean(before?.instagram)]);
+  }
 
   const client = await clientsRepo.findById(pool, subscription.client_id);
   if (client && (client.status === 'pending_setup' || client.status === 'trial')) {

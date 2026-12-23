@@ -43,6 +43,7 @@ before(async () => {
   const { createApp } = require('../src/app');
   const { encrypt } = require('../src/utils/encryption');
   pool = require('../src/db/pool').pool;
+  await pool.query('alter table clients alter column instagram_enabled set default true'); // accounts here have Instagram
   server = createApp().listen(PORT);
   await new Promise((r) => server.once('listening', r));
   const register = async (n) => (await realFetch(`${BASE}/api/auth/register`, {

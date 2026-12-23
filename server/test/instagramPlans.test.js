@@ -47,7 +47,6 @@ after(async () => {
 });
 
 let n = 0;
-const switchOff = (c) => pool.query('update clients set instagram_enabled = false where id = $1', [c.id]);
 async function client({ status = 'pending_setup', plan } = {}) {
   n += 1;
   const r = await realFetch(`${base}/api/auth/register`, {
@@ -56,6 +55,7 @@ async function client({ status = 'pending_setup', plan } = {}) {
   }).then((x) => x.json());
   await pool.query('update clients set status = $2 where id = $1', [r.client.id, status]);
   if (plan) await pool.query("insert into subscriptions (client_id, plan, status, renews_at) values ($1, $2, 'active', now() + interval '20 days')", [r.client.id, plan]);
+  await pool.query('update clients set instagram_enabled = exists (select 1 from plans where id = $2 and instagram) where id = $1', [r.client.id, plan || null]); // what paying does
   return { id: r.client.id, token: r.token, email: `igplan-${n}@wasi.local` };
 }
 async function call(c, method, url, body) {
@@ -118,16 +118,26 @@ test('AC3 paying for Instagram switches it on and makes the account active', asy
   assert.equal((await call(both, 'GET', '/api/auth/me')).body.whatsapp, true);
 });
 
-test('AC4 Growth switched off by an admin has no Instagram', async () => {
+test('AC4 Growth has no Instagram', async () => {
   const c = await client({ status: 'active', plan: 'Growth' });
-  await switchOff(c);
   assert.deepEqual((await call(c, 'GET', '/api/instagram/status')).body, { enabled: false, inPlan: false });
   assert.equal((await call(c, 'POST', '/api/instagram/connect')).body.code, 'social_not_enabled');
 });
 
+test('switch AC10: paying for a plan without Instagram ends paid Instagram, but not one an admin gave', async () => {
+  const c = await client();
+  const on = async () => (await call(c, 'GET', '/api/instagram/status')).body.enabled;
+  await pay(c, 'Growth + Instagram');
+  assert.equal(await on(), true);
+  await pay(c, 'Growth');
+  assert.equal(await on(), false);
+  await pool.query('update clients set instagram_enabled = true where id = $1', [c.id]);
+  await pay(c, 'Growth');
+  assert.equal(await on(), true, 'a renewal leaves the admin switch alone');
+});
+
 test('AC5 an unpaid checkout changes nothing', async () => {
   const growth = await client({ status: 'active', plan: 'Growth' });
-  await switchOff(growth);
   assert.equal((await checkout(growth, 'Growth + Instagram')).status, 200);
   assert.equal((await call(growth, 'GET', '/api/instagram/status')).body.enabled, false);
   assert.equal((await call(growth, 'GET', '/api/billing/subscription')).body.plan, 'Growth');

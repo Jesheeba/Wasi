@@ -39,7 +39,6 @@ before(async () => {
     body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
   }).then((r) => r.json());
   token = login.token;
-  await pool.query('update clients set instagram_enabled = false where email = $1', [EMAIL]);
   browser = await chromium.launch();
 });
 

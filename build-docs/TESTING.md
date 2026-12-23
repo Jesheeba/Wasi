@@ -15,6 +15,12 @@
 - Regression, all pass: webhookForwarding, sendRetryQueue, partnerConnect, metaWebhookDispatch, messagesApiKeyAttribution, publicApiDocs, apiV1, leadAds, partnerApiFixes, hiddenPhoneNumbers, apiV1AuthenticationTemplateSend, oneSystem, needsPersonAlert.
 - 6 tests in chatUiPass (2, 3, 5, 9), homeDashboard (Agent login) and settingsRedesign (webhook form) fail, and fail the same on the commit before this one. Not fixed here.
 
+## instagram-default-off, 2026-12-23
+- `instagramAdminSwitch.test.js` (7: AC1, AC9), `instagramPlans.test.js` (10: AC10), `instagramPlansUI.test.js` (7). All pass; throwaway Postgres.
+- Instagram suites now create accounts with Instagram on (one line of setup), since the default is off. No assertion was weakened.
+- Regression, all pass: instagram, instagramFiles, instagramPage, instagramPostPicker, instagramRich, instagramUI, igAutomation, mc6 and mc6b (API), aiHandoverPauseOffer, needsPersonAlert, socialAccess, comingSoonPages, sessionSwitchUI, adminUiRedesign, unpaidSignupBlock, renewalCheck, partnerTrial.
+- Still failing, as before this change: homeDashboard (Agent login), and the two Visual Editor tests in the mc6 and mc6b UI suites (the editor is not built in this folder).
+
 ## instagram-locked-page, 2026-12-23
 - `instagramPlansUI.test.js` (7) covers AC7 and AC8 of instagram-admin-switch; `instagramAdminSwitch.test.js` (6) checks the Clients list mark. All pass.
 - Regression, all pass: instagramPlans, socialAccess, instagramUI, comingSoonPages, oneSystem, themeAndVisualRefresh, adminUiRedesign, supportPanel.
