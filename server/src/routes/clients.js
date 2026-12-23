@@ -176,6 +176,12 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
       target: `${client.id}: ${existing.status} -> ${data.status}`,
     });
   }
+  if (data.instagram_enabled !== undefined && data.instagram_enabled !== existing.instagram_enabled) {
+    await auditLogRepo.record({
+      actor_type: 'admin', actor_id: req.adminId,
+      action: data.instagram_enabled ? 'instagram_enabled' : 'instagram_disabled', target: client.id,
+    });
+  }
 
   res.json(omitPasswordHash(client));
 }));

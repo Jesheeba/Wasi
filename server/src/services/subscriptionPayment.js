@@ -16,7 +16,7 @@ const RENEWAL_PERIOD_DAYS = 30;
 // Returns the subscription row, or null when the order is not a
 // subscription checkout (e.g. a wallet recharge).
 async function confirmSubscriptionPayment(orderId, paymentId, { actorType, action }) {
-  const { rows: [order] } = await pool.query('select client_id from subscriptions where payment_provider_ref = $1', [orderId]);
+  const { rows: [order] } = await pool.query('select client_id, status from subscriptions where payment_provider_ref = $1', [orderId]);
   // Paying early loses no days: the period starts at the end of a running
   // paid month or trial (renewal-check.md, partner-trial.md). Computed without
   // this order's own row, so the browser's and the webhook's confirmation of
@@ -26,6 +26,10 @@ async function confirmSubscriptionPayment(orderId, paymentId, { actorType, actio
   const subscription = await subscriptionsRepo.updateByProviderRef(pool, orderId, { status: 'active', renews_at: renewsAt });
   await invoicesRepo.markStatusByOrderId(pool, orderId, 'paid', paymentId);
   if (!subscription) return null;
+
+  // Paying for a plan with Instagram switches it back on if an admin had it off.
+  // First confirmation only: a repeated webhook must not undo a later switch-off.
+  if (order.status === 'pending_payment') await pool.query('update clients set instagram_enabled = true where id = $1 and exists (select 1 from plans where id = $2 and instagram)', [subscription.client_id, subscription.plan]);
 
   const client = await clientsRepo.findById(pool, subscription.client_id);
   if (client && (client.status === 'pending_setup' || client.status === 'trial')) {

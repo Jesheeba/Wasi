@@ -1,5 +1,5 @@
 // Instagram plans (build-docs/features/instagram-plans.md).
-//   plans.instagram  the plan switches Instagram on (no SOCIAL_CLIENTS entry needed)
+//   plans.instagram  the plan includes Instagram
 //   plans.whatsapp   false = Instagram only: WhatsApp screens hidden, WhatsApp changes refused
 //   plans.gst_inr    GST charged on top of price_inr (which stays before GST).
 //                    0 = no GST line: Growth and Zeedra are charged as before.
@@ -23,7 +23,7 @@ exports.down = (pgm) => {
     do $$
     begin
       if exists (select 1 from subscriptions where plan in ('Instagram', 'Growth + Instagram')) then
-        raise exception 'Cannot roll back 151_instagram_plans: subscriptions exist on the Instagram plans.';
+        raise exception 'Cannot roll back 152_instagram_plans: subscriptions exist on the Instagram plans.';
       end if;
     end $$;
   `);

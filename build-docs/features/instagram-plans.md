@@ -15,6 +15,9 @@ own, or together with Growth.
   one current plan per client, and an add-on row would replace Growth.
 - Upgrading: full new price, unused days carried over (existing renewal rule).
 - AI replies on Instagram are not part of either plan (`AI_IG_LIVE_CLIENTS` unchanged).
+- Later the same day: Instagram is on for every account and an admin can switch
+  it off per account, so access no longer depends on the plan. See
+  [instagram-admin-switch.md](instagram-admin-switch.md).
 
 ## Architecture
 - Migration 152: `plans.instagram`, `plans.whatsapp`, `plans.gst_inr`,
@@ -22,8 +25,8 @@ own, or together with Growth.
   `amount_inr` is the total charged and `gst_inr` the part of it that is GST.
 - `partnerPlan.activePlan`: newest paid or trial subscription. An unpaid checkout
   never changes the plan. `subscriptionsRepo.findByClientId` picks the same row.
-- `partnerPlan.instagramAllowed`: plan has Instagram and the account is not
-  blocked, or the client is in `SOCIAL_CLIENTS`. Used by the Instagram routes,
+- `partnerPlan.instagramAllowed`: not switched off by an admin and the account
+  is not blocked (instagram-admin-switch.md). Used by the Instagram routes,
   the connect callback and webhook ingest.
 - `requireActiveSubscription`: an Instagram-only plan can read everything (empty
   lists) but changes on WhatsApp routes answer 403 `plan_no_whatsapp`.
@@ -43,7 +46,7 @@ own, or together with Growth.
 - Checkout opened, not paid: current plan, API-only and message limit stay.
 - Cancelled plan: keeps working until the renewal check suspends the account.
 - Suspended for non-payment: Instagram events are no longer processed.
-- `SOCIAL_CLIENTS` accounts keep Instagram on any plan.
+- Switched off by an admin: off on any plan; paying for a plan with Instagram switches it back on.
 - Coupon: fixed total, invoice GST 0. `WASIMR10` works on these plans too (all plans).
 
 ## Known risks
@@ -55,7 +58,7 @@ own, or together with Growth.
 - AC1 both plans are listed with GST; Growth has none.
 - AC2 checkout charges 94400 and 394300 paise; invoice stores total and GST; Growth 299900.
 - AC3 paying for Instagram switches it on at once and the account is active.
-- AC4 Growth has Instagram off; `SOCIAL_CLIENTS` still switches it on.
+- AC4 Growth switched off by an admin has no Instagram.
 - AC5 an unpaid checkout changes nothing (plan, API-only, Instagram).
 - AC6 Instagram-only: WhatsApp changes 403, reads work, Instagram works.
 - AC7 Instagram-only checkout refused with a connected WhatsApp number.

@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 83. Instagram switch in admin (migration 154 first, then deploy)
+1. Apply migration 154 on production, then deploy.
+2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is on. Click it once: it shows Off, with no question asked.
+3. Log in as that client and open Instagram: it says Instagram is not in your plan yet and offers See plans. The menu shows "Add-on".
+4. In admin, switch Instagram on again.
+5. Reload the client's Instagram page: Connect works, or the account connected before is still there with its rules.
+
 ## 82. Login codes that never arrived (migration 153 first, then deploy)
 1. Apply migration 153 on production, then deploy.
 2. Admin > demo account > forwarding: tick `message.undelivered` for LexDraft (it is off for every existing account).

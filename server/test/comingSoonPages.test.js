@@ -20,12 +20,10 @@ const { pool } = require('../src/db/pool');
 const BASE = `http://localhost:${PORT}`;
 const EMAIL = `test-suite-comingsoon-${Date.now()}@wasi.local`;
 const PASSWORD = 'test-suite-password-12345';
-// Ads (Lead forms) and Instagram are live only for clients listed in
-// SOCIAL_CLIENTS (2026-12-11); this test's client is not listed, so both
-// keep their Soon badge. socialAccess.test.js covers a listed client.
+// Instagram is on unless an admin switched it off (instagram-admin-switch.md);
+// this test's client is switched off, so it keeps its badge.
 // Ads lost its Soon badge 2026-12-22: Lead Ads is on for every account.
 const SOON = ['instagram'];
-delete process.env.SOCIAL_CLIENTS;
 const MANAGEMENT = ['whatsapp-flows', 'ctwa', 'ecommerce', 'integrations'];
 let server, browser, token;
 
@@ -41,6 +39,7 @@ before(async () => {
     body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
   }).then((r) => r.json());
   token = login.token;
+  await pool.query('update clients set instagram_enabled = false where email = $1', [EMAIL]);
   browser = await chromium.launch();
 });
 

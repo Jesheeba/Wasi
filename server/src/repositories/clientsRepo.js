@@ -11,7 +11,7 @@ const SAFE_COLUMNS = `id, name, email, status, tenant_slug, created_at, email_ve
   integration_requirements, additional_notes,
   activated_at, payment_status, payment_marked_unpaid_at,
   payment_warning_sent_at, auto_suspended_for_nonpayment, last_reminder_sent_on,
-  last_login_at, trial_ends_at`;
+  last_login_at, trial_ends_at, instagram_enabled`;
 
 async function list(db) {
   const { rows } = await db.query(`select ${SAFE_COLUMNS} from clients order by created_at desc`);

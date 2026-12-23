@@ -12283,7 +12283,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const TEAM_SETUP_STEP = { key: 'team', label: 'Invite your team', why: 'Share the inbox so customers get answers faster.', action: 'Invite', go: ['settings', 'team'] };
   const setupSteps = () => (!hasWhatsapp()
     ? [...INSTAGRAM_SETUP_STEPS, TEAM_SETUP_STEP]
-    : [...WHATSAPP_SETUP_STEPS, ...(state.socialEnabled ? [INSTAGRAM_CONNECT_STEP] : []), TEAM_SETUP_STEP]);
+    : [...WHATSAPP_SETUP_STEPS, TEAM_SETUP_STEP]);
   function goToSetupStep([view, section]) {
     switchView(view);
     if (section) document.querySelector(`.sec-nav-item[data-sec-view="${section}"]`)?.click();
@@ -13268,7 +13268,7 @@ document.addEventListener('DOMContentLoaded', () => {
     draw();
   }
 
-  // Instagram is on only for clients in SOCIAL_CLIENTS (server); Lead Ads is on
+  // Instagram is on unless an admin switched it off (server); Lead Ads is on
   // for every account (2026-12-22), asked separately so the two never mix.
   // Agents get 403 from lead-ads/status and never see the Ads page anyway.
   async function applySocialAccess() {

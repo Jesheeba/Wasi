@@ -51,6 +51,7 @@ router.get('/needs-person', requireRole('Admin', 'Manager', 'Agent'), asyncHandl
        union all
        select 'instagram', id, coalesce('@' || handle, 'Instagram user'), ai_handover_reason, ai_handover_at
          from ig_conversations where client_id = $1 and ai_handover_reason is not null
+          and exists (select 1 from clients where id = $1 and instagram_enabled) -- else nobody can open them
      ) h order by at desc nulls last limit 50`,
     [req.clientId]
   );

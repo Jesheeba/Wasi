@@ -1,3 +1,7 @@
+## feat(instagram-admin-switch): Instagram on for every account, switched off per account in admin (2026-12-23)
+- Every account has Instagram. Admin > Client Detail > Service & Payment has an Instagram switch (one click, audited; not for billing admins). The connected account and rules are kept while off; comments and DMs that arrive while off are not stored. Migration 154.
+- `SOCIAL_CLIENTS` is no longer used. Paying for a plan with Instagram switches it back on. The Home checklist of WhatsApp accounts no longer asks to connect Instagram.
+
 ## feat(undelivered-login-codes): say when a login code never arrived (2026-12-23)
 - A login code with no delivery update after 11 minutes shows "Not delivered" in the chat and on Home (app, number, time), and sends a new webhook event `message.undelivered` to accounts that switch it on. A late "delivered" corrects it. Migration 153.
 

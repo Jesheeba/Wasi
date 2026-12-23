@@ -1520,6 +1520,15 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
           </label>
         </span>
       </div>
+      <div class="detail-row">
+        <span class="detail-row-label">Instagram</span>
+        <span class="detail-row-value">
+          <label class="wasi-toggle">
+            <input type="checkbox" id="instagram-toggle" aria-label="Instagram on or off" ${client.instagram_enabled ? 'checked' : ''}>
+            <span class="wasi-toggle-label">${client.instagram_enabled ? 'On' : 'Off'}</span>
+          </label>
+        </span>
+      </div>
       <div id="service-billing-result"></div>
       ${detailRow('Activated', client.activated_at ? formatDate(client.activated_at) : '-')}
       ${detailRow('Last Reminder Sent', client.last_reminder_sent_on ? formatDate(client.last_reminder_sent_on) : 'Never')}
@@ -1906,6 +1915,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
 
   document.getElementById('status-editor-save-btn').addEventListener('click', () => saveClientStatus(client.id));
   document.getElementById('service-toggle')?.addEventListener('change', (e) => toggleClientService(client, e.target));
+  document.getElementById('instagram-toggle')?.addEventListener('change', (e) => toggleClientInstagram(client, e.target));
   document.getElementById('payment-toggle')?.addEventListener('change', (e) => toggleClientPayment(client, e.target));
   // Not rendered for the two needs_manual_resolution/incomplete_meta_linked
   // states (see renderWabaResolutionHtml/wabaCardsHtml above) - optional-chained
@@ -2039,6 +2049,25 @@ function toggleClientService(client, checkboxEl) {
       checkboxEl.checked = false;
     },
   });
+}
+
+// No confirm step: nothing is lost, switching it back on restores everything
+// (build-docs/features/instagram-admin-switch.md).
+function toggleClientInstagram(client, checkboxEl) {
+  const enabled = checkboxEl.checked;
+  const resultEl = document.getElementById('service-billing-result');
+  resultEl.innerHTML = '';
+  apiFetch(`/api/clients/${client.id}`, { method: 'PATCH', body: JSON.stringify({ instagram_enabled: enabled }) })
+    .then(() => {
+      showToast(`Instagram turned ${enabled ? 'on' : 'off'} for ${client.name}.`, 'success');
+      loadClientDetail(client.id, { quiet: true });
+    })
+    .catch((err) => {
+      if (err.status === 401) return;
+      checkboxEl.checked = !enabled;
+      resultEl.innerHTML = `<div class="inline-error" role="alert">${esc(err.message)}</div>`;
+      reportError(err, 'Failed to update Instagram');
+    });
 }
 
 function toggleMmApi(client, checkboxEl) {

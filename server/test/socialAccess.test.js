@@ -1,4 +1,4 @@
-// Lead Ads + Instagram per-client switch (SOCIAL_CLIENTS) and the pass-on of
+// Instagram per-client switch (instagram-admin-switch.md), Lead Ads on for all, and the pass-on of
 // Meta's events to another system (SOCIAL_RELAY_*_URL), build-docs/features/meta-social-foundation.md.
 // Real embedded Postgres; Meta and the other system faked by stubbing fetch.
 const { test, before, after } = require('node:test');
@@ -53,15 +53,14 @@ before(async () => {
   await pool.query("update clients set status = 'active' where id = any($1)", [[tnpsc, other]]);
   const key = await realFetch(`${base}/api/api-keys`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${otherToken}` }, body: JSON.stringify({ app_name: 'k' }) });
   otherKey = (await key.json()).key;
-  // Both clients have something connected; only TNPSC is switched on.
+  // Both clients have something connected; an admin switched `other` off.
   await pool.query("insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted) values ($1, $2, 'other_ig', $3)", [other, IG, encrypt('t')]);
   await pool.query("insert into meta_lead_pages (client_id, page_id, access_token_encrypted, subscribed) values ($1, $2, $3, true)", [other, PAGE, encrypt('t')]);
-  process.env.SOCIAL_CLIENTS = tnpsc;
+  await pool.query('update clients set instagram_enabled = false where id = $1', [other]);
 });
 
 after(async () => {
   global.fetch = realFetch;
-  delete process.env.SOCIAL_CLIENTS;
   delete process.env.SOCIAL_RELAY_PAGE_URL;
   delete process.env.SOCIAL_RELAY_INSTAGRAM_URL;
   delete process.env.SOCIAL_RELAY_IG_LOGIN_URL;
@@ -82,7 +81,7 @@ async function webhook(payload, secret = SECRET) {
 const igDm = (mid, ig = IG) => ({ object: 'instagram', entry: [{ id: ig, time: 1, messaging: [{ sender: { id: 'IGSID9' }, recipient: { id: ig }, timestamp: Date.now(), message: { mid, text: 'hi' } }] }] });
 const lead = (id) => ({ object: 'page', entry: [{ id: PAGE, time: 1, changes: [{ field: 'leadgen', value: { leadgen_id: id, page_id: PAGE, form_id: 'F1' } }] }] });
 
-test('switch: a listed client gets Instagram; others get "not enabled", never data', async () => {
+test('switch: an account has Instagram by default; a switched-off one gets "not enabled", never data', async () => {
   assert.equal((await (await api('/api/instagram/status', tnpscToken)).json()).enabled, true);
   assert.deepEqual(await (await api('/api/instagram/status', otherToken)).json(), { enabled: false });
   for (const p of ['/api/instagram/conversations', '/api/instagram/rules']) {
@@ -93,23 +92,14 @@ test('switch: a listed client gets Instagram; others get "not enabled", never da
   assert.equal((await api('/api/instagram/connect', otherToken, { method: 'POST' })).status, 403);
 });
 
-test('lead-ads-for-all: Lead Ads is on for a client not in SOCIAL_CLIENTS (CRM and Hub API)', async () => {
+test('lead-ads-for-all: Lead Ads is on for a client with Instagram off (CRM and Hub API)', async () => {
   assert.equal((await (await api('/api/lead-ads/status', otherToken)).json()).enabled, true);
   assert.equal((await api('/api/lead-ads/leads', otherToken)).status, 200);
   const hub = await realFetch(`${base}/api/v1/leads`, { headers: { Authorization: `Bearer ${otherKey}` } });
   assert.equal(hub.status, 200);
 });
 
-test('switch: unset or empty means nobody; * means everyone', async () => {
-  try {
-    process.env.SOCIAL_CLIENTS = '';
-    assert.equal((await (await api('/api/instagram/status', tnpscToken)).json()).enabled, false);
-    process.env.SOCIAL_CLIENTS = '*';
-    assert.equal((await (await api('/api/instagram/status', otherToken)).json()).enabled, true);
-  } finally { process.env.SOCIAL_CLIENTS = tnpsc; }
-});
-
-test('switch: a connect sign-in for a client that is not listed is refused', async () => {
+test('switch: a connect sign-in for a switched-off client is refused', async () => {
   for (const path of ['/api/instagram/callback']) {
     const r = await realFetch(`${base}${path}?state=${encodeURIComponent(signState(other))}&code=abc`, { redirect: 'manual' });
     assert.match(r.headers.get('location'), /=not_enabled/, path);
@@ -117,7 +107,7 @@ test('switch: a connect sign-in for a client that is not listed is refused', asy
   assert.equal((await pool.query('select count(*)::int as n from ig_accounts where client_id = $1', [other])).rows[0].n, 1, 'nothing new saved');
 });
 
-test('switch: Instagram webhook events for a client that is not listed are not stored', async () => {
+test('switch: Instagram webhook events for a switched-off client are not stored', async () => {
   assert.equal((await webhook(igDm('mid.off.1'))).status, 200);
   assert.equal((await pool.query("select count(*)::int as n from ig_events where provider_id = 'mid.off.1'")).rows[0].n, 0);
 });

@@ -47,6 +47,7 @@ after(async () => {
 });
 
 let n = 0;
+const switchOff = (c) => pool.query('update clients set instagram_enabled = false where id = $1', [c.id]);
 async function client({ status = 'pending_setup', plan } = {}) {
   n += 1;
   const r = await realFetch(`${base}/api/auth/register`, {
@@ -117,16 +118,16 @@ test('AC3 paying for Instagram switches it on and makes the account active', asy
   assert.equal((await call(both, 'GET', '/api/auth/me')).body.whatsapp, true);
 });
 
-test('AC4 Growth has Instagram off; SOCIAL_CLIENTS still switches it on', async () => {
+test('AC4 Growth switched off by an admin has no Instagram', async () => {
   const c = await client({ status: 'active', plan: 'Growth' });
+  await switchOff(c);
   assert.deepEqual((await call(c, 'GET', '/api/instagram/status')).body, { enabled: false });
   assert.equal((await call(c, 'POST', '/api/instagram/connect')).body.code, 'social_not_enabled');
-  process.env.SOCIAL_CLIENTS = c.id;
-  try { assert.equal((await call(c, 'GET', '/api/instagram/status')).body.enabled, true); } finally { process.env.SOCIAL_CLIENTS = ''; }
 });
 
 test('AC5 an unpaid checkout changes nothing', async () => {
   const growth = await client({ status: 'active', plan: 'Growth' });
+  await switchOff(growth);
   assert.equal((await checkout(growth, 'Growth + Instagram')).status, 200);
   assert.equal((await call(growth, 'GET', '/api/instagram/status')).body.enabled, false);
   assert.equal((await call(growth, 'GET', '/api/billing/subscription')).body.plan, 'Growth');

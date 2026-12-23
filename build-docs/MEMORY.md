@@ -50,10 +50,15 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-23 - Instagram on for every account, admin switch (owner)
+- `clients.instagram_enabled` (default true, migration 154) decides Instagram access, not the plan. It replaces the `SOCIAL_CLIENTS` env list, which is ignored. An unpaid or suspended account still has none.
+- Switched per account on admin Client Detail (full and support admins). Off keeps the connected account and rules; events while off are not stored. Paying for a plan with Instagram switches it on.
+- Open: Growth (₹2,999) accounts now get Instagram without paying for Growth + Instagram (₹3,943) unless switched off.
+
 ## 2026-12-23 - Instagram plans (owner)
 - Instagram ₹800 + GST = ₹944; Growth + Instagram ₹3,799 + GST on the ₹800 only = ₹3,943. Growth and Zeedra stay without a GST line.
 - One combined plan, not a second subscription: Wasi keeps one current plan per client.
-- `partnerPlan.instagramAllowed` decides Instagram access (plan, or `SOCIAL_CLIENTS`). AI replies on Instagram are not in either plan.
+- `partnerPlan.instagramAllowed` decides Instagram access (since the entry above: the admin switch, not the plan). AI replies on Instagram are not in either plan.
 - The current plan is the newest paid or trial subscription; an unpaid checkout never counts.
 - Open: days left on ₹944 count as full days after an upgrade; no GST invoice document or GSTIN.
 

@@ -10,6 +10,7 @@ const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const contactsRepo = require('../repositories/contactsRepo');
 const chatsRepo = require('../repositories/chatsRepo');
 const flowEngine = require('./flowEngine');
+const partnerPlan = require('./partnerPlan');
 
 const TICK_MS = 5000;
 const BATCH_SIZE = 25;
@@ -27,13 +28,14 @@ async function runWithConcurrency(items, limit, worker) {
 }
 
 // An Instagram run (mc-6): reload the conversation (its 24 h window) and the
-// account, then advance like a WhatsApp one. The run is cancelled if either is gone.
+// account, then advance like a WhatsApp one. The run is cancelled if either is gone
+// or an admin switched Instagram off (instagram-admin-switch.md).
 async function advanceInstagram(row, base) {
   const igFlowSteps = require('./igFlowSteps');
   const { rows: [conversation] } = await pool.query('select * from ig_conversations where id = $1 and client_id = $2', [row.ig_conversation_id, row.client_id]);
   const { rows: [account] } = conversation
     ? await pool.query('select * from ig_accounts where id = $1', [conversation.account_id]) : { rows: [] };
-  if (!conversation || !account) {
+  if (!conversation || !account || !(await partnerPlan.instagramAllowed(row.client_id))) {
     await contactFlowStateRepo.finalizeProcessing(pool, { ...base, nodeId: row.current_node_id, status: 'cancelled' });
     return;
   }

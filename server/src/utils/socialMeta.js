@@ -72,11 +72,4 @@ async function graphAll(path, accessToken, max = 5000, version = undefined) {
   return items.slice(0, max);
 }
 
-// SOCIAL_CLIENTS: Wasi clients that get Instagram without a plan that includes
-// it (comma-separated client ids, or `*`). See partnerPlan.instagramAllowed.
-function clientAllowed(clientId) {
-  const list = String(process.env.SOCIAL_CLIENTS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return list.includes('*') || (Boolean(clientId) && list.includes(String(clientId)));
-}
-
-module.exports = { config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken, clientAllowed };
+module.exports = { config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };

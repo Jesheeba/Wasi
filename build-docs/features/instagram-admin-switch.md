@@ -1,0 +1,59 @@
+# Instagram on/off per account (admin switch)
+
+## Purpose
+Every account has Instagram without an env change or a plan check. An admin
+switches it off, or back on, for one account with one click.
+
+## Owner decision (2026-12-23)
+"make instagram active for all account so we can disable them just by clicking
+a toggle on Admin". Replaces the `SOCIAL_CLIENTS` env list, which is now ignored.
+
+## Architecture
+- Migration 154: `clients.instagram_enabled` (boolean, not null, default true),
+  with a column SELECT grant for `wasi_app`. On for existing and new accounts.
+- `partnerPlan.instagramAllowed`: switched on and the account is not blocked
+  (`pending_setup` or `suspended`). The plan is no longer checked. Used by the
+  Instagram routes, the connect callback and webhook ingest.
+- Admin: Client Detail > Service & Payment has an Instagram switch. It calls
+  `PATCH /api/clients/:id` with `{ "instagram_enabled": true|false }`
+  (`super_admin`, `platform_admin`, `support`; billing admins get 403).
+- No confirm step: nothing is deleted, and switching on restores everything.
+- Each change writes `audit_log`: `instagram_enabled` or `instagram_disabled`.
+- While off, the client sees the "Add-on" badge and the "not in your plan yet"
+  page with See plans.
+- Paying for a plan that includes Instagram switches it back on
+  (`subscriptionPayment.js`).
+- The Home checklist of WhatsApp accounts no longer has a connect-Instagram step.
+
+## Impact map
+- `partnerPlan`, `socialMeta` (`clientAllowed` removed), `clientsRepo`
+  `SAFE_COLUMNS` (apply migration 154 before the code), `validate.js`,
+  `routes/clients.js`, `routes/instagram.js`, `subscriptionPayment.js`.
+- Instagram plans (`instagram-plans.md`): access no longer depends on the plan.
+- Admin Client Detail; CRM Instagram page, menu badge and Home checklist.
+- Lead Ads: unchanged, on for every account.
+
+## Edge cases
+- Switched off with an account connected: the connection and rules are kept.
+  Comments and DMs that arrive while off are not stored and do not come back.
+- Unpaid or suspended account: no Instagram, even when the switch is on.
+- A connect sign-in finished after the switch went off is refused.
+- Same value sent again: no new audit row.
+- The save fails: the switch goes back and the error is shown.
+- `SOCIAL_CLIENTS` still set on the server: no effect, can be removed.
+
+## Open question (owner)
+- Growth (₹2,999) accounts now get Instagram without paying for Growth +
+  Instagram (₹3,943) unless an admin switches it off. Is that intended?
+
+## Acceptance criteria
+- AC1 a new account has Instagram on with no plan or setting.
+- AC2 switched off: status is off, connect is refused, events are not stored;
+  switching on restores it; both are audited.
+- AC3 only full and support admins can switch it, not billing admins or clients;
+  a non-boolean value is 400.
+- AC4 the connected account survives off and on.
+- AC5 an unpaid or suspended account has no Instagram even when switched on.
+- AC6 the switch works with one click on Client Detail.
+
+Tests: `server/test/instagramAdminSwitch.test.js`.

@@ -2,7 +2,6 @@
 // on now, whether it is API-only, and whether Lead Ads is on. Privileged pool,
 // scoped by client_id.
 const { pool } = require('../db/pool');
-const socialMeta = require('../utils/socialMeta');
 const { serviceBlockReason } = require('./serviceAccess');
 
 // The client's current plan: its newest paid subscription or partner trial
@@ -34,14 +33,12 @@ async function leadAdsAllowed() {
   return true;
 }
 
-// Instagram is on for a client on a plan that includes it, while the account
-// is not blocked for non-payment, and for any client listed in SOCIAL_CLIENTS
-// (build-docs/features/instagram-plans.md).
+// Instagram is on for every account unless an admin switched it off on Client
+// Detail, and while the account is not blocked for non-payment
+// (build-docs/features/instagram-admin-switch.md).
 async function instagramAllowed(clientId) {
-  if (socialMeta.clientAllowed(clientId)) return true;
-  if (!(await activePlan(clientId))?.instagram) return false;
-  const { rows: [client] } = await pool.query('select status from clients where id = $1', [clientId]);
-  return Boolean(client) && !serviceBlockReason(client.status);
+  const { rows: [client] } = await pool.query('select status, instagram_enabled from clients where id = $1', [clientId]);
+  return Boolean(client) && client.instagram_enabled && !serviceBlockReason(client.status);
 }
 
 module.exports = { activePlan, isApiOnly, leadAdsAllowed, instagramAllowed };

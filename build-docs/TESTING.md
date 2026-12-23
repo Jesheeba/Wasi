@@ -10,6 +10,13 @@
 - Regression, all pass: webhookForwarding, sendRetryQueue, partnerConnect, metaWebhookDispatch, messagesApiKeyAttribution, publicApiDocs, apiV1, leadAds, partnerApiFixes, hiddenPhoneNumbers, apiV1AuthenticationTemplateSend, oneSystem, needsPersonAlert.
 - 6 tests in chatUiPass (2, 3, 5, 9), homeDashboard (Agent login) and settingsRedesign (webhook form) fail, and fail the same on the commit before this one. Not fixed here.
 
+## instagram-admin-switch, 2026-12-23
+- `instagramAdminSwitch.test.js` (6 tests, API and one admin UI) maps to AC1-AC6; throwaway Postgres, Meta faked. All pass.
+- A code review found three gaps, fixed and tested: a bot flow waiting on a delay still sent after switch-off, "needs a person" alerts stayed stuck, and a repeated payment confirmation undid a later switch-off.
+- Changed because the behaviour changed: `socialAccess`, `comingSoonPages`, `instagramPlans(UI)` switch the account off in the database instead of using `SOCIAL_CLIENTS`.
+- Regression, all pass: instagram(UI/Files/Rich/Page), igAutomation, mc6InstagramFlows, mc6bInstagramContactLink, needsPersonAlert, aiHandoverPauseOffer, socialWebhook, leadAds(UI), partnerPlan(UI), partnerConnect, partnerTrial, partnerActionLinks, renewalCheck, unpaidSignupBlock, clientSuspensionPaywall, couponSirah1year, onboardingServerSideDiscovery, adminRoleEnforcement, adminUiRedesign, undeliveredLoginCodes, oneSystem, api.
+- Not caused by this change: firstTimeGuidance and homeDashboard Agent login and the settingsRedesign webhook form (fail on earlier commits too); adminSummaryRedesign onboarding tiles needs a stuck client, which an empty test database does not have.
+
 ## instagram-plans, 2026-12-23
 - `instagramPlans.test.js` (9) and `instagramPlansUI.test.js` (5) map to AC1-AC11; Razorpay and Meta faked, throwaway Postgres. All pass.
 - Changed because the behaviour changed: `partnerPlan` AC6 (an unpaid checkout no longer unlocks a plan), `comingSoonPages` (Instagram badge), `settingsRedesign` and `googleLogin` (3 plans, not 1), `firstTimeGuidance` (setup status has 3 Instagram fields), `seoAeo` (plan ids with spaces). `mc6InstagramFlowsUI` read the database before the save finished; it now waits.
