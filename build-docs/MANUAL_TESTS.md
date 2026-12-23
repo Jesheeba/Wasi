@@ -23,6 +23,13 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 2. On any page press Ctrl+Shift+R: loading screen, then the same page. The login page never shows.
 3. Two tabs open on one account, switch account in one: the other goes to the login page and says why.
 
+## 85. Ticket alerts by email and WhatsApp (migration 157 first, then deploy)
+1. Set `RESEND_API_KEY` and `EMAIL_FROM` on the server, and wait until Meta approves `wasi_support_ticket` on the support account.
+2. Log in as a client, open the help button, and send a ticket.
+3. support@sirahdigital.in gets the email. Replying goes to the client.
+4. 97899 61631 gets the WhatsApp message from 73395 61631.
+5. Admin > Tickets shows "Email sent" and "WhatsApp sent" on that ticket.
+
 ## 83. Instagram switch in admin (migrations 154 and 156 first, then deploy)
 1. Apply migration 154 on production, then deploy.
 2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is off (off is the default). A connected account such as Auratel still shows On.

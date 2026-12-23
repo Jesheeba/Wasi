@@ -3,7 +3,7 @@
 // logs the email to the console instead of throwing, so password
 // reset/verification/admin-invite flows are still testable end-to-end in
 // dev/CI without a real email account - the link just shows up in server logs.
-async function sendEmail({ to, subject, html }) {
+async function sendEmail({ to, subject, html, replyTo }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.log(`[emailService] RESEND_API_KEY not set - would have sent to ${to}: "${subject}"\n${html}`);
@@ -23,6 +23,7 @@ async function sendEmail({ to, subject, html }) {
       to,
       subject,
       html,
+      reply_to: replyTo, // left out of the JSON when undefined
     }),
   });
   if (!res.ok) {

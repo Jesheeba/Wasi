@@ -2,6 +2,10 @@
 - A customer's STOP (any case, Tamil words, with emoji or invisible characters) ends every running flow and follow-up at once; later waits, texts and templates are never sent. Opting someone out on the Contacts screen, by CSV or the Hub API ends their flows too.
 - No flow step, keyword rule, "*" reply or AI reply answers a STOP, including a tap on a flow button titled "Stop". Migration 155 (flow event `run_ended`).
 
+## feat(ticket-notifications): tell the Wasi team about every new ticket (2026-12-24)
+- A new ticket emails support@sirahdigital.in and sends a WhatsApp message to the number on the Sirah Digital account. Admin Tickets shows whether each one went out, and why not. Migration 157.
+- Needs an email key on the server and the template `wasi_support_ticket` approved by Meta. At most 20 tickets an hour per account.
+
 ## feat(instagram-default-off): Instagram only for accounts that pay for it or are switched on (2026-12-23)
 - New accounts have no Instagram. Existing ones are switched off, except those with an Instagram plan or an Instagram account already connected. Migration 156.
 - Changing from a plan with Instagram to one without it switches it off; a renewal keeps what an admin chose. The admin Clients list now marks accounts that have Instagram.

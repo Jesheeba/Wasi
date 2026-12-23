@@ -15,6 +15,10 @@
 - Regression, all pass: webhookForwarding, sendRetryQueue, partnerConnect, metaWebhookDispatch, messagesApiKeyAttribution, publicApiDocs, apiV1, leadAds, partnerApiFixes, hiddenPhoneNumbers, apiV1AuthenticationTemplateSend, oneSystem, needsPersonAlert.
 - 6 tests in chatUiPass (2, 3, 5, 9), homeDashboard (Agent login) and settingsRedesign (webhook form) fail, and fail the same on the commit before this one. Not fixed here.
 
+## ticket-notifications, 2026-12-24
+- `ticketNotifications.test.js` (5) maps to AC1-AC5; Resend and Meta faked, throwaway Postgres. All pass.
+- Regression, all pass: supportPanel, adminUiRedesign, oneSystem, paymentNotifications, alertingConfigAndTestAlert, partnerPlan. paymentReminder does not start (it needs the shared database guard lifted, known).
+
 ## instagram-default-off, 2026-12-23
 - `instagramAdminSwitch.test.js` (7: AC1, AC9), `instagramPlans.test.js` (10: AC10), `instagramPlansUI.test.js` (7). All pass; throwaway Postgres.
 - Instagram suites now create accounts with Instagram on (one line of setup), since the default is off. No assertion was weakened.

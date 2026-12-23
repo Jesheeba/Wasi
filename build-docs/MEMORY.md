@@ -62,6 +62,10 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+## 2026-12-24 - Ticket notifications (owner)
+- New tickets go to support@sirahdigital.in (email) and to the WhatsApp number on the Sirah Digital account (riyaz.livechat@gmail.com), sent from the support account's number.
+- No email has ever been set up on the live server (`RESEND_API_KEY` missing), so password reset and invite emails do not go out either.
+
 ## 2026-12-23 - Instagram off by default without an Instagram plan (owner)
 - Replaces the default in the entry below: off unless the account pays for a plan with Instagram or an admin switches it on. Migration 156 switched existing accounts off, but kept Auratel-Sirah Digital, Sirah Digital and TNPSC mentors NEW on, because they already have Instagram connected. Whether those pay is the owner's call.
 

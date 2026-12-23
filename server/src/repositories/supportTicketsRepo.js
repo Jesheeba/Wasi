@@ -1,6 +1,9 @@
+// Clients never see `notifications` (how the Wasi team was told, with errors).
+const CLIENT_COLUMNS = 'id, client_id, subject, message, page, status, created_at, updated_at';
+
 async function listByClientId(db, clientId) {
   const { rows } = await db.query(
-    'select * from support_tickets where client_id = $1 order by created_at desc',
+    `select ${CLIENT_COLUMNS} from support_tickets where client_id = $1 order by created_at desc`,
     [clientId]
   );
   return rows;
@@ -25,7 +28,7 @@ async function create(db, clientId, { subject, message, page }) {
   const { rows } = await db.query(
     `insert into support_tickets (client_id, subject, message, page)
      values ($1, $2, $3, $4)
-     returning *`,
+     returning ${CLIENT_COLUMNS}`,
     [clientId, subject, message, page || null]
   );
   return rows[0];

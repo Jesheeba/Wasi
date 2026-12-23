@@ -4,6 +4,8 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { supportTicketCreateSchema } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
 const { resolveSenderWaba } = require('../services/clientNotifier');
+const ticketNotifier = require('../services/ticketNotifier');
+const { supportTicketLimiter } = require('../middleware/rateLimit');
 
 const router = Router();
 
@@ -30,10 +32,12 @@ router.get('/contact', asyncHandler(async (req, res) => {
   res.json({ whatsapp, hours: (process.env.SUPPORT_HOURS || '').trim() || null });
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', supportTicketLimiter, asyncHandler(async (req, res) => {
   const data = supportTicketCreateSchema.parse(req.body);
   const ticket = await supportTicketsRepo.create(req.db, req.clientId, data);
   res.status(201).json(ticket);
+  // After the answer, which commits the ticket; the client never waits for it.
+  ticketNotifier.notifyNewTicket(ticket);
 }));
 
 module.exports = router;

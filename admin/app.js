@@ -3479,6 +3479,14 @@ function ticketsFiltered() {
     (t.message || '').toLowerCase().includes(q));
 }
 
+// How the Wasi team was told about a new ticket (ticketNotifier); nothing on
+// tickets from before that.
+function ticketAlertHtml(n) {
+  if (!n) return '';
+  const one = (label, r) => (r?.sent ? `${label} sent` : `<span class="text-danger" title="${esc(r?.error || '')}">${label} not sent: ${esc(r?.error || 'unknown reason')}</span>`);
+  return `<div class="cell-sub">${one('Email', n.email)}</div><div class="cell-sub">${one('WhatsApp', n.whatsapp)}</div>`;
+}
+
 function renderTickets() {
   const tbody = document.getElementById('tickets-table-body');
   const all = ticketsFiltered();
@@ -3496,7 +3504,7 @@ function renderTickets() {
       <td data-label="Subject">${esc(t.subject)}${t.page ? `<div class="cell-sub">From the ${esc(t.page)} page</div>` : ''}</td>
       <td data-label="Message"><div class="cell-clamp" title="${esc(t.message)}">${esc(t.message)}</div></td>
       <td data-label="Status">${statusBadge(t.status)}</td>
-      <td data-label="Created">${formatDateTime(t.created_at)}</td>
+      <td data-label="Created">${formatDateTime(t.created_at)}${ticketAlertHtml(t.notifications)}</td>
       <td data-label="Update status">
         <select class="form-input" data-ticket-status-select="${esc(t.id)}" aria-label="Status for ticket ${esc(t.subject)}">
           ${TICKET_STATUS_OPTIONS.map((s) => `<option value="${esc(s)}" ${s === t.status ? 'selected' : ''}>${esc(s.replace('_', ' '))}</option>`).join('')}

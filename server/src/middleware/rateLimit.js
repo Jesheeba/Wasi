@@ -86,6 +86,17 @@ const apiKeyCreationLimiter = rateLimit({
   message: { error: 'Too many API keys created recently. Try again later, or contact support if you need more.' },
 });
 
+// Each ticket emails and messages the Wasi team (ticketNotifier), so one
+// account cannot flood them.
+const supportTicketLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.clientId || req.ip,
+  message: { error: 'You have sent many tickets in the last hour. Please add details to one of them, or try again later.' },
+});
+
 // Client "who am I" session check (routes/auth.js's GET /me,
 // POST /verify-email/request) - called on every page load/reload to
 // resume a session. Fundamentally different risk profile from
@@ -134,6 +145,7 @@ module.exports = {
   webhookLimiter,
   apiLimiter,
   apiKeyCreationLimiter,
+  supportTicketLimiter,
   sessionCheckLimiter,
   adminLoginLimiter,
 };
