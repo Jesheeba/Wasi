@@ -10,6 +10,7 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const wabasRepo = require('../repositories/wabasRepo');
 const metaClient = require('../utils/metaClient');
 const { encrypt, decrypt } = require('../utils/encryption');
+const { phoneOnly } = require('../utils/waAddress');
 const liveBooking = require('../utils/flowLiveBooking');
 const { toCsv } = require('../utils/csvExport');
 const tpl = require('../utils/whatsappFlowTemplates');
@@ -252,7 +253,7 @@ router.get('/:id/responses.csv', asyncHandler(async (req, res) => {
   const columns = [{ key: 'submitted', header: 'Submitted' }, { key: 'contact', header: 'Contact' }, { key: 'phone', header: 'Phone' }, ...fields];
   const data = rows.map((r) => {
     const answers = Object.fromEntries(tpl.describeResponse(flow, r.response).map((a) => [a.key, a.value]));
-    return { submitted: new Date(r.created_at).toISOString(), contact: r.contact_name || '', phone: r.phone || '', ...answers };
+    return { submitted: new Date(r.created_at).toISOString(), contact: r.contact_name || '', phone: phoneOnly(r.phone), ...answers };
   });
   const safeName = flow.name.replace(/[^a-z0-9]+/gi, '_').slice(0, 40) || 'form';
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

@@ -17,6 +17,8 @@ const consentRepo = require('../repositories/consentRepo');
 const { recordHubApiConsent } = require('../services/hubApiConsent');
 const { apiContactConsentSchema } = require('../utils/validate');
 const { sendApiError } = require('../utils/apiError');
+const whatsappContact = require('../services/whatsappContact');
+const { isUserId } = require('../utils/waAddress');
 const { normalizePhone, isValidPhone, invalidPhoneMessage } = require('../utils/csvContacts');
 
 const router = Router();
@@ -54,8 +56,10 @@ router.get('/', asyncHandler(async (req, res) => {
 router.post('/consent', asyncHandler(async (req, res) => {
   const data = apiContactConsentSchema.parse(req.body);
   const phone = normalizePhone(data.phone);
-  if (!isValidPhone(phone)) return sendApiError(res, 400, 'invalid_phone', invalidPhoneMessage('phone', data.phone));
-  const contact = await contactsRepo.upsertByPhone(pool, req.clientId, { phone });
+  if (!isValidPhone(phone) && !isUserId(phone)) return sendApiError(res, 400, 'invalid_phone', invalidPhoneMessage('phone', data.phone));
+  const contact = isUserId(phone)
+    ? await whatsappContact.resolve(req.clientId, { userId: phone })
+    : await contactsRepo.upsertByPhone(pool, req.clientId, { phone });
   try {
     const updated = await recordHubApiConsent(req.clientId, contact.id, {
       status: data.status, method: data.method, note: data.note, apiKeyId: req.apiKeyId,

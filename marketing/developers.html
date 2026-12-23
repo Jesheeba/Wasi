@@ -218,7 +218,7 @@
         <section id="conventions" class="docs-section">
           <h2>Conventions</h2>
           <ul>
-            <li><strong>Phone numbers</strong> include the country code, with no <code>+</code>: <code>919876543210</code>. Spaces, dashes, brackets and a leading <code>+</code> are removed for you; what remains must be 10 to 15 digits, otherwise the request is refused with <code>invalid_phone</code>.</li>
+            <li><strong>Phone numbers</strong> include the country code, with no <code>+</code>: <code>919876543210</code>. Spaces, dashes, brackets and a leading <code>+</code> are removed for you; what remains must be 10 to 15 digits, otherwise the request is refused with <code>invalid_phone</code>. For a customer who hides their number, use the <code>user_id</code> from <a href="#events"><code>message.received</code></a> (for example <code>IN.13491208655302741918</code>) instead.</li>
             <li><strong>IDs</strong> are UUIDs. A message's <code>id</code> is Wasi's id; <code>meta_message_id</code> is WhatsApp's id (<code>wamid...</code>), which is what webhook status events refer to.</li>
             <li><strong>Times</strong> are ISO 8601 in UTC, for example <code>2026-12-04T09:30:00.000Z</code>.</li>
             <li><strong>Unknown fields.</strong> Responses may gain new fields at any time. Ignore fields you do not recognise.</li>
@@ -729,7 +729,7 @@ http_response_code(200);</code></pre>
     "chat_id": "0b9d6a51-8f4e-4c63-a1d2-7e0f5c3b9a12",
     "message_id": "wamid.HBgMOTE5ODc2NTQzMjEwFQIAEhgU...",
     "message_type": "text",
-    "contact": { "wa_id": "919876543210", "name": "Priya" },
+    "contact": { "wa_id": "919876543210", "name": "Priya", "user_id": "IN.13491208655302741918" },
     "message": {
       "body": "Is the evening batch still open?",
       "sent_at": "2026-12-04T09:31:12.000Z",
@@ -740,6 +740,7 @@ http_response_code(200);</code></pre>
   }
 }</code></pre>
           <ul>
+            <li><strong>Hidden phone numbers</strong>: a customer can hide their number on WhatsApp. <code>contact.wa_id</code> is then <code>null</code> and <code>contact.user_id</code>, WhatsApp's ID for this customer with your business, identifies them. Send it as <code>to</code> to reply. <code>user_id</code> is present whenever WhatsApp sends it, so store it next to the number: it links the two if the number is hidden later. One-time codes cannot be sent to a <code>user_id</code>.</li>
             <li><code>message_type</code> is WhatsApp's type: <code>text</code>, <code>image</code>, <code>document</code>, <code>audio</code>, <code>video</code>, <code>location</code>, <code>interactive</code>, <code>button</code> and so on. For media and other non-text messages, <code>body</code> is a placeholder such as <code>[image]</code>; for a button or list reply it is the tapped title.</li>
             <li><code>message_type</code> <code>unsupported</code> means WhatsApp did not share the content (<code>body</code> is <code>[unsupported]</code>). If WhatsApp sends the real content afterwards, you get another <code>message.received</code> with the same <code>message_id</code>: replace the placeholder instead of ignoring it as a duplicate.</li>
             <li><strong>Photos, videos, voice notes, stickers and documents</strong>: <code>message.media</code> is <code>{ "kind": "document", "mime_type": "application/pdf", "filename": "invoice.pdf", "caption": "my bill" }</code> (<code>filename</code> only for documents; <code>caption</code> when the customer wrote one). Download the file with <a href="#customer-files"><code>GET /api/v1/messages/{message_id}/media</code></a>. Other messages have no <code>media</code> field.</li>
@@ -813,6 +814,7 @@ http_response_code(200);</code></pre>
               <tr><td>409</td><td><code>statement_outdated</code></td><td>The marketing consent wording changed. Show the current text from <code>GET /api/v1/account</code> and ask again.</td></tr>
               <tr><td>409</td><td><code>contact_opted_out</code></td><td>The contact opted out. Do not retry.</td></tr>
               <tr><td>409</td><td><code>auth_code_invalid</code>, <code>auth_code_required</code></td><td>Authentication template: pass exactly one code of at most 15 characters.</td></tr>
+              <tr><td>409</td><td><code>phone_number_hidden</code></td><td>One-time codes need a real phone number, and this customer hides theirs. Ask them for it.</td></tr>
               <tr><td>409</td><td><code>limited_time_offer_expiration_required</code></td><td>Send <code>limitedTimeOfferExpirationMs</code> for this offer template.</td></tr>
               <tr><td>409</td><td><code>media_resolution_failed</code></td><td>The header file could not be fetched or uploaded. Check that <code>headerMediaUrl</code> is public and within the size limits.</td></tr>
               <tr><td>409</td><td><code>plan_limit_reached</code></td><td>Your plan's message allowance is used up. Upgrade in Wasi.</td></tr>

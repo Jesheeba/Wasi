@@ -21,6 +21,8 @@ const { sendApiError } = require('../utils/apiError');
 const { idempotency } = require('../middleware/idempotency');
 const consentRepo = require('../repositories/consentRepo');
 const wabasRepo = require('../repositories/wabasRepo');
+const whatsappContact = require('../services/whatsappContact');
+const { isUserId } = require('../utils/waAddress');
 const { normalizePhone, isValidPhone, invalidPhoneMessage } = require('../utils/csvContacts');
 const { checkSendParams } = require('../utils/templateParams');
 const { fetchInboundMedia, sendMediaFile } = require('../services/inboundMediaFile');
@@ -87,8 +89,10 @@ router.post('/', idempotency, asyncHandler(async (req, res) => {
   // like the CSV import does and refuse anything that isn't a phone number,
   // before any contact, chat or message row exists.
   const to = normalizePhone(data.to);
-  if (!isValidPhone(to)) return sendApiError(res, 400, 'invalid_phone', invalidPhoneMessage('to', data.to));
-  const contact = await contactsRepo.upsertByPhone(pool, req.clientId, { phone: to });
+  if (!isValidPhone(to) && !isUserId(to)) return sendApiError(res, 400, 'invalid_phone', invalidPhoneMessage('to', data.to));
+  const contact = isUserId(to)
+    ? await whatsappContact.resolve(req.clientId, { userId: to })
+    : await contactsRepo.upsertByPhone(pool, req.clientId, { phone: to });
   const chat = await chatsRepo.findOrCreateByContact(pool, req.clientId, contact);
 
   // Real bug, fixed: this used to hardcode 'en_US' for every template send

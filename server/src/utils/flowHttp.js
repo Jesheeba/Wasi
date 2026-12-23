@@ -14,6 +14,7 @@ const dns = require('dns');
 const net = require('net');
 const { isPrivateIP } = require('./publicUrl');
 const { encrypt, decrypt } = require('./encryption');
+const { phoneOnly } = require('./waAddress');
 
 const METHODS = ['GET', 'POST'];
 const MAX_HEADERS = 10;
@@ -32,7 +33,7 @@ const isBadHostname = (host) => host === 'localhost' || host.endsWith('.localhos
 function render(text, contact, escape) {
   return String(text || '')
     .replace(/\{\{\s*customer_name\s*\}\}/g, () => escape(contact?.name || ''))
-    .replace(/\{\{\s*customer_phone\s*\}\}/g, () => escape(contact?.phone || ''));
+    .replace(/\{\{\s*customer_phone\s*\}\}/g, () => escape(phoneOnly(contact?.phone)));
 }
 const jsonEscape = (v) => JSON.stringify(String(v)).slice(1, -1);
 

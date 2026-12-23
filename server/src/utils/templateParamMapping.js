@@ -6,6 +6,7 @@
 // different implementations.
 const metaClient = require('./metaClient');
 const { extractPlaceholders } = require('./templateParams');
+const { phoneOnly } = require('./waAddress');
 
 // Pure - no DB, no network (server/test/broadcastParamMapping.test.js).
 // `mappings` is { [paramName]: {source, field, attributeId, value} }, already
@@ -29,7 +30,7 @@ function resolveParamValues(mappings, contact, attributeValuesByAttributeId = {}
   const resolved = {};
   for (const [name, mapping] of Object.entries(mappings || {})) {
     if (mapping.source === 'contact_field') {
-      resolved[name] = contact[mapping.field] || '';
+      resolved[name] = phoneOnly(contact[mapping.field]);
     } else if (mapping.source === 'contact_attribute') {
       resolved[name] = attributeValuesByAttributeId[mapping.attributeId] || '';
     } else if (mapping.source === 'static') {

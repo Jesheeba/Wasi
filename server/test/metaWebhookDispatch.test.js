@@ -164,10 +164,10 @@ test('a payload with two changes, one of which fails to write, persists the succ
   // wasi-build-plan.md: a write fails, the error gets caught (correctly -
   // one bad change shouldn't abort the others), but the response must NOT
   // silently claim success, or Meta never retries and the failed change is
-  // gone after its 7-day window. The "bad" change here has no `from` on its
-  // message, so contactsRepo.upsertByPhone hits contacts.phone's real
-  // NOT NULL constraint - a genuine DB write failure, not a contrived
-  // JS-level error.
+  // gone after its 7-day window. The "bad" change here has a NUL character in
+  // its text, which Postgres refuses - a genuine DB write failure, not a
+  // contrived JS-level error. (It used to be a message without `from`; those
+  // are saved by user id since hidden-phone-numbers.md.)
   const goodPhone = `919${Date.now()}`.slice(0, 12);
   const payload = {
     object: 'whatsapp_business_account',
@@ -188,8 +188,8 @@ test('a payload with two changes, one of which fails to write, persists the succ
           value: {
             messaging_product: 'whatsapp',
             metadata: { display_phone_number: '917339561631', phone_number_id: 'test_suite_dispatch_phone_id' },
-            contacts: [{ profile: { name: 'Bad Contact' } }], // no wa_id
-            messages: [{ id: `wamid.bad_${Date.now()}`, type: 'text', text: { body: 'This should fail' }, timestamp: '1786973208' }], // no `from`
+            contacts: [{ wa_id: `${goodPhone}9`, profile: { name: 'Bad Contact' } }],
+            messages: [{ from: `${goodPhone}9`, id: `wamid.bad_${Date.now()}`, type: 'text', text: { body: 'This should fail\u0000' }, timestamp: '1786973208' }],
           },
         },
       ],

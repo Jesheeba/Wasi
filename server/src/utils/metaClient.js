@@ -3,6 +3,7 @@
 // a WhatsApp product config (META_CONFIG_ID) - none of that exists in dev by default,
 // so every call here will fail with a clear error until real credentials are set.
 const { validateTemplateText, validateHeaderText, defaultExampleFor } = require('./templateParams');
+const { isUserId, recipientFields } = require('./waAddress');
 
 const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || 'v21.0';
 const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_VERSION}`;
@@ -442,7 +443,7 @@ async function sendTextMessage(phoneNumberId, accessToken, toPhone, body, contex
     accessToken,
     body: {
       messaging_product: 'whatsapp',
-      to: toPhone,
+      ...recipientFields(toPhone),
       type: 'text',
       text: { body },
       ...(contextMessageId ? { context: { message_id: contextMessageId } } : {}),
@@ -463,7 +464,7 @@ async function sendMediaMessage(phoneNumberId, accessToken, toPhone, { kind, med
   const data = await graphFetch(`/${phoneNumberId}/messages`, {
     method: 'POST',
     accessToken,
-    body: { messaging_product: 'whatsapp', to: toPhone, type: kind, [kind]: media },
+    body: { messaging_product: 'whatsapp', ...recipientFields(toPhone), type: kind, [kind]: media },
   });
   return data.messages?.[0]?.id;
 }
@@ -480,7 +481,7 @@ async function sendReaction(phoneNumberId, accessToken, toPhone, messageId, emoj
     accessToken,
     body: {
       messaging_product: 'whatsapp',
-      to: toPhone,
+      ...recipientFields(toPhone),
       type: 'reaction',
       reaction: { message_id: messageId, emoji: emoji || '' },
     },
@@ -519,7 +520,7 @@ async function sendInteractiveMessage(phoneNumberId, accessToken, toPhone, { bod
     accessToken,
     body: {
       messaging_product: 'whatsapp',
-      to: toPhone,
+      ...recipientFields(toPhone),
       type: 'interactive',
       interactive,
     },
@@ -562,7 +563,7 @@ async function sendListMessage(phoneNumberId, accessToken, toPhone, { bodyText, 
     accessToken,
     body: {
       messaging_product: 'whatsapp',
-      to: toPhone,
+      ...recipientFields(toPhone),
       type: 'interactive',
       interactive,
     },
@@ -685,7 +686,7 @@ async function sendTemplateMessage(phoneNumberId, accessToken, toPhone, { name, 
     version: mm ? MM_GRAPH_VERSION : undefined,
     body: {
       messaging_product: 'whatsapp',
-      to: toPhone,
+      ...recipientFields(toPhone),
       type: 'template',
       template: { name, language: { code: language }, components },
       ...(mm ? { product_policy: 'CLOUD_API_FALLBACK', message_activity_sharing: activitySharing === true } : {}),
@@ -1261,7 +1262,7 @@ async function sendFlowMessage(phoneNumberId, accessToken, toPhone, { bodyText, 
   const data = await graphFetch(`/${phoneNumberId}/messages`, {
     method: 'POST', accessToken,
     body: {
-      messaging_product: 'whatsapp', to: toPhone, type: 'interactive',
+      messaging_product: 'whatsapp', ...recipientFields(toPhone), type: 'interactive',
       interactive: { type: 'flow', body: { text: bodyText }, action: { name: 'flow', parameters } },
     },
   });
@@ -1285,7 +1286,7 @@ async function markReadAndTyping(phoneNumberId, accessToken, messageId, { typing
 async function setBlockedUsers(phoneNumberId, accessToken, phones, { unblock = false } = {}) {
   const data = await graphFetch(`/${phoneNumberId}/block_users`, {
     method: unblock ? 'DELETE' : 'POST', accessToken,
-    body: { messaging_product: 'whatsapp', block_users: phones.map((p) => ({ user: `+${String(p).replace(/^\+/, '')}` })) },
+    body: { messaging_product: 'whatsapp', block_users: phones.map((p) => (isUserId(p) ? { user_id: p } : { user: `+${String(p).replace(/^\+/, '')}` })) },
   });
   const lists = data.block_users || {};
   return { done: lists.added_users || lists.removed_users || [], failed: lists.failed_users || [] };
@@ -1388,7 +1389,7 @@ async function listWabaCatalogs(wabaId, accessToken) {
 async function sendProductMessage(phoneNumberId, accessToken, toPhone, interactive) {
   const data = await graphFetch(`/${phoneNumberId}/messages`, {
     method: 'POST', accessToken,
-    body: { messaging_product: 'whatsapp', recipient_type: 'individual', to: toPhone, type: 'interactive', interactive },
+    body: { messaging_product: 'whatsapp', recipient_type: 'individual', ...recipientFields(toPhone), type: 'interactive', interactive },
   });
   return data.messages?.[0]?.id;
 }
@@ -1471,7 +1472,7 @@ const setCallbackPermission = (phoneNumberId, accessToken, enabled) => graphFetc
 // (send_call_permission_request, start_call). Meta is the source of truth:
 // the customer can revoke at any time and expiry sends no webhook.
 function getCallPermission(phoneNumberId, accessToken, waId) {
-  return graphFetch(`/${phoneNumberId}/call_permissions?user_wa_id=${encodeURIComponent(waId)}`, { accessToken, version: CALLING_GRAPH_VERSION });
+  return graphFetch(`/${phoneNumberId}/call_permissions?${isUserId(waId) ? 'recipient' : 'user_wa_id'}=${encodeURIComponent(waId)}`, { accessToken, version: CALLING_GRAPH_VERSION });
 }
 
 // The permission request message. Free-form, so only inside the 24-hour
@@ -1480,7 +1481,7 @@ async function sendCallPermissionRequest(phoneNumberId, accessToken, toPhone, bo
   const data = await graphFetch(`/${phoneNumberId}/messages`, {
     method: 'POST', accessToken, version: CALLING_GRAPH_VERSION,
     body: {
-      messaging_product: 'whatsapp', recipient_type: 'individual', to: toPhone, type: 'interactive',
+      messaging_product: 'whatsapp', recipient_type: 'individual', ...recipientFields(toPhone), type: 'interactive',
       interactive: { type: 'call_permission_request', action: { name: 'call_permission_request' }, ...(bodyText ? { body: { text: bodyText } } : {}) },
     },
   });
@@ -1492,7 +1493,7 @@ async function sendCallPermissionRequest(phoneNumberId, accessToken, toPhone, bo
 async function startCall(phoneNumberId, accessToken, toPhone, sdp) {
   const data = await graphFetch(`/${phoneNumberId}/calls`, {
     method: 'POST', accessToken, version: CALLING_GRAPH_VERSION,
-    body: { messaging_product: 'whatsapp', to: toPhone, action: 'connect', session: { sdp_type: 'offer', sdp } },
+    body: { messaging_product: 'whatsapp', ...recipientFields(toPhone), action: 'connect', session: { sdp_type: 'offer', sdp } },
   });
   const id = data.calls?.[0]?.id;
   if (!id) throw new Error('WhatsApp did not return a call id');

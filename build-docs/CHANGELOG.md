@@ -1,3 +1,8 @@
+## feat(hidden-phone-numbers): receive and answer customers who hide their number (2026-12-23)
+- Messages, calls and phone replies from customers with a hidden number are saved in their own chat instead of being lost; replies, campaigns, flows and the Hub API reach them by WhatsApp user ID. Migration 151.
+- A known customer stays in the same chat; when the number becomes visible the contact gets it or is merged. Merging now also keeps running flows and sequences.
+- Webhook `contact.user_id` (`wa_id` null while hidden), Hub API accepts the ID, new error `phone_number_hidden` for one-time codes.
+
 ## feat(inbox-media): open customer files, keep second copies, explain unsupported messages (2026-12-23)
 - The inbox opens photos, videos, voice notes and stickers, downloads documents, and shows captions.
 - `[unsupported]` is replaced by the reason; Meta's kind and code are saved. If Meta sends the real content later under the same id, it fills the same message.

@@ -77,7 +77,11 @@ function parseCsvLine(line) {
 // (2026-11-25) as a trailing U+202C on a real contact, which Meta would
 // reject on every send. Shared with the Hub API (routes/apiV1Messages.js,
 // apiV1Contacts.js) so both paths store numbers the same way.
+const { isUserId } = require('./waAddress');
+
 function normalizePhone(raw) {
+  // A hidden number's WhatsApp user ID ("IN.1349...") is an address too: keep its dot.
+  if (isUserId(String(raw ?? '').trim())) return String(raw).trim();
   const stripped = String(raw ?? '').replace(/\p{Cf}/gu, '').replace(/[\s\-().]/g, '').replace(/^\+/, '');
   return stripped;
 }

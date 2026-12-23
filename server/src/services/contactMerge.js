@@ -30,7 +30,8 @@ async function move(db, table, col, from, to, keys = []) {
 
 const CONSENT_RANK = { opted_out: 2, opted_in: 1, unknown: 0 };
 
-async function mergeContacts(db, clientId, dropId, keepId) {
+// keepName: the kept contact's own name wins (whatsappContact.js), unless it has none.
+async function mergeContacts(db, clientId, dropId, keepId, { keepName = false } = {}) {
   const { rows } = await db.query(
     'select * from contacts where client_id = $1 and id = any($2::uuid[]) for update', [clientId, [dropId, keepId]]
   );
@@ -47,6 +48,21 @@ async function mergeContacts(db, clientId, dropId, keepId) {
   for (const t of ['broadcast_recipients', 'leads', 'whatsapp_calls', 'whatsapp_flow_responses', 'ig_conversations']) {
     await move(db, t, 'contact_id', dropId, keepId);
   }
+
+  // A running flow or sequence moves too, unless the kept contact has its own:
+  // only one live row per contact (and sequence) is allowed.
+  await db.query(
+    `update contact_flow_state m set contact_id = $2 where m.contact_id = $1 and (m.status not in ('active', 'processing')
+       or not exists (select 1 from contact_flow_state k where k.contact_id = $2 and k.status in ('active', 'processing')))`,
+    [dropId, keepId]
+  );
+  await move(db, 'flow_events', 'contact_id', dropId, keepId);
+  await db.query(
+    `update sequence_enrolments m set contact_id = $2 where m.contact_id = $1 and (m.status not in ('active', 'paused')
+       or not exists (select 1 from sequence_enrolments k
+                      where k.contact_id = $2 and k.sequence_id = m.sequence_id and k.status in ('active', 'paused')))`,
+    [dropId, keepId]
+  );
 
   // Chats: fold the short copy's chat into the kept one, or hand it over.
   const { rows: chats } = await db.query(
@@ -83,7 +99,8 @@ async function mergeContacts(db, clientId, dropId, keepId) {
 
   // The name someone saved beats the WhatsApp profile name; opt-out always wins.
   const consent = (CONSENT_RANK[drop.opt_in_status] || 0) > (CONSENT_RANK[keep.opt_in_status] || 0) ? drop : keep;
-  const savedName = drop.name && !/^\+?\d+$/.test(drop.name.trim()) ? drop.name : keep.name;
+  const [first, second] = keepName ? [keep, drop] : [drop, keep];
+  const savedName = first.name && !/^\+?\d+$/.test(first.name.trim()) ? first.name : second.name;
   await db.query('delete from contacts where id = $1', [dropId]);
   await db.query(
     `update contacts set name = $2, tag_id = coalesce(tag_id, $3), opt_in_status = $4, opt_in_source = $5,

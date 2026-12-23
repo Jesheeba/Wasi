@@ -3,7 +3,8 @@ const crypto = require('crypto');
 const { pool } = require('../db/pool');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const wabasRepo = require('../repositories/wabasRepo');
-const contactsRepo = require('../repositories/contactsRepo');
+const whatsappContact = require('../services/whatsappContact');
+const { isUserId } = require('../utils/waAddress');
 const chatsRepo = require('../repositories/chatsRepo');
 const paymentNotificationsRepo = require('../repositories/paymentNotificationsRepo');
 const consentRepo = require('../repositories/consentRepo');
@@ -226,8 +227,11 @@ async function handleInboundMessages(waba, value) {
   const clientId = waba.client_id;
   const contactInfo = value.contacts?.[0];
   for (const msg of value.messages || []) {
+    // `from` is missing when the customer hides their phone number: Meta then
+    // sends only their user ID (hidden-phone-numbers.md).
     const phone = msg.from;
-    const name = contactInfo?.profile?.name || phone;
+    let userId = msg.from_user_id || contactInfo?.user_id;
+    const name = contactInfo?.profile?.name || contactInfo?.profile?.username || phone;
 
     // Emoji reactions (2026-11-23) - a genuinely separate inbound event
     // shape (Meta's documented type:'reaction'), not a message with a body
@@ -314,7 +318,7 @@ async function handleInboundMessages(waba, value) {
         actor_type: 'meta_webhook',
         actor_id: null,
         action: 'interactive_message_received',
-        target: `${phone}: ${JSON.stringify(msg.interactive).slice(0, 500)}`,
+        target: `${phone || userId}: ${JSON.stringify(msg.interactive).slice(0, 500)}`,
       });
     }
     if (msg.type === 'button') {
@@ -322,11 +326,20 @@ async function handleInboundMessages(waba, value) {
         actor_type: 'meta_webhook',
         actor_id: null,
         action: 'template_button_received',
-        target: `${phone}: ${JSON.stringify(msg.button).slice(0, 500)}`,
+        target: `${phone || userId}: ${JSON.stringify(msg.button).slice(0, 500)}`,
       });
     }
 
-    const contact = await contactsRepo.upsertByPhone(pool, clientId, { phone, name, wa_id: phone });
+    if (msg.type === 'system' && msg.system?.previous_user_id && msg.system.user_id) {
+      await whatsappContact.replaceUserId(clientId, msg.system.previous_user_id, msg.system.user_id);
+      userId = msg.system.user_id;
+    }
+    const contact = await whatsappContact.resolve(clientId, { phone, userId, name });
+    if (!contact) {
+      // Skipped, not thrown: one such message would make Meta resend the whole batch.
+      console.warn('metaWebhook: inbound message with no phone number and no user id, skipping', { wabaId: waba.waba_id, messageId: msg.id, type: msg.type });
+      continue;
+    }
     const chat = await chatsRepo.findOrCreateByContact(pool, clientId, contact);
     // PLAN.md item 14 - msg.referral (Meta's documented CTWA ad-click
     // object, §6.2) is present only when this inbound message originated
@@ -404,7 +417,7 @@ async function handleInboundMessages(waba, value) {
         // evidence's contents.
         await consentRepo.recordOptOutDurable(clientId, contact.id, {
           source: 'inbound_stop_keyword',
-          phone,
+          phone: contact.phone,
           evidence: { message_id: inserted.id, meta_message_id: msg.id, body },
         });
       }
@@ -419,7 +432,7 @@ async function handleInboundMessages(waba, value) {
       if (isOptInMessage(body)) {
         await consentRepo.recordOptInDurable(clientId, contact.id, {
           source: 'inbound_start_keyword',
-          phone,
+          phone: contact.phone,
           evidence: { message_id: inserted.id, meta_message_id: msg.id, body },
         });
       }
@@ -565,7 +578,9 @@ async function handleInboundMessages(waba, value) {
         chat_id: chat.id,
         message_id: meta_message_id,
         message_type: msg.type,
-        contact: { wa_id: phone, name },
+        // wa_id is null while the customer hides their number; user_id is Meta's
+        // ID for them and works as `to` in the Hub API.
+        contact: { wa_id: phone || (isUserId(contact.phone) ? null : contact.phone), name: name || contact.name, ...(userId ? { user_id: userId } : {}) },
         message: { ...forwardableMessage, interactive: interactiveReply, ...(media ? { media: publicMedia(media) } : {}) },
       });
     }
@@ -595,8 +610,8 @@ async function handleMessageEchoes(waba, value) {
   const echoes = value.message_echoes || value.smb_message_echoes || value.messages || [];
   for (const echo of echoes) {
     const phone = echo.to || echo.recipient_id;
-    if (!phone) {
-      console.warn('metaWebhook: smb_message_echoes entry with no `to`/`recipient_id` - cannot resolve a chat, skipping', { wabaId: waba.waba_id, echoId: echo.id });
+    if (!phone && !isUserId(echo.to_user_id)) {
+      console.warn('metaWebhook: smb_message_echoes entry with no `to`/`recipient_id`/`to_user_id` - cannot resolve a chat, skipping', { wabaId: waba.waba_id, echoId: echo.id });
       continue;
     }
 
@@ -611,7 +626,7 @@ async function handleMessageEchoes(waba, value) {
     }
     const body = recognized || `[${echo.type || 'unknown'}]`;
 
-    const contact = await contactsRepo.upsertByPhone(pool, clientId, { phone, name: phone, wa_id: phone });
+    const contact = await whatsappContact.resolve(clientId, { phone, userId: echo.to_user_id });
     const chat = await chatsRepo.findOrCreateByContact(pool, clientId, contact);
     await chatsRepo.insertEcho(pool, clientId, chat.id, {
       metaMessageId: echo.id,
@@ -895,17 +910,14 @@ async function handleCalls(waba, value) {
       did = true;
     } else if (call.event === 'connect') {
       if (call.direction && call.direction !== 'USER_INITIATED') continue;
-      // Meta may omit `from` for a customer who uses a WhatsApp username.
-      // Without a phone there is no contact or chat to attach the call to;
-      // it is still stored so it can be answered and appears as missed.
+      // Meta omits `from` for a customer who hides their number; their user ID
+      // finds the contact. With neither, the call has no chat to attach to but
+      // is still stored so it can be answered and appears as missed.
       const phone = call.from || contactInfo?.wa_id || null;
-      const name = contactInfo?.profile?.name || phone || 'WhatsApp caller';
-      let contact = null;
-      let chat = null;
-      if (phone) {
-        contact = await contactsRepo.upsertByPhone(pool, clientId, { phone, name, wa_id: phone });
-        chat = await chatsRepo.findOrCreateByContact(pool, clientId, contact);
-      }
+      const profileName = contactInfo?.profile?.name || contactInfo?.profile?.username;
+      const contact = await whatsappContact.resolve(clientId, { phone, userId: call.from_user_id || contactInfo?.user_id, name: profileName });
+      const chat = contact ? await chatsRepo.findOrCreateByContact(pool, clientId, contact) : null;
+      const name = profileName || phone || contact?.name || 'WhatsApp caller';
       const ringingAt = metaTime(call.timestamp);
       const inserted = await whatsappCallsRepo.insertRinging(pool, {
         clientId,
@@ -913,7 +925,7 @@ async function handleCalls(waba, value) {
         chatId: chat?.id || null,
         contactId: contact?.id || null,
         metaCallId: call.id,
-        callerPhone: phone,
+        callerPhone: phone || (contact && !isUserId(contact.phone) ? contact.phone : null),
         callerName: name,
         offerSdp: call.session?.sdp || null,
         ringingAt,

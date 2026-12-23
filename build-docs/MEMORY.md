@@ -1,4 +1,10 @@
 # Project memory
+## 2026-12-23 - Customers who hide their phone number
+- WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making
+  `phone` nullable: it is the address every send uses, so no send path needed its own case.
+- The webhook sends `contact.wa_id: null` in that case, never the ID in `wa_id`: a client CRM would store it as a number.
+- A message with neither number nor ID is skipped and logged. Failing it made Meta resend the whole batch.
+
 ## 2026-12-21 - Zeedra uses Wasi as its WhatsApp gateway (built: a14647f, partner plan, partner connect)
 - Zeedra (`Desktop/zeedra_crm`, Next.js) is a Sirah partner product. Its session
   proposed a separate WhatsApp gateway service; challenged: Wasi already is one

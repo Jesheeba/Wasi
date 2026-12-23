@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 80. Customers who hide their phone number (migration 151 first, then deploy)
+1. Apply migration 151 on production, then deploy (the code writes `contacts.wa_user_id`).
+2. From 9092766740 send a text to the demo number: it lands in the usual chat with the number shown.
+3. Needs a WhatsApp account with a username and a hidden number that has not chatted with the demo number for 30 days: send a text. A chat appears with their name and "Phone number hidden".
+4. Reply from the inbox: it arrives on that phone.
+5. Send again from that phone: it stays in the same chat. The number may now appear, because WhatsApp shares it after a recent conversation.
+
 ## 79. Customer files and unsupported messages in the inbox (after deploy, no migration)
 1. From 9092766740 send the demo number a photo with a caption, a voice note and a PDF. In Chat: View shows the photo, Play plays the voice note, Download saves the PDF under its own name.
 2. Send a text, then edit it on the phone. The chat says "The customer edited a message", not `[unsupported]`.

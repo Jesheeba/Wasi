@@ -118,6 +118,11 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   10-15 digits, otherwise the request is refused with `invalid_phone` (400)
   and nothing is created. A value of `undefined` or empty usually means the
   automation is reading a field that doesn't exist.
+- **Hidden phone numbers**: a customer can hide their number on WhatsApp.
+  `message.received` then has `contact.wa_id: null` and `contact.user_id`
+  (e.g. `IN.13491208655302741918`), WhatsApp's ID for that customer with your
+  business. Pass it as `to` (or `phone` for consent) to reply. Authentication
+  templates cannot be sent to it: `phone_number_hidden` (409).
 - For a template send, `params` must match the template's `{{...}}`
   variables exactly: same names, none missing, none extra, none empty. A
   template with no variables takes no `params`. Otherwise the request is

@@ -264,6 +264,12 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // A customer can hide their phone number; `phone` then holds WhatsApp's own
+  // ID for them ("IN.1349..."), which only the server needs
+  // (build-docs/features/hidden-phone-numbers.md).
+  const isHiddenPhone = (p) => /^[A-Z]{2}\.(ENT\.)?[A-Za-z0-9]+$/.test(p || '');
+  const phoneLabel = (p) => (isHiddenPhone(p) ? 'Phone number hidden' : p || '');
+
   // Adapts real API rows (tag_id, created_at, unread_count, ...) into the flat
   // shape the existing renderers expect (tag name, created, time, count).
   function adaptContact(c) {
@@ -1821,7 +1827,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('active-chat-name').innerText = chat.name;
     document.getElementById('drawer-contact-avatar').innerText = initials;
     document.getElementById('drawer-contact-name').innerText = chat.name;
-    document.getElementById('drawer-contact-phone').innerText = chat.phone;
+    document.getElementById('drawer-contact-phone').innerText = phoneLabel(chat.phone);
 
     // chat.tag is already resolved to the contact's real (single) tag name,
     // or the '-' placeholder for untagged (see adaptChat) - a contact has
@@ -2364,7 +2370,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!contact) return;
     state.activeContactDetailId = contactId;
     document.getElementById('contact-detail-name').textContent = contact.name;
-    document.getElementById('contact-detail-phone').textContent = contact.phone;
+    document.getElementById('contact-detail-phone').textContent = phoneLabel(contact.phone);
     const avatarEl = document.getElementById('contact-detail-avatar');
     if (avatarEl) avatarEl.textContent = contactInitials(contact.name);
     renderContactSummary(contact);
@@ -2506,7 +2512,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? matches.map(c => `
           <div class="new-conversation-contact-item pick-row pick-row-split" data-contact-id="${c.id}">
             <span class="fs-label fw-600">${escapeHtml(c.name)}</span>
-            <span class="fs-label text-muted">${escapeHtml(c.phone)}</span>
+            <span class="fs-label text-muted">${escapeHtml(phoneLabel(c.phone))}</span>
           </div>
         `).join('')
       : '<div class="pick-empty">No contacts match.</div>';
@@ -3310,7 +3316,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="chat-avatar" aria-hidden="true">${esc(initialsFor(c.name))}</div>
               <div class="chat-item-main">
                 <div class="chat-item-name">${esc(c.name)}</div>
-                <div class="chat-item-sub"><span>${esc(c.phone || '')}</span></div>
+                <div class="chat-item-sub"><span>${esc(phoneLabel(c.phone))}</span></div>
               </div>
             </div>
           `).join('')}
@@ -3548,7 +3554,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <tr data-contact-id="${esc(c.id)}" tabindex="0" class="contacts-row${checked ? ' is-selected' : ''}">
           <td class="contacts-col-check" data-label=""><input type="checkbox" class="contacts-row-checkbox" data-contact-id="${esc(c.id)}" aria-label="Select ${esc(c.name)}"${checked}></td>
           <td data-label="Name" class="contacts-name-td"><span class="contacts-name-cell"><span class="contacts-avatar" aria-hidden="true">${esc(contactInitials(c.name))}</span><span class="contacts-name">${esc(c.name)}</span></span></td>
-          <td data-label="Phone" class="contacts-phone">${esc(c.phone)}</td>
+          <td data-label="Phone" class="contacts-phone">${esc(phoneLabel(c.phone))}</td>
           <td data-label="Status"><span class="badge ${statusCls}">${esc(c.status)}</span></td>
           <td data-label="Tags">${c.tags.length ? c.tags.map((t) => `<span class="tag-badge">${esc(t)}</span>`).join(' ') : '<span class="contacts-muted">-</span>'}</td>
           <td data-label="Consent">
@@ -3708,7 +3714,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!contact) return;
     showConfirm({
       title: 'Delete this contact?',
-      body: `<strong>${escapeHtml(contact.name)}</strong> (${escapeHtml(contact.phone)}) will be deleted. ${escapeHtml(DELETE_CONTACT_NOTE)}`,
+      body: `<strong>${escapeHtml(contact.name)}</strong> (${escapeHtml(phoneLabel(contact.phone))}) will be deleted. ${escapeHtml(DELETE_CONTACT_NOTE)}`,
       confirmLabel: 'Delete contact',
       onConfirm: async () => {
         try {
@@ -4211,7 +4217,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `
         <tr>
           <td data-label="Name">${esc(r.name || '-')}</td>
-          <td data-label="Phone">${esc(r.phone || '-')}</td>
+          <td data-label="Phone">${esc(phoneLabel(r.phone) || '-')}</td>
           <td data-label="Status"><span class="badge ${badgeCls}">${esc(label)}</span></td>
           <td data-label="When">${esc(when)}</td>
           <td data-label="Reason" class="broadcast-recipient-reason">${reason}</td>
@@ -4530,7 +4536,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!rows.length) { box.innerHTML = '<p class="form-hint">No one has joined yet. Add contacts from a flow step or the Contacts page.</p>'; return; }
     box.innerHTML = `<table class="data-table stack-mobile"><thead><tr><th>Contact</th><th>Status</th><th>Progress</th><th>Next</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map((r) => `
       <tr data-enrolment-id="${esc(r.id)}" data-contact-id="${esc(r.contact_id)}">
-        <td data-label="Contact">${esc(r.contact_name || r.contact_phone || '')}<div class="text-muted">${esc(r.contact_phone || '')}</div></td>
+        <td data-label="Contact">${esc(r.contact_name || phoneLabel(r.contact_phone))}<div class="text-muted">${esc(phoneLabel(r.contact_phone))}</div></td>
         <td data-label="Status">${esc(ENROLMENT_STATUS[r.status] || r.status)}${r.reason ? `<div class="text-muted">${esc(r.reason)}</div>` : ''}</td>
         <td data-label="Progress">${Number(r.sent_count) || 0} of ${Number(r.step_count) || 0} sent</td>
         <td data-label="Next">${r.status === 'active' && r.next_due_at ? esc(new Date(r.next_due_at).toLocaleString()) : '-'}</td>
@@ -6690,7 +6696,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // The message as one contact would get it: the first contact with a real
   // name, else labelled placeholders. Attributes show as [Field name].
   function campaignExampleMessage(template) {
-    const sample = (state.contacts || []).find(c => c.name && c.name !== c.phone) || null;
+    const sample = (state.contacts || []).find(c => c.name && c.name !== c.phone && !isHiddenPhone(c.phone)) || null;
     const values = {};
     document.querySelectorAll('#new-campaign-param-mappings .param-map-row').forEach(row => {
       const m = paramMappingFromRow(row);
@@ -6817,7 +6823,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const callState = { timer: null, ringing: [], active: null, busy: false, ringtone: null, seen: new Set(), baseTitle: null, permission: null, permissionError: null, lastPermissionReply: null };
 
   function callerLabel(c) {
-    const phone = c.caller_phone ? `+${c.caller_phone}` : '';
+    const phone = c.caller_phone && !isHiddenPhone(c.caller_phone) ? `+${c.caller_phone}` : '';
     if (c.caller_name && c.caller_name !== c.caller_phone) return phone ? `${c.caller_name} (${phone})` : c.caller_name;
     return phone || 'WhatsApp caller';
   }
@@ -8330,8 +8336,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return `<tr>
         <td><input type="checkbox" class="campaign-recipient-tick" data-id="${esc(c.id)}"${a.excluded.has(c.id) ? '' : ' checked'} aria-label="Send to ${esc(who)}" /></td>
         <td data-label="Delivery"><span class="badge ${cls}">${label}</span></td>
-        <td data-label="Name">${esc(c.name || '-')}<span class="cell-sub recip-narrow-only">${esc(c.phone || '')}</span><span class="cell-sub recip-narrow-only">${esc(c.reason)}</span></td>
-        <td data-label="Phone" class="recip-wide-only">${esc(c.phone || '-')}</td>
+        <td data-label="Name">${esc(c.name || '-')}<span class="cell-sub recip-narrow-only">${esc(phoneLabel(c.phone))}</span><span class="cell-sub recip-narrow-only">${esc(c.reason)}</span></td>
+        <td data-label="Phone" class="recip-wide-only">${esc(phoneLabel(c.phone) || '-')}</td>
         <td data-label="Why" class="broadcast-recipient-reason recip-wide-only">${esc(c.reason)}</td>
       </tr>`;
     }).join('') : '<tr><td colspan="5">No contacts match.</td></tr>';
@@ -11806,7 +11812,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const header = ['Name', 'Phone', 'Tag', 'Status', 'Opt-In', 'Created'];
     const rows = state.contacts.map(c => [
-      c.name, c.phone, c.tag === '-' ? '' : c.tag, c.status, c.optInStatus, c.created,
+      c.name, isHiddenPhone(c.phone) ? '' : c.phone, c.tag === '-' ? '' : c.tag, c.status, c.optInStatus, c.created,
     ].map(csvField).join(','));
     const csv = [header.join(','), ...rows].join('\r\n');
 
@@ -12995,7 +13001,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // mc-6b: who this Instagram person is on WhatsApp. A number that already
   // belonged to a contact is only linked when a person confirms it here.
   function igContactLinkHtml(c) {
-    const num = (p) => `+${esc(p)}`;
+    const num = (p) => (isHiddenPhone(p) ? phoneLabel(p) : `+${esc(p)}`);
     if (c.contact) {
       return `<p class="ig-contact-link">WhatsApp contact: <strong>${esc(c.contact.name || num(c.contact.phone))}</strong> (${num(c.contact.phone)})
         <button type="button" class="btn-secondary btn-sm" data-ig-link-contact="">Unlink</button></p>`;
@@ -13605,8 +13611,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const { chats } = await authFetch(`/api/analytics/ctwa/chats?${params}`);
       tbody.innerHTML = chats.length ? chats.map((c) => `
         <tr>
-          <td data-label="Contact" class="analytics-name">${esc(c.name || c.phone || '-')}</td>
-          <td data-label="Phone">${esc(c.phone || '-')}</td>
+          <td data-label="Contact" class="analytics-name">${esc(c.name || phoneLabel(c.phone) || '-')}</td>
+          <td data-label="Phone">${esc(phoneLabel(c.phone) || '-')}</td>
           <td data-label="Came in">${esc(formatShortDate(c.firstAt))}</td>
           <td data-label="Ad messages">${esc(formatCount(c.messageCount))}</td>
           <td data-label=""><span class="ctwa-chat-actions">
@@ -14116,7 +14122,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const rows = await authFetch(`/api/whatsapp-flows/${id}/responses`);
       list.innerHTML = rows.length ? rows.map((r) => `
         <div class="wa-form-response">
-          <div class="wa-form-response-head"><strong>${esc(r.contactName || r.phone || 'Unknown contact')}</strong><span>${esc(formatShortDate(r.createdAt))}</span></div>
+          <div class="wa-form-response-head"><strong>${esc(r.contactName || phoneLabel(r.phone) || 'Unknown contact')}</strong><span>${esc(formatShortDate(r.createdAt))}</span></div>
           <dl>${r.answers.map((a) => `<dt>${esc(a.label)}</dt><dd>${esc(a.value)}</dd>`).join('')}</dl>
         </div>`).join('')
         : '<div class="empty-state"><div class="empty-title">No responses yet</div><div>Send this form from a chat. Answers show up here and in the chat.</div></div>';

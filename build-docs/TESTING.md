@@ -1,5 +1,10 @@
 # Testing
 
+## hidden-phone-numbers, 2026-12-23
+- `hiddenPhoneNumbers.test.js` (14) and `hiddenPhoneNumbersUI.test.js` (2) map to AC1-AC11; Meta faked, local Postgres. All pass. Migration 151 run up, down, up.
+- `metaWebhookDispatch`: its example of a failed write was a message without `from`, now a supported case; it uses a NUL character instead. Same assertions.
+- Regression, all pass (about 440 tests): webhook, echoes, calls (server and browser), consent, Hub API, flows, sequences, Instagram link, campaigns, forms, CSV import, phone duplicates, contacts delete, oneSystem, publicApiDocs.
+
 ## inbox-media-and-unsupported, 2026-12-23
 - `inboxMediaAndUnsupported.test.js` (9) and `inboxMediaAndUnsupportedUI.test.js` (5) map to AC1-AC9; Meta faked, local Postgres. All pass.
 - Regression, all pass: partnerApiFixes, webhookForwarding, metaWebhookDispatch, metaWebhookEchoRouting, customerLocation, optInKeywordPhase4, consentHardeningPhase1, chatsLastInboundAt, apiV1, publicApiDocs, marketingBrand, messagesApiKeyAttribution, aiAgentEnqueue, whatsappQuickWins(UI), oneSystem.

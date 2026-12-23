@@ -39,6 +39,7 @@ const contactsRepo = require('../repositories/contactsRepo');
 const { evaluateCondition } = require('../utils/flowCondition');
 const { listSections, pickPath } = require('../utils/flowSteps');
 const flowHttp = require('../utils/flowHttp');
+const { phoneOnly } = require('../utils/waAddress');
 const chatsRepo = require('../repositories/chatsRepo');
 const chatNotesRepo = require('../repositories/chatNotesRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
@@ -340,8 +341,9 @@ async function notifyTeam(db, clientId, contact, chat, node) {
   if (chat?.id) await chatNotesRepo.create(db, clientId, chat.id, { body: `Bot flow: ${message}`, mentions: member ? [member.id] : [] });
   const to = member?.email || (await clientsRepo.findById(db, clientId))?.email;
   if (!to) return;
-  const who = contact?.name && contact?.phone && contact.name !== contact.phone
-    ? `${contact.name} (${contact.phone})` : (contact?.phone || contact?.name || 'A customer');
+  const phone = phoneOnly(contact?.phone);
+  const who = contact?.name && phone && contact.name !== phone
+    ? `${contact.name} (${phone})` : (phone || contact?.name || 'A customer');
   const link = process.env.APP_URL ? `<p><a href="${escapeHtml(process.env.APP_URL)}/#chat">Open the inbox</a></p>` : '';
   try {
     await emailService.sendEmail({

@@ -25,6 +25,7 @@ const mediaHeaderService = require('./mediaHeaderService');
 const { runPaced, isTransientMetaError } = require('../utils/metaSendThrottle');
 const messageRetryRepo = require('../repositories/messageRetryRepo');
 const { decrypt } = require('../utils/encryption');
+const { isUserId } = require('../utils/waAddress');
 
 const SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -217,6 +218,13 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   // pre-flight, like the media-header check below: a bad code never creates
   // a message row.
   if (type === 'template' && template?.category === 'Authentication') {
+    // Meta refuses one-time codes to a user ID (131062).
+    if (isUserId(toPhone)) {
+      throw new MessagingError(
+        'This customer hides their phone number, and WhatsApp does not deliver one-time codes without the number. Ask them for their number first.',
+        'phone_number_hidden'
+      );
+    }
     const bodyComponent = finalComponents.find((c) => c.type === 'body');
     const code = bodyComponent?.parameters?.[0]?.text;
     if (!code) {
