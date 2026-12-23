@@ -222,6 +222,19 @@ body {
   border-color: var(--border-strong);
 }
 
+/* Loading screen (html.booting, app.js setBooting) */
+#boot-view { display: none; }
+html.booting #boot-view { display: flex; position: fixed; inset: 0; z-index: 100; background: var(--bg-app); }
+html.booting #auth-view { display: none !important; }
+html.booting #app-shell { visibility: hidden; }
+.boot-sidebar { width: var(--sidebar-width); background: var(--bg-sidebar); padding: 0 1.25rem; flex-shrink: 0; }
+.boot-brand { height: var(--header-height); display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+.boot-nav-line { display: block; height: 14px; margin: 0 0 26px; border-radius: 7px; background: rgba(127, 150, 135, 0.28); }
+.boot-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+#boot-loading:not([hidden]) { display: flex; align-items: center; gap: 10px; color: var(--text-muted); }
+#boot-error .btn-primary { margin: var(--sp-3) 6px 0 0; }
+@media (max-width: 900px) { .boot-sidebar { display: none; } }
+
 /* App Shell Layout */
 #app-shell {
   display: flex;

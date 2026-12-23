@@ -813,6 +813,7 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: v
    sidebar re-scopes the shared tokens, so every existing nav item, label,
    avatar and the theme icon pick it up without markup changes. The active
    page is marked by a Wasi-green rule and weight, never by colour alone. */
+html[data-brand="emerald"] .boot-sidebar,
 html[data-brand="emerald"] .sidebar {
   --text: #EEF5EE; --text-main: #EEF5EE; --text-muted: #B8CDBB; --text-faint: #93B098;
   --border: rgba(238, 245, 238, 0.10); --border-strong: rgba(238, 245, 238, 0.18);

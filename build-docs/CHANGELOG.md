@@ -2,6 +2,11 @@
 - With Instagram switched off, the client sees "Locked" in the menu and a page saying it is not in the plan, what it does, the price with GST, "Add Instagram" and "Message the Wasi team". If the plan already includes it, there is no buy button.
 - An open tab no longer keeps offering Connect after the switch. Admin Clients list shows "Instagram off"; the switch message names the account's email.
 
+## fix(session-switch): no trace of the previous account after switching, loading screen on refresh (2026-12-23)
+- Logging out and into another account in the same tab showed the first account's page and data under the second account's name until its data loaded (reported: Auratel's Instagram inside Fortune Innovatives). Only the browser page was wrong; the server never returned another account's data. Ending a session now reloads the page.
+- Refreshing no longer shows the login page: a loading screen in the dashboard layout, then the same page. Server unreachable: "Try again", login kept.
+- No migration, no API change.
+
 ## feat(instagram-admin-switch): Instagram on for every account, switched off per account in admin (2026-12-23)
 - Every account has Instagram. Admin > Client Detail > Service & Payment has an Instagram switch (one click, audited; not for billing admins). The connected account and rules are kept while off; comments and DMs that arrive while off are not stored. Migration 154.
 - `SOCIAL_CLIENTS` is no longer used. Paying for a plan with Instagram switches it back on. The Home checklist of WhatsApp accounts no longer asks to connect Instagram.

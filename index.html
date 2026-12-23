@@ -66,13 +66,47 @@
       document.addEventListener('DOMContentLoaded', apply);
     })();
   </script>
+  <script>
+    /* A stored login resumes behind the loading screen, never the login page
+       (build-docs/features/session-switch-and-loading.md). */
+    try {
+      if (localStorage.getItem('client_token') && sessionStorage.getItem('wasi-signed-out') === null) {
+        document.documentElement.classList.add('booting');
+      }
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261223e" />
+  <link rel="stylesheet" href="index.css?v=20261223f" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
+
+  <!-- ================= LOADING VIEW =================
+       Shown while html.booting is set: a refresh with a stored login, and a
+       login until the account's data is ready. Laid out like the dashboard. -->
+  <div id="boot-view">
+    <div class="boot-sidebar" aria-hidden="true">
+      <div class="boot-brand">
+        <svg width="34" height="24" viewBox="0 0 40 28" fill="none">
+          <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/>
+          <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/>
+        </svg>
+        <span class="wordmark wordmark-brand">Wasi</span>
+      </div>
+      <span class="boot-nav-line"></span><span class="boot-nav-line"></span><span class="boot-nav-line"></span>
+      <span class="boot-nav-line"></span><span class="boot-nav-line"></span><span class="boot-nav-line"></span>
+    </div>
+    <div class="boot-main">
+      <p id="boot-loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading your account…</p>
+      <div id="boot-error" class="error-state" role="alert" hidden>
+        <p>Could not reach Wasi. Check your internet connection and try again.</p>
+        <button type="button" class="btn-primary btn-auto" id="boot-retry-btn">Try again</button>
+        <button type="button" class="btn-secondary btn-auto" id="boot-login-btn">Go to login</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= AUTHENTICATION VIEW ================= -->
   <div id="auth-view" class="auth-container">
@@ -4197,7 +4231,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261223e"></script>
+  <script src="app.js?v=20261223f"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

@@ -748,3 +748,8 @@ further since the account was confirmed working.
 - `messages.status` stays `sent` (no new status value); `undelivered_at` carries the flag, so a late "delivered" needs no special case.
 - New event `message.undelivered` instead of a new `message.status` value: connected apps must not break. Off for existing accounts; new webhook setups and new partner connections get it.
 - Login codes only. Utility and marketing messages can still arrive for up to 30 days, so "not delivered" would be wrong for them.
+
+## 2026-12-23 - Account switch in the same tab
+- Ending a session reloads the page instead of clearing `state` field by field: a new cache or panel added later cannot be forgotten. Do not go back to hiding the dashboard.
+- A tab signed out because another tab changed account stays on the login page (`wasi-signed-out`), it does not open the other account by itself.
+- The admin panel still shows its login page briefly on refresh; not changed.

@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (res.status === 401) {
       localStorage.removeItem('client_token');
       stopPolling();
-      showAuthView();
+      showAuthView('Session expired, please log in again.');
       const authErr = new Error('Session expired, please log in again.');
       authErr.isAuthError = true;
       throw authErr;
@@ -403,8 +403,33 @@ document.addEventListener('DOMContentLoaded', () => {
     state.contactAttributes = contactAttributes;
   }
 
-  function showAuthView() {
-    state.user = null;
+  // html.booting shows #boot-view instead of the login page and the dashboard
+  // (index.html's head script sets it before first paint when a login is
+  // stored). build-docs/features/session-switch-and-loading.md
+  let leavingPage = false;
+  function setBooting(on) {
+    if (leavingPage && !on) return; // a late answer must not uncover the old page
+    document.documentElement.classList.toggle('booting', on);
+  }
+
+  const SIGNED_OUT_KEY = 'wasi-signed-out';
+
+  // Ends the session. If one was open, the page reloads: hiding the dashboard
+  // left the previous account's rendered pages and cached data in memory, and
+  // the next account to log in saw them under its own name. `message` is shown
+  // on the login page after the reload.
+  function showAuthView(message = '') {
+    if (leavingPage) return; // several requests can answer 401 together
+    if (state.user) {
+      leavingPage = true;
+      state.user = null;
+      stopPolling();
+      try { sessionStorage.setItem(SIGNED_OUT_KEY, message); } catch (_e) { /* storage unavailable - only the message is lost */ }
+      setBooting(true); // nothing to click or type into while the page goes away
+      location.replace(location.pathname);
+      return;
+    }
+    setBooting(false);
     // Clears whichever view hash the previous session left behind - a
     // fresh login (possibly a different account, on a shared browser)
     // shouldn't inherit "go straight to Templates" from someone else's
@@ -429,6 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // kind: 'suspended' (service turned off) or 'unpaid' (signed up, never paid -
   // build-docs/features/unpaid-signup-block.md).
   function showSuspendedScreen(kind = 'suspended') {
+    setBooting(false);
     if (location.hash) location.hash = '';
     appShell.style.display = 'none';
     authView.style.display = 'none';
@@ -478,6 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Partner-plan accounts (build-docs/features/partner-plan.md) are managed in
   // the partner app: this page only sends them back there (owner, 2026-12-22).
   async function showApiOnlyScreen(partnerName) {
+    setBooting(false);
     if (location.hash) location.hash = '';
     appShell.style.display = 'none';
     authView.style.display = 'none';
@@ -880,6 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
     suspendedView.style.display = 'none';
     apiOnlyView.style.display = 'none';
     appShell.style.display = 'flex';
+    setBooting(true); // until this account's own data is in the page
     renderRenewalBanner(client?.renewal);
 
     // The sidebar account indicator was a hardcoded "Mohamed" left over from
@@ -917,8 +945,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Falls back to 'home' (pro-redesign-program phase 3) for a missing/unrecognized hash (a fresh login,
     // a stale/renamed view, or a hash left over from something else).
     await applySocialAccess();
+    if (!state.user) return; // signed out while loading: the page is reloading
     const requestedView = location.hash.slice(1);
-    switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
+    try {
+      switchView(VALID_VIEWS.has(requestedView) ? requestedView : 'home');
+    } finally {
+      setBooting(false);
+    }
     startPolling();
     startCallPolling();
     startNeedsPersonPolling();
@@ -1102,9 +1135,24 @@ document.addEventListener('DOMContentLoaded', () => {
   // user's side a click-to-continue on every single reload reads exactly
   // like a logout, which is the opposite of the goal. Straight back to a
   // silent resume.
+  document.getElementById('boot-retry-btn')?.addEventListener('click', () => location.reload());
+  document.getElementById('boot-login-btn')?.addEventListener('click', () => {
+    localStorage.removeItem('client_token');
+    localStorage.removeItem('actor_type');
+    showAuthView();
+  });
+
   (async () => {
+    // Just signed out (see showAuthView): stay on the login page, even if
+    // another tab has stored a different account's login meanwhile.
+    let signedOut = null;
+    try {
+      signedOut = sessionStorage.getItem(SIGNED_OUT_KEY);
+      sessionStorage.removeItem(SIGNED_OUT_KEY);
+    } catch (_e) { /* storage unavailable */ }
+    if (signedOut) showToast(signedOut, 'error');
     const token = localStorage.getItem('client_token');
-    if (!token) return;
+    if (!token || signedOut !== null) { setBooting(false); return; }
     // item 5.5 - a team-member session needs its own re-validation endpoint
     // (GET /api/auth/team/me), since /api/auth/me is owner-only and would
     // 403 a team_member token. Defaults to 'owner' for a token stored
@@ -1134,6 +1182,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (err.isAuthError) {
         localStorage.removeItem('client_token');
         localStorage.removeItem('actor_type');
+      } else if (!state.user) {
+        document.getElementById('boot-loading').hidden = true;
+        document.getElementById('boot-error').hidden = false;
+      } else {
+        setBooting(false);
+        reportError(err);
       }
     }
   })();
@@ -1150,12 +1204,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // comparing decoded tenant ids (not raw token strings) means a tab stays
   // open normally if the SAME account simply re-logs-in/refreshes its
   // token elsewhere.
+  function endSessionIfAccountChanged() {
+    const token = localStorage.getItem('client_token');
+    if (!state.user || tokenTenantId(token) === state.sessionTenantId) return;
+    showAuthView(token
+      ? 'You were signed out because a different account logged in on another tab.'
+      : 'You were signed out on another tab.');
+  }
   window.addEventListener('storage', (e) => {
-    if (e.key !== 'client_token' || !state.user) return;
-    if (tokenTenantId(e.newValue) === state.sessionTenantId) return;
-    stopPolling();
-    showAuthView();
-    showToast('You were signed out because a different account logged in on another tab.', 'error');
+    if (e.key === 'client_token') endSessionIfAccountChanged();
+  });
+  // A page the browser froze and brought back (Back button) missed those events.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) endSessionIfAccountChanged();
   });
 
   // --- Navigation Router ---

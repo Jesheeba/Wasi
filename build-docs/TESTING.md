@@ -1,5 +1,10 @@
 # Testing
 
+## session-switch, 2026-12-23
+- `sessionSwitchUI.test.js` (7) maps to AC1-AC6 plus a staff login; throwaway Postgres, real browser. All pass. On the code before the fix AC1, AC2 and AC4 fail.
+- Regression: all 84 test files that open a page or read its files, then the affected ones again after the rebase (crossTabTenantIsolation, partnerPlanUI, partnerConnectUI, instagramUI, instagramPlansUI, comingSoonPages, renewalCheckUI). Found and fixed: designSystemPhase1 reads the exact sidebar CSS line, which this change had split.
+- Fail on earlier commits too, not fixed here: chatUiPass (2, 3, 5, 9), errorDialogUI details dialog, settingsRedesign webhook form (all three re-run on the old code), firstTimeGuidance and homeDashboard Agent login, accessibility admin Health, adminSummaryRedesign onboarding tiles (listed in earlier entries).
+
 ## hidden-phone-numbers, 2026-12-23
 - `hiddenPhoneNumbers.test.js` (14) and `hiddenPhoneNumbersUI.test.js` (2) map to AC1-AC11; Meta faked, local Postgres. All pass. Migration 151 run up, down, up.
 - `metaWebhookDispatch`: its example of a failed write was a message without `from`, now a supported case; it uses a NUL character instead. Same assertions.

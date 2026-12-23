@@ -18,6 +18,11 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 84. Account switch and refresh (after deploy)
+1. Log in as Auratel, open Instagram, log out, log in as Fortune Innovatives in the same tab: a loading screen, then Fortune's own pages. Instagram shows "Connect Instagram", not @auratel.official.
+2. On any page press Ctrl+Shift+R: loading screen, then the same page. The login page never shows.
+3. Two tabs open on one account, switch account in one: the other goes to the login page and says why.
+
 ## 83. Instagram switch in admin (migration 154 first, then deploy)
 1. Apply migration 154 on production, then deploy.
 2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is on. Click it once: it shows Off, with no question asked.
