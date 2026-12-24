@@ -1,5 +1,9 @@
 # Testing
 
+## instagram-comment-rule-files, 2026-12-24
+- `instagramFiles.test.js` "Comment file AC1-AC6" and the rule form test in `instagramUI.test.js` (AC7); Meta and storage faked, throwaway Postgres. Two older checks changed because the behaviour changed on purpose: comment rules may now carry a file, and show the File field.
+- Regression: instagramRich, igAutomation, instagram, instagramPage, mc6InstagramFlows, mc6bInstagramContactLink, instagramUI.
+
 ## session-switch, 2026-12-23
 - `sessionSwitchUI.test.js` (7) maps to AC1-AC6 plus a staff login; throwaway Postgres, real browser. All pass. On the code before the fix AC1, AC2 and AC4 fail.
 - Regression: all 84 test files that open a page or read its files, then the affected ones again after the rebase (crossTabTenantIsolation, partnerPlanUI, partnerConnectUI, instagramUI, instagramPlansUI, comingSoonPages, renewalCheckUI). Found and fixed: designSystemPhase1 reads the exact sidebar CSS line, which this change had split.

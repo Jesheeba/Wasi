@@ -265,7 +265,7 @@ async function handleInstagramEntry(entry) {
 async function refusal({ channel, body, event, conversation, file, heart, mediaShareId, cards, quickReplies }, now = new Date()) {
   const text = String(body || '').trim();
   const rich = Boolean(file || heart || mediaShareId || cards?.length);
-  if ((rich || quickReplies?.length) && channel !== 'dm') return 'Files, buttons, cards, hearts and shared posts can be sent only in a direct message.';
+  if ((rich && channel !== 'dm') || (quickReplies?.length && channel === 'public')) return 'Files, buttons, cards, hearts and shared posts can be sent only in a direct message.';
   if (!text && !rich) return 'Write a message first.';
   if (quickReplies?.length) {
     if (!text || rich) return 'Quick-reply buttons go with a text message.';
@@ -341,7 +341,8 @@ function dmMessage(req) {
 
 // Sends one reply and records it. Never throws for a Meta refusal: returns
 // the ig_sends row (status sent / skipped / failed) so callers can report it.
-async function send(account, req) {
+async function send(account, original) {
+  let req = original;
   const { channel, body, event } = req;
   // instagramAllowed also refuses a blocked account (A2, TC-0746), whoever sends.
   const why = account.status !== 'active' ? 'This Instagram account is disconnected. Reconnect it in Wasi.'
@@ -357,7 +358,15 @@ async function send(account, req) {
       if (req.replyToMid) payload.reply_to = { mid: req.replyToMid };
       r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: payload });
     } else if (channel === 'private') {
-      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message: { text: body } } });
+      const post = () => igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message: dmMessage(req) } });
+      try { r = await post(); } catch (err) {
+        // Meta doesn't document buttons in a private reply: if it refuses, the text goes alone.
+        // Only on Meta's own refusal; after a timeout the message may already be out.
+        if (!req.quickReplies?.length || !err.metaError || err.metaError.code === 190) throw err;
+        console.warn('instagram: private reply with a button refused, sending text only', { code: err.metaError.code, error: err.message });
+        req = { ...req, quickReplies: null };
+        r = await post();
+      }
     } else if (event.kind === 'mention') {
       r = await igGraph(`/${account.ig_user_id}/mentions?${new URLSearchParams({ comment_id: event.provider_id, media_id: event.media_id || '', message: body })}`, { method: 'POST', accessToken: token });
     } else {

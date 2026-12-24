@@ -237,13 +237,16 @@ test('UI: Rules tab: add a comment rule with a post, see it listed, try a messag
   await page.close();
 });
 
-test('UI: rule form: new rules start as DM rules with a File field; comment rules hide it; upload without storage explains why', async () => {
+test('UI: rule form: new rules start as DM rules with a File field; comment rules explain the button and hide it only for a public reply; upload without storage explains why', async () => {
   const page = await openIg(tokenOwner);
   await page.click('#ig-tab-rules');
   await page.click('#ig-rule-new');
   assert.equal(await page.inputValue('#ig-rule-applies'), 'dm');
   assert.equal(await page.locator('#ig-rule-file-group').isVisible(), true);
   await page.selectOption('#ig-rule-applies', 'comment');
+  assert.equal(await page.locator('#ig-rule-file-group').isVisible(), true);
+  assert.match(await page.innerText('#ig-rule-file-hint'), /Send me the PDF/);
+  await page.selectOption('#ig-rule-action', 'public_reply');
   assert.equal(await page.locator('#ig-rule-file-group').isHidden(), true);
   await page.selectOption('#ig-rule-applies', 'dm');
   await page.setInputFiles('#ig-rule-file-input', { name: 'Syllabus.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });

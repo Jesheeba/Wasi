@@ -395,7 +395,7 @@ const ruleBody = z.object({
   if (forComment ? !COMMENT_ACTIONS.includes(r.action) : r.action !== 'dm_reply') {
     issue('action', forComment ? 'A comment rule replies publicly, privately, or both, or starts a flow.' : 'A DM, story or mention rule replies by DM or starts a flow.');
   }
-  if (forComment && r.fileId) issue('fileId', 'Files can be sent only by DM and story-reply rules.');
+  if (r.action === 'public_reply' && r.fileId) issue('fileId', 'A file goes by DM. Choose a reply that includes a DM.');
   if (forComment && r.quickReplies) issue('quickReplies', 'Quick-reply buttons work only in DM and story-reply rules.');
   if (forComment && r.cards) issue('cards', 'Cards work only in DM and story-reply rules.');
   if (!forComment && r.quickReplies && !r.replyText) issue('quickReplies', 'Quick-reply buttons need a reply text to go with.');
@@ -443,8 +443,12 @@ function normaliseRule(b) {
 // The file must be this client's own.
 async function checkRuleFile(req, b) {
   if (b.fileId) {
-    const { rows } = await req.db.query('select id from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
+    const { rows } = await req.db.query('select id, kind from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
     if (!rows[0]) return 'That file was not found. Upload it again.';
+    if (b.appliesTo === 'comment') {
+      const { body, word } = igAutomation.fileOffer('', rows[0].kind, b.dmText);
+      if (Buffer.byteLength(body, 'utf8') > instagram.LIMITS.dm) return `The DM is too long: Wasi adds a line telling people how to get the file. Shorten it, or mention the word "${word}" in it yourself.`;
+    }
   }
   const images = (b.cards || []).map((c) => c.imageFileId).filter(Boolean);
   if (images.length) {

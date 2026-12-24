@@ -13493,7 +13493,10 @@ document.addEventListener('DOMContentLoaded', () => {
     hide('ig-rule-reply-group', flow || (comment && action === 'private_reply'));
     hide('ig-rule-dm-group', flow || !comment || action === 'public_reply');
     document.getElementById('ig-rule-reply-label').textContent = comment ? 'Public reply' : 'DM reply';
-    hide('ig-rule-file-group', flow || comment);
+    hide('ig-rule-file-group', flow || (comment && action === 'public_reply'));
+    document.getElementById('ig-rule-file-hint').textContent = `${comment
+      ? 'Instagram allows only text in the first DM after a comment, so your DM goes with a button such as "Send me the PDF". The file is sent when the person taps it or replies with the word PDF (photo, video or audio for other files).'
+      : 'Sent right after the reply.'} PDF, video or audio up to 25 MB; PNG/JPEG up to 8 MB.`;
     hide('ig-rule-qr-group', flow || comment);
     hide('ig-rule-cards-group', flow || comment);
   }
@@ -13648,7 +13651,7 @@ document.addEventListener('DOMContentLoaded', () => {
       flowId: flow ? igVal('ig-rule-flow') || null : null,
       replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
       dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
-      fileId: comment || flow ? null : igRules.file?.id || null,
+      fileId: shown('ig-rule-file-group') ? igRules.file?.id || null : null,
       quickReplies: comment || flow ? null : splitWords(igVal('ig-rule-qr')),
       cards: comment || flow ? null : (readIgCards(), igRules.cards.map((c) => ({
         title: c.title.trim(), subtitle: c.subtitle.trim() || null, imageFileId: c.imageFileId || null, buttons: igCardButtons(c.buttonsText),

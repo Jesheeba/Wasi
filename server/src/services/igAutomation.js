@@ -63,6 +63,57 @@ async function claimCatchAll(conversationId) {
   return rowCount === 1;
 }
 
+// A comment gets one text-only private reply, so a comment rule's file is offered
+// there and sent once the person answers by DM (opening Instagram's 24-hour window):
+// by the button, or by typing the word (buttons don't show on a computer).
+const OFFER_PREFIX = 'wasi_file:';
+const OFFER_WORD = { file: 'PDF', image: 'photo', video: 'video', audio: 'audio' };
+function fileOffer(ruleId, kind, dmText) {
+  const word = OFFER_WORD[kind];
+  return {
+    word,
+    body: matchesTrigger(word, dmText) ? dmText : `${dmText}\n\nTap the button or reply "${word}" to get it.`,
+    quickReplies: [{ title: `Send me the ${word}`, payload: `${OFFER_PREFIX}${ruleId}` }],
+  };
+}
+
+// The rule whose offered file this DM asks for, or null. A tap names the rule; a typed
+// word counts only for the latest offer in this conversation, until its file was sent.
+const tappedOffer = (event) => {
+  const p = String(event.raw?.message?.quick_reply?.payload || '');
+  return p.startsWith(OFFER_PREFIX) ? p.slice(OFFER_PREFIX.length) : null;
+};
+async function typedOffer(conversation, event) {
+  if (!FLOW_KINDS.has(event.kind) || !event.text) return null;
+  const { rows: [o] } = await pool.query(
+    `select r.id, f.kind from ig_sends s join ig_rules r on r.id = s.rule_id join ig_files f on f.id = r.file_id
+      where s.conversation_id = $1 and s.channel = 'private' and s.status = 'sent' and s.created_at > now() - interval '7 days'
+        and r.applies_to = 'comment'
+        and not exists (select 1 from ig_sends d where d.conversation_id = s.conversation_id and d.rule_id = r.id
+                          and d.channel = 'dm' and d.file_id is not null and d.status = 'sent' and d.created_at > s.created_at)
+      order by s.created_at desc limit 1`,
+    [conversation.id]
+  );
+  return o && matchesTrigger(OFFER_WORD[o.kind], event.text) ? o.id : null;
+}
+async function sendOfferedFile(account, conversation, event, ruleId, settings) {
+  const { rows: [rule] } = await pool.query('select id, file_id from ig_rules where client_id = $1 and id::text = $2 and file_id is not null', [account.client_id, ruleId]);
+  if (!rule) return flagForHuman(conversation.id, 'Asked for a file whose rule was removed');
+  const req = { channel: 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
+  // Not limited per person: this answers the offer sent a moment ago.
+  const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: false });
+  const row = why ? await instagram.record(account, req, 'skipped', { reason: why }) : await sendRuleFile(account, req, rule.file_id);
+  return row.status === 'sent' ? undefined : flagForHuman(conversation.id, 'Asked for a file that could not be sent');
+}
+async function sendRuleFile(account, req, fileId) {
+  let file = null;
+  try { file = await instagram.fileForSend(account.client_id, fileId); } catch (err) {
+    return instagram.record(account, req, 'failed', { reason: `Could not prepare the file: ${err.message}`.slice(0, 500) });
+  }
+  if (!file) return instagram.record(account, req, 'skipped', { reason: 'The rule\'s file was deleted.' });
+  return instagram.send(account, { ...req, file });
+}
+
 function actionsFor(rule) {
   if (rule.action === 'public_reply') return [{ channel: 'public', body: rule.reply_text }];
   if (rule.action === 'private_reply') return [{ channel: 'private', body: rule.dm_text }];
@@ -134,6 +185,13 @@ async function runRule(account, conversation, event, rule, settings) {
     if (rule.cards?.length) actions.push({ channel: 'dm', body: '', cardsOf: rule.cards });
     const withButtons = text.map((t) => (rule.quick_replies?.length ? { ...t, quickReplies: rule.quick_replies } : t));
     if (rule.quick_replies?.length) actions.push(...withButtons); else actions.unshift(...withButtons);
+  } else if (rule.file_id) {
+    const { rows: [f] } = await pool.query('select kind from ig_files where client_id = $1 and id = $2', [account.client_id, rule.file_id]);
+    const priv = actions.find((a) => a.channel === 'private');
+    if (f && priv) {
+      const { body, quickReplies } = fileOffer(rule.id, f.kind, priv.body);
+      Object.assign(priv, { body, quickReplies });
+    }
   }
   for (const { fileId, cardsOf, ...a } of actions) {
     const req = { ...a, event, conversation, source: 'rule', ruleId: rule.id };
@@ -150,16 +208,7 @@ async function runRule(account, conversation, event, rule, settings) {
         continue;
       }
     }
-    if (fileId) {
-      let file = null;
-      try { file = await instagram.fileForSend(account.client_id, fileId); } catch (err) {
-        out.push(await instagram.record(account, req, 'failed', { reason: `Could not prepare the file: ${err.message}`.slice(0, 500) }));
-        continue;
-      }
-      if (!file) { out.push(await instagram.record(account, req, 'skipped', { reason: 'The rule\'s file was deleted.' })); continue; }
-      req.file = file;
-    }
-    out.push(await instagram.send(account, req));
+    out.push(fileId ? await sendRuleFile(account, req, fileId) : await instagram.send(account, req));
   }
   return out;
 }
@@ -298,6 +347,8 @@ async function automate({ account, conversation, event }) {
     if (r.rowCount && settings.ai_enabled && event.text) startAi({ account, conversation, event });
     return undefined;
   }
+  const tapped = tappedOffer(event);
+  if (tapped) return sendOfferedFile(account, conversation, event, tapped, settings);
   // An active flow takes the DM first; if it waits for something else, rules
   // may still run (no '*'), the AI stays silent (same rule as WhatsApp).
   let flowActive = false;
@@ -308,6 +359,8 @@ async function automate({ account, conversation, event }) {
     flowActive = r.active;
     if (r.active && r.outcome.handled) return undefined;
   }
+  const offered = await typedOffer(conversation, event);
+  if (offered) return sendOfferedFile(account, conversation, event, offered, settings);
   const { rows: rules } = await pool.query(
     'select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at',
     [account.client_id]
@@ -323,4 +376,4 @@ async function automate({ account, conversation, event }) {
 
 instagram.NEW_EVENT_HOOKS.push(automate);
 
-module.exports = { automate, matchRule, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };
+module.exports = { automate, matchRule, fileOffer, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };

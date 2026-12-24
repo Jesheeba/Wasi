@@ -219,7 +219,7 @@ const uploadRuleFile = (token, buffer, name) => {
 };
 const rule = (token, body, id) => api(id ? `/api/instagram/rules/${id}` : '/api/instagram/rules', token, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
 
-test('C: rule files: Agent cannot upload; manager upload is stored once; comment rules and foreign files are refused; DM byte limit applies to rules', async () => {
+test('C: rule files: Agent cannot upload; manager upload is stored once; public-reply rules and foreign files are refused; DM byte limit applies to rules', async () => {
   assert.equal((await uploadRuleFile(agentToken, PDF, 'a.pdf')).status, 403);
   assert.equal((await uploadRuleFile(tokenA, Buffer.from('nope'), 'a.pdf')).status, 400);
   const up = await uploadRuleFile(tokenA, PDF, 'TNPSC Group 4 syllabus.pdf');
@@ -231,7 +231,7 @@ test('C: rule files: Agent cannot upload; manager upload is stored once; comment
   assert.equal(ok.status, 201, 'a DM rule may be file-only');
   assert.deepEqual((await ok.json()).file, { id: file.id, name: 'TNPSC Group 4 syllabus.pdf', kind: 'file', bytes: PDF.length });
   const commentRule = await rule(tokenA, { name: 'c', appliesTo: 'comment', keywords: ['x'], action: 'public_reply', replyText: 'hi', fileId: file.id });
-  assert.equal(commentRule.status, 400);
+  assert.equal(commentRule.status, 400, 'a public reply cannot carry a file');
   const otherFile = await (await uploadRuleFile(tokenB, PDF, 'b.pdf')).json();
   assert.equal(otherFile.id === undefined, false);
   // Client B has no ig account but may upload; using B's file in A's rule is refused.
@@ -257,6 +257,89 @@ test('C: a DM "SYLLABUS" gets the rule reply, then its PDF through a fresh signe
   assert.match(sends[1].body.message.attachment.payload.url, /^https:\/\/storage\.test\/storage\/v1\/object\/sign\/wasi-media\/ig\/.+\.pdf\?token=signed$/);
   const rows = (await pool.query("select body, file_id, status, source from ig_sends where rule_id = $1 order by created_at", [made.id])).rows;
   assert.deepEqual(rows.map((r) => [r.body, r.file_id, r.status, r.source]), [['Here are our fees', null, 'sent', 'rule'], ['', file.id, 'sent', 'rule']]);
+});
+
+// --- Files on comment rules (build-docs/features/instagram-comment-rule-files.md) ---
+const comment = (id, from, text) => webhook({ changes: [{ field: 'comments', value: { id, text, from: { id: from, username: from.toLowerCase() }, media: { id: '1801' } } }] });
+const dm = (mid, from, message) => webhook({ messaging: [{ sender: { id: from }, recipient: { id: IG }, timestamp: Date.now(), message: { mid, ...message } }] });
+const posts = (start) => graphCalls.slice(start).filter((c) => c.method === 'POST' && c.path === `/${IG}/messages`);
+async function commentRule(name, extra = {}, buffer = PDF, fileName = `${name}.pdf`) {
+  const file = await (await uploadRuleFile(tokenA, buffer, fileName)).json();
+  const r = await rule(tokenA, { name, appliesTo: 'comment', keywords: [name], action: 'private_reply', dmText: 'Thanks for asking!', fileId: file.id, ...extra });
+  return { r, body: await r.json(), file };
+}
+
+test('Comment file AC1+AC2: the comment gets text + button, the tap gets the PDF', async () => {
+  const { r, body: made, file } = await commentRule('notes');
+  assert.equal(r.status, 201, JSON.stringify(made));
+  let start = graphCalls.length;
+  await comment('c.notes', 'IGC1', 'notes please');
+  let sent = posts(start);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body, {
+    recipient: { comment_id: 'c.notes' },
+    message: { text: 'Thanks for asking!\n\nTap the button or reply "PDF" to get it.', quick_replies: [{ content_type: 'text', title: 'Send me the PDF', payload: `wasi_file:${made.id}` }] },
+  });
+  start = graphCalls.length;
+  await dm('mid.tap1', 'IGC1', { text: 'Send me the PDF', quick_reply: { payload: `wasi_file:${made.id}` } });
+  sent = posts(start);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body.recipient, { id: 'IGC1' });
+  assert.equal(sent[0].body.message.attachment.type, 'file');
+  const row = await one("select file_id, status from ig_sends where rule_id = $1 and channel = 'dm'", [made.id]);
+  assert.deepEqual(row, { file_id: file.id, status: 'sent' });
+});
+
+test('Comment file AC3: typing the word sends it once; another message does not; a photo uses "photo"', async () => {
+  await commentRule('poster', { dmText: 'Reply photo to get the poster' }, PNG, 'poster.png');
+  let start = graphCalls.length;
+  await comment('c.poster', 'IGC2', 'poster');
+  assert.equal(posts(start)[0].body.message.text, 'Reply photo to get the poster', 'the word is already in the text');
+  start = graphCalls.length;
+  await dm('mid.t1', 'IGC2', { text: 'where are you located' });
+  assert.equal(posts(start).length, 0);
+  await dm('mid.t2', 'IGC2', { text: 'Photo pls' });
+  assert.equal(posts(start).length, 1);
+  assert.equal(posts(start)[0].body.message.attachment.type, 'image');
+  await dm('mid.t3', 'IGC2', { text: 'nice photo' });
+  assert.equal(posts(start).length, 1, 'already delivered');
+});
+
+test('Comment file AC4: Meta refuses the button: the text goes alone and "PDF" still works', async () => {
+  await commentRule('guide');
+  const fake = global.fetch;
+  global.fetch = async (u, o = {}) => (String(u).includes('graph.facebook.com') && /quick_replies/.test(o.body || '')
+    ? json(400, { error: { message: 'Invalid parameter', code: 100 } }) : fake(u, o));
+  const start = graphCalls.length;
+  try { await comment('c.guide', 'IGC3', 'guide'); } finally { global.fetch = fake; }
+  assert.deepEqual(posts(start)[0].body.message, { text: 'Thanks for asking!\n\nTap the button or reply "PDF" to get it.' });
+  await dm('mid.g1', 'IGC3', { text: 'pdf' });
+  assert.equal(posts(start)[1].body.message.attachment.type, 'file');
+});
+
+test('Comment file AC5: a failed file, a paused account and a removed rule each flag the person', async () => {
+  const { body: made } = await commentRule('plan');
+  const needs = async (id) => (await one('select ai_handover_reason as why from ig_conversations where client_id = $1 and ig_user_id = $2', [clientA, id])).why;
+  const tap = (mid, from) => dm(mid, from, { text: 'Send me the PDF', quick_reply: { payload: `wasi_file:${made.id}` } });
+  sendError = { message: 'Could not fetch the file', code: 100 };
+  try { await tap('mid.p1', 'IGC4'); } finally { sendError = null; }
+  assert.match(await needs('IGC4'), /could not be sent/);
+  await pool.query('insert into ig_settings (client_id, auto_paused) values ($1, true) on conflict (client_id) do update set auto_paused = true', [clientA]);
+  const start = graphCalls.length;
+  try { await tap('mid.p2', 'IGC5'); } finally { await pool.query('update ig_settings set auto_paused = false where client_id = $1', [clientA]); }
+  assert.equal(posts(start).length, 0);
+  assert.match(await needs('IGC5'), /could not be sent/);
+  await api(`/api/instagram/rules/${made.id}`, tokenA, { method: 'DELETE' });
+  await tap('mid.p3', 'IGC6');
+  assert.match(await needs('IGC6'), /removed/);
+  assert.equal(posts(start).length, 0);
+});
+
+test('Comment file AC6: a DM that leaves no room for the added line is refused, unless it names the word', async () => {
+  const long = await commentRule('long1', { dmText: 'a'.repeat(990) });
+  assert.equal(long.r.status, 400);
+  assert.match(long.body.error, /too long/);
+  assert.equal((await commentRule('long2', { dmText: `PDF ${'a'.repeat(990)}` })).r.status, 201);
 });
 
 // --- Phase B: media a person sends ---

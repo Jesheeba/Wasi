@@ -162,6 +162,9 @@
   cost grows.
 - Phase C caveat: a private reply to a comment may be text-only (not stated by Meta);
   live-test before relying on a file inside it.
+- Comment rules carry a file by offering it (button or typed word) and sending it on the
+  person's DM (2026-12-24). A button in a private reply is undocumented, so Wasi falls back
+  to text only when Meta refuses it.
 - Buttons/carousels are not shown on Instagram desktop: always include plain text.
 - Phase D: Wasi's heart reaction is "love" only (Instagram's send API). A button/ice
   breaker tap is stored as a DM with the button label as text, so rules and AI need no
