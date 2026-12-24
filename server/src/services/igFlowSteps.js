@@ -182,5 +182,5 @@ async function executeNode(db, clientId, contact, chat, node) {
 
 module.exports = {
   executeNode, igContact, igChat, contactFor, NO_CONTACT,
-  parseWhatsappNumber, captureWhatsappNumber, askNumberAgain, alreadyAskedAgain,
+  parseWhatsappNumber, captureWhatsappNumber, askNumberAgain, DEFAULT_RETRY, alreadyAskedAgain,
 };

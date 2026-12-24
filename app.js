@@ -13447,7 +13447,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadIgRules() {
     const tbody = document.getElementById('ig-rules-tbody');
-    try { igRules.list = (await authFetch('/api/instagram/rules')).rules; } catch (err) {
+    try { const r = await authFetch('/api/instagram/rules'); igRules.list = r.rules; igRules.followCheck = r.followCheck; } catch (err) {
       tbody.innerHTML = `<tr><td colspan="6">Couldn't load rules: ${esc(err.message || 'error')}</td></tr>`;
       return;
     }
@@ -13455,7 +13455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${esc(r.keywords.join(', '))}</td>
-        <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.replyVariants || r.dmVariants ? `<br><span class="settings-muted">${1 + Math.max(r.replyVariants?.length || 0, r.dmVariants?.length || 0)} replies take turns</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.requireFollow ? '<br><span class="settings-muted">After they follow</span>' : ''}${r.askWhatsapp ? '<br><span class="settings-muted">Asks for WhatsApp number</span>' : ''}${r.replyVariants || r.dmVariants ? `<br><span class="settings-muted">${1 + Math.max(r.replyVariants?.length || 0, r.dmVariants?.length || 0)} replies take turns</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
         <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
         <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
@@ -13498,7 +13498,14 @@ document.addEventListener('DOMContentLoaded', () => {
       ? 'Instagram allows only text in the first DM after a comment, so your DM goes with a button such as "Send me the PDF". The file is sent when the person taps it or replies with the word PDF (photo, video or audio for other files).'
       : 'Sent right after the reply.'} PDF, video or audio up to 25 MB; PNG/JPEG up to 8 MB.`;
     hide('ig-rule-qr-group', flow || comment);
-    hide('ig-rule-cards-group', flow || comment);
+    hide('ig-rule-cards-group', flow || (comment && (action === 'public_reply' || !igRules.file)));
+    document.getElementById('ig-rule-cards-hint').textContent = comment
+      ? 'Sent right after the file, with up to 3 buttons on each card, for example "Start free trial" or "Chat on WhatsApp" (use https://wa.me/ and your number). Not shown on Instagram on a computer.'
+      : 'A swipeable row of up to 10 cards, sent after the reply. Each button opens an https:// link, or sends its words back like a typed message. Not shown on Instagram on a computer, so keep the reply text.';
+    hide('ig-rule-gates-group', flow || !comment || action === 'public_reply' || !igRules.file);
+    hide('ig-rule-follow-box', !igRules.followCheck);
+    hide('ig-rule-follow-more', !document.getElementById('ig-rule-follow').checked);
+    hide('ig-rule-wa-more', !document.getElementById('ig-rule-wa').checked);
   }
   // Instagram bot flows for "Start a bot flow" (mc-6).
   async function fillIgRuleFlows(keep) {
@@ -13600,7 +13607,7 @@ document.addEventListener('DOMContentLoaded', () => {
     box.innerHTML = f ? `<span><i data-lucide="${IG_FILE_ICON[f.kind] || 'paperclip'}" class="icon-14"></i> ${esc(f.name)} (${esc(igFileSize(f.bytes))})</span>
       <button type="button" class="btn-secondary btn-sm" id="ig-rule-file-remove" aria-label="Remove file from this rule">Remove</button>` : '';
     document.getElementById('ig-rule-file-pick').hidden = Boolean(f);
-    document.getElementById('ig-rule-file-remove')?.addEventListener('click', () => { igRules.file = null; showIgRuleFile(); });
+    document.getElementById('ig-rule-file-remove')?.addEventListener('click', () => { igRules.file = null; showIgRuleFile(); syncIgRuleForm(); });
     if (window.lucide) window.lucide.createIcons();
   }
   document.getElementById('ig-rule-file-input')?.addEventListener('change', async (e) => {
@@ -13618,7 +13625,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const file = await authFetch('/api/instagram/files', { method: 'POST', body });
       if (igRules.upload === upload) igRules.file = file;
     } catch (err) { if (igRules.upload === upload) reportError(err); }
-    if (igRules.upload === upload) { igRuleUploading(null); showIgRuleFile(); }
+    if (igRules.upload === upload) { igRuleUploading(null); showIgRuleFile(); syncIgRuleForm(); }
   });
 
   function igRuleUploading(name) {
@@ -13655,6 +13662,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ig-rule-dm').value = r.dmText || '';
     drawIgVariants('reply', r.replyVariants || []);
     drawIgVariants('dm', r.dmVariants || []);
+    document.getElementById('ig-rule-follow').checked = Boolean(r.requireFollow);
+    document.getElementById('ig-rule-follow-text').value = r.followText || '';
+    document.getElementById('ig-rule-wa').checked = Boolean(r.askWhatsapp);
+    document.getElementById('ig-rule-wa-text').value = r.whatsappText || '';
     document.getElementById('ig-rule-priority').value = r.priority;
     document.getElementById('ig-rule-enabled').checked = r.enabled;
     document.getElementById('ig-rule-form').hidden = false;
@@ -13676,12 +13687,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('ig-rule-cancel')?.addEventListener('click', closeIgRuleForm);
   document.getElementById('ig-rule-applies')?.addEventListener('change', syncIgRuleForm);
   document.getElementById('ig-rule-action')?.addEventListener('change', syncIgRuleForm);
-  document.getElementById('ig-rule-do')?.addEventListener('change', syncIgRuleForm);
+  ['ig-rule-do', 'ig-rule-follow', 'ig-rule-wa'].forEach((id) => document.getElementById(id)?.addEventListener('change', syncIgRuleForm));
   document.getElementById('ig-rule-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const comment = igVal('ig-rule-applies') === 'comment';
     const flow = igVal('ig-rule-do') === 'flow';
     const shown = (id) => !document.getElementById(id).hidden;
+    const gates = shown('ig-rule-gates-group');
     const body = {
       name: igVal('ig-rule-name').trim(), appliesTo: igVal('ig-rule-applies'), mediaId: comment ? igVal('ig-rule-media') || null : null,
       keywords: igVal('ig-rule-applies') === 'story_mention' ? ['*'] : splitWords(igVal('ig-rule-keywords')),
@@ -13693,7 +13705,11 @@ document.addEventListener('DOMContentLoaded', () => {
       dmVariants: shown('ig-rule-dm-group') ? readIgVariants('dm') : null,
       fileId: shown('ig-rule-file-group') ? igRules.file?.id || null : null,
       quickReplies: comment || flow ? null : splitWords(igVal('ig-rule-qr')),
-      cards: comment || flow ? null : (readIgCards(), igRules.cards.map((c) => ({
+      requireFollow: gates && Boolean(igRules.followCheck) && document.getElementById('ig-rule-follow').checked,
+      followText: gates ? igVal('ig-rule-follow-text').trim() : null,
+      askWhatsapp: gates && document.getElementById('ig-rule-wa').checked,
+      whatsappText: gates ? igVal('ig-rule-wa-text').trim() : null,
+      cards: !shown('ig-rule-cards-group') ? null : (readIgCards(), igRules.cards.map((c) => ({
         title: c.title.trim(), subtitle: c.subtitle.trim() || null, imageFileId: c.imageFileId || null, buttons: igCardButtons(c.buttonsText),
       }))),
       enabled: document.getElementById('ig-rule-enabled').checked, priority: Number(igVal('ig-rule-priority')) || 0,

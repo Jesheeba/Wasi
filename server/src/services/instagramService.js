@@ -197,6 +197,18 @@ async function fetchHandle(account, token, igsid) {
   try { return (await igGraph(`/${igsid}?fields=username`, { accessToken: token })).username || null; } catch { return null; }
 }
 
+// Does this person follow the account? true / false, or null when Instagram won't say
+// (it answers only once they have sent a DM). Callers must not block on null.
+async function isFollower(account, igsid) {
+  try {
+    const r = await igGraph(`/${igsid}?fields=is_user_follow_business`, { accessToken: decrypt(account.access_token_encrypted) });
+    return typeof r.is_user_follow_business === 'boolean' ? r.is_user_follow_business : null;
+  } catch (err) {
+    console.warn('instagram: follow check failed', { igUserId: account.ig_user_id, error: err.message });
+    return null;
+  }
+}
+
 async function upsertConversation(account, ev) {
   if (!ev.authorId) return null;
   const messaging = MESSAGING_KINDS.has(ev.kind);
@@ -526,6 +538,6 @@ async function ensurePage(account, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, dmMessage, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, dmMessage, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

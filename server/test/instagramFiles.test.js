@@ -18,6 +18,7 @@ let clientA; let tokenA; let tokenB; let agentToken; let conv;
 const graphCalls = [];
 const storageCalls = [];
 let sendError = null;
+let follows = null; // what Instagram answers to "does this person follow us?"
 const json = (status, b) => ({ ok: status < 300, status, json: async () => b, text: async () => JSON.stringify(b) });
 
 function fakeGraph(u, opts) {
@@ -26,6 +27,7 @@ function fakeGraph(u, opts) {
   const method = opts.method || 'GET';
   const body = opts.body ? JSON.parse(opts.body) : null;
   graphCalls.push({ method, path: p, body });
+  if (method === 'GET' && /is_user_follow_business/.test(url.search)) return follows === null ? json(400, { error: { message: 'no consent', code: 36103 } }) : json(200, { is_user_follow_business: follows });
   if (method === 'GET' && /^\/IGSID/.test(p)) return json(200, { username: 'customer_one' });
   if (method === 'POST' && sendError) return json(400, { error: sendError });
   if (method === 'POST' && p === `/${IG}/messages`) return json(200, { recipient_id: 'x', message_id: `mid.out.${graphCalls.length}` });
@@ -375,6 +377,87 @@ test('Comment file AC6: a DM that leaves no room for the added line is refused, 
   assert.equal(long.r.status, 400);
   assert.match(long.body.error, /too long/);
   assert.equal((await commentRule('long2', { dmText: `PDF ${'a'.repeat(990)}` })).r.status, 201);
+});
+
+const texts = (start) => posts(start).map((c) => c.body.message.text || c.body.message.attachment?.payload?.elements?.[0]?.title || c.body.message.attachment?.type);
+const tapFile = (mid, from, id, prefix = 'wasi_file:') => dm(mid, from, { text: 'tap', quick_reply: { payload: `${prefix}${id}` } });
+
+test('Gates AC1+AC2: not following -> asked with a button; after following the file goes; after two asks it goes anyway', async () => {
+  assert.equal((await commentRule('gfno', { requireFollow: true })).r.status, 400, 'closed unless Wasi opened it');
+  process.env.IG_FOLLOW_CHECK_CLIENT_IDS = `x, ${clientA}`;
+  const { r, body: made } = await commentRule('gf', { requireFollow: true, followText: 'Follow us please' });
+  assert.equal(r.status, 201, JSON.stringify(made));
+  follows = false;
+  let start = graphCalls.length;
+  await tapFile('g1', 'IGG1', made.id);
+  assert.match(texts(start)[0], /^Follow us please\n\nhttps:\/\/www\.instagram\.com\/tnpsc_test\//);
+  assert.deepEqual(posts(start)[0].body.message.quick_replies, [{ content_type: 'text', title: 'I\'ve followed', payload: `wasi_follow:${made.id}` }]);
+  follows = true;
+  await tapFile('g2', 'IGG1', made.id, 'wasi_follow:');
+  assert.equal(texts(start)[1], 'gf');
+  assert.equal((await one("select pending_offer from ig_conversations where ig_user_id = 'IGG1'")).pending_offer, null);
+  // Never follows: ask, ask again, then send. "done" typed works like the button; other words do not.
+  follows = false;
+  start = graphCalls.length;
+  await tapFile('g3', 'IGG2', made.id);
+  await dm('g4', 'IGG2', { text: 'what is the price' });
+  assert.equal(posts(start).length, 1);
+  await dm('g5', 'IGG2', { text: 'Done' });
+  assert.match(texts(start)[1], /can't see your follow/);
+  await tapFile('g6', 'IGG2', made.id, 'wasi_follow:');
+  assert.equal(texts(start)[2], 'gf');
+  // Instagram won't say: never blocks.
+  follows = null;
+  start = graphCalls.length;
+  await tapFile('g7', 'IGG3', made.id);
+  assert.deepEqual(texts(start), ['gf']);
+});
+
+test('Gates AC3+AC4: the WhatsApp number is saved as a contact, then the file; a bad answer is asked once more, then the file goes; known people are not asked', async () => {
+  const { body: made } = await commentRule('gw', { askWhatsapp: true, whatsappText: 'Your WhatsApp number?' });
+  let start = graphCalls.length;
+  await tapFile('w1', 'IGW1', made.id);
+  assert.deepEqual(texts(start), ['Your WhatsApp number?']);
+  await dm('w2', 'IGW1', { text: '98765 43210' });
+  assert.match(texts(start)[1], /^gw\nhttps:/);
+  const c = await one("select c.phone, c.opt_in_status from ig_conversations v join contacts c on c.id = v.contact_id where v.ig_user_id = 'IGW1'");
+  assert.deepEqual(c, { phone: '919876543210', opt_in_status: 'unknown' });
+  start = graphCalls.length;
+  await tapFile('w3', 'IGW1', made.id);
+  assert.deepEqual(texts(start), ['gw'], 'not asked again');
+  start = graphCalls.length;
+  await tapFile('w4', 'IGW2', made.id);
+  await dm('w5', 'IGW2', { text: 'no thanks' });
+  assert.match(texts(start)[1], /doesn't look like a WhatsApp number/);
+  await dm('w6', 'IGW2', { text: 'no' });
+  assert.match(texts(start)[2], /^gw\nhttps:/);
+});
+
+test('Gates AC5: follow, then number, then file, then the cards with buttons', async () => {
+  const cards = [{ title: 'What next?', buttons: [{ label: 'Free trial', value: 'https://auratel.in' }, { label: 'Chat on WhatsApp', value: 'https://wa.me/919000000000' }, { label: 'Talk to us', value: 'Talk to us' }] }];
+  const { r, body: made } = await commentRule('gall', { requireFollow: true, askWhatsapp: true, cards });
+  assert.equal(r.status, 201, JSON.stringify(made));
+  follows = false;
+  const start = graphCalls.length;
+  await tapFile('a1', 'IGA1', made.id);
+  follows = true;
+  await tapFile('a2', 'IGA1', made.id, 'wasi_follow:');
+  await dm('a3', 'IGA1', { text: '+91 98765 11111' });
+  const t = texts(start);
+  assert.equal(t.length, 4, JSON.stringify(t));
+  assert.match(t[0], /follow us/);
+  assert.match(t[1], /WhatsApp number/);
+  assert.match(t[2], /^gall\n/);
+  assert.equal(t[3], 'What next?');
+  assert.deepEqual(posts(start)[3].body.message.attachment.payload.elements[0].buttons.map((b) => b.type), ['web_url', 'web_url', 'postback']);
+  follows = null;
+});
+
+test('Gates AC6: follow, number and cards on a comment rule need a file', async () => {
+  const b = { name: 'nofile', appliesTo: 'comment', keywords: ['nofile'], action: 'private_reply', dmText: 'hi' };
+  assert.equal((await rule(tokenA, { ...b, askWhatsapp: true })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, requireFollow: true })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, cards: [{ title: 'x' }] })).status, 400);
 });
 
 test('Turns AC1+AC2: public reply and DM each rotate per person, then start again; a held-back reply uses no turn', async () => {

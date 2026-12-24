@@ -1326,6 +1326,19 @@
                 <div class="form-group" id="ig-rule-qr-group"><label class="form-label" for="ig-rule-qr">Quick-reply buttons (optional)</label>
                   <input id="ig-rule-qr" class="form-input" placeholder="Fees, Batch timings, Talk to a person" aria-describedby="ig-rule-qr-hint">
                   <p class="form-hint" id="ig-rule-qr-hint">Separate with commas. Up to 13 buttons, 20 characters each. Shown under the reply; a tap sends that word back, so other rules can answer it. Not shown on Instagram on a computer.</p></div>
+                <fieldset class="form-group ig-cards" id="ig-rule-gates-group">
+                  <legend class="form-label">Before the file is sent (optional)</legend>
+                  <div id="ig-rule-follow-box">
+                    <label class="ig-check"><input type="checkbox" id="ig-rule-follow"> They must follow you first</label>
+                    <div class="form-group" id="ig-rule-follow-more"><label class="form-label" for="ig-rule-follow-text">What to say if they don't follow yet</label>
+                      <textarea id="ig-rule-follow-text" class="form-input" rows="2" maxlength="600" placeholder="One small step first: please follow us to get your file."></textarea>
+                      <p class="form-hint">Your profile link and an "I've followed" button are added. After asking twice, the file is sent anyway.</p></div>
+                  </div>
+                  <label class="ig-check"><input type="checkbox" id="ig-rule-wa"> Ask for their WhatsApp number</label>
+                  <div class="form-group" id="ig-rule-wa-more"><label class="form-label" for="ig-rule-wa-text">What to ask</label>
+                    <textarea id="ig-rule-wa-text" class="form-input" rows="2" maxlength="600" placeholder="Please send your WhatsApp number to get your file. We may message you there."></textarea>
+                    <p class="form-hint">Saved as a contact in Wasi. This is not permission for marketing messages: their opt-in stays "unknown". After asking twice, the file is sent anyway.</p></div>
+                </fieldset>
                 <fieldset class="form-group ig-cards" id="ig-rule-cards-group">
                   <legend class="form-label">Cards (optional)</legend>
                   <p class="form-hint" id="ig-rule-cards-hint">A swipeable row of up to 10 cards, sent after the reply. Each button opens an https:// link, or sends its words back like a typed message. Not shown on Instagram on a computer, so keep the reply text.</p>
@@ -4237,7 +4250,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261224a"></script>
+  <script src="app.js?v=20261224b"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

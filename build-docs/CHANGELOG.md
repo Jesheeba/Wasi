@@ -1,3 +1,6 @@
+## feat(instagram-file-gates): follow, WhatsApp number and buttons around a comment rule's file (2026-12-24)
+- Before the file: "they must follow you first" (opened per account, Auratel first) and "ask for their WhatsApp number" (saved as a contact). After it: cards with up to 3 buttons. Each step asks at most twice, then the file is sent. Migration 159.
+
 ## feat(instagram-rotating-replies): replies take turns, and PDFs open on a Wasi page (2026-12-24)
 - An Instagram rule can hold up to 10 public replies and 10 DMs that take turns, one per person. Migration 158.
 - A PDF from a comment rule opens on a Wasi page inside Instagram ("Open PDF" button), with Download, instead of Facebook's warning page and a download under a random name.

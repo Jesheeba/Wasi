@@ -18,6 +18,11 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 88. Follow, number and buttons around the file (migration 159 first, then deploy)
+1. Set `IG_FOLLOW_CHECK_CLIENT_IDS` on the server to Auratel's client id. In Auratel's rule tick "They must follow you first" and "Ask for their WhatsApp number", add a card with a button, save.
+2. Comment from an account that does not follow: tap "Send me the PDF", get the follow message; follow, tap "I've followed", get the number question; send a number; the PDF and then the card arrive.
+3. The number is in Contacts with opt-in "unknown".
+
 ## 87. Attach file no longer blanks the page (after deploy, no migration)
 1. Refresh Wasi once. Instagram > Rules > New rule, scroll down, "Attach file", choose a PDF: the page stays where it was.
 2. While it uploads the button reads "Uploading file..."; then the file name shows and "Save rule" works.
