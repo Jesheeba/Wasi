@@ -1,4 +1,11 @@
 # Project memory
+## 2026-12-25 - Instagram rules to past comments (owner approved D1-D3)
+- A run uses at most half of the hourly/daily automatic-reply limits; the rest stays for new comments and flow answers.
+- "Both" rules also post the public reply under old comments. A comment another active rule would answer is left to that rule.
+- An interrupted send is never retried (somebody may already have it). Imported comments never trigger automation and only comments matching the rule are stored.
+- Live read-only check 2026-12-24 (Sirah Digital): `/{media}/comments` returns `from.id`, the same id as the webhook for the 2 people that could be compared.
+- Not visible to Wasi: DMs typed in the Instagram app. Meta policy: `*` rules get a caution (no keyword = weak opt-in).
+
 ## 2026-12-23 - Automation fix plan approved (owner: "go with your recommendations")
 - Plan: `features/automation-fix-plan.md` (releases A safety, B reliability, C rules, D builder; 1,000 test cases).
 - D1 a person replying, assigning or resolving STOPS the flow for that customer (not pause).

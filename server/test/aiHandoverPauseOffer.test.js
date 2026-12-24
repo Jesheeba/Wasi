@@ -309,6 +309,8 @@ test('settings: only the listed pause values, 0-5 messages; Owner/Admin only; Ma
 // ------------------------------------------------------------- Instagram
 const sign = (raw) => `sha256=${crypto.createHmac('sha256', SOCIAL_SECRET).update(raw).digest('hex')}`;
 async function igWebhook(sender, mid, text, extra = {}) {
+  // Node's clock can run a few ms behind Postgres's: without a gap this DM looks older than our last send.
+  await new Promise((r) => setTimeout(r, 50));
   const raw = JSON.stringify({ object: 'instagram', entry: [{ id: IG, time: Math.floor(Date.now() / 1000), messaging: [{ sender: { id: sender }, recipient: { id: IG }, timestamp: Date.now(), message: { mid, text, ...extra } }] }] });
   const r = await realFetch(`${base}/webhooks/meta-social`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': sign(raw) }, body: raw });
   await auto.settle();

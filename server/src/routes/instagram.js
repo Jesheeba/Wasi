@@ -49,7 +49,8 @@ router.use(asyncHandler(async (req, res, next) => {
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
-    `select a.*, (select max(e.created_at) from ig_events e where e.account_id = a.id and not e.is_own) as last_event_at
+    `select a.*, (select max(e.created_at) from ig_events e where e.account_id = a.id and not e.is_own
+         and not coalesce(e.raw ? 'wasi_imported', false)) as last_event_at
      from ig_accounts a where a.client_id = $1 order by a.connected_at`, [req.clientId]);
   res.json({ enabled: true, configured: isConfigured(), accounts: rows.map(accountView) });
 }));
@@ -355,6 +356,7 @@ router.get('/files/:id', anyRole, asyncHandler(async (req, res) => {
 // --- IG2/IG3: rules, settings (Owner/Admin/Manager) ---
 const igAutomation = require('../services/igAutomation');
 const igReadyMade = require('../services/igReadyMade');
+const igPastComments = require('../services/igPastComments');
 const aiConfig = require('../services/aiAgent/config');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 
@@ -563,6 +565,48 @@ router.post('/rules/test', managers, asyncHandler(async (req, res) => {
   const match = blocked ? null : igAutomation.matchRule(candidates, { kind, text, media_id: mediaId || null }, { catchAll: true });
   const rule = match && rows.find((r) => r.id === match.id);
   res.json({ blocked, rule: rule ? ruleView(rule) : null });
+}));
+
+// Send a comment rule to people who already commented (instagram-past-comments.md).
+// The service uses the privileged pool, so this connection is freed first.
+const isUuid = (v) => z.string().uuid().safeParse(v).success;
+async function pastRule(req, res) {
+  const rule = isUuid(req.params.id) ? await igPastComments.findRule(req.clientId, req.params.id) : null;
+  await req.commitAndRelease();
+  if (!rule) res.status(404).json({ error: 'Rule not found' });
+  return rule;
+}
+const auditPast = (req, action, detail) => auditLogRepo.record({ actor_type: 'client', actor_id: req.clientId, action, target: `${req.clientId}: ${detail}` });
+
+router.get('/rules/:id/past-comments', managers, asyncHandler(async (req, res) => {
+  const rule = await pastRule(req, res);
+  if (rule) res.json(await igPastComments.overview(req.clientId, rule, { refresh: req.query.refresh === '1' }));
+}));
+
+router.post('/rules/:id/past-comments', managers, asyncHandler(async (req, res) => {
+  const rule = await pastRule(req, res);
+  if (!rule) return undefined;
+  if (req.body?.confirm !== true) return res.status(400).json({ error: 'Confirm that you want to send this first.' });
+  const ids = z.array(z.string().uuid()).min(1).max(igPastComments.MAX_PEOPLE).safeParse(req.body.eventIds);
+  if (!ids.success) return res.status(400).json({ error: `Choose between 1 and ${igPastComments.MAX_PEOPLE} comments.` });
+  const r = await igPastComments.startRun(req.clientId, rule, ids.data, req.body.version, req.actorId || null);
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  await auditPast(req, 'ig_past_run_started', `Instagram rule "${rule.name}" to ${r.run.total} past comment(s), run ${r.run.id}`);
+  return res.status(201).json(r.run);
+}));
+
+router.get('/past-runs', managers, asyncHandler(async (req, res) => {
+  await req.commitAndRelease();
+  res.json({ runs: await igPastComments.listRuns(req.clientId) });
+}));
+
+router.post('/past-runs/:id/stop', managers, asyncHandler(async (req, res) => {
+  await req.commitAndRelease();
+  const stopped = isUuid(req.params.id) && await igPastComments.endRun(req.clientId, req.params.id, 'Stopped by your team.');
+  const [run] = isUuid(req.params.id) ? await igPastComments.listRuns(req.clientId, { id: req.params.id }) : [];
+  if (!run) return res.status(404).json({ error: 'Run not found' });
+  if (stopped) await auditPast(req, 'ig_past_run_stopped', `run ${run.id}, ${run.pending} not sent`);
+  return res.json(run);
 }));
 
 const settingsBody = z.object({

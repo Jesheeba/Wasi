@@ -1,5 +1,12 @@
 # Testing
 
+## instagram-past-comments, 2026-12-25
+- `instagramPastComments.test.js` (53), `instagramPastCommentsStress.test.js` (50), `instagramPastCommentsUI.test.js` (18, API mocked), `instagramPastCommentsE2E.test.js` (18, real screen + real server): all pass. 17 related Instagram/automation files pass too. Meta faked.
+- Found and fixed: a second send after a crash + Stop + Send; import deadlock losing comments; older comment used after the newest was answered; two DMs when a live comment arrived mid-send; share reset by deleting the rule; list slow (14.5 s) right after a big import; a rule taking comments another rule answers; unticked people ticked again when the list reloaded itself; progress off screen on a phone; no Stop for a second manager.
+- `aiHandoverPauseOffer` AC6 was unstable before this change too (2 of 3 runs failed on the old code): test DMs a few ms after our send looked older than it (Node vs Postgres clock). The test now waits 50 ms.
+- Failing the same way without this change: `accessibility` (2, admin Health scrollable table), `firstTimeGuidance` (1, team invite redirect).
+- Accepted: two server processes at once can pass the limit by a few sends (no duplicates).
+
 ## instagram-ready-made, 2026-12-25
 - `instagramFiles.test.js` (AC1-AC7) and `instagramUI.test.js` (AC8). Meta and storage faked.
 - Found: with everything on, one person uses up to 7 automatic replies, and the default limit is 30 an hour. Tests raise the limit; clients are told in the feature doc.

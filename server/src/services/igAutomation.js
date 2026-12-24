@@ -268,7 +268,22 @@ async function withTurn(rule) {
   return { ...rule, reply_text: pick(rule.reply_text, rule.reply_variants), dm_text: pick(rule.dm_text, rule.dm_variants) };
 }
 
-async function runRule(account, conversation, event, matched, settings) {
+// One automatic reply at a time per person, so the 10-minute check sees a send that
+// is still going out (a live comment while past comments are sent). One server process.
+const replyQueue = new Map(); // conversation id -> the last reply in line
+async function runRule(account, conversation, ...rest) {
+  const before = replyQueue.get(conversation.id);
+  const mine = (async () => {
+    await before?.catch(() => {}); // an error of the one before is its caller's
+    return replyByRule(account, conversation, ...rest);
+  })();
+  replyQueue.set(conversation.id, mine);
+  try { return await mine; } finally {
+    if (replyQueue.get(conversation.id) === mine) replyQueue.delete(conversation.id);
+  }
+}
+
+async function replyByRule(account, conversation, event, matched, settings) {
   let rule = matched;
   const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: true });
   if (rule.action === 'start_flow') return startFlowFromRule(account, conversation, event, rule, why);
@@ -468,4 +483,4 @@ async function automate({ account, conversation, event }) {
 
 instagram.NEW_EVENT_HOOKS.push(automate);
 
-module.exports = { automate, matchRule, fileOffer, sendDueReminders, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };
+module.exports = { automate, runRule, pendingOffer, matchRule, fileOffer, sendDueReminders, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };

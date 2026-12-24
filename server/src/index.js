@@ -12,6 +12,7 @@ const sendabilityMonitorRunner = require('./services/sendabilityMonitorRunner');
 const messageRetryRunner = require('./services/messageRetryRunner');
 const aiAgentRunner = require('./services/aiAgentRunner');
 const sequenceRunner = require('./services/sequenceRunner');
+const igPastComments = require('./services/igPastComments');
 const undeliveredCodesRunner = require('./services/undeliveredCodesRunner');
 
 // Defense-in-depth, not a replacement for fixing specific gaps (see
@@ -82,6 +83,7 @@ app.listen(port, () => {
   messageRetryRunner.start(); // queued sends (build-docs/features/send-retry-queue.md)
   undeliveredCodesRunner.start(); // login codes that never arrived (build-docs/features/undelivered-login-codes.md)
   sequenceRunner.start(); // drip sequences (build-docs/features/mc-5-sequences.md)
+  igPastComments.start(); // Instagram rules to past comments (build-docs/features/instagram-past-comments.md)
   // AI agent queue poller (docs/ai-agent unit 0.4). Off unless explicitly
   // enabled: the feature must be invisible when off, and migration 088 must
   // exist before this polls (otherwise every tick would log a missing-table

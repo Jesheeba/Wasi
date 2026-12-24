@@ -320,7 +320,8 @@ function richExtra(req) {
 
 async function record(account, req, status, extra = {}) {
   const { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null, file = null } = req;
-  const rich = richExtra(req);
+  // noAnswer: Meta never replied (timeout, network), so the message may be out.
+  const rich = extra.noAnswer ? { ...richExtra(req), noAnswer: true } : richExtra(req);
   const { rows } = await pool.query(
     `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id, extra)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
@@ -392,7 +393,7 @@ async function send(account, original) {
   } catch (err) {
     await markIfTokenDead(account, err);
     if (err.code === '23505') return record(account, req, 'skipped', { reason: 'This comment already got its one private reply.' });
-    return record(account, req, 'failed', { reason: err.message.slice(0, 500) });
+    return record(account, req, 'failed', { reason: err.message.slice(0, 500), noAnswer: !err.metaError });
   }
 }
 
@@ -539,6 +540,6 @@ async function ensurePage(account, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, dmMessage, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

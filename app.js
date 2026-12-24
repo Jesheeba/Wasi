@@ -183,6 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // top-level message. Attaching it here fixes that for every caller,
       // not just templates.
       err.body = body;
+      err.status = res.status;
       throw err;
     }
     if (options.asBlob) return res.blob();
@@ -13452,12 +13453,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     tbody.innerHTML = igRules.list.map((r) => `<tr data-ig-rule="${esc(r.id)}">
-        <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
+        <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}${r.appliesTo === 'comment' ? `
+          <div class="ig-past-run" data-ig-past-run hidden><span data-ig-past-text></span>
+            <button type="button" class="btn-secondary btn-sm" data-ig-past-stop aria-label="${esc(`Stop sending rule ${r.name} to past comments`)}">Stop</button><span class="settings-muted" data-ig-past-why></span></div>` : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${esc(r.keywords.join(', '))}</td>
         <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.inviteFollow ? '<br><span class="settings-muted">Invites to follow</span>' : ''}${r.reminderHours ? '<br><span class="settings-muted">Reminder if quiet</span>' : ''}${r.askWhatsapp ? '<br><span class="settings-muted">Asks for WhatsApp number</span>' : ''}${r.replyVariants || r.dmVariants ? `<br><span class="settings-muted">${1 + Math.max(r.replyVariants?.length || 0, r.dmVariants?.length || 0)} replies take turns</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
         <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
-        <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
+        <td class="ig-row-actions">${r.appliesTo === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-past-open aria-label="${esc(`Send to past comments: ${r.name}`)}">Send to past comments</button> ` : ''}<button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
     const ruleOf = (el) => igRules.list.find((r) => r.id === el.closest('[data-ig-rule]').dataset.igRule);
     tbody.querySelectorAll('[data-ig-rule-toggle]').forEach((el) => el.addEventListener('change', async () => {
@@ -13478,7 +13481,243 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       });
     }));
+    tbody.querySelectorAll('[data-ig-past-open]').forEach((el) => el.addEventListener('click', () => openIgPast(ruleOf(el))));
+    tbody.querySelectorAll('[data-ig-past-stop]').forEach((el) => el.addEventListener('click', () => stopIgPastRun(ruleOf(el))));
+    loadIgPastRuns();
   }
+
+  // --- Send a comment rule to people who already commented
+  // (build-docs/features/instagram-past-comments.md) ---
+  const IG_PAST_POLL_MS = 15_000;
+  const igPast = { runs: [], poll: null, runsSeq: 0, seq: 0, rule: null, data: null, picked: new Set(), sending: false };
+  const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
+  const igPastCounts = (run) => [`${run.sent} of ${run.total} sent`, run.skipped && `${run.skipped} skipped`, run.failed && `${run.failed} failed`].filter(Boolean).join(', ');
+
+  // Progress is written into the rows that are already there, so the table is
+  // never rebuilt under the person's cursor.
+  function drawIgPastRuns() {
+    document.querySelectorAll('[data-ig-past-run]').forEach((box) => {
+      const row = box.closest('[data-ig-rule]');
+      const run = igPast.runs.find((r) => r.ruleId === row.dataset.igRule);
+      const stop = box.querySelector('[data-ig-past-stop]');
+      const going = run?.status === 'running';
+      if (!going && document.activeElement === stop) row.querySelector('[data-ig-past-open]').focus();
+      box.hidden = !run;
+      stop.hidden = !going;
+      if (!run) return;
+      box.querySelector('[data-ig-past-text]').textContent = `Past comments${run.status === 'stopped' ? ' stopped' : ''}: ${igPastCounts(run)}`;
+      box.querySelector('[data-ig-past-why]').textContent = (going ? run.waiting : run.reason) || '';
+    });
+    drawIgRuleRunNote();
+  }
+
+  function drawIgRuleRunNote() {
+    document.getElementById('ig-rule-run-note').hidden = !igRules.editing
+      || !igPast.runs.some((r) => r.status === 'running' && r.ruleId === igRules.editing.id);
+  }
+
+  async function loadIgPastRuns() {
+    const seq = ++igPast.runsSeq;
+    clearTimeout(igPast.poll);
+    // Kept as they were on a failure: progress is extra, the rules still work.
+    const runs = await authFetch('/api/instagram/past-runs').then((r) => r.runs || [], () => igPast.runs);
+    if (seq !== igPast.runsSeq) return;
+    igPast.runs = runs;
+    drawIgPastRuns();
+    if (!runs.some((r) => r.status === 'running')) return;
+    igPast.poll = setTimeout(() => {
+      if (state.currentView === 'instagram' && igView.tab === 'rules') loadIgPastRuns();
+    }, IG_PAST_POLL_MS);
+  }
+
+  function stopIgPastRun(rule) {
+    const run = igPast.runs.find((r) => r.ruleId === rule.id);
+    if (!run) return;
+    showConfirm({
+      title: 'Stop sending to past comments?', confirmLabel: 'Stop sending',
+      body: 'People still waiting will get nothing. Messages already sent stay sent.',
+      onConfirm: async () => {
+        try {
+          await authFetch(`/api/instagram/past-runs/${encodeURIComponent(run.id)}/stop`, { method: 'POST' });
+          showToast('Stopped', 'success');
+        } catch (err) { reportError(err); }
+        await loadIgPastRuns();
+      },
+    });
+  }
+
+  const igPastOpen = () => document.getElementById('modal-ig-past').classList.contains('open');
+  const igAgo = (at) => {
+    const h = Math.max(0, Math.floor((Date.now() - new Date(at)) / 3_600_000));
+    if (h < 1) return 'less than an hour ago';
+    return h < 24 ? `${h} hour${h === 1 ? '' : 's'} ago` : `${Math.floor(h / 24)} day${h < 48 ? '' : 's'} ago`;
+  };
+
+  // What a rule with a file sends after someone answers its DM, in the order of
+  // igAutomation.sendOfferedFile. An empty text means the default, which is the
+  // rule form's placeholder.
+  function igPastAfterAnswer(r) {
+    if (!r.file) return [];
+    const text = (v, id) => v || document.getElementById(id).placeholder;
+    const cards = r.cards || [];
+    return [
+      r.askWhatsapp && ['WhatsApp number question, if Wasi does not have their number', text(r.whatsappText, 'ig-rule-wa-text')],
+      ['File', r.file.name],
+      cards.length && [`${cards.length} card${cards.length === 1 ? '' : 's'}`, cards.map((c) => c.title).join('\n')],
+      r.inviteFollow && ['Invitation to follow you, with your profile link, only to people who don\'t follow you yet', text(r.inviteText, 'ig-rule-invite-text')],
+      r.reminderHours && [`One reminder after ${r.reminderHours} hour${r.reminderHours === 1 ? '' : 's'} if they go quiet`, text(r.reminderText, 'ig-rule-remind-text')],
+    ].filter(Boolean);
+  }
+
+  // keepOff: people unticked before the list reloaded itself; they stay unticked.
+  async function openIgPast(rule, keepOff = new Set()) {
+    const seq = ++igPast.seq; // a late answer for an earlier opening is dropped
+    Object.assign(igPast, { rule, data: null, picked: new Set() });
+    const body = document.getElementById('ig-past-body');
+    document.getElementById('ig-past-rule').textContent = `Rule: ${rule.name}`;
+    body.innerHTML = `<p class="text-muted" role="status">Checking Instagram for comments from the last 7 days. This can take up to 20 seconds.</p>
+      <div class="stack-3" aria-hidden="true">${'<span class="skeleton sk-kpi"></span>'.repeat(4)}</div>`;
+    drawIgPastFooter();
+    document.getElementById('modal-ig-past').classList.add('open');
+    let data; let fresh;
+    try {
+      data = await authFetch(`/api/instagram/rules/${encodeURIComponent(rule.id)}/past-comments?refresh=1`, { timeoutMs: 60_000 });
+      // Read after data.rule.version, so a later change is refused instead of sent unseen.
+      fresh = (await authFetch('/api/instagram/rules')).rules.find((r) => r.id === rule.id);
+      if (!fresh) throw new Error('This rule was deleted.');
+    } catch (err) {
+      if (seq !== igPast.seq || !igPastOpen()) return;
+      body.innerHTML = `<div class="error-state" role="alert"><p>Could not load the comments: ${esc(err.message || 'error')}</p>
+        <button type="button" class="btn-secondary btn-auto" id="ig-past-retry">Try again</button></div>`;
+      document.getElementById('ig-past-retry').addEventListener('click', () => openIgPast(rule, keepOff));
+      return;
+    }
+    if (seq !== igPast.seq || !igPastOpen()) return;
+    Object.assign(igPast, { data, rule: fresh });
+    document.getElementById('ig-past-rule').textContent = `Rule: ${fresh.name}`;
+    igPast.picked = new Set(data.people.map((p) => p.eventId).filter((id) => !keepOff.has(id)));
+    drawIgPast();
+    if (data.running) loadIgPastRuns(); // so its Stop is in the list behind this drawer
+  }
+
+  function drawIgPast() {
+    const { data: d, rule } = igPast;
+    const body = document.getElementById('ig-past-body');
+    const alert = (tone, text) => `<div class="alert alert-${tone}" role="status"><span>${esc(text)}</span></div>`;
+    const who = (p) => `<strong>${p.handle ? `@${esc(p.handle)}` : 'Instagram user'}</strong> <span class="settings-muted">${esc(igAgo(p.at))}</span><span class="ig-past-text">${esc(p.text)}</span>`;
+    const m = d.message || {};
+    const other = igRules.list.find((r) => r.id === d.running?.ruleId);
+    const turns = rule.replyVariants || rule.dmVariants;
+    const out = [['Public reply', m.publicReply], ['DM', m.dm], ['Starts bot flow', m.flowName]].filter(([, v]) => v);
+    const later = m.dm ? igPastAfterAnswer(rule) : [];
+    const lines = (rows) => `<dl class="ig-past-out">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+    body.innerHTML = [
+      d.running ? alert('info', `${d.running.ruleId === rule.id ? 'This rule' : other ? `Another rule, "${other.name}",` : 'Another rule'} is already being sent to past comments (${igPastCounts(d.running)}). Wait until it finishes, or press Stop in the rules list.`) : '',
+      !d.blocked && !d.running && d.waiting ? alert('info', `You can send now, but messages go out later. ${d.waiting}`) : '',
+      d.blocked ? alert('warning', d.blocked) : '',
+      !d.blocked && d.importError ? alert('warning', `Some older comments may be missing from this list. ${d.importError}`) : '',
+      !d.blocked && d.rule?.matchesAny ? alert('warning', 'This rule answers any comment, so these people did not ask for a message with a keyword. Too many unwanted DMs can make Instagram limit your account.') : '',
+      d.blocked ? '' : `<section aria-labelledby="ig-past-out-title"><h4 class="drawer-section-title" id="ig-past-out-title">What goes out</h4>
+        ${lines(out)}${turns ? '<p class="form-hint">The other replies in this rule take turns with this one.</p>' : ''}${m.flowName ? '<p class="form-hint">The flow\'s next steps go only to people who answer.</p>' : ''}</section>`,
+      !d.blocked && later.length ? `<section aria-labelledby="ig-past-later-title"><h4 class="drawer-section-title" id="ig-past-later-title">Then, only to people who answer the DM</h4>
+        ${lines(later)}</section>` : '',
+      d.blocked ? '' : d.people.length ? `<fieldset class="ig-past-people"><legend class="drawer-section-title">Who gets it</legend>
+        <p class="form-hint">Wasi cannot see DMs you typed in the Instagram app. Untick anyone you already answered there.</p>
+        <label class="ig-past-row"><input type="checkbox" id="ig-past-all"> <span class="fw-600">Select all</span></label>
+        ${d.people.map((p) => `<label class="ig-past-row"><input type="checkbox" data-ig-past-id="${esc(p.eventId)}"${igPast.picked.has(p.eventId) ? ' checked' : ''}> <span>${who(p)}</span></label>`).join('')}</fieldset>`
+        : '<div class="empty-state"><div class="empty-title">Nobody to send to</div>No comment from the last 7 days fits this rule and is still unanswered.</div>',
+      !d.blocked && d.skipped.length ? `<details class="ig-past-left"><summary>Left out (${d.skipped.length})</summary>
+        <ul>${d.skipped.map((p) => `<li>${who(p)}<span class="settings-muted">${esc(p.reason)}</span></li>`).join('')}</ul></details>` : '',
+    ].join('');
+    const all = document.getElementById('ig-past-all');
+    const boxes = [...body.querySelectorAll('[data-ig-past-id]')];
+    const sync = () => {
+      igPast.picked = new Set(boxes.filter((b) => b.checked).map((b) => b.dataset.igPastId));
+      all.checked = igPast.picked.size === boxes.length;
+      all.indeterminate = igPast.picked.size > 0 && !all.checked;
+      drawIgPastFooter();
+    };
+    boxes.forEach((b) => b.addEventListener('change', sync));
+    all?.addEventListener('change', () => { boxes.forEach((b) => { b.checked = all.checked; }); sync(); });
+    if (all) sync(); else drawIgPastFooter();
+  }
+
+  // The server's estimate covers everyone; for fewer people this repeats its
+  // estimateFor (igPastComments.js): what is left of this hour and day first,
+  // then hour by hour, oldest comment first.
+  function igPastEstimate() {
+    const { data: d, picked } = igPast;
+    if (picked.size === d.people.length && d.estimate) return d.estimate;
+    const { perHour, perDay, sendsPerPerson: per, leftHour = perHour, leftDay = perDay } = d.pace; // all count sends
+    let hour = 0; let hourRoom = leftHour; let dayRoom = leftDay; let hours = 0; let willExpire = 0;
+    if (Math.min(perHour, perDay) < per) return { hours, willExpire }; // never enough room for one person
+    const ends = d.people.filter((p) => picked.has(p.eventId)).map((p) => new Date(p.expiresAt) - Date.now()).sort((a, b) => a - b);
+    ends.forEach((left) => {
+      while (Math.min(hourRoom, dayRoom) < per) {
+        hour += 1; hourRoom = perHour;
+        if (hour % 24 === 0) dayRoom = perDay;
+      }
+      if (left <= hour * 3_600_000) { willExpire += 1; return; }
+      hourRoom -= per; dayRoom -= per; hours = hour + 1;
+    });
+    return { hours, willExpire };
+  }
+
+  function drawIgPastFooter() {
+    const { data: d, picked, sending } = igPast;
+    const n = picked.size;
+    const ready = Boolean(d) && !d.blocked && d.people.length > 0;
+    document.getElementById('ig-past-count').textContent = ready ? `${n} of ${people(d.people.length)} ticked` : '';
+    let note = '';
+    if (ready && n && !d.running) {
+      const { hours, willExpire } = igPastEstimate();
+      const time = hours <= 1 ? 'about an hour' : hours < 48 ? `about ${Math.ceil(hours)} hours` : `about ${Math.ceil(hours / 24)} days`;
+      note = [
+        hours && `Takes ${time}: at most ${d.pace.perHour} message${d.pace.perHour === 1 ? '' : 's'} an hour and ${d.pace.perDay} a day, so there is room for new comments.`,
+        willExpire && `${willExpire} comment${willExpire === 1 ? '' : 's'} will pass 7 days before their turn and get nothing.`,
+      ].filter(Boolean).join(' ');
+    }
+    document.getElementById('ig-past-estimate').textContent = note;
+    const btn = document.getElementById('ig-past-send');
+    btn.textContent = ready ? `Send to ${people(n)}` : 'Send';
+    btn.disabled = !ready || !n || Boolean(d.running) || sending;
+  }
+
+  document.getElementById('ig-past-send')?.addEventListener('click', () => {
+    const { rule, picked, data, seq } = igPast;
+    const eventIds = [...picked];
+    const how = data.message?.flowName ? `starts the bot flow "${data.message.flowName}" with` : 'answers';
+    showConfirm({
+      title: `Send to ${people(eventIds.length)}?`, confirmLabel: 'Send now', danger: false,
+      body: `Rule "${esc(rule.name)}" ${esc(how)} ${people(eventIds.length)} who already commented. A message that has gone out cannot be taken back.`,
+      onConfirm: async () => {
+        if (igPast.sending) return;
+        igPast.sending = true;
+        drawIgPastFooter();
+        try {
+          await authFetch(`/api/instagram/rules/${encodeURIComponent(rule.id)}/past-comments`, { method: 'POST', body: JSON.stringify({ eventIds, confirm: true, version: data.rule.version }) });
+          showToast('Sending has started. The rules list shows progress.', 'success');
+          if (seq === igPast.seq) {
+            closeConfirm();
+            document.getElementById('modal-ig-past').classList.remove('open');
+          }
+          await loadIgRules();
+          // The button that opened the drawer was redrawn with the table.
+          // On a phone that button is far right; show the rule's name and progress.
+          const row = document.querySelector(`[data-ig-rule="${CSS.escape(rule.id)}"]`);
+          row?.querySelector('[data-ig-past-open]')?.focus({ preventScroll: true });
+          row?.cells[0].scrollIntoView({ block: 'nearest', inline: 'start' });
+        } catch (err) {
+          reportError(err);
+          // 409: the rule changed or a run started meanwhile, so what is on screen is old.
+          if (err.status === 409 && seq === igPast.seq && igPastOpen()) openIgPast(rule, new Set(data.people.map((p) => p.eventId).filter((id) => !picked.has(id))));
+        } finally {
+          igPast.sending = false;
+          drawIgPastFooter();
+        }
+      },
+    });
+  });
 
   function syncIgRuleForm() {
     const comment = igVal('ig-rule-applies') === 'comment';
@@ -13641,6 +13880,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // `prefill` (ready-made flows) fills in a new rule.
   async function openIgRuleForm(rule, prefill = {}) {
     igRules.editing = rule || null;
+    drawIgRuleRunNote();
     igRuleUploading(null);
     const r = rule || { name: '', appliesTo: 'dm', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0, file: null, ...prefill };
     igRules.file = r.file || null;

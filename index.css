@@ -3760,6 +3760,23 @@ a.ig-file { text-decoration: none; }
 .ig-check { display: inline-flex; gap: 8px; align-items: center; }
 .ai-step-field-row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
 .ig-row-actions { white-space: nowrap; text-align: right; }
+.ig-past-run { margin-top: 6px; font-size: var(--fs-label); min-width: 200px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ig-past-run [data-ig-past-why] { flex-basis: 100%; font-size: var(--fs-caption); }
+.ig-past-run[hidden], .ig-past-run [hidden] { display: none; }
+.ig-past-out { margin: 0; display: grid; gap: 2px; }
+.ig-past-out dt { font-size: var(--fs-caption); color: var(--text-muted); }
+.ig-past-out dd { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ig-past-people { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ig-past-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border-light); cursor: pointer; }
+.ig-past-row > span { min-width: 0; flex: 1; }
+.ig-past-row input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--brand-strong); }
+.ig-past-text { display: block; overflow-wrap: anywhere; }
+.ig-past-left summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.ig-past-left ul { list-style: none; margin: 0; padding: 0; }
+.ig-past-left li { padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.ig-past-footer { flex-wrap: wrap; }
+.ig-past-summary { flex: 1 0 100%; min-width: 0; }
+.ig-past-summary p { margin: 0; }
 .ig-try { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ig-try .form-input { width: auto; flex: 1 1 180px; }
 .ig-try select.form-input { flex: 0 0 auto; }

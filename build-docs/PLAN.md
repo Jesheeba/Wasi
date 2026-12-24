@@ -4,6 +4,9 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Built 2026-12-25 - Instagram: send a rule to past comments (approved 2026-12-24)
+- Design doc: [instagram-past-comments](features/instagram-past-comments.md).
+
 ## Built 2026-12-23 - Instagram plans (owner: "yes, build both plans at those prices")
 - See [instagram-plans](features/instagram-plans.md).
 

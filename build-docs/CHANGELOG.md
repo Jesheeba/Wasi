@@ -1,3 +1,7 @@
+## feat(instagram-past-comments): send a comment rule to people who already commented (2026-12-25)
+- Instagram > Rules: "Send to past comments" lists the last 7 days' matching comments, also those from before Instagram was connected; tick, confirm, Wasi sends slowly, Stop at any time. Migration 161.
+- Also for new comments: two automatic replies to one person at the same moment can no longer both go out.
+
 ## feat(instagram-ready-made): follow invitation, reminder and ready-made Instagram flows (2026-12-25)
 - "They must follow you first" is gone (Meta's spam policy forbids it); an invitation to follow can be sent after the file instead.
 - One optional reminder, 1-20 hours after the file, to people who went quiet.

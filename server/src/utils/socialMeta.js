@@ -57,15 +57,16 @@ async function exchangeCodeForLongLivedToken(code, redirectUri) {
 }
 
 // Follows Graph cursor paging (`paging.next`, an absolute URL that already
-// carries the token) until done or `max` items. Uses the same fetch/error
+// carries the token) until done, `max` items, or
+// `done(page items)` says so. Uses the same fetch/error
 // shape as graph() via graphFetch on the URL's own path.
-async function graphAll(path, accessToken, max = 5000, version = undefined) {
+async function graphAll(path, accessToken, max = 5000, version = undefined, done = () => false) {
   const items = [];
   let page = await graph(path, { accessToken, ...(version ? { version } : {}) });
   for (;;) {
     items.push(...(page.data || []));
     const next = page.paging?.next;
-    if (!next || items.length >= max) break;
+    if (!next || items.length >= max || done(page.data || [])) break;
     const url = new URL(next);
     page = await graphFetch(`${url.pathname.replace(/^\/v[\d.]+/, '')}${url.search}`, { version: url.pathname.split('/')[1] });
   }

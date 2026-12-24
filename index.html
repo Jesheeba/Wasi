@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261225a" />
+  <link rel="stylesheet" href="index.css?v=20261225b" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1278,6 +1278,7 @@
               </div>
               <form class="ig-rule-form" id="ig-rule-form" hidden novalidate>
                 <h3 class="ig-form-title" id="ig-rule-form-title">New rule</h3>
+                <p class="form-hint" id="ig-rule-run-note" role="status" hidden>This rule is being sent to past comments. Changes apply to people still waiting.</p>
                 <div class="ig-form-grid">
                   <div class="form-group"><label class="form-label" for="ig-rule-name">Name</label>
                     <input id="ig-rule-name" class="form-input" maxlength="80" required placeholder="Price question"></div>
@@ -3725,6 +3726,29 @@
     </div>
   </div>
 
+  <!-- Instagram: send a comment rule to people who already commented
+       (app.js openIgPast, instagram-past-comments). -->
+  <div id="modal-ig-past" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Send to past comments</h3>
+          <p class="modal-subtitle" id="ig-past-rule"></p>
+        </div>
+        <button class="close-modal-btn" data-close-modal="modal-ig-past"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-content stack-4" id="ig-past-body" data-no-dirty></div>
+      <div class="modal-footer ig-past-footer">
+        <div class="ig-past-summary">
+          <p class="fw-600" id="ig-past-count" aria-live="polite"></p>
+          <p class="form-hint" id="ig-past-estimate"></p>
+        </div>
+        <button type="button" class="btn-secondary btn-auto" data-close-modal="modal-ig-past">Cancel</button>
+        <button type="button" class="btn-primary btn-auto" id="ig-past-send" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sequence editor (mc-5): name, status, steps, and who is in it
        (app.js openSequenceEditor / saveSequence, /api/sequences). -->
   <div id="modal-sequence" class="modal-overlay as-drawer">
@@ -4289,7 +4313,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261225a"></script>
+  <script src="app.js?v=20261225b"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

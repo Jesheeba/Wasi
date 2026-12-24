@@ -18,6 +18,14 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 90. Send to past comments (migration 161 first, then deploy)
+1. From another Instagram account, comment a test word (e.g. TEST161) on one of your posts, with no rule for that word.
+2. Six minutes later, Instagram > Rules > New rule: Comment, keyword TEST161, one post, "DM". Save.
+3. On that rule press "Send to past comments": your comment is listed, nobody else.
+4. Send, confirm. Within about a minute the DM arrives and the rule shows "1 of 1 sent".
+5. Press the button again: the person is under "Left out", already got the rule.
+6. Repeat with a "Start a flow" rule and a second comment word: the first message arrives, answer it, the flow goes on.
+
 ## 89. Reminder and ready-made flows (migration 160 first, then deploy)
 1. In a rule with a PDF tick "Send one reminder if they go quiet", 1 hour. Comment, tap the button, then write nothing: the reminder arrives after about an hour. Repeat and reply "thanks": no reminder.
 2. Instagram > Rules > Fees enquiry: fill in two courses, choose a post, save. Comment the word, reply, choose a course, send a number: the fees, the thanks and a Needs a person alert follow.
