@@ -1,3 +1,7 @@
+## feat(partner-lead-pages): partner apps can list connected Pages and pull past leads (2026-12-25)
+- New Hub API calls: `GET /api/v1/pages` and `POST /api/v1/pages/{id}/import-leads` (background). Migration 162.
+- Developers page: both documented, plus the missing `account_blocked` code.
+
 ## feat(instagram-past-comments): send a comment rule to people who already commented (2026-12-25)
 - Instagram > Rules: "Send to past comments" lists the last 7 days' matching comments, also those from before Instagram was connected; tick, confirm, Wasi sends slowly, Stop at any time. Migration 161.
 - Also for new comments: two automatic replies to one person at the same moment can no longer both go out.

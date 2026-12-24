@@ -45,7 +45,9 @@ async function findPage(pageId) {
 // the phone is usable, and forwards lead.received. Returns the new row, or
 // null when the lead already existed. Opt-in status is never changed: a lead
 // form is not WhatsApp marketing consent.
-async function saveLead(page, lead, formName) {
+// forward: false (Hub API import) leaves lead.received out: the partner pulls
+// GET /api/v1/leads instead of getting hundreds of webhooks at once.
+async function saveLead(page, lead, formName, { forward = true } = {}) {
   const mapped = mapLead(lead.field_data);
   const { rows } = await pool.query(
     `insert into leads (client_id, source, leadgen_id, page_id, form_id, form_name, ad_id, ad_name, adset_id,
@@ -75,7 +77,7 @@ async function saveLead(page, lead, formName) {
     console.error('leadAds: linking the contact failed', { leadId: row.id, error: err.message });
   }
   try {
-    await forwardLead(row);
+    if (forward) await forwardLead(row);
   } catch (err) {
     console.error('leadAds: forwarding lead.received failed', { leadId: row.id, error: err.message });
   }
@@ -140,7 +142,9 @@ async function handlePageEntry(entry) {
 
 // "Import past leads": every form on the Page, every lead Meta still holds
 // (Meta keeps 90 days). Needs pages_manage_ads. Returns counts.
-async function importPastLeads(page) {
+// onProgress is called after every PROGRESS_EVERY leads.
+const PROGRESS_EVERY = 25;
+async function importPastLeads(page, { forward = true, onProgress = async () => {} } = {}) {
   const token = decrypt(page.access_token_encrypted);
   const forms = await socialMeta.graphAll(`/${page.page_id}/leadgen_forms?fields=id,name&limit=100`, token, 500);
   let imported = 0;
@@ -148,11 +152,49 @@ async function importPastLeads(page) {
   for (const form of forms) {
     const leads = await socialMeta.graphAll(`/${form.id}/leads?fields=id,${LEAD_FIELDS}&limit=100`, token);
     for (const lead of leads) {
-      if (await saveLead(page, { ...lead, form_id: lead.form_id || form.id }, form.name)) imported += 1;
+      if (await saveLead(page, { ...lead, form_id: lead.form_id || form.id }, form.name, { forward })) imported += 1;
       else skipped += 1;
+      if ((imported + skipped) % PROGRESS_EVERY === 0) await onProgress(imported, skipped);
     }
   }
   return { forms: forms.length, imported, skipped };
 }
 
-module.exports = { handlePageEntry, importPastLeads, mapLead, toApi, findPage, LEAD_TAG };
+// Hub API: starts importPastLeads in the background and returns the claimed row,
+// 'running' when one is already going, or 'not_found'. One run per Page; a run
+// silent for IMPORT_STALE_MINUTES died with its server and may be replaced.
+const IMPORT_STALE_MINUTES = 15;
+async function startImport(clientId, pageId) {
+  const { rows: [page] } = await pool.query(
+    `update meta_lead_pages set import_status = 'running', import_imported = 0, import_skipped = 0, import_error = null, import_updated_at = now()
+      where client_id = $1 and page_id = $2
+        and (import_status is distinct from 'running' or import_updated_at < now() - make_interval(mins => $3))
+      returning *`,
+    [clientId, pageId, IMPORT_STALE_MINUTES]
+  );
+  if (!page) {
+    const { rowCount } = await pool.query('select 1 from meta_lead_pages where client_id = $1 and page_id = $2', [clientId, pageId]);
+    return rowCount ? 'running' : 'not_found';
+  }
+  const save = (status, imported, skipped, error = null) => pool.query(
+    'update meta_lead_pages set import_status = $2, import_imported = $3, import_skipped = $4, import_error = $5, import_updated_at = now() where id = $1',
+    [page.id, status, imported, skipped, error]
+  );
+  let counts = [0, 0];
+  module.exports.lastImport = importPastLeads(page, {
+    forward: false,
+    onProgress: (...n) => { counts = n; return save('running', ...n); },
+  })
+    .then((r) => save('done', r.imported, r.skipped))
+    .catch(async (err) => {
+      console.error('leadAds: importing past leads failed', { pageId, error: err.message });
+      const message = String(err.message).slice(0, 500);
+      await save('failed', ...counts, message);
+      // 190 = Meta no longer accepts the Page token: only reconnecting helps.
+      if (err.metaError?.code === 190) await pool.query('update meta_lead_pages set subscribed = false, last_error = $2 where id = $1', [page.id, message]);
+    })
+    .catch((err) => console.error('leadAds: saving the import result failed', { pageId, error: err.message }));
+  return page;
+}
+
+module.exports = { startImport, IMPORT_STALE_MINUTES, handlePageEntry, importPastLeads, mapLead, toApi, findPage, LEAD_TAG };

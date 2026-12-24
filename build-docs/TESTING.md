@@ -1,5 +1,10 @@
 # Testing
 
+## partner-lead-pages, 2026-12-25
+- `partnerLeadPages.test.js` (6, AC1-AC6), embedded Postgres, Meta faked. All pass.
+- Regression, all pass: leadAds, leadAdsUI, partnerPlan, partnerActionLinks, partnerApiFixes, publicApiDocs, socialAccess, socialWebhook, webhookForwarding, instagramPage.
+- `publicApiDocs` AC5 already failed before this change (`account_blocked` undocumented); fixed in the docs page.
+
 ## instagram-past-comments, 2026-12-25
 - `instagramPastComments.test.js` (53), `instagramPastCommentsStress.test.js` (50), `instagramPastCommentsUI.test.js` (18, API mocked), `instagramPastCommentsE2E.test.js` (18, real screen + real server): all pass. 17 related Instagram/automation files pass too. Meta faked.
 - Found and fixed: a second send after a crash + Stop + Send; import deadlock losing comments; older comment used after the newest was answered; two DMs when a live comment arrived mid-send; share reset by deleting the rule; list slow (14.5 s) right after a big import; a rule taking comments another rule answers; unticked people ticked again when the list reloaded itself; progress off screen on a phone; no Stop for a second manager.

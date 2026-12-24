@@ -539,6 +539,22 @@ X-RateLimit-Reset: 41</code></pre>
   "next_since": null
 }</code></pre>
           <p><code>source</code> is <code>fb_lead_ads</code> or <code>ig_lead_ads</code>. <code>contact_id</code> is set when the lead gave a usable phone number; that contact is <strong>not</strong> opted in to marketing messages by the lead form.</p>
+
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-get">GET</span> /api/v1/pages</p>
+          <p>The Facebook Pages connected to the account. When <code>subscribed</code> is <code>false</code>, new leads are not arriving: connect the Page again (<code>last_error</code> has Meta's reason). <code>import</code> is the last pull of past leads, or <code>null</code>.</p>
+<pre class="docs-code"><code>{
+  "pages": [{
+    "page_id": "112233445566778",
+    "name": "RD Bricks",
+    "enabled": true,
+    "subscribed": true,
+    "last_error": null,
+    "connected_at": "2026-12-20T10:00:00.000Z",
+    "import": { "status": "done", "imported": 42, "skipped": 3, "error": null, "updated_at": "2026-12-20T10:02:00.000Z" }
+  }]
+}</code></pre>
+          <p class="docs-endpoint"><span class="docs-verb docs-verb-post">POST</span> /api/v1/pages/{id}/import-leads</p>
+          <p><code>id</code> is the Page's <code>page_id</code>. Pulls the leads Meta already holds for it (up to 90 days), including those from before it was connected. Answers <code>202 Accepted</code> and runs in the background: check <code>import.status</code> (<code>running</code>, <code>done</code> or <code>failed</code>), then read them from <code>GET /api/v1/leads</code>. No <code>lead.received</code> webhook is sent for them. <code>skipped</code> counts leads Wasi already had. Errors: <code>404 page_not_found</code>, <code>409 import_running</code>.</p>
         </section>
 
         <section id="contacts" class="docs-section">
@@ -820,7 +836,7 @@ http_response_code(200);</code></pre>
               <tr><td>400</td><td><code>invalid_request</code>, <code>invalid_reference</code></td><td>The request body could not be read, or refers to something that does not exist.</td></tr>
               <tr><td>400</td><td><code>flow_invalid</code></td><td>The flow has problems (<code>error.issues</code>). Fix it in Wasi, then activate.</td></tr>
               <tr><td>401</td><td><code>missing_bearer_token</code>, <code>invalid_api_key</code></td><td>Check the <code>Authorization</code> header and that the key is active.</td></tr>
-              <tr><td>402</td><td><code>payment_required</code>, <code>subscription_suspended</code></td><td>The Wasi account is unpaid or suspended.</td></tr>
+              <tr><td>402</td><td><code>payment_required</code>, <code>subscription_suspended</code>, <code>account_blocked</code></td><td>The Wasi account is unpaid or suspended.</td></tr>
               <tr><td>403</td><td><code>client_id_mismatch</code></td><td>The <code>client_id</code> you sent is not this key's account. Remove it.</td></tr>
               <tr><td>403</td><td><code>feature_not_enabled</code></td><td>This feature is not turned on for your account.</td></tr>
               <tr><td>403</td><td><code>social_not_enabled</code></td><td>Lead forms (Facebook Lead Ads) are not switched on for this account.</td></tr>

@@ -49,6 +49,7 @@ const adsRoutes = require('./routes/ads');
 const leadAdsRoutes = require('./routes/leadAds');
 const instagramRoutes = require('./routes/instagram');
 const apiV1LeadsRouter = require('./routes/apiV1Leads');
+const apiV1PagesRouter = require('./routes/apiV1Pages');
 const teamMembersRouter = require('./routes/teamMembers');
 const contactAttributesRouter = require('./routes/contactAttributes');
 const paymentLinksRouter = require('./routes/paymentLinks');
@@ -253,6 +254,7 @@ function createApp() {
   app.use('/api/v1/conversations', apiLimiter, apiV1ConversationsRouter);
   app.use('/api/v1/contacts', apiLimiter, apiV1ContactsRouter);
   app.use('/api/v1/leads', apiLimiter, apiV1LeadsRouter);
+  app.use('/api/v1/pages', apiLimiter, apiV1PagesRouter);
   app.use('/api/v1/account', apiLimiter, apiV1AccountRouter);
   // Zapier REST Hook subscribe/unsubscribe (build plan Phase 4) - same Hub
   // API shape as the five routers above, not a client-facing resource.
