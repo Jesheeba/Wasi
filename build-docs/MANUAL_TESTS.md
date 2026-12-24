@@ -21,7 +21,8 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 ## 86. PDF from an Instagram comment rule (after deploy)
 1. Instagram > Rules > New rule: comments on a post, a keyword, reply "By DM only", a DM text, attach a PDF, save.
 2. Comment the keyword from another Instagram account: a DM arrives (check Message requests). Note whether the "Send me the PDF" button shows (Meta does not document it).
-3. Tap the button, or reply PDF: the PDF arrives.
+3. Tap the button: a card with "Open PDF" arrives; it opens the Wasi page inside Instagram, without Facebook's warning page. Download saves it under its own name.
+4. Add a second and third reply to the rule; comments from three people get replies 1, 2 and 3.
 
 ## 84. Account switch and refresh (after deploy)
 1. Log in as Auratel, open Instagram, log out, log in as Fortune Innovatives in the same tab: a loading screen, then Fortune's own pages. Instagram shows "Connect Instagram", not @auratel.official.

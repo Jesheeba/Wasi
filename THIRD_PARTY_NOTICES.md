@@ -30,3 +30,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## PDF.js
+
+`marketing/pdfjs/` holds the unmodified pdfjs-dist 4.10.38 legacy build (`pdf.min.mjs`,
+`pdf.worker.min.mjs`), Copyright Mozilla Foundation, Apache License 2.0. Full text: `marketing/pdfjs/LICENSE`.

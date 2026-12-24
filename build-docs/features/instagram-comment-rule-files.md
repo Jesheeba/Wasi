@@ -10,6 +10,12 @@
 - Meta does not document buttons in a private reply. If Meta refuses, `instagramService.send` sends the text alone once (never after a timeout or a dead token).
 - The 10-minute per-person limit is not applied to the file (it answers our offer); pause, hourly and daily limits are.
 
+## Opening the PDF (2026-12-24)
+- Seen live: the button works in a private reply, but Instagram opens a raw PDF through a facebook.com "leaving Facebook" page and only downloads it, under a random name. The file itself was intact.
+- So a PDF now goes as a link to `/f/<file id>.<signature>` (`routes/publicFile.js`): no login, noindex, PDF only, Wasi logo, the account name, a Download button that keeps the file name, tappable links inside the PDF. Drawn with pdf.js 4.10.38 (`marketing/pdfjs`, Apache-2.0) because in-app browsers cannot show PDFs. The browser reads the file from storage with a 6-hour signed link.
+- A tap gets a card with "Open PDF"; a typed "PDF" gets title + link (cards don't show on a computer). If Meta refuses, the PDF itself is sent. Photos, video and audio, DM rules and inbox files are unchanged.
+- The link has no expiry: anyone holding it can open the PDF, as with a forwarded file.
+
 ## Impact map
 `igAutomation.js` (automate order, runRule), `instagramService.js` (`send`, `refusal`: buttons allowed on a private reply), `routes/instagram.js` (rule checks), `app.js` rule form. Flows, DM rules, AI, WhatsApp: unchanged.
 
@@ -24,3 +30,6 @@ File cannot be sent, replies paused or a limit reached, or rule deleted after th
 5. Failed file, paused replies and removed rule flag the person.
 6. Text too long for the added line is refused.
 7. The form shows the File field for comment rules with a DM and hides it for a public-only reply.
+8. If Meta refuses the card, the PDF itself is sent.
+9. The page opens without login; a wrong signature, unknown file or photo is 404.
+10. The page draws every page on a phone; a broken PDF points to Download.

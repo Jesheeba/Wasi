@@ -70,9 +70,9 @@ async function storeFile(clientId, file, checked, createdBy = null) {
 // What send() needs for one stored file: { id, kind, url } with a fresh 1-hour link, or null.
 async function fileForSend(clientId, fileId) {
   if (!fileId) return null;
-  const { rows } = await pool.query('select id, kind, storage_path from ig_files where client_id = $1 and id = $2', [clientId, fileId]);
+  const { rows } = await pool.query('select id, kind, file_name, storage_path from ig_files where client_id = $1 and id = $2', [clientId, fileId]);
   if (!rows[0]) return null;
-  return { id: rows[0].id, kind: rows[0].kind, url: await objectStorage.signedUrl(rows[0].storage_path, SIGNED_LINK_FOR_META_S) };
+  return { id: rows[0].id, kind: rows[0].kind, name: rows[0].file_name, url: await objectStorage.signedUrl(rows[0].storage_path, SIGNED_LINK_FOR_META_S) };
 }
 
 const str = (v) => (typeof v === 'string' && v ? v : typeof v === 'number' ? String(v) : null);
@@ -319,7 +319,7 @@ async function record(account, req, status, extra = {}) {
 
 // Pure: the Graph `message` for a DM. Card images and files must already be signed links.
 function dmMessage(req) {
-  if (req.file) return { attachment: { type: req.file.kind, payload: { url: req.file.url } } };
+  if (req.file?.url) return { attachment: { type: req.file.kind, payload: { url: req.file.url } } };
   if (req.heart) return { attachment: { type: 'like_heart' } };
   if (req.mediaShareId) return { attachment: { type: 'MEDIA_SHARE', payload: { id: req.mediaShareId } } };
   if (req.cards?.length) {

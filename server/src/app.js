@@ -333,6 +333,8 @@ function createApp() {
   // hand-written copies that can drift apart. See sendabilityMessages.js's
   // own module comment.
   app.get('/sendabilityMessages.js', (req, res) => res.sendFile(path.join(__dirname, 'utils', 'sendabilityMessages.js')));
+  // PDFs sent on Instagram open here (instagram-comment-rule-files.md) - no login.
+  app.use('/f', require('./routes/publicFile').router);
   app.use('/marketing', express.static(path.join(REPO_ROOT, 'marketing')));
   app.use('/admin', express.static(path.join(REPO_ROOT, 'admin')));
   // Style guide (pro-redesign-program phase 1): static, no data, no auth.

@@ -254,6 +254,35 @@ test('UI: rule form: new rules start as DM rules with a File field; comment rule
   await page.close();
 });
 
+test('UI: rule form: extra replies and DMs save, show in the list, reload in Edit and can be removed', async () => {
+  const page = await openIg(tokenOwner);
+  await page.click('#ig-tab-rules');
+  await page.click('#ig-rule-new');
+  await page.selectOption('#ig-rule-applies', 'comment');
+  await page.fill('#ig-rule-name', 'Turns');
+  await page.fill('#ig-rule-keywords', 'turns');
+  await page.fill('#ig-rule-reply', 'One');
+  await page.click('[data-ig-add-variant="reply"]');
+  await page.fill('#ig-rule-reply-0', 'Two');
+  await page.click('[data-ig-add-variant="reply"]');
+  await page.fill('#ig-rule-reply-1', 'Three');
+  await page.fill('#ig-rule-dm', 'DM one');
+  await page.click('[data-ig-add-variant="dm"]');
+  await page.fill('#ig-rule-dm-0', 'DM two');
+  await page.click('#ig-rule-form button[type="submit"]');
+  const row = page.locator('#ig-rules-tbody tr', { hasText: 'Turns' });
+  await row.getByText('3 replies take turns').waitFor();
+  const saved = () => pool.query("select reply_variants, dm_variants from ig_rules where name = 'Turns'").then((r) => r.rows[0]);
+  assert.deepEqual(await saved(), { reply_variants: ['Two', 'Three'], dm_variants: ['DM two'] });
+  await row.locator('[data-ig-rule-edit]').click();
+  assert.equal(await page.inputValue('#ig-rule-reply-1'), 'Three');
+  await page.click('[aria-label="Remove Reply 2"]');
+  await page.click('#ig-rule-form button[type="submit"]');
+  await row.getByText('2 replies take turns').waitFor();
+  assert.deepEqual((await saved()).reply_variants, ['Three']);
+  await page.close();
+});
+
 test('UI: Settings tab: limits and blocked words save; AI explains why it is not available', async () => {
   const page = await openIg(tokenOwner);
   await page.waitForSelector('[data-ig-conv]');

@@ -359,6 +359,8 @@ const aiAgentRepo = require('../repositories/aiAgentRepo');
 
 const COMMENT_ACTIONS = ['public_reply', 'private_reply', 'both'];
 const optText = (max) => z.string().trim().max(max).nullish().transform((v) => v || null);
+// Extra replies that take turns with the first (instagram-rotating-replies.md).
+const variants = (max) => z.array(z.string().trim().min(1).max(max)).max(9).nullish().transform((v) => (v && v.length ? v : null));
 const ruleBody = z.object({
   name: z.string().trim().min(1).max(80),
   appliesTo: z.enum(['comment', 'dm', 'story', 'story_mention']),
@@ -368,6 +370,8 @@ const ruleBody = z.object({
   flowId: z.string().uuid().nullish().transform((v) => v || null), // start_flow (mc-6)
   replyText: optText(2200),
   dmText: optText(1000),
+  replyVariants: variants(2200),
+  dmVariants: variants(1000),
   fileId: z.string().uuid().nullish().transform((v) => v || null),
   quickReplies: z.array(z.string().trim().min(1).max(instagram.QUICK_REPLY.title)).max(instagram.QUICK_REPLY.max).nullish()
     .transform((v) => (v && v.length ? [...new Set(v)] : null)),
@@ -410,8 +414,11 @@ const ruleBody = z.object({
   if (r.action === 'dm_reply' && !r.replyText && !r.fileId) issue('replyText', 'Write the reply or attach a file.');
   if (['private_reply', 'both'].includes(r.action) && !r.dmText) issue('dmText', 'Write the private reply (sent by DM).');
   const tooLong = (t) => t && Buffer.byteLength(t, 'utf8') > instagram.LIMITS.dm;
-  if (r.action === 'dm_reply' && tooLong(r.replyText)) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
-  if (tooLong(r.dmText)) issue('dmText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
+  if (r.replyVariants && !r.replyText) issue('replyText', 'Write the first reply too.');
+  if (r.replyVariants && r.action === 'private_reply') issue('replyVariants', 'This rule sends no public reply.');
+  if (r.dmVariants && !['private_reply', 'both'].includes(r.action)) issue('dmVariants', 'This rule sends no DM after a comment.');
+  if (r.action === 'dm_reply' && [r.replyText, ...(r.replyVariants || [])].some(tooLong)) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
+  if ([r.dmText, ...(r.dmVariants || [])].some(tooLong)) issue('dmText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
 });
 // A "Start a flow" rule (mc-6): the flow must be this client's Instagram flow,
 // and a comment's flow can't begin with buttons or media (a comment gets one
@@ -435,7 +442,7 @@ async function checkRuleFlow(req, b) {
 function normaliseRule(b) {
   const out = { ...b };
   if (out.appliesTo === 'story_mention') out.keywords = ['*'];
-  if (out.action === 'start_flow') Object.assign(out, { replyText: null, dmText: null, fileId: null, quickReplies: null, cards: null });
+  if (out.action === 'start_flow') Object.assign(out, { replyText: null, dmText: null, replyVariants: null, dmVariants: null, fileId: null, quickReplies: null, cards: null });
   else out.flowId = null;
   return out;
 }
@@ -446,8 +453,9 @@ async function checkRuleFile(req, b) {
     const { rows } = await req.db.query('select id, kind from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
     if (!rows[0]) return 'That file was not found. Upload it again.';
     if (b.appliesTo === 'comment') {
-      const { body, word } = igAutomation.fileOffer('', rows[0].kind, b.dmText);
-      if (Buffer.byteLength(body, 'utf8') > instagram.LIMITS.dm) return `The DM is too long: Wasi adds a line telling people how to get the file. Shorten it, or mention the word "${word}" in it yourself.`;
+      const offers = [b.dmText, ...(b.dmVariants || [])].map((t) => igAutomation.fileOffer('', rows[0].kind, t));
+      const { word } = offers[0];
+      if (offers.some((o) => Buffer.byteLength(o.body, 'utf8') > instagram.LIMITS.dm)) return `The DM is too long: Wasi adds a line telling people how to get the file. Shorten it, or mention the word "${word}" in it yourself.`;
     }
   }
   const images = (b.cards || []).map((c) => c.imageFileId).filter(Boolean);
@@ -461,14 +469,14 @@ const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file
   from ig_rules r left join ig_files f on f.id = r.file_id left join automation_flows fl on fl.id = r.flow_id where r.client_id = $1`;
 const ruleView = (r) => ({
   id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
-  replyText: r.reply_text, dmText: r.dm_text, enabled: r.enabled, priority: r.priority,
+  replyText: r.reply_text, dmText: r.dm_text, replyVariants: r.reply_variants, dmVariants: r.dm_variants, enabled: r.enabled, priority: r.priority,
   quickReplies: r.quick_replies || null, cards: r.cards || null,
   flowId: r.flow_id || null, // sent back unchanged by the list's on/off switch
   flow: r.flow_id ? { id: r.flow_id, name: r.flow_name, status: r.flow_status } : null,
   file: r.file_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
 });
 const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId,
-  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId];
+  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId, b.replyVariants, b.dmVariants];
 async function parseRule(req) {
   const b = normaliseRule(ruleBody.parse(req.body));
   return { b, error: (await checkRuleFile(req, b)) || (await checkRuleFlow(req, b)) };
@@ -486,8 +494,8 @@ router.post('/rules', managers, asyncHandler(async (req, res) => {
   const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
   if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
   const { rows } = await req.db.query(
-    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards, flow_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards, flow_id, reply_variants, dm_variants)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning id`,
     [req.clientId, ...ruleParams(b)]
   );
   res.status(201).json(ruleView(await oneRule(req, rows[0].id)));
@@ -499,7 +507,7 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (error) return res.status(400).json({ error });
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
-       dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, flow_id = $15, updated_at = now()
+       dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, flow_id = $15, reply_variants = $16, dm_variants = $17, updated_at = now()
      where client_id = $1 and id = $2 returning id`,
     [req.clientId, req.params.id, ...ruleParams(b)]
   );

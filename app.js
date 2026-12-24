@@ -13455,7 +13455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${esc(r.keywords.join(', '))}</td>
-        <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
+        <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.replyVariants || r.dmVariants ? `<br><span class="settings-muted">${1 + Math.max(r.replyVariants?.length || 0, r.dmVariants?.length || 0)} replies take turns</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
         <td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
         <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';
@@ -13572,6 +13572,27 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById(`ig-card-title-${igRules.cards.length - 1}`)?.focus();
   });
 
+  // Extra replies that take turns with the first one (up to 10 in all).
+  const igVariantBoxes = (kind) => [...document.querySelectorAll(`#ig-rule-${kind}-more textarea`)];
+  const readIgVariants = (kind) => igVariantBoxes(kind).map((t) => t.value.trim()).filter(Boolean);
+  function drawIgVariants(kind, list) {
+    const what = kind === 'dm' ? 'DM' : 'Reply';
+    const box = document.getElementById(`ig-rule-${kind}-more`);
+    box.innerHTML = list.map((text, i) => `<div class="ig-card-edit"><div class="ig-card-head"><label class="form-label" for="ig-rule-${kind}-${i}">${what} ${i + 2}</label>
+        <button type="button" class="btn-secondary btn-sm" data-ig-variant-remove="${i}" aria-label="Remove ${what} ${i + 2}">Remove</button></div>
+        <textarea id="ig-rule-${kind}-${i}" class="form-input" rows="2" maxlength="${kind === 'dm' ? 1000 : 2200}">${esc(text)}</textarea></div>`).join('');
+    document.querySelector(`[data-ig-add-variant="${kind}"]`).hidden = list.length >= 9;
+    box.querySelectorAll('[data-ig-variant-remove]').forEach((b) => b.addEventListener('click', () => {
+      drawIgVariants(kind, igVariantBoxes(kind).map((t) => t.value).filter((_, i) => i !== Number(b.dataset.igVariantRemove)));
+      document.querySelector(`[data-ig-add-variant="${kind}"]`).focus();
+    }));
+  }
+  document.querySelectorAll('[data-ig-add-variant]').forEach((b) => b.addEventListener('click', () => {
+    const kind = b.dataset.igAddVariant;
+    drawIgVariants(kind, [...igVariantBoxes(kind).map((t) => t.value), '']);
+    igVariantBoxes(kind).pop().focus();
+  }));
+
   function showIgRuleFile() {
     const f = igRules.file;
     const box = document.getElementById('ig-rule-file-chosen');
@@ -13617,6 +13638,8 @@ document.addEventListener('DOMContentLoaded', () => {
     fillIgRuleFlows(r.flowId || null);
     document.getElementById('ig-rule-reply').value = r.replyText || '';
     document.getElementById('ig-rule-dm').value = r.dmText || '';
+    drawIgVariants('reply', r.replyVariants || []);
+    drawIgVariants('dm', r.dmVariants || []);
     document.getElementById('ig-rule-priority').value = r.priority;
     document.getElementById('ig-rule-enabled').checked = r.enabled;
     document.getElementById('ig-rule-form').hidden = false;
@@ -13651,6 +13674,8 @@ document.addEventListener('DOMContentLoaded', () => {
       flowId: flow ? igVal('ig-rule-flow') || null : null,
       replyText: shown('ig-rule-reply-group') ? igVal('ig-rule-reply').trim() : null,
       dmText: shown('ig-rule-dm-group') ? igVal('ig-rule-dm').trim() : null,
+      replyVariants: shown('ig-rule-reply-group') ? readIgVariants('reply') : null,
+      dmVariants: shown('ig-rule-dm-group') ? readIgVariants('dm') : null,
       fileId: shown('ig-rule-file-group') ? igRules.file?.id || null : null,
       quickReplies: comment || flow ? null : splitWords(igVal('ig-rule-qr')),
       cards: comment || flow ? null : (readIgCards(), igRules.cards.map((c) => ({

@@ -1,3 +1,7 @@
+## feat(instagram-rotating-replies): replies take turns, and PDFs open on a Wasi page (2026-12-24)
+- An Instagram rule can hold up to 10 public replies and 10 DMs that take turns, one per person. Migration 158.
+- A PDF from a comment rule opens on a Wasi page inside Instagram ("Open PDF" button), with Download, instead of Facebook's warning page and a download under a random name.
+
 ## feat(instagram-comment-rule-files): send a PDF from a comment rule (2026-12-24)
 - An Instagram comment rule that replies by DM can carry a PDF, photo, video or audio file. The DM goes with a "Send me the PDF" button; the file follows when the person taps it or replies "PDF". No migration.
 

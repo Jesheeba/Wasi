@@ -162,6 +162,8 @@
   cost grows.
 - Phase C caveat: a private reply to a comment may be text-only (not stated by Meta);
   live-test before relying on a file inside it.
+- Instagram opens a raw PDF through a Facebook warning page and only downloads it, so PDFs from
+  comment rules open on Wasi's own page `/f/...` (2026-12-24). Buttons in a private reply do work.
 - Comment rules carry a file by offering it (button or typed word) and sending it on the
   person's DM (2026-12-24). A button in a private reply is undocumented, so Wasi falls back
   to text only when Meta refuses it.

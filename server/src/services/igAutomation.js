@@ -8,6 +8,7 @@
 // Privileged pool: no client session here; every query names the client.
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
+const { publicFileUrl, fileTitle } = require('../routes/publicFile');
 const { matchesTrigger } = require('./automationEngine');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
@@ -96,21 +97,33 @@ async function typedOffer(conversation, event) {
   );
   return o && matchesTrigger(OFFER_WORD[o.kind], event.text) ? o.id : null;
 }
-async function sendOfferedFile(account, conversation, event, ruleId, settings) {
+async function sendOfferedFile(account, conversation, event, ruleId, settings, { tapped }) {
   const { rows: [rule] } = await pool.query('select id, file_id from ig_rules where client_id = $1 and id::text = $2 and file_id is not null', [account.client_id, ruleId]);
   if (!rule) return flagForHuman(conversation.id, 'Asked for a file whose rule was removed');
   const req = { channel: 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
   // Not limited per person: this answers the offer sent a moment ago.
   const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: false });
-  const row = why ? await instagram.record(account, req, 'skipped', { reason: why }) : await sendRuleFile(account, req, rule.file_id);
+  const row = why ? await instagram.record(account, req, 'skipped', { reason: why }) : await sendRuleFile(account, req, rule.file_id, { asPage: tapped ? 'card' : 'text' });
   return row.status === 'sent' ? undefined : flagForHuman(conversation.id, 'Asked for a file that could not be sent');
 }
-async function sendRuleFile(account, req, fileId) {
+// asPage: a PDF goes as a link to Wasi's own viewer page, because Instagram only downloads a
+// raw PDF. A tap came from a phone, so it gets a card with a button; a typed word may come
+// from a computer, where cards don't show, so it gets the link as text.
+async function sendRuleFile(account, req, fileId, { asPage = null } = {}) {
   let file = null;
   try { file = await instagram.fileForSend(account.client_id, fileId); } catch (err) {
     return instagram.record(account, req, 'failed', { reason: `Could not prepare the file: ${err.message}`.slice(0, 500) });
   }
   if (!file) return instagram.record(account, req, 'skipped', { reason: 'The rule\'s file was deleted.' });
+  if (asPage && file.kind === 'file' && /^https:/.test(publicFileUrl(file.id))) {
+    const url = publicFileUrl(file.id);
+    const title = fileTitle(file.name);
+    const row = await instagram.send(account, { ...req, file: { id: file.id },
+      ...(asPage === 'card'
+        ? { cards: [{ title: title.slice(0, instagram.CARDS.title), subtitle: 'Your PDF is ready', buttons: [{ label: 'Open PDF', value: url }] }] }
+        : { body: `${title.slice(0, 200)}\n${url}` }) });
+    if (row.status !== 'failed') return row; // refused by Meta: send the file itself
+  }
   return instagram.send(account, { ...req, file });
 }
 
@@ -172,9 +185,20 @@ async function startFlowFromRule(account, conversation, event, rule, why) {
 }
 const igFlowSteps = () => require('./igFlowSteps'); // igFlowSteps requires this module
 
-async function runRule(account, conversation, event, rule, settings) {
+// Rules with extra replies take turns: person 1 gets the first, person 2 the second, then
+// round again. Counted in one update, so two comments arriving together differ.
+async function withTurn(rule) {
+  if (!rule.reply_variants?.length && !rule.dm_variants?.length) return rule;
+  const { rows: [r] } = await pool.query('update ig_rules set reply_turn = reply_turn + 1 where id = $1 returning reply_turn', [rule.id]);
+  const pick = (first, more) => { const all = [first, ...(more || [])]; return all[(Number(r?.reply_turn || 1) - 1) % all.length]; };
+  return { ...rule, reply_text: pick(rule.reply_text, rule.reply_variants), dm_text: pick(rule.dm_text, rule.dm_variants) };
+}
+
+async function runRule(account, conversation, event, matched, settings) {
+  let rule = matched;
   const why = await limitReason(account.client_id, settings, conversation.id, { perAuthor: true });
   if (rule.action === 'start_flow') return startFlowFromRule(account, conversation, event, rule, why);
+  if (!why) rule = await withTurn(rule); // a reply that is held back uses no turn
   const out = [];
   const actions = actionsFor(rule).filter((a) => a.body); // a DM rule may be file-only
   if (rule.applies_to !== 'comment') {
@@ -348,7 +372,7 @@ async function automate({ account, conversation, event }) {
     return undefined;
   }
   const tapped = tappedOffer(event);
-  if (tapped) return sendOfferedFile(account, conversation, event, tapped, settings);
+  if (tapped) return sendOfferedFile(account, conversation, event, tapped, settings, { tapped: true });
   // An active flow takes the DM first; if it waits for something else, rules
   // may still run (no '*'), the AI stays silent (same rule as WhatsApp).
   let flowActive = false;
@@ -360,7 +384,7 @@ async function automate({ account, conversation, event }) {
     if (r.active && r.outcome.handled) return undefined;
   }
   const offered = await typedOffer(conversation, event);
-  if (offered) return sendOfferedFile(account, conversation, event, offered, settings);
+  if (offered) return sendOfferedFile(account, conversation, event, offered, settings, { tapped: false });
   const { rows: rules } = await pool.query(
     'select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at',
     [account.client_id]

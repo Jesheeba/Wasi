@@ -269,7 +269,7 @@ async function commentRule(name, extra = {}, buffer = PDF, fileName = `${name}.p
   return { r, body: await r.json(), file };
 }
 
-test('Comment file AC1+AC2: the comment gets text + button, the tap gets the PDF', async () => {
+test('Comment file AC1+AC2: the comment gets text + button, the tap gets a card that opens the PDF', async () => {
   const { r, body: made, file } = await commentRule('notes');
   assert.equal(r.status, 201, JSON.stringify(made));
   let start = graphCalls.length;
@@ -285,7 +285,10 @@ test('Comment file AC1+AC2: the comment gets text + button, the tap gets the PDF
   sent = posts(start);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].body.recipient, { id: 'IGC1' });
-  assert.equal(sent[0].body.message.attachment.type, 'file');
+  const card = sent[0].body.message.attachment.payload.elements[0];
+  assert.equal(card.title, 'notes');
+  assert.deepEqual(card.buttons.map((b) => [b.type, b.title]), [['web_url', 'Open PDF']]);
+  assert.match(card.buttons[0].url, new RegExp(`^https://wasi\\.test/f/${file.id}\\.[0-9a-f]{32}$`));
   const row = await one("select file_id, status from ig_sends where rule_id = $1 and channel = 'dm'", [made.id]);
   assert.deepEqual(row, { file_id: file.id, status: 'sent' });
 });
@@ -314,7 +317,39 @@ test('Comment file AC4: Meta refuses the button: the text goes alone and "PDF" s
   try { await comment('c.guide', 'IGC3', 'guide'); } finally { global.fetch = fake; }
   assert.deepEqual(posts(start)[0].body.message, { text: 'Thanks for asking!\n\nTap the button or reply "PDF" to get it.' });
   await dm('mid.g1', 'IGC3', { text: 'pdf' });
-  assert.equal(posts(start)[1].body.message.attachment.type, 'file');
+  assert.match(posts(start)[1].body.message.text, /^guide\nhttps:\/\/wasi\.test\/f\//, 'typed: a link, because cards do not show on a computer');
+});
+
+test('Comment file AC8: Meta refuses the card: the PDF itself is sent, and nobody is flagged', async () => {
+  const { body: made } = await commentRule('sheet');
+  const fake = global.fetch;
+  global.fetch = async (u, o = {}) => (String(u).includes('graph.facebook.com') && /generic/.test(o.body || '')
+    ? json(400, { error: { message: 'Invalid parameter', code: 100 } }) : fake(u, o));
+  const start = graphCalls.length;
+  try { await dm('mid.s1', 'IGC7', { text: 'Send me the PDF', quick_reply: { payload: `wasi_file:${made.id}` } }); } finally { global.fetch = fake; }
+  assert.equal(posts(start)[0].body.message.attachment.type, 'file');
+  assert.equal((await one("select ai_handover_reason as why from ig_conversations where ig_user_id = 'IGC7'")).why, null);
+});
+
+test('PDF page AC9: opens without login, names the file and account; wrong signature, unknown file and a photo are 404; Download keeps the name', async () => {
+  const { publicFileUrl } = require('../src/routes/publicFile');
+  const pathOf = (id) => new URL(publicFileUrl(id)).pathname;
+  const file = await (await uploadRuleFile(tokenA, PDF, 'Fee-list_<2027>.pdf')).json();
+  const r = await realFetch(base + pathOf(file.id));
+  const html = await r.text();
+  assert.equal(r.status, 200);
+  assert.match(html, /<h1>Fee list &lt;2027&gt;<\/h1>/);
+  assert.match(html, /@tnpsc_test/);
+  assert.match(html, /noindex/);
+  const p = pathOf(file.id);
+  assert.equal((await realFetch(`${base}${p.slice(0, -1)}${p.endsWith('0') ? '1' : '0'}`)).status, 404);
+  assert.equal((await realFetch(`${base}/f/${file.id}`)).status, 404);
+  assert.equal((await realFetch(base + pathOf(crypto.randomUUID()))).status, 404);
+  const photo = await (await uploadRuleFile(tokenA, PNG, 'a.png')).json();
+  assert.equal((await realFetch(base + pathOf(photo.id))).status, 404);
+  const d = await realFetch(`${base}${p}?download=1`, { redirect: 'manual' });
+  assert.equal(d.status, 302);
+  assert.match(d.headers.get('location'), /token=signed&download=Fee-list_%3C2027%3E\.pdf$/);
 });
 
 test('Comment file AC5: a failed file, a paused account and a removed rule each flag the person', async () => {
@@ -340,6 +375,32 @@ test('Comment file AC6: a DM that leaves no room for the added line is refused, 
   assert.equal(long.r.status, 400);
   assert.match(long.body.error, /too long/);
   assert.equal((await commentRule('long2', { dmText: `PDF ${'a'.repeat(990)}` })).r.status, 201);
+});
+
+test('Turns AC1+AC2: public reply and DM each rotate per person, then start again; a held-back reply uses no turn', async () => {
+  const made = await (await rule(tokenA, { name: 'turns', appliesTo: 'comment', keywords: ['turns'], action: 'both', priority: 90,
+    replyText: 'P1', replyVariants: ['P2', 'P3'], dmText: 'D1', dmVariants: ['D2'] })).json();
+  assert.deepEqual([made.replyVariants, made.dmVariants], [['P2', 'P3'], ['D2']]);
+  const says = async (n, who = `IGT${n}`) => {
+    const start = graphCalls.length;
+    await comment(`c.turn${n}`, who, 'turns');
+    return posts(start).map((c) => c.body.message.text);
+  };
+  const dms = [];
+  for (const n of [1, 2]) dms.push(...await says(n));
+  assert.deepEqual(await says(3, 'IGT2'), [], 'the same person inside 10 minutes gets nothing');
+  for (const n of [4, 5]) dms.push(...await says(n));
+  assert.deepEqual(dms, ['D1', 'D2', 'D1', 'D2']);
+  const pub = (await pool.query("select body from ig_sends where rule_id = $1 and channel = 'public' and status <> 'skipped' order by created_at", [made.id])).rows;
+  assert.deepEqual(pub.map((r) => r.body), ['P1', 'P2', 'P3', 'P1']);
+});
+
+test('Turns AC3: extra replies are checked like the first: length, a missing first reply, more than 10', async () => {
+  const b = { name: 'tv', appliesTo: 'comment', keywords: ['tv'], action: 'both', replyText: 'a', dmText: 'b' };
+  assert.equal((await rule(tokenA, { ...b, dmVariants: ['த'.repeat(400)] })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, replyVariants: Array(10).fill('x') })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, action: 'public_reply', dmText: null, dmVariants: ['x'] })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, appliesTo: 'dm', action: 'dm_reply', dmText: null, replyText: null, replyVariants: ['x'] })).status, 400);
 });
 
 // --- Phase B: media a person sends ---

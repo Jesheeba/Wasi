@@ -1,5 +1,9 @@
 # Testing
 
+## instagram-rotating-replies and the PDF page, 2026-12-24
+- `instagramFiles.test.js` (18: Turns AC1-AC3, Comment file AC1-AC9), `pdfViewerUI.test.js` (AC10), `instagramUI.test.js` (16, Turns AC4). All pass. Auratel's real PDF checked at phone size: 3 pages.
+- Regression, all pass: instagramRich, igAutomation, instagram, instagramPage, mc6InstagramFlows, oneSystem, designSystemPhase1, mc6InstagramFlowsUI (except the Visual Editor test, which needs the editor build). Several files at once overload this PC (timeouts, EPERM on temp folders); re-run singly.
+
 ## instagram-comment-rule-files, 2026-12-24
 - `instagramFiles.test.js` "Comment file AC1-AC6" and the rule form test in `instagramUI.test.js` (AC7); Meta and storage faked, throwaway Postgres. Two older checks changed because the behaviour changed on purpose: comment rules may now carry a file, and show the File field.
 - Regression: instagramRich, igAutomation, instagram, instagramPage, mc6InstagramFlows, mc6bInstagramContactLink, instagramUI.

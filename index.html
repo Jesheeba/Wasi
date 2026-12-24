@@ -1307,10 +1307,16 @@
                     <input id="ig-rule-priority" class="form-input" type="number" min="-100" max="100" value="0"></div>
                 </div>
                 <div class="form-group" id="ig-rule-reply-group"><label class="form-label" for="ig-rule-reply" id="ig-rule-reply-label">Public reply</label>
-                  <textarea id="ig-rule-reply" class="form-input" rows="2" maxlength="2200"></textarea></div>
+                  <textarea id="ig-rule-reply" class="form-input" rows="2" maxlength="2200"></textarea>
+                  <div id="ig-rule-reply-more"></div>
+                  <button type="button" class="btn-secondary btn-sm" data-ig-add-variant="reply"><i data-lucide="plus" class="icon-14"></i> Add another reply</button>
+                  <p class="form-hint">With more than one, replies take turns: the 1st person gets the 1st, the 2nd person the 2nd, then it starts again.</p></div>
                 <div class="form-group" id="ig-rule-dm-group"><label class="form-label" for="ig-rule-dm">DM to the person who commented</label>
                   <textarea id="ig-rule-dm" class="form-input" rows="2" maxlength="1000" aria-describedby="ig-rule-dm-hint"></textarea>
-                  <p class="form-hint" id="ig-rule-dm-hint">Instagram allows one DM per comment, within 7 days.</p></div>
+                  <p class="form-hint" id="ig-rule-dm-hint">Instagram allows one DM per comment, within 7 days.</p>
+                  <div id="ig-rule-dm-more"></div>
+                  <button type="button" class="btn-secondary btn-sm" data-ig-add-variant="dm"><i data-lucide="plus" class="icon-14"></i> Add another DM</button>
+                  <p class="form-hint">With more than one, DMs take turns in the same way.</p></div>
                 <div class="form-group" id="ig-rule-file-group">
                   <span class="form-label" id="ig-rule-file-label">File (optional)</span>
                   <div class="ig-file-chosen" id="ig-rule-file-chosen" hidden></div>
