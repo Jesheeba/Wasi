@@ -18,6 +18,10 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 91. Shared location and contact in the inbox (migration 163 first, then deploy)
+1. From your phone, send a location to the demo number: the chat shows the place and "Open in Google Maps", and the link opens the right spot.
+2. Send a contact card: the chat shows the name and number.
+
 ## 90. Send to past comments (migration 161 first, then deploy)
 1. From another Instagram account, comment a test word (e.g. TEST161) on one of your posts, with no rule for that word.
 2. Six minutes later, Instagram > Rules > New rule: Comment, keyword TEST161, one post, "DM". Save.

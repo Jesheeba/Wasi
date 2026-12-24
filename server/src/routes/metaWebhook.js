@@ -21,6 +21,7 @@ const flowTemplates = require('../utils/whatsappFlowTemplates');
 const productMessages = require('../utils/productMessages');
 const { inboundMedia, publicMedia } = require('../utils/inboundMedia');
 const { unsupportedDetails, UNAVAILABLE_CODE } = require('../utils/unsupportedMessage');
+const { sharedContent } = require('../utils/sharedMessage');
 const contactAttributeValuesRepo = require('../repositories/contactAttributeValuesRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
@@ -361,6 +362,7 @@ async function handleInboundMessages(waba, value) {
       referral: msg.referral || null,
       replyToMessageId: replyToMessage?.id || null,
       media,
+      shared: sharedContent(msg),
     };
     let inserted = await chatsRepo.insertInbound(pool, clientId, chat.id, {
       ...fields,
@@ -586,6 +588,8 @@ async function handleInboundMessages(waba, value) {
         media: _media,
         // undelivered_at (migration 153) - outbound login codes only.
         undelivered_at: _undeliveredAt,
+        // shared (migration 163) - a location or contact card, inbox only.
+        shared: _shared,
         ...forwardableMessage
       } = inserted;
       await enqueueForwards(waba, 'message.received', {
@@ -645,6 +649,7 @@ async function handleMessageEchoes(waba, value) {
     await chatsRepo.insertEcho(pool, clientId, chat.id, {
       metaMessageId: echo.id,
       body,
+      shared: sharedContent(echo),
       sentAt: echo.timestamp ? new Date(Number(echo.timestamp) * 1000).toISOString() : null,
     });
   }

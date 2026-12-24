@@ -1,5 +1,11 @@
 # Testing
 
+## inbox-shared-content, 2026-12-25
+- `inboxSharedContent.test.js` (5, AC1-AC5), `inboxSharedContentUI.test.js` (2, AC6-AC7), embedded Postgres. All pass. Migration 163 run up, down, up.
+- Regression, all pass: inboxMediaAndUnsupported (+UI), hiddenPhoneNumbers (+UI), webhookForwarding, metaWebhookDispatch, metaWebhookEchoRouting, coexistenceEchoIngestion, apiV1, chatsLastInboundAt, publicApiDocs, partnerApiFixes, undeliveredLoginCodes, optInKeywordPhase4, messagesApiKeyAttribution, aiAgentEnqueue, whatsappQuickWins, oneSystem.
+- `accessibility`: every CRM page and dialog passes; the 2 known admin Health table failures are not from this change.
+- Found and fixed: the Hub API returns raw message rows and would have exposed the new column.
+
 ## partner-lead-pages, 2026-12-25
 - `partnerLeadPages.test.js` (6, AC1-AC6), embedded Postgres, Meta faked. All pass.
 - Regression, all pass: leadAds, leadAdsUI, partnerPlan, partnerActionLinks, partnerApiFixes, publicApiDocs, socialAccess, socialWebhook, webhookForwarding, instagramPage.

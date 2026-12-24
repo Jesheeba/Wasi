@@ -375,16 +375,16 @@ async function noteInboundCall(db, clientId, chatId, at) {
 // source_type, source_id, headline, body, media_type, image_url/video_url,
 // ctwa_clid) - this app never edits or interprets its shape beyond reading
 // it back, so no per-field columns.
-async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt, referral, replyToMessageId, media, unsupported }) {
+async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt, referral, replyToMessageId, media, unsupported, shared }) {
   const { rows } = await db.query(
-    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, referral, reply_to_message_id, media, error_reason, meta_error_code)
-     values ($1, $2, 'in', $3, 'delivered', $4, coalesce($5, now()), $6, $7, $8, $9, $10)
+    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, referral, reply_to_message_id, media, error_reason, meta_error_code, shared)
+     values ($1, $2, 'in', $3, 'delivered', $4, coalesce($5, now()), $6, $7, $8, $9, $10, $11)
      on conflict (meta_message_id) do nothing
      returning *`,
     [chatId, clientId, body, metaMessageId, sentAt || null, referral ? JSON.stringify(referral) : null, replyToMessageId || null,
      media ? JSON.stringify(media) : null,
      // An "unsupported" message: what kind it was and Meta's code, for the inbox.
-     unsupported?.kind || null, unsupported?.code || null]
+     unsupported?.kind || null, unsupported?.code || null, shared ? JSON.stringify(shared) : null]
   );
   if (rows[0]) {
     // last_inbound_at (migration 086) is the start of Meta's 24-hour customer
@@ -413,15 +413,15 @@ async function insertInbound(db, clientId, chatId, { metaMessageId, body, sentAt
 // real content under the SAME id. insertInbound ignores the second copy, so
 // this puts the content into the stored row. Null unless that row is still the
 // unsupported placeholder, so an ordinary redelivery changes nothing.
-async function fillUnsupported(db, clientId, metaMessageId, { body, referral, replyToMessageId, media }) {
+async function fillUnsupported(db, clientId, metaMessageId, { body, referral, replyToMessageId, media, shared }) {
   const { rows } = await db.query(
     `update messages
         set body = $3, referral = coalesce($4, referral), reply_to_message_id = coalesce($5, reply_to_message_id),
-            media = $6, error_reason = null, meta_error_code = null
+            media = $6, shared = $7, error_reason = null, meta_error_code = null
       where client_id = $1 and meta_message_id = $2 and direction = 'in' and body = '[unsupported]'
       returning *`,
     [clientId, metaMessageId, body, referral ? JSON.stringify(referral) : null, replyToMessageId || null,
-     media ? JSON.stringify(media) : null]
+     media ? JSON.stringify(media) : null, shared ? JSON.stringify(shared) : null]
   );
   return rows[0] || null;
 }
@@ -457,13 +457,13 @@ async function fillUnsupported(db, clientId, metaMessageId, { body, referral, re
 // findOrCreateByContact sequence), not this function's -
 // findOrCreateByContact already covers "a business can start a conversation
 // from their phone."
-async function insertEcho(db, clientId, chatId, { metaMessageId, body, sentAt, source = 'whatsapp_app' }) {
+async function insertEcho(db, clientId, chatId, { metaMessageId, body, sentAt, shared, source = 'whatsapp_app' }) {
   const { rows } = await db.query(
-    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, source)
-     values ($1, $2, 'out', $3, 'delivered', $4, coalesce($5, now()), $6)
+    `insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at, source, shared)
+     values ($1, $2, 'out', $3, 'delivered', $4, coalesce($5, now()), $6, $7)
      on conflict (meta_message_id) do nothing
      returning *`,
-    [chatId, clientId, body, metaMessageId, sentAt || null, source]
+    [chatId, clientId, body, metaMessageId, sentAt || null, source, shared ? JSON.stringify(shared) : null]
   );
   if (rows[0]) {
     // last_agent_reply_at (migration 087) - a person just replied from their

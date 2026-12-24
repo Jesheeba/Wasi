@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-25 - Shared locations and contacts are stored, for the inbox only
+- Replaces the 2026-11-25 decision "location not stored". `messages.shared`; `body` is unchanged so rules, flows and AI see what they saw before.
+- Not sent to webhooks or the Hub API. Maps link only, no embedded map.
+
 ## 2026-12-25 - Instagram rules to past comments (owner approved D1-D3)
 - A run uses at most half of the hourly/daily automatic-reply limits; the rest stays for new comments and flow answers.
 - "Both" rules also post the public reply under old comments. A comment another active rule would answer is left to that rule.

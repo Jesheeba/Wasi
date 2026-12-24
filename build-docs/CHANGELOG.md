@@ -1,3 +1,7 @@
+## feat(inbox-shared-content): shared locations and contact cards readable in the inbox (2026-12-25)
+- A shared location shows its name, address and an "Open in Google Maps" link; a shared contact shows name, company, numbers and email. Migration 163 (`messages.shared`), before the code.
+- Automation, webhooks and the Hub API are unchanged. Older messages keep `[location]` / `[contacts]`: their details were never stored.
+
 ## feat(partner-lead-pages): partner apps can list connected Pages and pull past leads (2026-12-25)
 - New Hub API calls: `GET /api/v1/pages` and `POST /api/v1/pages/{id}/import-leads` (background). Migration 162.
 - Developers page: both documented, plus the missing `account_blocked` code.

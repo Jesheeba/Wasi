@@ -55,7 +55,9 @@ router.get('/:id/messages', asyncHandler(async (req, res) => {
   const chat = await chatsRepo.findById(pool, req.clientId, id);
   if (!chat) return sendApiError(res, 404, 'conversation_not_found', 'Not found.');
   const messages = await chatsRepo.listMessages(pool, req.clientId, id);
-  res.json(messages.slice(-limit));
+  // `shared` (a location or contact card) is for the inbox only
+  // (inbox-shared-location-contacts.md).
+  res.json(messages.slice(-limit).map(({ shared, ...message }) => message));
 }));
 
 module.exports = router;

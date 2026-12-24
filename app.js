@@ -1549,7 +1549,22 @@ document.addEventListener('DOMContentLoaded', () => {
   function messageText(m) {
     if (isUnsupported(m)) return unsupportedText(m);
     if (m.media) return [mediaLabel(m), m.media.caption].filter(Boolean).join(': ');
+    if (m.shared?.kind === 'location') return ['Location', m.shared.name || m.shared.address].filter(Boolean).join(': ');
+    if (m.shared) return `Contact: ${m.shared.contacts.map((c) => c.name || c.phones[0] || c.emails[0]).join(', ')}`;
     return m.body || '';
+  }
+
+  // A shared location or contact card
+  // (build-docs/features/inbox-shared-location-contacts.md).
+  function sharedHtml(shared) {
+    const line = (v) => (v ? `<div>${escapeHtml(v)}</div>` : '');
+    if (shared.kind === 'location') {
+      const point = `${Number(shared.latitude)},${Number(shared.longitude)}`;
+      return `<strong>${escapeHtml(shared.name || 'Location')}</strong>${line(shared.address)}
+        <a class="msg-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point)}" target="_blank" rel="noopener noreferrer">Open in Google Maps<span class="sr-only"> (new tab)</span></a>`;
+    }
+    const cards = shared.contacts.map((c) => `<div class="msg-contact"><strong>${escapeHtml(c.name || 'Contact')}</strong>${[c.company, ...c.phones, ...c.emails].map(line).join('')}</div>`);
+    return cards.join('') + (shared.more ? line(`and ${shared.more} more`) : '');
   }
 
   function mediaHtml(m) {
@@ -1597,7 +1612,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderMessageBubble(m, showMeta) {
     const bodyHtml = isUnsupported(m) ? `<span class="msg-unavailable">${escapeHtml(unsupportedText(m))}</span>`
-      : m.media ? mediaHtml(m) : m.body.replace(/</g, '&lt;');
+      : m.media ? mediaHtml(m) : m.shared ? sharedHtml(m.shared) : m.body.replace(/</g, '&lt;');
     const isEcho = m.source === 'whatsapp_app';
     const sentViaAppHtml = m.sent_via_app
       ? `<span class="msg-api-label" title="Sent by your own app/integration using a Wasi API key">🔌 via ${escapeHtml(m.sent_via_app)}</span>`
