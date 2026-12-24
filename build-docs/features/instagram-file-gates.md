@@ -1,5 +1,7 @@
 # Instagram: follow us / share your number before the file (built 2026-12-24)
 
+> The follow step was removed 2026-12-25 (Meta's spam policy); see `instagram-ready-made.md`. The number step and buttons below still apply.
+
 ## Purpose
 A comment rule's file can grow the page (follow first) and bring leads (WhatsApp number), then offer a next step (buttons), without building a bot flow.
 

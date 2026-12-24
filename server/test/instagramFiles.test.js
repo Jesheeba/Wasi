@@ -380,37 +380,105 @@ test('Comment file AC6: a DM that leaves no room for the added line is refused, 
 });
 
 const texts = (start) => posts(start).map((c) => c.body.message.text || c.body.message.attachment?.payload?.elements?.[0]?.title || c.body.message.attachment?.type);
-const tapFile = (mid, from, id, prefix = 'wasi_file:') => dm(mid, from, { text: 'tap', quick_reply: { payload: `${prefix}${id}` } });
+const tapFile = (mid, from, id) => dm(mid, from, { text: 'tap', quick_reply: { payload: `wasi_file:${id}` } });
 
-test('Gates AC1+AC2: not following -> asked with a button; after following the file goes; after two asks it goes anyway', async () => {
-  assert.equal((await commentRule('gfno', { requireFollow: true })).r.status, 400, 'closed unless Wasi opened it');
-  process.env.IG_FOLLOW_CHECK_CLIENT_IDS = `x, ${clientA}`;
-  const { r, body: made } = await commentRule('gf', { requireFollow: true, followText: 'Follow us please' });
+const invites = (start) => texts(start).filter((t) => /instagram\.com\/tnpsc_test\/$/.test(t));
+test('Invite AC1: the file always goes; then people who do not follow are invited, followers are not', async () => {
+  // These tests send more than the default 30 automatic replies an hour.
+  await pool.query('insert into ig_settings (client_id, hourly_cap, daily_cap) values ($1, 200, 1000) on conflict (client_id) do update set hourly_cap = 200, daily_cap = 1000', [clientA]);
+  const { r, body: made } = await commentRule('gf', { inviteFollow: true, inviteText: 'Follow us please' });
   assert.equal(r.status, 201, JSON.stringify(made));
   follows = false;
   let start = graphCalls.length;
   await tapFile('g1', 'IGG1', made.id);
-  assert.match(texts(start)[0], /^Follow us please\n\nhttps:\/\/www\.instagram\.com\/tnpsc_test\//);
-  assert.deepEqual(posts(start)[0].body.message.quick_replies, [{ content_type: 'text', title: 'I\'ve followed', payload: `wasi_follow:${made.id}` }]);
+  assert.deepEqual(texts(start), ['gf', 'Follow us please\n\nhttps://www.instagram.com/tnpsc_test/']);
   follows = true;
-  await tapFile('g2', 'IGG1', made.id, 'wasi_follow:');
-  assert.equal(texts(start)[1], 'gf');
-  assert.equal((await one("select pending_offer from ig_conversations where ig_user_id = 'IGG1'")).pending_offer, null);
-  // Never follows: ask, ask again, then send. "done" typed works like the button; other words do not.
-  follows = false;
   start = graphCalls.length;
-  await tapFile('g3', 'IGG2', made.id);
-  await dm('g4', 'IGG2', { text: 'what is the price' });
-  assert.equal(posts(start).length, 1);
-  await dm('g5', 'IGG2', { text: 'Done' });
-  assert.match(texts(start)[1], /can't see your follow/);
-  await tapFile('g6', 'IGG2', made.id, 'wasi_follow:');
-  assert.equal(texts(start)[2], 'gf');
-  // Instagram won't say: never blocks.
-  follows = null;
-  start = graphCalls.length;
-  await tapFile('g7', 'IGG3', made.id);
+  await tapFile('g2', 'IGG2', made.id);
   assert.deepEqual(texts(start), ['gf']);
+  follows = null; // Instagram won't say: inviting is harmless
+  start = graphCalls.length;
+  await tapFile('g3', 'IGG3', made.id);
+  assert.equal(invites(start).length, 1);
+});
+
+test('Reminder AC2+AC3: goes once to people who went quiet; a message from them, a team reply, or a rule switched off stops it', async () => {
+  const { sendDueReminders } = require('../src/services/igAutomation');
+  const { body: made } = await commentRule('grem', { reminderHours: 20, reminderText: 'Any questions?' });
+  assert.equal(made.reminderHours, 20);
+  const conv = (id) => one('select *, extract(epoch from remind_at - now()) / 3600 as h from ig_conversations where ig_user_id = $1', [id]);
+  const due = () => pool.query('update ig_conversations set remind_at = now() - interval \'1 minute\' where remind_at is not null');
+  for (const id of ['IGR1', 'IGR2', 'IGR3']) await tapFile(`r${id}`, id, made.id);
+  assert.ok(Math.abs(Number((await conv('IGR1')).h) - 20) < 0.1);
+  let start = graphCalls.length;
+  await sendDueReminders();
+  assert.equal(posts(start).length, 0, 'not due yet');
+  await dm('r2b', 'IGR2', { text: 'thanks' });
+  assert.equal((await conv('IGR2')).remind_at, null);
+  const reply = await api(`/api/instagram/conversations/${(await conv('IGR3')).id}/reply`, tokenA, { method: 'POST', body: JSON.stringify({ channel: 'dm', text: 'Hello from the team' }) });
+  assert.ok(reply.ok, await reply.text());
+  assert.equal((await conv('IGR3')).remind_at, null);
+  await due();
+  start = graphCalls.length;
+  await Promise.all([sendDueReminders(), sendDueReminders()]);
+  assert.deepEqual(posts(start).map((c) => [c.body.recipient.id, c.body.message.text]), [['IGR1', 'Any questions?']]);
+  await tapFile('r4', 'IGR4', made.id);
+  await pool.query('update ig_rules set enabled = false where id = $1', [made.id]);
+  await due();
+  start = graphCalls.length;
+  await sendDueReminders();
+  assert.equal(posts(start).length, 0);
+  assert.equal((await conv('IGR4')).remind_at, null);
+});
+
+test('Reminder AC4: over 24 hours after their last message nothing is sent, and the reason is recorded', async () => {
+  const { sendDueReminders } = require('../src/services/igAutomation');
+  const { body: made } = await commentRule('glate', { reminderHours: 22 });
+  await tapFile('l1', 'IGL1', made.id);
+  await pool.query("update ig_conversations set remind_at = now(), last_inbound_at = now() - interval '25 hours' where ig_user_id = 'IGL1'");
+  const start = graphCalls.length;
+  await sendDueReminders();
+  assert.equal(posts(start).length, 0);
+  assert.match((await one("select reason from ig_sends where rule_id = $1 and status = 'skipped'", [made.id])).reason, /24 hours/);
+});
+
+const readyBody = { kind: 'fees', intro: 'Which course?', question: 'Choose:', numberText: 'Your number?', thanks: 'Thank you!',
+  options: [{ title: 'Spoken English', text: 'Rs 5,000' }, { title: 'Tally', text: 'Rs 8,000' }] };
+const ready = (body, token = tokenA) => api('/api/instagram/ready-made', token, { method: 'POST', body: JSON.stringify(body) });
+test('Ready-made AC5: a fees enquiry runs from a comment to the number, the thanks and the team alert', async () => {
+  const res = await ready(readyBody);
+  const { flow } = await res.json();
+  assert.equal(res.status, 201, JSON.stringify(flow));
+  assert.deepEqual(await one('select name, status, channel from automation_flows where id = $1', [flow.id]), { name: 'Fees enquiry', status: 'active', channel: 'instagram' });
+  assert.equal((await rule(tokenA, { name: 'fees', appliesTo: 'comment', keywords: ['feesplease'], action: 'start_flow', flowId: flow.id, priority: 95 })).status, 201);
+  const start = graphCalls.length;
+  await comment('c.ready1', 'IGF1', 'feesplease');
+  assert.deepEqual(texts(start), ['Which course?']);
+  await dm('f1', 'IGF1', { text: 'hi' });
+  assert.match(texts(start)[1], /^Choose:/);
+  await dm('f2', 'IGF1', { text: 'Tally', quick_reply: { payload: 'opt_2' } });
+  assert.deepEqual(texts(start).slice(2), ['Rs 8,000', 'Your number?']);
+  await dm('f3', 'IGF1', { text: '98765 22222' });
+  assert.deepEqual(texts(start).slice(4), ['Thank you!']);
+  const c = await one("select v.ai_handover_reason as why, c.phone from ig_conversations v join contacts c on c.id = v.contact_id where v.ig_user_id = 'IGF1'");
+  assert.equal(c.phone, '919876522222');
+  assert.match(c.why, /fees enquiry/);
+});
+
+test('Ready-made AC6: a demo works without answers, and typing something else still reaches the number question', async () => {
+  const { flow } = await (await ready({ ...readyBody, kind: 'demo', options: [{ title: 'Morning' }, { title: 'Evening' }] })).json();
+  await rule(tokenA, { name: 'demo', appliesTo: 'comment', keywords: ['demoplease'], action: 'start_flow', flowId: flow.id, priority: 95 });
+  const start = graphCalls.length;
+  await comment('c.ready2', 'IGF2', 'demoplease');
+  await dm('d1', 'IGF2', { text: 'yes' });
+  await dm('d2', 'IGF2', { text: 'sunday is better' });
+  assert.equal(texts(start)[2], 'Your number?');
+});
+
+test('Ready-made AC7: missing fees, two equal choices, a message too long and an unknown kind are refused', async () => {
+  for (const bad of [{ options: [{ title: 'A' }] }, { options: [{ title: 'A', text: 'x' }, { title: 'a', text: 'y' }] }, { intro: 'த'.repeat(400) }, { kind: 'x' }, { options: [] }]) {
+    assert.equal((await ready({ ...readyBody, ...bad })).status, 400, JSON.stringify(bad).slice(0, 80));
+  }
 });
 
 test('Gates AC3+AC4: the WhatsApp number is saved as a contact, then the file; a bad answer is asked once more, then the file goes; known people are not asked', async () => {
@@ -433,30 +501,29 @@ test('Gates AC3+AC4: the WhatsApp number is saved as a contact, then the file; a
   assert.match(texts(start)[2], /^gw\nhttps:/);
 });
 
-test('Gates AC5: follow, then number, then file, then the cards with buttons', async () => {
+test('Gates AC5: number, then file, then the cards with buttons, then the invitation', async () => {
   const cards = [{ title: 'What next?', buttons: [{ label: 'Free trial', value: 'https://auratel.in' }, { label: 'Chat on WhatsApp', value: 'https://wa.me/919000000000' }, { label: 'Talk to us', value: 'Talk to us' }] }];
-  const { r, body: made } = await commentRule('gall', { requireFollow: true, askWhatsapp: true, cards });
+  const { r, body: made } = await commentRule('gall', { inviteFollow: true, askWhatsapp: true, cards });
   assert.equal(r.status, 201, JSON.stringify(made));
   follows = false;
   const start = graphCalls.length;
   await tapFile('a1', 'IGA1', made.id);
-  follows = true;
-  await tapFile('a2', 'IGA1', made.id, 'wasi_follow:');
   await dm('a3', 'IGA1', { text: '+91 98765 11111' });
   const t = texts(start);
   assert.equal(t.length, 4, JSON.stringify(t));
-  assert.match(t[0], /follow us/);
-  assert.match(t[1], /WhatsApp number/);
-  assert.match(t[2], /^gall\n/);
-  assert.equal(t[3], 'What next?');
-  assert.deepEqual(posts(start)[3].body.message.attachment.payload.elements[0].buttons.map((b) => b.type), ['web_url', 'web_url', 'postback']);
+  assert.match(t[0], /WhatsApp number/);
+  assert.match(t[1], /^gall\n/);
+  assert.equal(t[2], 'What next?');
+  assert.match(t[3], /^Follow us for more/);
+  assert.deepEqual(posts(start)[2].body.message.attachment.payload.elements[0].buttons.map((b) => b.type), ['web_url', 'web_url', 'postback']);
   follows = null;
 });
 
-test('Gates AC6: follow, number and cards on a comment rule need a file', async () => {
+test('Gates AC6: number, invitation, reminder and cards on a comment rule need a file', async () => {
   const b = { name: 'nofile', appliesTo: 'comment', keywords: ['nofile'], action: 'private_reply', dmText: 'hi' };
   assert.equal((await rule(tokenA, { ...b, askWhatsapp: true })).status, 400);
-  assert.equal((await rule(tokenA, { ...b, requireFollow: true })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, inviteFollow: true })).status, 400);
+  assert.equal((await rule(tokenA, { ...b, reminderHours: 3 })).status, 400);
   assert.equal((await rule(tokenA, { ...b, cards: [{ title: 'x' }] })).status, 400);
 });
 

@@ -82,8 +82,7 @@ function fileOffer(ruleId, kind, dmText) {
 // word counts only for the latest offer in this conversation, until its file was sent.
 const tappedOffer = (event) => {
   const p = String(event.raw?.message?.quick_reply?.payload || '');
-  const prefix = [OFFER_PREFIX, FOLLOWED_PREFIX].find((x) => p.startsWith(x));
-  return prefix ? p.slice(prefix.length) : null;
+  return p.startsWith(OFFER_PREFIX) ? p.slice(OFFER_PREFIX.length) : null;
 };
 async function typedOffer(conversation, event) {
   if (!FLOW_KINDS.has(event.kind) || !event.text) return null;
@@ -98,47 +97,56 @@ async function typedOffer(conversation, event) {
   );
   return o && matchesTrigger(OFFER_WORD[o.kind], event.text) ? o.id : null;
 }
-// --- Steps before the file (build-docs/features/instagram-file-gates.md) ---
-// Follow check: only for the accounts Wasi has opened it to (comma-separated client ids).
-const followCheckAllowed = (clientId) => (process.env.IG_FOLLOW_CHECK_CLIENT_IDS || '').split(',').map((s) => s.trim()).includes(clientId);
+// --- Around the file (build-docs/features/instagram-file-gates.md, instagram-ready-made.md) ---
 const MAX_ASKS = 2; // then the file goes anyway: nobody gets stuck
-const FOLLOWED_PREFIX = 'wasi_follow:';
-const FOLLOWED_WORDS = ['followed', 'following', 'follow', 'done', 'yes'];
 const PENDING_MS = 24 * 3600 * 1000;
 const pendingOffer = (conversation) => {
   const p = conversation.pending_offer;
   return p && Date.now() - new Date(p.at).getTime() < PENDING_MS ? p : null;
 };
 const setPending = (id, p) => pool.query('update ig_conversations set pending_offer = $2 where id = $1', [id, p ? JSON.stringify({ ...p, at: new Date() }) : null]);
-
-// Sends what stands between this person and the file, or null when nothing does.
-async function askFirst(account, conversation, event, rule, req) {
-  const pending = pendingOffer(conversation);
-  const asks = (step) => (pending?.ruleId === rule.id && pending.step === step ? pending.asks : 0);
-  const ask = async (step, message) => {
-    const row = await instagram.send(account, { ...req, ...message });
-    if (row.status === 'sent') await setPending(conversation.id, { ruleId: rule.id, step, asks: asks(step) + 1 });
-    return row;
-  };
-  const past = pending?.ruleId === rule.id && pending.step === 'whatsapp'; // follow step already behind them
-  if (rule.require_follow && followCheckAllowed(account.client_id) && !past && asks('follow') < MAX_ASKS
-      && (await instagram.isFollower(account, conversation.ig_user_id)) === false) {
-    const text = asks('follow') ? 'We can\'t see your follow yet. Please follow us, then tap the button again.' : rule.follow_text || DEFAULT_FOLLOW_TEXT;
-    return ask('follow', {
-      body: `${text}\n\nhttps://www.instagram.com/${account.username}/\n\nThen tap the button or reply "done".`,
-      quickReplies: [{ title: 'I\'ve followed', payload: `${FOLLOWED_PREFIX}${rule.id}` }],
-    });
-  }
-  if (rule.ask_whatsapp && !conversation.whatsapp_phone && !conversation.contact_id) {
-    const got = asks('whatsapp') ? await igFlowSteps().captureWhatsappNumber(pool, account.client_id, conversation, event.text) : null;
-    if ((!got || got.outcome === 'invalid') && asks('whatsapp') < MAX_ASKS) {
-      return ask('whatsapp', { body: got ? igFlowSteps().DEFAULT_RETRY : rule.whatsapp_text || DEFAULT_WHATSAPP_TEXT });
-    }
-  }
-  return null;
-}
-const DEFAULT_FOLLOW_TEXT = 'One small step first: please follow us to get your file.';
 const DEFAULT_WHATSAPP_TEXT = 'Please send your WhatsApp number to get your file. We may message you there.';
+const DEFAULT_INVITE_TEXT = 'Follow us for more like this.';
+const DEFAULT_REMINDER_TEXT = 'Did you get a chance to look at it? Reply here if you have any questions.';
+
+// Asks for the WhatsApp number when the rule wants it, or null when the file can go.
+async function askFirst(account, conversation, event, rule, req) {
+  if (!rule.ask_whatsapp || conversation.whatsapp_phone || conversation.contact_id) return null;
+  const pending = pendingOffer(conversation);
+  const asks = pending?.ruleId === rule.id ? pending.asks : 0;
+  const got = asks ? await igFlowSteps().captureWhatsappNumber(pool, account.client_id, conversation, event.text) : null;
+  if ((got && got.outcome !== 'invalid') || asks >= MAX_ASKS) return null;
+  const row = await instagram.send(account, { ...req, body: got ? igFlowSteps().DEFAULT_RETRY : rule.whatsapp_text || DEFAULT_WHATSAPP_TEXT });
+  if (row.status === 'sent') await setPending(conversation.id, { ruleId: rule.id, step: 'whatsapp', asks: asks + 1 });
+  return row;
+}
+
+// After the file: invite people who don't follow yet. Never a condition for the file:
+// Meta's spam policy forbids requiring a follow to get content.
+async function inviteToFollow(account, conversation, rule, req) {
+  if (!rule.invite_follow || (await instagram.isFollower(account, conversation.ig_user_id)) === true) return;
+  await instagram.send(account, { ...req, body: `${rule.invite_text || DEFAULT_INVITE_TEXT}\n\nhttps://www.instagram.com/${account.username}/` });
+}
+
+// One reminder to people who got the file and then went quiet. A message from them or a
+// reply from the team clears remind_at (instagramService). Claimed before sending: at most once.
+async function sendDueReminders() {
+  const { rows } = await pool.query(
+    `with due as (select id, remind_rule_id from ig_conversations where remind_at <= now() order by remind_at limit 20 for update skip locked)
+     update ig_conversations c set remind_at = null, remind_rule_id = null from due where c.id = due.id returning c.*, due.remind_rule_id as rule_id`
+  );
+  for (const { rule_id: ruleId, ...conversation } of rows) {
+    try {
+      const { rows: [rule] } = await pool.query('select id, reminder_text from ig_rules where id = $1 and client_id = $2 and enabled and reminder_hours is not null', [ruleId, conversation.client_id]);
+      const { rows: [account] } = await pool.query('select * from ig_accounts where id = $1', [conversation.account_id]);
+      if (!rule || !account) continue;
+      const req = { channel: 'dm', body: rule.reminder_text || DEFAULT_REMINDER_TEXT, conversation, source: 'rule', ruleId: rule.id };
+      const why = await limitReason(account.client_id, await getSettings(account.client_id), conversation.id, { perAuthor: false });
+      if (why) await instagram.record(account, req, 'skipped', { reason: why }); else await instagram.send(account, req);
+    } catch (err) { console.error('instagram: reminder failed', { conversation: conversation.id, error: err.message }); }
+  }
+  return rows.length;
+}
 
 async function sendOfferedFile(account, conversation, event, ruleId, settings, { tapped }) {
   const { rows: [rule] } = await pool.query('select * from ig_rules where client_id = $1 and id::text = $2 and file_id is not null', [account.client_id, ruleId]);
@@ -152,6 +160,10 @@ async function sendOfferedFile(account, conversation, event, ruleId, settings, {
     if (row.status === 'sent') {
       await setPending(conversation.id, null);
       if (rule.cards?.length) await sendRuleCards(account, req, rule.cards);
+      await inviteToFollow(account, conversation, rule, req);
+      if (rule.reminder_hours) {
+        await pool.query('update ig_conversations set remind_at = now() + make_interval(hours => $2::int), remind_rule_id = $3 where id = $1', [conversation.id, rule.reminder_hours, rule.id]);
+      }
     }
   }
   return row.status === 'sent' ? undefined : flagForHuman(conversation.id, 'Asked for a file that could not be sent');
@@ -434,11 +446,9 @@ async function automate({ account, conversation, event }) {
     flowActive = r.active;
     if (r.active && r.outcome.handled) return undefined;
   }
-  // Waiting for their number: whatever they type next is the answer. Waiting for the follow:
-  // only words like "done" (or the file's word, below) count; anything else goes on as usual.
+  // Waiting for their number: whatever they type next is the answer.
   const pending = pendingOffer(conversation);
-  if (pending && event.text && FLOW_KINDS.has(event.kind)
-      && (pending.step === 'whatsapp' || FOLLOWED_WORDS.some((w) => matchesTrigger(w, event.text)))) {
+  if (pending && event.text && FLOW_KINDS.has(event.kind)) {
     return sendOfferedFile(account, conversation, event, pending.ruleId, settings, { tapped: false });
   }
   const offered = await typedOffer(conversation, event);
@@ -458,4 +468,4 @@ async function automate({ account, conversation, event }) {
 
 instagram.NEW_EVENT_HOOKS.push(automate);
 
-module.exports = { automate, matchRule, fileOffer, followCheckAllowed, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };
+module.exports = { automate, matchRule, fileOffer, sendDueReminders, blockedWord, getSettings, limitReason, replyWithAi, settle, DEFAULT_SETTINGS };

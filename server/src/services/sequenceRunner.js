@@ -10,6 +10,7 @@ const chatsRepo = require('../repositories/chatsRepo');
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactAttributeValuesRepo = require('../repositories/contactAttributeValuesRepo');
 const messagingService = require('./messagingService');
+const igAutomation = require('./igAutomation');
 const { resolveParamValues, buildTemplateComponents } = require('../utils/templateParamMapping');
 
 const { MessagingError } = messagingService;
@@ -111,6 +112,8 @@ async function processEnrolment(row, now = new Date()) {
 }
 
 async function tick() {
+  // Instagram reminders share this 30 s tick (instagram-ready-made.md).
+  await igAutomation.sendDueReminders().catch((err) => console.error('sequenceRunner: Instagram reminders failed:', err.message));
   let batch;
   try {
     batch = await sequencesRepo.claimDue(pool, BATCH_SIZE);

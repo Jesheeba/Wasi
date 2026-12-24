@@ -1,3 +1,8 @@
+## feat(instagram-ready-made): follow invitation, reminder and ready-made Instagram flows (2026-12-25)
+- "They must follow you first" is gone (Meta's spam policy forbids it); an invitation to follow can be sent after the file instead.
+- One optional reminder, 1-20 hours after the file, to people who went quiet.
+- Instagram > Rules starts with three ready-made flows: Send a PDF, Fees enquiry, Book a demo. Migration 160.
+
 ## feat(instagram-file-gates): follow, WhatsApp number and buttons around a comment rule's file (2026-12-24)
 - Before the file: "they must follow you first" (opened per account, Auratel first) and "ask for their WhatsApp number" (saved as a contact). After it: cards with up to 3 buttons. Each step asks at most twice, then the file is sent. Migration 159.
 

@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261224a" />
+  <link rel="stylesheet" href="index.css?v=20261225a" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1271,6 +1271,11 @@
                 </div>
                 <button type="button" class="btn-primary btn-auto" id="ig-rule-new"><i data-lucide="plus" class="icon-14"></i> New rule</button>
               </div>
+              <div class="ig-ready" role="group" aria-label="Start with a ready-made flow">
+                <button type="button" class="ig-ready-card" data-ig-ready="pdf"><strong>Send a PDF</strong><span>They comment a word, get your PDF in a DM, then an invitation to follow you.</span></button>
+                <button type="button" class="ig-ready-card" data-ig-ready="fees"><strong>Fees enquiry</strong><span>They choose a course, see its fees and share their WhatsApp number.</span></button>
+                <button type="button" class="ig-ready-card" data-ig-ready="demo"><strong>Book a demo</strong><span>They pick a time that suits them and your team confirms it.</span></button>
+              </div>
               <form class="ig-rule-form" id="ig-rule-form" hidden novalidate>
                 <h3 class="ig-form-title" id="ig-rule-form-title">New rule</h3>
                 <div class="ig-form-grid">
@@ -1327,17 +1332,21 @@
                   <input id="ig-rule-qr" class="form-input" placeholder="Fees, Batch timings, Talk to a person" aria-describedby="ig-rule-qr-hint">
                   <p class="form-hint" id="ig-rule-qr-hint">Separate with commas. Up to 13 buttons, 20 characters each. Shown under the reply; a tap sends that word back, so other rules can answer it. Not shown on Instagram on a computer.</p></div>
                 <fieldset class="form-group ig-cards" id="ig-rule-gates-group">
-                  <legend class="form-label">Before the file is sent (optional)</legend>
-                  <div id="ig-rule-follow-box">
-                    <label class="ig-check"><input type="checkbox" id="ig-rule-follow"> They must follow you first</label>
-                    <div class="form-group" id="ig-rule-follow-more"><label class="form-label" for="ig-rule-follow-text">What to say if they don't follow yet</label>
-                      <textarea id="ig-rule-follow-text" class="form-input" rows="2" maxlength="600" placeholder="One small step first: please follow us to get your file."></textarea>
-                      <p class="form-hint">Your profile link and an "I've followed" button are added. After asking twice, the file is sent anyway.</p></div>
-                  </div>
+                  <legend class="form-label">Around the file (optional)</legend>
                   <label class="ig-check"><input type="checkbox" id="ig-rule-wa"> Ask for their WhatsApp number</label>
                   <div class="form-group" id="ig-rule-wa-more"><label class="form-label" for="ig-rule-wa-text">What to ask</label>
                     <textarea id="ig-rule-wa-text" class="form-input" rows="2" maxlength="600" placeholder="Please send your WhatsApp number to get your file. We may message you there."></textarea>
                     <p class="form-hint">Saved as a contact in Wasi. This is not permission for marketing messages: their opt-in stays "unknown". After asking twice, the file is sent anyway.</p></div>
+                  <label class="ig-check"><input type="checkbox" id="ig-rule-invite"> After the file, invite them to follow you</label>
+                  <div class="form-group" id="ig-rule-invite-more"><label class="form-label" for="ig-rule-invite-text">Invitation</label>
+                    <textarea id="ig-rule-invite-text" class="form-input" rows="2" maxlength="600" placeholder="Follow us for more like this."></textarea>
+                    <p class="form-hint">Your profile link is added. People who already follow you don't get it. Everyone gets the file: Instagram does not allow making a follow a condition.</p></div>
+                  <label class="ig-check"><input type="checkbox" id="ig-rule-remind"> Send one reminder if they go quiet</label>
+                  <div class="form-group" id="ig-rule-remind-more"><label class="form-label" for="ig-rule-remind-hours">Send it after</label>
+                    <select id="ig-rule-remind-hours" class="form-input"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="20">20 hours</option></select>
+                    <label class="form-label" for="ig-rule-remind-text">Reminder</label>
+                    <textarea id="ig-rule-remind-text" class="form-input" rows="2" maxlength="1000" placeholder="Did you get a chance to look at it? Reply here if you have any questions."></textarea>
+                    <p class="form-hint">Not sent if they write to you or your team replies first. Instagram allows messages only within 24 hours of their last one.</p></div>
                 </fieldset>
                 <fieldset class="form-group ig-cards" id="ig-rule-cards-group">
                   <legend class="form-label">Cards (optional)</legend>
@@ -4071,6 +4080,36 @@
     </div>
   </div>
 
+  <!-- Ready-made Instagram flows (instagram-ready-made.md) -->
+  <div id="modal-ig-ready" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="ig-ready-title">Fees enquiry</h3>
+        <button class="close-modal-btn" data-close-modal="modal-ig-ready" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="ig-ready-form" novalidate>
+        <div class="drawer-content">
+        <p class="note note-tight">Change anything you like. Next, you choose the post and the words that start it.</p>
+        <div class="form-group"><label class="form-label" for="ig-ready-intro">First message</label>
+          <textarea id="ig-ready-intro" class="form-input" rows="2" maxlength="1000" aria-describedby="ig-ready-intro-hint"></textarea>
+          <p class="form-hint" id="ig-ready-intro-hint">After a comment, Instagram allows one text message. The rest follows when they reply.</p></div>
+        <div class="form-group"><label class="form-label" for="ig-ready-question">Question</label>
+          <textarea id="ig-ready-question" class="form-input" rows="2" maxlength="900"></textarea></div>
+        <div id="ig-ready-options"></div>
+        <div class="form-group"><label class="form-label" for="ig-ready-number">Ask for their WhatsApp number</label>
+          <textarea id="ig-ready-number" class="form-input" rows="2" maxlength="1000"></textarea></div>
+        <div class="form-group"><label class="form-label" for="ig-ready-thanks">Last message</label>
+          <textarea id="ig-ready-thanks" class="form-input" rows="2" maxlength="1000"></textarea>
+          <p class="form-hint">Your team is then alerted and the chat shows under Needs a person.</p></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-modal="modal-ig-ready">Cancel</button>
+          <button type="submit" class="btn-primary btn-auto" id="ig-ready-save">Next: choose the post</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Bulk sequence (mc-5): add selected contacts to, or remove them from, a sequence. -->
   <div id="modal-bulk-sequence" class="modal-overlay">
     <div class="modal-box">
@@ -4250,7 +4289,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261224b"></script>
+  <script src="app.js?v=20261225a"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

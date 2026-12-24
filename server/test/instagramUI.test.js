@@ -254,7 +254,7 @@ test('UI: rule form: new rules start as DM rules with a File field; comment rule
   await page.close();
 });
 
-test('UI: rule form: steps before the file show only with a file, save, and the follow step only where Wasi opened it', async () => {
+test('UI: rule form: number, invitation, reminder and cards show only with a file and save', async () => {
   const client = (await pool.query("select client_id from ig_accounts limit 1")).rows[0].client_id;
   const file = (await pool.query("insert into ig_files (client_id, storage_path, file_name, mime, kind, bytes) values ($1, 'x', 'Guide.pdf', 'application/pdf', 'file', 1200) returning id", [client])).rows[0].id;
   await pool.query("insert into ig_rules (client_id, name, applies_to, keywords, action, dm_text, file_id) values ($1, 'Guide', 'comment', '{guide}', 'private_reply', 'Hi', $2)", [client, file]);
@@ -264,28 +264,52 @@ test('UI: rule form: steps before the file show only with a file, save, and the 
     await page.locator('#ig-rules-tbody tr', { hasText: 'Guide.pdf' }).locator('[data-ig-rule-edit]').click();
     return page;
   };
-  let page = await edit();
-  assert.equal(await page.isVisible('#ig-rule-wa'), true);
-  assert.equal(await page.isVisible('#ig-rule-follow'), false);
-  await page.click('#ig-rule-file-remove');
-  assert.equal(await page.isVisible('#ig-rule-wa'), false);
-  await page.close();
-  process.env.IG_FOLLOW_CHECK_CLIENT_IDS = client;
+  const page = await edit();
   try {
-    page = await edit();
-    assert.equal(await page.isVisible('#ig-rule-follow-text'), false);
-    await page.check('#ig-rule-follow');
-    await page.fill('#ig-rule-follow-text', 'Follow first');
+    for (const id of ['invite', 'remind', 'wa']) assert.equal(await page.isVisible(`#ig-rule-${id}-text`), false);
+    await page.check('#ig-rule-invite');
+    await page.fill('#ig-rule-invite-text', 'Follow for more');
+    await page.check('#ig-rule-remind');
+    await page.selectOption('#ig-rule-remind-hours', '3');
     await page.check('#ig-rule-wa');
     await page.click('#ig-rule-card-add');
     await page.fill('#ig-card-title-0', 'What next?');
     await page.fill('#ig-card-btn-0', 'Free trial | https://auratel.in');
     await page.click('#ig-rule-form button[type="submit"]');
     await page.getByText('Asks for WhatsApp number').waitFor();
-    const row = (await pool.query("select require_follow, follow_text, ask_whatsapp, cards from ig_rules where name = 'Guide'")).rows[0];
-    assert.deepEqual([row.require_follow, row.follow_text, row.ask_whatsapp, row.cards[0].title], [true, 'Follow first', true, 'What next?']);
+    await page.getByText('Reminder if quiet').waitFor();
+    const row = (await pool.query("select invite_follow, invite_text, reminder_hours, ask_whatsapp, cards from ig_rules where name = 'Guide'")).rows[0];
+    assert.deepEqual([row.invite_follow, row.invite_text, row.reminder_hours, row.ask_whatsapp, row.cards[0].title], [true, 'Follow for more', 3, true, 'What next?']);
+    await page.locator('#ig-rules-tbody tr', { hasText: 'Guide.pdf' }).locator('[data-ig-rule-edit]').click();
+    assert.equal(await page.inputValue('#ig-rule-remind-hours'), '3');
+    await page.click('#ig-rule-file-remove');
+    assert.equal(await page.isVisible('#ig-rule-wa'), false);
     await page.close();
-  } finally { delete process.env.IG_FOLLOW_CHECK_CLIENT_IDS; await pool.query("delete from ig_rules where name = 'Guide'"); }
+  } finally { await pool.query("delete from ig_rules where name = 'Guide'"); }
+});
+
+test('UI: ready-made flows: Send a PDF fills the rule; Fees enquiry asks for the fees, creates the flow and opens its rule', async () => {
+  const page = await openIg(tokenOwner);
+  await page.click('#ig-tab-rules');
+  await page.click('[data-ig-ready="pdf"]');
+  assert.equal(await page.inputValue('#ig-rule-applies'), 'comment');
+  assert.equal(await page.inputValue('#ig-rule-keywords'), 'pdf, guide');
+  assert.equal(await page.isChecked('#ig-rule-invite'), true);
+  await page.click('#ig-rule-cancel');
+  await page.click('[data-ig-ready="fees"]');
+  await page.locator('#modal-ig-ready.open').waitFor();
+  await page.fill('#ig-ready-opt-0', 'Tally');
+  await page.click('#ig-ready-save');
+  await page.getByText('Write the fees for every course').waitFor();
+  await page.fill('#ig-ready-ans-0', 'Rs 8,000');
+  await page.click('#ig-ready-save');
+  await page.waitForFunction(() => document.getElementById('ig-rule-flow').selectedOptions[0]?.textContent === 'Fees enquiry');
+  assert.equal(await page.isVisible('#ig-rule-form'), true);
+  assert.equal(await page.inputValue('#ig-rule-do'), 'flow');
+  await page.click('#ig-rule-form button[type="submit"]');
+  await page.locator('#ig-rules-tbody tr', { hasText: 'Fees enquiry' }).waitFor();
+  await pool.query("delete from ig_rules where name = 'Fees enquiry'");
+  await page.close();
 });
 
 test('UI: rule form: extra replies and DMs save, show in the list, reload in Edit and can be removed', async () => {

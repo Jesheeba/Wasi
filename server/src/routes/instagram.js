@@ -354,6 +354,7 @@ router.get('/files/:id', anyRole, asyncHandler(async (req, res) => {
 
 // --- IG2/IG3: rules, settings (Owner/Admin/Manager) ---
 const igAutomation = require('../services/igAutomation');
+const igReadyMade = require('../services/igReadyMade');
 const aiConfig = require('../services/aiAgent/config');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 
@@ -372,8 +373,10 @@ const ruleBody = z.object({
   dmText: optText(1000),
   replyVariants: variants(2200),
   dmVariants: variants(1000),
-  requireFollow: z.boolean().default(false),
-  followText: optText(600),
+  inviteFollow: z.boolean().default(false),
+  inviteText: optText(600),
+  reminderHours: z.number().int().min(1).max(22).nullish().transform((v) => v || null),
+  reminderText: optText(1000),
   askWhatsapp: z.boolean().default(false),
   whatsappText: optText(600),
   fileId: z.string().uuid().nullish().transform((v) => v || null),
@@ -406,7 +409,7 @@ const ruleBody = z.object({
   if (r.action === 'public_reply' && r.fileId) issue('fileId', 'A file goes by DM. Choose a reply that includes a DM.');
   if (forComment && r.quickReplies) issue('quickReplies', 'Quick-reply buttons work only in DM and story-reply rules.');
   if (forComment && r.cards && !r.fileId) issue('cards', 'On a comment rule, cards go out after the file. Attach a file first.');
-  if ((r.requireFollow || r.askWhatsapp) && !(forComment && r.fileId)) issue('fileId', 'Attach a file: people follow or share their number to get it.');
+  if ((r.inviteFollow || r.askWhatsapp || r.reminderHours) && !(forComment && r.fileId)) issue('fileId', 'Attach a file: the number question, follow invitation and reminder go around it.');
   if (!forComment && r.quickReplies && !r.replyText) issue('quickReplies', 'Quick-reply buttons need a reply text to go with.');
   // Cards do not show on Instagram on a computer: the text is what those people see.
   if (!forComment && r.cards && !r.replyText) issue('replyText', 'Write a reply text too: cards do not show on Instagram on a computer.');
@@ -419,6 +422,8 @@ const ruleBody = z.object({
   if (r.action === 'dm_reply' && !r.replyText && !r.fileId) issue('replyText', 'Write the reply or attach a file.');
   if (['private_reply', 'both'].includes(r.action) && !r.dmText) issue('dmText', 'Write the private reply (sent by DM).');
   const tooLong = (t) => t && Buffer.byteLength(t, 'utf8') > instagram.LIMITS.dm;
+  // The invitation also carries the profile link.
+  if (tooLong(r.whatsappText) || tooLong(r.reminderText) || tooLong(r.inviteText && `${r.inviteText}${'x'.repeat(70)}`)) issue('reminderText', `A message is too long: Instagram allows ${instagram.LIMITS.dm} bytes in a DM (about 330 Tamil characters).`);
   if (r.replyVariants && !r.replyText) issue('replyText', 'Write the first reply too.');
   if (r.replyVariants && r.action === 'private_reply') issue('replyVariants', 'This rule sends no public reply.');
   if (r.dmVariants && !['private_reply', 'both'].includes(r.action)) issue('dmVariants', 'This rule sends no DM after a comment.');
@@ -447,14 +452,13 @@ async function checkRuleFlow(req, b) {
 function normaliseRule(b) {
   const out = { ...b };
   if (out.appliesTo === 'story_mention') out.keywords = ['*'];
-  if (out.action === 'start_flow') Object.assign(out, { replyText: null, dmText: null, replyVariants: null, dmVariants: null, requireFollow: false, askWhatsapp: false, fileId: null, quickReplies: null, cards: null });
+  if (out.action === 'start_flow') Object.assign(out, { replyText: null, dmText: null, replyVariants: null, dmVariants: null, inviteFollow: false, askWhatsapp: false, reminderHours: null, fileId: null, quickReplies: null, cards: null });
   else out.flowId = null;
   return out;
 }
 
 // The file must be this client's own.
 async function checkRuleFile(req, b) {
-  if (b.requireFollow && !igAutomation.followCheckAllowed(req.clientId)) return 'The follow check is not open for your account yet. Ask Wasi support.';
   if (b.fileId) {
     const { rows } = await req.db.query('select id, kind from ig_files where client_id = $1 and id = $2', [req.clientId, b.fileId]);
     if (!rows[0]) return 'That file was not found. Upload it again.';
@@ -475,14 +479,14 @@ const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file
   from ig_rules r left join ig_files f on f.id = r.file_id left join automation_flows fl on fl.id = r.flow_id where r.client_id = $1`;
 const ruleView = (r) => ({
   id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
-  replyText: r.reply_text, dmText: r.dm_text, replyVariants: r.reply_variants, dmVariants: r.dm_variants, requireFollow: r.require_follow, followText: r.follow_text, askWhatsapp: r.ask_whatsapp, whatsappText: r.whatsapp_text, enabled: r.enabled, priority: r.priority,
+  replyText: r.reply_text, dmText: r.dm_text, replyVariants: r.reply_variants, dmVariants: r.dm_variants, inviteFollow: r.invite_follow, inviteText: r.invite_text, reminderHours: r.reminder_hours, reminderText: r.reminder_text, askWhatsapp: r.ask_whatsapp, whatsappText: r.whatsapp_text, enabled: r.enabled, priority: r.priority,
   quickReplies: r.quick_replies || null, cards: r.cards || null,
   flowId: r.flow_id || null, // sent back unchanged by the list's on/off switch
   flow: r.flow_id ? { id: r.flow_id, name: r.flow_name, status: r.flow_status } : null,
   file: r.file_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
 });
 const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId,
-  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId, b.replyVariants, b.dmVariants, b.requireFollow, b.followText, b.askWhatsapp, b.whatsappText];
+  b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId, b.replyVariants, b.dmVariants, b.inviteFollow, b.inviteText, b.askWhatsapp, b.whatsappText, b.reminderHours, b.reminderText];
 async function parseRule(req) {
   const b = normaliseRule(ruleBody.parse(req.body));
   return { b, error: (await checkRuleFile(req, b)) || (await checkRuleFlow(req, b)) };
@@ -491,7 +495,23 @@ const oneRule = async (req, id) => (await req.db.query(`${RULES_SQL} and r.id = 
 
 router.get('/rules', managers, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(`${RULES_SQL} order by r.priority desc, r.created_at`, [req.clientId]);
-  res.json({ rules: rows.map(ruleView), followCheck: igAutomation.followCheckAllowed(req.clientId) });
+  res.json({ rules: rows.map(ruleView) });
+}));
+
+// Ready-made flows (instagram-ready-made.md): a filled-in form becomes an active flow; the
+// page then opens the rule that starts it.
+const dmText = (max) => z.string().trim().min(1).max(max).refine((t) => Buffer.byteLength(t, 'utf8') <= max, 'A message is too long for Instagram (about 330 Tamil characters).');
+const readyBody = z.object({
+  kind: z.enum(Object.keys(igReadyMade.KINDS)),
+  intro: dmText(1000), question: dmText(900), numberText: dmText(1000), thanks: dmText(1000),
+  options: z.array(z.object({ title: z.string().trim().min(1).max(instagram.QUICK_REPLY.title), text: dmText(1000).nullish() })).min(1).max(3),
+}).superRefine((b, ctx) => {
+  const bad = (message) => ctx.addIssue({ code: 'custom', path: ['options'], message });
+  if (new Set(b.options.map((o) => o.title.toLowerCase())).size !== b.options.length) bad('Two choices have the same name.');
+  if (b.kind === 'fees' && b.options.some((o) => !o.text)) bad('Write the fees for every choice.');
+});
+router.post('/ready-made', managers, asyncHandler(async (req, res) => {
+  res.status(201).json({ flow: await igReadyMade.create(req.db, req.clientId, readyBody.parse(req.body)) });
 }));
 
 router.post('/rules', managers, asyncHandler(async (req, res) => {
@@ -500,8 +520,8 @@ router.post('/rules', managers, asyncHandler(async (req, res) => {
   const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
   if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
   const { rows } = await req.db.query(
-    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards, flow_id, reply_variants, dm_variants, require_follow, follow_text, ask_whatsapp, whatsapp_text)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) returning id`,
+    `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards, flow_id, reply_variants, dm_variants, invite_follow, invite_text, ask_whatsapp, whatsapp_text, reminder_hours, reminder_text)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) returning id`,
     [req.clientId, ...ruleParams(b)]
   );
   res.status(201).json(ruleView(await oneRule(req, rows[0].id)));
@@ -514,7 +534,7 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
        dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, flow_id = $15, reply_variants = $16, dm_variants = $17,
-       require_follow = $18, follow_text = $19, ask_whatsapp = $20, whatsapp_text = $21, updated_at = now()
+       invite_follow = $18, invite_text = $19, ask_whatsapp = $20, whatsapp_text = $21, reminder_hours = $22, reminder_text = $23, updated_at = now()
      where client_id = $1 and id = $2 returning id`,
     [req.clientId, req.params.id, ...ruleParams(b)]
   );

@@ -3805,3 +3805,10 @@ a.ig-file { text-decoration: none; }
 
 /* Instagram-only plan (build-docs/features/instagram-plans.md) */
 .plan-hidden, .nav-item[hidden], .sec-nav-item[hidden], #ig-see-plans[hidden] { display: none !important; }
+
+/* Ready-made Instagram flows */
+.ig-ready { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.ig-ready-card { display: flex; flex-direction: column; gap: 4px; padding: 12px; text-align: left; font: inherit; color: var(--text); background: var(--bg-card); border: 1px solid var(--border-control); border-radius: var(--r-md); cursor: pointer; }
+.ig-ready-card span { font-size: 0.875rem; color: var(--text-muted); }
+.ig-ready-card:hover { border-color: var(--brand-dark); background: var(--brand-soft); }
+.ig-ready-card:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }

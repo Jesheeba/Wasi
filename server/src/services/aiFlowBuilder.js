@@ -495,5 +495,5 @@ async function recordCall(db, { clientId, actorType, actorId, outcome, flowId = 
 module.exports = {
   NODE_TYPES,
   MODEL, SCHEMA, featureEnabled, resolveApiKey, monthlyUsage, loadContext, buildRequest, buildChangeRequest, draftWithModel,
-  checkDraft, toNodeConfig, fromNodeConfig, flowAsDraft, diffDrafts, saveDraft, recordCall,
+  checkDraft, layout, toNodeConfig, fromNodeConfig, flowAsDraft, diffDrafts, saveDraft, recordCall,
 };

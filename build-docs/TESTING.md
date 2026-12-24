@@ -1,5 +1,9 @@
 # Testing
 
+## instagram-ready-made, 2026-12-25
+- `instagramFiles.test.js` (AC1-AC7) and `instagramUI.test.js` (AC8). Meta and storage faked.
+- Found: with everything on, one person uses up to 7 automatic replies, and the default limit is 30 an hour. Tests raise the limit; clients are told in the feature doc.
+
 ## instagram-file-gates, 2026-12-24
 - `instagramFiles.test.js` "Gates AC1-AC6" (22 in the file) and the rule form test in `instagramUI.test.js` (AC7). Meta and storage faked.
 - Regression: instagramRich, igAutomation, instagram, mc6InstagramFlows, mc6bInstagramContactLink, instagramUI.

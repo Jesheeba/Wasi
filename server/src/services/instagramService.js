@@ -218,6 +218,7 @@ async function upsertConversation(account, ev) {
      on conflict (account_id, ig_user_id) do update set
        handle = coalesce(excluded.handle, ig_conversations.handle),
        last_inbound_at = greatest(ig_conversations.last_inbound_at, excluded.last_inbound_at),
+       remind_at = case when excluded.last_inbound_at is null then ig_conversations.remind_at end, -- they wrote: no reminder
        last_activity_at = now()
      returning *`,
     [account.client_id, account.id, ev.authorId, ev.authorHandle, messaging ? (ev.occurredAt || new Date()) : null]
@@ -386,7 +387,7 @@ async function send(account, original) {
     }
     const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
     const convId = row.conversation_id;
-    if (convId && req.source === 'human') await pool.query(`update ig_conversations set last_human_reply_at = now(), ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
+    if (convId && req.source === 'human') await pool.query(`update ig_conversations set last_human_reply_at = now(), remind_at = null, ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
     return row;
   } catch (err) {
     await markIfTokenDead(account, err);
