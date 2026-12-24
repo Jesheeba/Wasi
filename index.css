@@ -240,7 +240,13 @@ html.booting #app-shell { visibility: hidden; }
   display: flex;
   height: 100vh;
   width: 100vw;
+  /* clip, not only hidden: a hidden box (and the window behind it) can still
+     be scrolled by focusing something below the fold, which pushed the whole
+     app off the top with no scrollbar to come back. position: relative makes
+     the clip cover absolutely positioned children such as .sr-only inputs. */
+  position: relative;
   overflow: hidden;
+  overflow: clip;
   /* Reserves space for #sendability-banner (border-box, via the global
      `* { box-sizing: border-box }` rule) instead of the banner overlapping
      content - see .main-wrapper/.main-content below, which switch from a
@@ -1007,6 +1013,7 @@ html.booting #app-shell { visibility: hidden; }
 /* Page Views */
 .view-container {
   display: none;
+  position: relative; /* hidden inputs belong to the page's own scroll area, not the window */
   height: 100%;
   overflow-y: auto;
 }

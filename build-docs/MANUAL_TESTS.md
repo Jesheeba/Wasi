@@ -18,6 +18,11 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 87. Attach file no longer blanks the page (after deploy, no migration)
+1. Refresh Wasi once. Instagram > Rules > New rule, scroll down, "Attach file", choose a PDF: the page stays where it was.
+2. While it uploads the button reads "Uploading file..."; then the file name shows and "Save rule" works.
+3. Edit the saved rule: the PDF is still attached.
+
 ## 86. PDF from an Instagram comment rule (after deploy)
 1. Instagram > Rules > New rule: comments on a post, a keyword, reply "By DM only", a DM text, attach a PDF, save.
 2. Comment the keyword from another Instagram account: a DM arrives (check Message requests). Note whether the "Send me the PDF" button shows (Meta does not document it).

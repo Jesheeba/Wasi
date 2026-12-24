@@ -13607,18 +13607,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const picked = e.target.files[0];
     e.target.value = '';
     if (!picked) return;
-    const pick = document.getElementById('ig-rule-file-pick');
-    pick.setAttribute('aria-busy', 'true');
+    // Saving waits for the upload, or the rule would be saved without its file.
+    // A form closed or reopened meanwhile must not receive this file.
+    const upload = {};
+    igRules.upload = upload;
+    igRuleUploading(picked.name);
     try {
       const body = new FormData();
       body.append('file', picked);
-      igRules.file = await authFetch('/api/instagram/files', { method: 'POST', body });
-      showIgRuleFile();
-    } catch (err) { reportError(err); } finally { pick.removeAttribute('aria-busy'); }
+      const file = await authFetch('/api/instagram/files', { method: 'POST', body });
+      if (igRules.upload === upload) igRules.file = file;
+    } catch (err) { if (igRules.upload === upload) reportError(err); }
+    if (igRules.upload === upload) { igRuleUploading(null); showIgRuleFile(); }
   });
+
+  function igRuleUploading(name) {
+    if (!name) igRules.upload = null;
+    const pick = document.getElementById('ig-rule-file-pick');
+    const save = document.getElementById('ig-rule-save');
+    document.getElementById('ig-rule-file-input').disabled = !!name;
+    save.disabled = !!name;
+    save.textContent = name ? 'Uploading file...' : 'Save rule';
+    if (name) pick.setAttribute('aria-busy', 'true'); else pick.removeAttribute('aria-busy');
+  }
 
   async function openIgRuleForm(rule) {
     igRules.editing = rule || null;
+    igRuleUploading(null);
     const r = rule || { name: '', appliesTo: 'dm', mediaId: null, keywords: [], action: 'both', replyText: '', dmText: '', enabled: true, priority: 0, file: null };
     igRules.file = r.file || null;
     showIgRuleFile();

@@ -283,6 +283,77 @@ test('UI: rule form: extra replies and DMs save, show in the list, reload in Edi
   await page.close();
 });
 
+// Reported 2026-12-24: attaching a PDF to a comment/DM rule left the app pushed
+// off the top with a blank page under it. The hidden file input was laid out
+// against the window, so focusing it scrolled the window, which has no scrollbar.
+test('UI: attaching a file never scrolls the app off the screen; no page can', async () => {
+  const page = await openIg(tokenOwner);
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await page.click('#ig-tab-rules');
+  await page.click('#ig-rule-new');
+  const chooser = page.waitForEvent('filechooser');
+  await page.click('#ig-rule-file-pick');
+  await chooser;
+  const shift = () => page.evaluate(() => ({ window: window.scrollY + document.body.scrollTop, shell: document.getElementById('app-shell').getBoundingClientRect().top }));
+  await page.focus('#ig-rule-file-input');
+  assert.deepEqual(await shift(), { window: 0, shell: 0 });
+  const views = await page.evaluate(() => [...document.querySelectorAll('.view-container')].map((v) => v.id));
+  const moved = [];
+  for (const id of views) {
+    moved.push(...await page.evaluate((viewId) => {
+      document.querySelectorAll('.view-container').forEach((v) => v.classList.toggle('active', v.id === viewId));
+      const bad = [];
+      // Every hidden part of the page is opened, so its inputs are checked too.
+      const view = document.getElementById(viewId);
+      view.querySelectorAll('[hidden]').forEach((el) => { el.hidden = false; });
+      view.querySelectorAll('[style*="display: none"], [style*="display:none"]').forEach((el) => { el.style.display = ''; });
+      view.querySelectorAll('input, button, select, textarea, a[href]').forEach((el) => {
+        el.focus();
+        const shell = document.getElementById('app-shell');
+        if (window.scrollY || document.body.scrollTop || shell.scrollTop) {
+          bad.push(`${viewId}: ${el.id || el.className || el.tagName}`);
+          window.scrollTo(0, 0); document.body.scrollTop = 0; shell.scrollTop = 0;
+        }
+      });
+      return bad;
+    }, id));
+  }
+  assert.deepEqual(moved, []);
+  await page.close();
+});
+
+test('UI: Save waits for the file upload; a file from a cancelled form never lands in the next rule', async () => {
+  const page = await openIg(tokenOwner);
+  let finish;
+  await page.route('**/api/instagram/files', async (route) => {
+    await new Promise((r) => { finish = r; });
+    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'f1', name: 'Fees.pdf', kind: 'file', bytes: 1200 }) });
+  });
+  const pdf = { name: 'Fees.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') };
+  await page.click('#ig-tab-rules');
+  await page.click('#ig-rule-new');
+  await page.setInputFiles('#ig-rule-file-input', pdf);
+  await page.waitForFunction(() => document.getElementById('ig-rule-save').disabled);
+  assert.match(await page.innerText('#ig-rule-save'), /Uploading/);
+  await page.waitForTimeout(300);
+  finish();
+  await page.waitForFunction(() => /Fees\.pdf/.test(document.getElementById('ig-rule-file-chosen').innerText));
+  assert.equal(await page.isDisabled('#ig-rule-save'), false);
+  assert.equal(await page.innerText('#ig-rule-save'), 'Save rule');
+
+  await page.click('#ig-rule-cancel');
+  await page.click('#ig-rule-new');
+  await page.setInputFiles('#ig-rule-file-input', pdf);
+  await page.waitForTimeout(300);
+  await page.click('#ig-rule-cancel');
+  await page.click('#ig-rule-new');
+  assert.equal(await page.isDisabled('#ig-rule-save'), false);
+  finish();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#ig-rule-file-chosen').isHidden(), true);
+  await page.close();
+});
+
 test('UI: Settings tab: limits and blocked words save; AI explains why it is not available', async () => {
   const page = await openIg(tokenOwner);
   await page.waitForSelector('[data-ig-conv]');
