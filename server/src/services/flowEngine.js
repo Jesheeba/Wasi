@@ -621,7 +621,9 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       return { nodeId: node.id, status: 'active', waitingSince: new Date().toISOString() };
     }
 
-    if (node.type === 'end') {
+    // End, and Hand off: once the chat is handed to a person, no later step
+    // of this flow runs (fix plan A3).
+    if (node.type === 'end' || (node.type === 'action' && node.config?.kind === 'human_handoff')) {
       return { nodeId: node.id, status: 'completed' };
     }
     if (node.type === 'ai_step') {

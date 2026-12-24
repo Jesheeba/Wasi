@@ -10,6 +10,7 @@ const chatsRepo = require('../repositories/chatsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const messagingService = require('../services/messagingService');
 const intentMatch = require('./intentMatch');
+const { isHumanActive } = require('./humanActivity');
 
 // Only ever called from flowEngine.js, with the privileged `pool` as `db`
 // (see repositories/tagsRepo.js's module comment for the convention).
@@ -136,6 +137,8 @@ async function runRule(db, clientId, chat, contact, rule, release) {
 async function wildcardStep(db, clientId, chat, contact, enabled) {
   const rule = enabled.find(isWildcard);
   if (!rule) return { handled: false, how: null };
+  // A person owns or just answered this chat: the catch-all stays quiet (A3).
+  if (isHumanActive(chat).active) return { handled: false, how: null };
   if (!(await chatsRepo.claimAutoReply(db, clientId, chat.id))) {
     return { handled: false, how: null }; // already auto-replied in this chat within 24h
   }

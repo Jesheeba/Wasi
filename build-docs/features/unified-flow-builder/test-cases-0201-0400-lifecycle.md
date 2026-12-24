@@ -205,10 +205,10 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0345 | The contact sends STOP during a 2-hour delay that leads to a text. | No further messages. | Survives (fixed A1) | MS:184-192 (opt-out only checked for templates); no run cancel | Cancel runs on opt-out; block free-form flow sends to opted-out contacts. |
 | TC-0346 | An opted-out contact reaches a Marketing send_template step. | Refused; the run stalls with a reason. | Survives | MS:112-121 | - |
 | TC-0347 | A set_opt_in (opted in) step runs on an opted-out contact. | It stalls and the opt-out is kept. | Survives | FE:251-268 | - |
-| TC-0348 | An agent resolves the chat while the run waits. | The run ends or pauses. | Fails | routes/chats.js:139-141 (no run change) | End the run on resolve (an option). |
-| TC-0349 | The chat is assigned to an agent while a delay is pending, and the delay then sends. | The bot stays quiet once a person owns the chat. | Fails | FR:54-65 (no assignment check) | Skip or pause the run on assignment. |
-| TC-0350 | An agent replies from the inbox; the customer answers the agent; the text hits a default branch. | The flow doesn't take over the human conversation. | Fails | FE:181-182 (default edge); no human-activity check | End the run when a person sends. |
-| TC-0351 | A hand-off step is followed by more steps. | The steps after the hand-off are flagged or stopped. | Unclear | FE:269-278 (sets a flag; the run continues) | Treat hand-off as an end, or warn. |
+| TC-0348 | An agent resolves the chat while the run waits. | The run ends or pauses. | Survives (fixed A3) | routes/chats.js:139-141 (no run change) | End the run on resolve (an option). |
+| TC-0349 | The chat is assigned to an agent while a delay is pending, and the delay then sends. | The bot stays quiet once a person owns the chat. | Survives (fixed A3) | FR:54-65 (no assignment check) | Skip or pause the run on assignment. |
+| TC-0350 | An agent replies from the inbox; the customer answers the agent; the text hits a default branch. | The flow doesn't take over the human conversation. | Survives (fixed A3) | FE:181-182 (default edge); no human-activity check | End the run when a person sends. |
+| TC-0351 | A hand-off step is followed by more steps. | The steps after the hand-off are flagged or stopped. | Survives (fixed A3) | FE:269-278 (sets a flag; the run continues) | Treat hand-off as an end, or warn. |
 | TC-0352 | A hand-off step sets "needs a person". | The flag shows in the inbox. | Survives | FE:273-277 | - |
 | TC-0353 | The 24 h window closes while the contact waits on buttons; they reply 30 h later. | The reply reopens the window and the next free-form send works. | Survives | MS:184 (the window counts from the latest inbound) | - |
 | TC-0354 | The contact's phone number is corrected (CSV) mid-run. | The run follows the contact. | Survives | FR:63 (chat found by contact) | - |

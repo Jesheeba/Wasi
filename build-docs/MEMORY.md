@@ -25,6 +25,10 @@
   `sendChatMessage` throws `account_blocked` for every caller; the runners' claim queries skip blocked clients so
   their rows stay due (held, not stalled) and resume on payment. API-only plans end waiting runs instead of
   holding them (automation never runs there) - `partnerPlan.automationBlockReason`, checked in the webhook.
+- A3 (D1): a person acting ends the run, never pauses it: `contactFlowStateRepo.endForChat(chatId, reason)` from
+  `chatsRepo.personActed` (assign/resolve), `markAgentReplyNonFatal` (inbox reply), `insertEcho`; Instagram from the human
+  send and from echoes. An Instagram echo is "a person" only if no `ig_sends.provider_id` matches it after 5 s
+  (our own sends echo too). `*` skips when `humanActivity.isHumanActive`. Hand off = end of run.
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

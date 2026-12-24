@@ -41,6 +41,10 @@ async function startEmbeddedPostgres({ migrate = true } = {}) {
     // UTF-8 like production (Supabase). Windows initdb otherwise picks WIN1252,
     // which cannot store Tamil text.
     initdbFlags: ['--encoding=UTF8', '--locale=C'],
+    // No io_worker processes (Postgres 18). On Windows, stop()'s taskkill /t
+    // sometimes left them running; they hold this process's stdout/stderr
+    // pipe, so the test file never exited (found in fix plan A2/A3).
+    postgresFlags: ['-c', 'io_method=sync'],
     // Quiet: postgres is chatty and a test run should not be.
     onLog: () => {}, onError: () => {},
   });
@@ -65,7 +69,12 @@ async function startEmbeddedPostgres({ migrate = true } = {}) {
   return {
     url,
     async stop() {
-      try { await pg.stop(); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+      const child = pg.process;
+      try { await pg.stop(); } finally {
+        // A stray grandchild may still hold the pipes: let go of them.
+        child?.stdout?.destroy(); child?.stderr?.destroy(); child?.unref?.();
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     },
   };
 }

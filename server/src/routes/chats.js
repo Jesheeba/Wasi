@@ -126,7 +126,7 @@ router.post('/:id/assign', requireRole('Admin', 'Manager', 'Agent'), asyncHandle
     assigned_team_member_id: teamMemberId, ai_handover_reason: null, ai_handover_at: null,
   });
   if (!chat) return res.status(404).json({ error: 'Not found' });
-  await chatsRepo.personActed(req.db, req.clientId, chat.id);
+  await chatsRepo.personActed(req.db, req.clientId, chat.id, 'assigned');
   res.json(chat);
 }));
 
@@ -149,7 +149,7 @@ router.post('/:id/resolve', requireRole('Admin', 'Manager'), asyncHandler(async 
   uuid.parse(req.params.id);
   const chat = await chatsRepo.update(req.db, req.clientId, req.params.id, { status: 'resolved', ai_handover_reason: null, ai_handover_at: null });
   if (!chat) return res.status(404).json({ error: 'Not found' });
-  await chatsRepo.personActed(req.db, req.clientId, chat.id);
+  await chatsRepo.personActed(req.db, req.clientId, chat.id, 'resolved');
 
   // PLAN.md item 5 - resolution-latency tracking, same non-fatal pattern as
   // the send handler above: resolving the chat is the real action, a lost

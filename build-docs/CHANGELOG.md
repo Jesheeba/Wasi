@@ -28,6 +28,10 @@
 
 ## feat(instagram-comment-rule-files): send a PDF from a comment rule (2026-12-24)
 - An Instagram comment rule that replies by DM can carry a PDF, photo, video or audio file. The DM goes with a "Send me the PDF" button; the file follows when the person taps it or replies "PDF". No migration.
+## fix(automation-human-takeover): a person replying, assigning or resolving stops the flow (2026-12-24)
+- When someone on the team replies from the inbox, assigns the chat, resolves it, or replies from their own phone (WhatsApp Business app) or from Instagram, any running flow for that customer ends at once. The customer's next message is not taken as an answer to the flow.
+- The "*" catch-all rule stays quiet while a person is on the chat (assigned, or replied in the last 15 minutes).
+- A flow's Hand off step now ends the run. No migration.
 
 ## fix(automation-blocked-account): an unpaid or suspended account sends nothing automatically (2026-12-23)
 - A suspended account, or an account whose partner trial ended, no longer runs flows, keyword rules, "*" replies, follow-ups (sequences), campaigns or queued retries, and no message of any kind is sent from it (`account_blocked`). Instagram sends are refused the same way.

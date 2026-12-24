@@ -192,7 +192,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 |---|---|---|---|---|---|
 | TC-0547 | Hand over with reason "Refund". | Inbox shows needs a person. | Survives | flowEngine.js:269-278 | - |
 | TC-0548 | Hand over with blank reason. | Default reason. | Survives | flowEngine.js:275 | - |
-| TC-0549 | Hand over followed by more bot steps. | Bot stops or author warned. | Unclear | flowEngine.js:67 (action auto-advances) | Checks advice |
+| TC-0549 | Hand over followed by more bot steps. | Bot stops or author warned. | Survives (fixed A3) | flowEngine.js:67 (action auto-advances) | Checks advice |
 | TC-0550 | Notify a team member who was later deleted. | Fall back to owner, run continues. | Fails | flowEngine.js:337 throws, run stops | Fall back to owner |
 | TC-0551 | Notify where email sending fails. | Note kept, run continues. | Survives | flowEngine.js:346-353 | - |
 | TC-0552 | Notify message with "<script>" in it. | Escaped in email. | Survives | flowEngine.js:328, 349 | - |

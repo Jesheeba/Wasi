@@ -149,4 +149,11 @@ async function isRunning(db, clientId, { contactId, igConversationId }) {
   return rows.length > 0;
 }
 
-module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing, endActive, isRunning };
+// A person took over this WhatsApp chat (replied, assigned, resolved, or wrote
+// from their own phone): its customer's run ends (decision D1, fix plan A3).
+async function endForChat(db, clientId, chatId, reason) {
+  const { rows: [chat] } = await db.query('select contact_id from chats where client_id = $1 and id = $2', [clientId, chatId]);
+  return chat?.contact_id ? endActive(db, clientId, { contactId: chat.contact_id }, reason) : 0;
+}
+
+module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing, endActive, isRunning, endForChat };

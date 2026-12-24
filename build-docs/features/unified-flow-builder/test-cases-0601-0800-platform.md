@@ -157,16 +157,16 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
-| TC-0702 | Owner replies from phone mid-flow (echo on). | Run pauses. | Fails | CH:450-461, FE:938-955 | Pause/end run on human echo. |
-| TC-0703 | Customer answers owner; flow's Ask step stores it. | Not captured. | Fails | FE:882-891 | Same. |
+| TC-0702 | Owner replies from phone mid-flow (echo on). | Run pauses. | Survives (fixed A3) | CH:450-461, FE:938-955 | Pause/end run on human echo. |
+| TC-0703 | Customer answers owner; flow's Ask step stores it. | Not captured. | Survives (fixed A3) | FE:882-891 | Same. |
 | TC-0704 | Echo field not subscribed (prod today). | Flows see phone replies. | Fails | SPEC decision 14 | Subscribe smb_message_echoes. |
 | TC-0705 | Echo of a button reply. | Stored. | Survives | MW:594-607 | - |
 | TC-0706 | Echo with no `to`. | Skipped, logged. | Survives | MW:589-592 | - |
 | TC-0707 | Echo redelivered. | Stored once. | Unclear | CH:insertEcho | - |
-| TC-0708 | Agent sends text in inbox while flow is on a Wait. | Bot stays quiet. | Fails | FR:55-64 | Pause run on human send. |
-| TC-0709 | Agent assigns chat mid-flow. | Run pauses. | Fails | CHR:104-121 | Same. |
-| TC-0710 | Agent resolves chat mid-flow. | Run ends. | Fails | CHR:139-141 | End run on resolve. |
-| TC-0711 | Customer writes after resolve; old run eats it. | Fresh start. | Fails | CH:348, FE:938 | Same. |
+| TC-0708 | Agent sends text in inbox while flow is on a Wait. | Bot stays quiet. | Survives (fixed A3) | FR:55-64 | Pause run on human send. |
+| TC-0709 | Agent assigns chat mid-flow. | Run pauses. | Survives (fixed A3) | CHR:104-121 | Same. |
+| TC-0710 | Agent resolves chat mid-flow. | Run ends. | Survives (fixed A3) | CHR:139-141 | End run on resolve. |
+| TC-0711 | Customer writes after resolve; old run eats it. | Fresh start. | Survives (fixed A3) | CH:348, FE:938 | Same. |
 | TC-0712 | Hand to a person step. | Needs-person shown. | Survives | FE:269-276 | - |
 | TC-0713 | Notify team step can't email. | Run continues. | Survives | FE:334-356 | - |
 | TC-0714 | Agent retries a failed flow text. | Allowed in window. | Survives | MS:461-530 | - |
@@ -270,7 +270,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0782 | IG wait > 23h. | Refused at save. | Survives | mc-6b validation | - |
 | TC-0783 | IG token expired mid-flow. | Account marked, steps stop. | Survives (stall) | IGS:172-178 | - |
 | TC-0784 | IG account disconnected. | Events ignored. | Survives | IGS:224 | - |
-| TC-0785 | Owner replies from Instagram app mid-flow. | Run pauses. | Fails | IGS:87 (echoes dropped) | Treat echo not from Wasi as human. |
+| TC-0785 | Owner replies from Instagram app mid-flow. | Run pauses. | Survives (fixed A3) | IGS:87 (echoes dropped) | Treat echo not from Wasi as human. |
 | TC-0786 | IG event redelivered. | Once. | Survives | IGS:236-246 | - |
 | TC-0787 | IG reaction. | Shown, no flow. | Survives | IGS:229-232 | - |
 | TC-0788 | Story mention while a run is active. | Not into run. | Unclear | IGA:303 | - |

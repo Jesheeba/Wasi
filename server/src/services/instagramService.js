@@ -9,6 +9,7 @@ const { decrypt } = require('../utils/encryption');
 const crypto = require('crypto');
 const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('./igInboundMedia');
+const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 
 const DM_WINDOW_MS = 24 * 60 * 60 * 1000;
 const PRIVATE_REPLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -132,6 +133,37 @@ function parseReactions(entry) {
   return out;
 }
 
+// Pure: the account's own messages coming back (is_echo). Wasi's sends echo
+// too; handleInstagramEntry tells them apart by ig_sends.provider_id.
+function parseEchoes(entry) {
+  const igUserId = str(entry?.id);
+  const out = [];
+  for (const m of Array.isArray(entry?.messaging) ? entry.messaging : []) {
+    const mid = str(m?.message?.mid);
+    const to = str(m?.recipient?.id);
+    if (m?.message?.is_echo === true && mid && to && str(m.sender?.id) === igUserId) out.push({ mid, to });
+  }
+  return out;
+}
+
+// An echo no ig_sends row claims is a person replying from the Instagram app:
+// that conversation's bot flow ends (fix plan A3, decision D1). Checked after a
+// pause, because the echo of our own send can arrive before its provider_id
+// is stored.
+const ECHO_CHECK = { delayMs: 5000, pending: new Set() };
+function checkEchoLater(account, echo) {
+  const p = new Promise((resolve) => setTimeout(resolve, ECHO_CHECK.delayMs).unref?.()).then(async () => {
+    const ours = await pool.query('select 1 from ig_sends where account_id = $1 and provider_id = $2', [account.id, echo.mid]);
+    if (ours.rowCount) return;
+    const { rows: [conv] } = await pool.query(
+      `update ig_conversations set last_human_reply_at = now() where account_id = $1 and ig_user_id = $2 returning id`,
+      [account.id, echo.to]
+    );
+    if (conv) await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: conv.id }, 'person_replied_from_instagram');
+  }).catch((err) => console.error('[instagram] echo check failed:', err.message)).finally(() => ECHO_CHECK.pending.delete(p));
+  ECHO_CHECK.pending.add(p);
+}
+
 // Pure: one webhook entry -> events. Unknown shapes are skipped, never thrown on.
 function parseEntry(entry) {
   const igUserId = str(entry?.id);
@@ -234,7 +266,8 @@ const NEW_EVENT_HOOKS = [];
 async function handleInstagramEntry(entry) {
   const events = parseEntry(entry);
   const reactions = parseReactions(entry);
-  if (!events.length && !reactions.length) return;
+  const echoes = parseEchoes(entry);
+  if (!events.length && !reactions.length && !echoes.length) return;
   const { rows } = await pool.query("select * from ig_accounts where ig_user_id = $1 and status = 'active'", [str(entry.id)]);
   const account = rows[0];
   // Ids only, never message text: shows an id mismatch instead of a silent drop.
@@ -244,6 +277,7 @@ async function handleInstagramEntry(entry) {
   for (const r of reactions) {
     await pool.query('update ig_sends set customer_reaction = $3 where account_id = $1 and provider_id = $2', [account.id, r.mid, r.emoji]);
   }
+  for (const e of echoes) checkEchoLater(account, e);
   if (!events.length) return;
   const token = decrypt(account.access_token_encrypted);
   for (const ev of events) {
@@ -388,7 +422,10 @@ async function send(account, original) {
     }
     const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
     const convId = row.conversation_id;
-    if (convId && req.source === 'human') await pool.query(`update ig_conversations set last_human_reply_at = now(), remind_at = null, ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
+    if (convId && req.source === 'human') {
+      await pool.query(`update ig_conversations set last_human_reply_at = now(), remind_at = null, ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
+      await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: convId }, 'person_replied'); // A3, D1
+    }
     return row;
   } catch (err) {
     await markIfTokenDead(account, err);
@@ -540,6 +577,6 @@ async function ensurePage(account, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

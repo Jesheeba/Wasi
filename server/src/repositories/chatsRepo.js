@@ -1,4 +1,5 @@
 const { PERSON_ACTED_SQL } = require('../services/aiAgent/handoverOffer');
+const contactFlowStateRepo = require('./contactFlowStateRepo');
 // assignedTo (PLAN.md item 2's queue filters, resolved by the route layer
 // before this is called - 'me' is already translated to the caller's real
 // actorId, this function never needs to know what "me" means):
@@ -91,8 +92,11 @@ async function update(db, clientId, id, fields) {
 
 // Assigning or resolving: a person took the chat, so an "until my team
 // replies" pause ends and the next handover may ask the customer again.
-async function personActed(db, clientId, id) {
+// Assign and resolve (routes/chats.js): a person owns the chat now, so a
+// running bot flow for it ends (fix plan A3, decision D1).
+async function personActed(db, clientId, id, reason = 'person_took_over') {
   await db.query(`update chats set ${PERSON_ACTED_SQL} where client_id = $1 and id = $2`, [clientId, id]);
+  await contactFlowStateRepo.endForChat(db, clientId, id, reason);
 }
 
 async function remove(db, clientId, id) {
@@ -481,6 +485,8 @@ async function insertEcho(db, clientId, chatId, { metaMessageId, body, sentAt, s
         where client_id = $1 and id = $2`,
       [clientId, chatId, rows[0].sent_at]
     );
+    // The owner answered from their phone: the bot flow stops (A3, D1).
+    await contactFlowStateRepo.endForChat(db, clientId, chatId, 'person_replied_from_phone');
   }
   return rows[0] || null;
 }
@@ -517,6 +523,8 @@ async function markAgentReplyNonFatal(db, clientId, chatId) {
         where client_id = $1 and id = $2`,
       [clientId, chatId]
     );
+    // A person is answering: the bot flow stops (fix plan A3, decision D1).
+    await contactFlowStateRepo.endForChat(db, clientId, chatId, 'person_replied');
     await db.query('release savepoint mark_agent_reply');
     return true;
   } catch (err) {

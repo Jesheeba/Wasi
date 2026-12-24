@@ -122,8 +122,8 @@ File shorthand: AE = `server/src/services/automationEngine.js`, FE = `services/f
 | TC-0087 | A keyword rule already handled the message. | "*" not run. | Survives | AE:219 | - |
 | TC-0088 | Customer just opens the chat (request_welcome, no new-chat rule). | No "*" reply before the customer types. | Unclear | MW:273 body "Opened the chat" reaches AE:226 | Decide; likely skip "*" for request_welcome |
 | TC-0089 | Customer shares a location, no rule matches. | "*" replies (it is a real message). | Survives | MW:280 `[location]` | - |
-| TC-0090 | Staff replied from the inbox 5 min ago; customer writes again (first unmatched in 24h). | "*" stays silent while a person is active. | Fails | AE:136-143 no human-activity check | Skip "*" when `last_agent_reply_at` < 15 min |
-| TC-0091 | Chat is assigned to a team member; customer writes. | "*" stays silent. | Fails | AE:136-143 ignores `assigned_team_member_id` | Skip "*" for assigned chats |
+| TC-0090 | Staff replied from the inbox 5 min ago; customer writes again (first unmatched in 24h). | "*" stays silent while a person is active. | Survives (fixed A3) | AE:136-143 no human-activity check | Skip "*" when `last_agent_reply_at` < 15 min |
+| TC-0091 | Chat is assigned to a team member; customer writes. | "*" stays silent. | Survives (fixed A3) | AE:136-143 ignores `assigned_team_member_id` | Skip "*" for assigned chats |
 | TC-0092 | "*" rule switched off and on again within 24h of its last reply in a chat. | 24h limit is per chat, so no second reply (by design). | Survives | CR:622-628 claim on chats.auto_reply_at | - |
 | TC-0093 | Release after a failed claim when an older claim existed. | Null is safe (older claim was >24h). | Survives | CR:632-636 | - |
 | TC-0094 | Whitespace-only message "   ", "*" exists. | Treated as a message; "*" replies once. | Survives | MW:280 body kept, AE:52 no match, AE:226 | - |
