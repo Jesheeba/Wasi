@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-25 - Inbox cards
+- Photos load by themselves (owner wanted a good design); videos, voice and files still wait for a click. No real map tiles: privacy.
+- Owner confirmed live: photo, voice, PDF, location, contact and replies all work (MANUAL_TESTS #79, #80 steps for normal numbers, #91).
+
 ## 2026-12-25 - Shared locations and contacts are stored, for the inbox only
 - Replaces the 2026-11-25 decision "location not stored". `messages.shared`; `body` is unchanged so rules, flows and AI see what they saw before.
 - Not sent to webhooks or the Hub API. Maps link only, no embedded map.

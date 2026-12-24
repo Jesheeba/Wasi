@@ -18,7 +18,14 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 92. Inbox cards (after deploy, no migration)
+1. Open the chat used for #91: the photo shows by itself, click it for full size, Save works.
+2. Play the voice note and send another message from the phone while it plays: it keeps playing.
+3. Location, contact and PDF are cards; Copy on the contact copies the number.
+4. Settings > WhatsApp shows +91 73395 61631.
+
 ## 91. Shared location and contact in the inbox (migration 163 first, then deploy)
+Status: PASSED (2026-12-25, owner).
 1. From your phone, send a location to the demo number: the chat shows the place and "Open in Google Maps", and the link opens the right spot.
 2. Send a contact card: the chat shows the name and number.
 
@@ -85,6 +92,7 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 6. Demo account (Growth): every screen is as before.
 
 ## 80. Customers who hide their phone number (migration 151 first, then deploy)
+Status: replies PASSED (2026-12-25, owner); steps 3-5 (a phone that hides its number) still open, WhatsApp decides who has it.
 1. Apply migration 151 on production, then deploy (the code writes `contacts.wa_user_id`).
 2. From 9092766740 send a text to the demo number: it lands in the usual chat with the number shown.
 3. Needs a WhatsApp account with a username and a hidden number that has not chatted with the demo number for 30 days: send a text. A chat appears with their name and "Phone number hidden".
@@ -92,6 +100,7 @@ Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form bu
 5. Send again from that phone: it stays in the same chat. The number may now appear, because WhatsApp shares it after a recent conversation.
 
 ## 79. Customer files and unsupported messages in the inbox (after deploy, no migration)
+Status: steps 1-2 PASSED (2026-12-25, owner); step 4 open.
 1. From 9092766740 send the demo number a photo with a caption, a voice note and a PDF. In Chat: View shows the photo, Play plays the voice note, Download saves the PDF under its own name.
 2. Send a text, then edit it on the phone. The chat says "The customer edited a message", not `[unsupported]`.
 3. Open the old +44 chat: it explains the message instead of `[unsupported]`.

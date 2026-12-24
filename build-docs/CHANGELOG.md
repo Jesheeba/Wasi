@@ -1,3 +1,7 @@
+## feat(inbox-message-cards): proper cards for photos, voice, files, locations and contacts (2026-12-25)
+- Photos show by themselves, voice notes have a player, files, locations and contacts have cards. Full-size photo and video viewer.
+- Settings > WhatsApp shows the phone number. No database change.
+
 ## feat(inbox-shared-content): shared locations and contact cards readable in the inbox (2026-12-25)
 - A shared location shows its name, address and an "Open in Google Maps" link; a shared contact shows name, company, numbers and email. Migration 163 (`messages.shared`), before the code.
 - Automation, webhooks and the Hub API are unchanged. Older messages keep `[location]` / `[contacts]`: their details were never stored.

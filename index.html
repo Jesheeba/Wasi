@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261225c" />
+  <link rel="stylesheet" href="index.css?v=20261225d" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -473,7 +473,7 @@
             <!-- Column 1: conversations -->
             <div class="chat-list-panel">
               <div class="chat-list-header">
-                <h2 class="chat-list-title">Conversations</h2>
+                <h2 class="chat-list-title">Chats</h2>
                 <div class="chat-list-header-actions">
                   <div class="filter-dropdown">
                     <button type="button" class="btn-secondary chat-tool-btn" id="chat-filters-btn" aria-haspopup="true" aria-expanded="false" aria-label="Filters: filter conversations by tag">
@@ -4278,6 +4278,15 @@
   <p id="call-announcer" class="sr-only" aria-live="assertive"></p>
   <audio id="call-remote-audio" autoplay></audio>
 
+  <!-- A customer's photo or video, full size (inbox-message-cards.md) -->
+  <dialog id="media-viewer" class="media-viewer" aria-labelledby="media-viewer-caption">
+    <div class="media-viewer-bar">
+      <span id="media-viewer-caption"></span>
+      <a id="media-viewer-save" class="btn-secondary btn-sm btn-auto"><i data-lucide="download" aria-hidden="true"></i> Save</a>
+      <button type="button" class="btn-secondary btn-sm btn-auto" data-close-viewer autofocus>Close</button>
+    </div>
+    <div id="media-viewer-body" class="media-viewer-body"></div>
+  </dialog>
   <!-- Same file server/src/utils/templateParams.js requires() server-side -
        served raw so the Create/Edit Template modal's live validation
        (app.js) can call the exact same functions the server checks at
@@ -4313,7 +4322,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261225c"></script>
+  <script src="app.js?v=20261225d"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

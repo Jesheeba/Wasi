@@ -1,5 +1,11 @@
 # Testing
 
+## inbox-message-cards, 2026-12-25
+- `inboxMessageCardsUI.test.js` (8, AC1-AC8), looked at in light, dark and 375px. All pass.
+- `inboxMediaAndUnsupportedUI` AC7 rewritten: a photo now opens by itself, so there is no View button to click.
+- Regression pass: inboxSharedContentUI, hiddenPhoneNumbersUI, themeAndVisualRefresh, displayNameChangeUI, aiAgentUI, oneSystem. Same failures as before this change: chatUiPass 2, 3, 5, 9; firstTimeGuidance team invite; accessibility admin Health table.
+- Found and fixed: a redraw while a photo was loading fetched it twice.
+
 ## inbox-shared-content, 2026-12-25
 - `inboxSharedContent.test.js` (5, AC1-AC5), `inboxSharedContentUI.test.js` (2, AC6-AC7), embedded Postgres. All pass. Migration 163 run up, down, up.
 - Regression, all pass: inboxMediaAndUnsupported (+UI), hiddenPhoneNumbers (+UI), webhookForwarding, metaWebhookDispatch, metaWebhookEchoRouting, coexistenceEchoIngestion, apiV1, chatsLastInboundAt, publicApiDocs, partnerApiFixes, undeliveredLoginCodes, optInKeywordPhase4, messagesApiKeyAttribution, aiAgentEnqueue, whatsappQuickWins, oneSystem.

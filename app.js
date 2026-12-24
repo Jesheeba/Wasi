@@ -1554,58 +1554,187 @@ document.addEventListener('DOMContentLoaded', () => {
     return m.body || '';
   }
 
-  // A shared location or contact card
-  // (build-docs/features/inbox-shared-location-contacts.md).
+  // Cards for what customers share (build-docs/features/inbox-message-cards.md).
+  const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`;
+
   function sharedHtml(shared) {
-    const line = (v) => (v ? `<div>${escapeHtml(v)}</div>` : '');
     if (shared.kind === 'location') {
       const point = `${Number(shared.latitude)},${Number(shared.longitude)}`;
-      return `<strong>${escapeHtml(shared.name || 'Location')}</strong>${line(shared.address)}
-        <a class="msg-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point)}" target="_blank" rel="noopener noreferrer">Open in Google Maps<span class="sr-only"> (new tab)</span></a>`;
+      return `<a class="msg-card msg-place" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point)}" target="_blank" rel="noopener noreferrer">
+        <span class="msg-place-map">${icon('map-pin')}</span>
+        <span class="msg-card-text"><strong>${escapeHtml(shared.name || 'Location')}</strong><span>${escapeHtml(shared.address || point.replace(',', ', '))}</span></span>
+        <span class="msg-card-foot">${icon('navigation')} Open in Google Maps<span class="sr-only"> (new tab)</span></span></a>`;
     }
-    const cards = shared.contacts.map((c) => `<div class="msg-contact"><strong>${escapeHtml(c.name || 'Contact')}</strong>${[c.company, ...c.phones, ...c.emails].map(line).join('')}</div>`);
-    return cards.join('') + (shared.more ? line(`and ${shared.more} more`) : '');
+    const row = (name, what) => (v) => `<div class="msg-contact-row">${icon(name)}<span>${escapeHtml(v)}</span><button type="button" class="icon-btn sm" data-copy-text="${escapeAttr(v)}" title="Copy" aria-label="Copy ${what} ${escapeAttr(v)}">${icon('copy')}</button></div>`;
+    const cards = shared.contacts.map((c) => `<div class="msg-contact">
+      <div class="msg-card-head"><span class="msg-avatar" aria-hidden="true">${escapeHtml(initialsFor(c.name))}</span>
+        <span class="msg-card-text"><strong>${escapeHtml(c.name || 'Contact')}</strong>${c.company ? `<span>${escapeHtml(c.company)}</span>` : ''}</span></div>
+      ${c.phones.map(row('phone', 'number')).join('')}${c.emails.map(row('mail', 'email')).join('')}</div>`);
+    return `<div class="msg-card">${cards.join('')}${shared.more ? `<div class="msg-card-foot">and ${shared.more} more</div>` : ''}</div>`;
   }
 
+  // Photos open by themselves when scrolled into view; WhatsApp keeps files
+  // about 30 days, so older ones wait for a click.
+  const PHOTO_AUTO_MS = 30 * 24 * 60 * 60 * 1000;
+  const photoErrors = new Map(); // message id -> why it didn't open
+  const clockTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
   function mediaHtml(m) {
-    const label = escapeHtml(mediaLabel(m));
-    const url = loadedMedia.get(m.id);
-    const caption = m.media.caption ? `<div>${escapeHtml(m.media.caption)}</div>` : '';
-    if (!url) {
-      const verb = { audio: 'Play', document: 'Download' }[m.media.kind] || 'View';
-      return `<button type="button" class="btn-secondary btn-sm btn-auto msg-media-btn" data-open-media="${m.id}" aria-label="${verb} ${escapeAttr(mediaLabel(m))}">${verb}: ${label}</button>${caption}`;
+    const { kind, caption, filename } = m.media;
+    const captionHtml = caption ? `<div class="msg-caption">${escapeHtml(caption)}</div>` : '';
+    if (kind === 'audio') {
+      return `<div class="msg-card msg-voice" data-voice="${m.id}">
+        <button type="button" class="msg-round-btn" data-open-media="${m.id}" aria-label="Play voice message">${icon('play')}${icon('pause')}</button>
+        <input type="range" min="0" max="1000" value="0" disabled aria-label="Position in voice message">
+        <span class="msg-voice-time">${icon('mic')}</span></div>`;
     }
-    const view = { video: `<video class="msg-media" controls src="${url}" aria-label="Video from the customer"></video>`, audio: `<audio class="msg-media" controls src="${url}" aria-label="Voice message from the customer"></audio>` }[m.media.kind]
-      || `<img class="msg-media" src="${url}" alt="${escapeAttr(m.media.caption || `${mediaLabel(m)} from the customer`)}">`;
-    return `${view}<div><a class="msg-media-save" href="${url}" download="${m.media.kind}">Save</a></div>${caption}`;
+    if (kind === 'image' || kind === 'sticker') {
+      const url = loadedMedia.get(m.id);
+      const label = escapeAttr([mediaLabel(m), caption].filter(Boolean).join(': '));
+      if (url) return `<button type="button" class="msg-photo${kind === 'sticker' ? ' is-sticker' : ''}" data-open-media="${m.id}" aria-label="Open ${label}"><img src="${url}" alt=""></button>${captionHtml}`;
+      const auto = m.direction === 'in' && !photoErrors.has(m.id) && Date.now() - new Date(m.sent_at) < PHOTO_AUTO_MS;
+      return `<button type="button" class="msg-photo is-empty${kind === 'sticker' ? ' is-sticker' : ''}" data-open-media="${m.id}"${auto ? ' data-auto-photo' : ''} aria-label="View ${label}">
+        ${icon('image')}<span>${escapeHtml(photoErrors.get(m.id) || (auto ? 'Loading photo' : 'View photo'))}</span></button>${captionHtml}`;
+    }
+    if (kind === 'video') {
+      return `<button type="button" class="msg-photo is-video" data-open-media="${m.id}" aria-label="Play video${caption ? `: ${escapeAttr(caption)}` : ''}"><span class="msg-round-btn">${icon('play')}</span><span>Video</span></button>${captionHtml}`;
+    }
+    const ext = (/\.([a-z0-9]{1,4})$/i.exec(filename || '') || [])[1];
+    return `<button type="button" class="msg-card msg-file" data-open-media="${m.id}" aria-label="Download ${escapeAttr(mediaLabel(m))}">
+      <span class="msg-file-type${/^pdf$/i.test(ext) ? ' is-pdf' : ''}">${ext ? escapeHtml(ext.toUpperCase()) : icon('file')}</span>
+      <span class="msg-card-text"><strong>${escapeHtml(mediaLabel(m))}</strong><span>Tap to download</span></span>${icon('download')}</button>${captionHtml}`;
   }
+
+  const fetchMessageFile = async (chatId, id) => URL.createObjectURL(await authFetch(`/api/chats/${chatId}/messages/${id}/media`, { asBlob: true, timeoutMs: 120_000 }));
+
+  // Loads a file for the open chat once; null when the chat changed meanwhile.
+  const filesLoading = new Map(); // message id -> promise, so a redraw or a click never fetches twice
+  async function loadMessageFile(id) {
+    if (loadedMedia.has(id)) return loadedMedia.get(id);
+    if (!filesLoading.has(id)) {
+      filesLoading.set(id, fetchMessageFile(state.activeChatId, id).finally(() => filesLoading.delete(id)));
+    }
+    const url = await filesLoading.get(id);
+    if (!(state.activeChatMessages || []).some((m) => m.id === id)) {
+      URL.revokeObjectURL(url);
+      return null;
+    }
+    loadedMedia.set(id, url);
+    return url;
+  }
+
+  // Two at a time, so a chat full of photos doesn't flood WhatsApp or the server.
+  const photoQueue = [];
+  let photosLoading = 0;
+  function loadNextPhotos() {
+    while (photosLoading < 2 && photoQueue.length) {
+      const id = photoQueue.shift();
+      photosLoading += 1;
+      const chatId = state.activeChatId;
+      loadMessageFile(id)
+        .catch((err) => { if (state.activeChatId === chatId) photoErrors.set(id, err.status === 410 ? 'No longer on WhatsApp' : 'Could not load. Tap to try again'); })
+        .finally(() => { photosLoading -= 1; redrawMessage(id); loadNextPhotos(); });
+    }
+  }
+  const photoObserver = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      photoObserver.unobserve(target);
+      const id = target.dataset.openMedia;
+      if (!loadedMedia.has(id) && !photoQueue.includes(id)) photoQueue.push(id);
+    }
+    loadNextPhotos();
+  }, { root: document.getElementById('chat-messages-container'), rootMargin: '200px' });
+
+  // Swaps one message's file in place, so the rest of the chat doesn't redraw.
+  function redrawMessage(id) {
+    const m = (state.activeChatMessages || []).find((x) => x.id === id);
+    const old = document.querySelector(`#chat-messages-container [data-open-media="${CSS.escape(id)}"]`);
+    if (!m?.media || !old) return;
+    old.parentElement.innerHTML = mediaHtml({ ...m });
+    refreshIcons();
+  }
+
+  // One player outside the message list, so a new message arriving (which
+  // redraws the list) never stops a voice note.
+  const voice = { id: null, audio: new Audio() };
+  function drawVoice() {
+    document.querySelectorAll('#chat-messages-container [data-voice]').forEach((el) => {
+      if (el.dataset.voice !== voice.id) {
+        el.classList.remove('is-playing');
+        return;
+      }
+      const { currentTime, duration, paused } = voice.audio;
+      const range = el.querySelector('input');
+      el.classList.toggle('is-playing', !paused);
+      el.querySelector('button').setAttribute('aria-label', paused ? 'Play voice message' : 'Pause voice message');
+      range.disabled = !Number.isFinite(duration);
+      range.value = range.disabled ? 0 : Math.round((currentTime / duration) * 1000);
+      range.setAttribute('aria-valuetext', clockTime(currentTime));
+      el.querySelector('.msg-voice-time').textContent = clockTime(paused && !currentTime && !range.disabled ? duration : currentTime);
+    });
+  }
+  ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended'].forEach((ev) => voice.audio.addEventListener(ev, drawVoice));
+  function stopVoice() {
+    voice.audio.pause();
+    voice.audio.removeAttribute('src');
+    voice.id = null;
+  }
+
+  function showMediaViewer(m, url) {
+    const dialog = document.getElementById('media-viewer');
+    const isVideo = m.media.kind === 'video';
+    document.getElementById('media-viewer-body').innerHTML = isVideo
+      ? `<video controls autoplay src="${url}" aria-label="Video from the customer"></video>`
+      : `<img src="${url}" alt="${escapeAttr(m.media.caption || `${mediaLabel(m)} from the customer`)}">`;
+    document.getElementById('media-viewer-caption').textContent = m.media.caption || mediaLabel(m);
+    const save = document.getElementById('media-viewer-save');
+    save.href = url;
+    save.download = m.media.kind;
+    dialog.showModal();
+  }
+  document.getElementById('media-viewer')?.addEventListener('click', (e) => {
+    if (e.target.id === 'media-viewer' || e.target.id === 'media-viewer-body' || e.target.closest('[data-close-viewer]')) e.currentTarget.close();
+  });
+  document.getElementById('media-viewer')?.addEventListener('close', () => { document.getElementById('media-viewer-body').innerHTML = ''; });
 
   async function openMessageMedia(messageId, btn) {
     const chatId = state.activeChatId;
     const m = (state.activeChatMessages || []).find((x) => x.id === messageId);
-    if (!m?.media) return;
-    btn.disabled = true;
+    if (!m?.media || btn.getAttribute('aria-busy') === 'true') return;
+    const { kind } = m.media;
+    if (kind === 'audio' && voice.id === messageId) {
+      if (voice.audio.paused) voice.audio.play().catch(reportError); else voice.audio.pause();
+      return;
+    }
     btn.setAttribute('aria-busy', 'true');
     try {
-      const blob = await authFetch(`/api/chats/${chatId}/messages/${messageId}/media`, { asBlob: true, timeoutMs: 120_000 });
-      const url = URL.createObjectURL(blob);
-      if (m.media.kind === 'document') {
+      if (kind === 'document') {
         // Saved, never opened here: a customer's HTML file must not run in Wasi.
         const a = document.createElement('a');
-        a.href = url;
+        a.href = await fetchMessageFile(chatId, messageId);
         a.download = m.media.filename || 'document';
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      } else if (state.activeChatId === chatId) {
-        loadedMedia.set(messageId, url);
-        renderMessages(state.activeChatMessages);
-      } else URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+        return;
+      }
+      const shown = loadedMedia.has(messageId);
+      const url = await loadMessageFile(messageId);
+      if (!url || state.activeChatId !== chatId) return;
+      if (kind === 'audio') {
+        voice.id = messageId;
+        voice.audio.src = url;
+        await voice.audio.play();
+      } else {
+        photoErrors.delete(messageId);
+        if (!shown && kind !== 'video') redrawMessage(messageId);
+        showMediaViewer(m, url);
+      }
     } catch (err) {
-      reportError(err);
+      if (err.name !== 'AbortError') reportError(err.name === 'NotSupportedError' ? new Error("This browser can't play this voice message. Try Chrome.") : err);
     } finally {
-      btn.disabled = false;
       btn.removeAttribute('aria-busy');
     }
   }
@@ -1655,7 +1784,7 @@ document.addEventListener('DOMContentLoaded', () => {
       : '';
 
     return `
-      <div class="msg-bubble ${m.direction === 'in' ? 'msg-in' : 'msg-out'}${isEcho ? ' msg-echo' : ''}" data-message-id="${m.id}" data-full-time="${escapeAttr(fullTimeLabel(m.sent_at))}" tabindex="0">
+      <div class="msg-bubble ${m.direction === 'in' ? 'msg-in' : 'msg-out'}${isEcho ? ' msg-echo' : ''}${!isUnsupported(m) && (m.media || m.shared) ? ' msg-rich' : ''}" data-message-id="${m.id}" data-full-time="${escapeAttr(fullTimeLabel(m.sent_at))}" tabindex="0">
         ${actionsHtml}
         ${quoteHtml}
         <div>${bodyHtml}</div>
@@ -1758,6 +1887,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isInitialOpen) {
       loadedMedia.forEach((url) => URL.revokeObjectURL(url));
       loadedMedia.clear();
+      photoErrors.clear();
+      photoQueue.length = 0;
+      stopVoice();
       dividerId = computeUnreadDividerMessageId(messages, state.activeChatUnreadCountAtOpen);
       state.activeChatUnreadDividerMessageId = dividerId;
     } else {
@@ -1767,7 +1899,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const items = buildMessageRenderItems(withCallEvents(messages), dividerId);
     msgContainer.innerHTML = items.map(renderMessageRenderItem).join('');
-    if (state.activeChatCalls?.length && window.lucide) lucide.createIcons();
+    if (msgContainer.querySelector('[data-lucide]')) refreshIcons();
+    photoObserver.disconnect();
+    msgContainer.querySelectorAll('[data-auto-photo]').forEach((el) => photoObserver.observe(el));
+    drawVoice();
     noteCallPermissionReply(messages);
 
     if (isInitialOpen) {
@@ -1806,6 +1941,7 @@ document.addEventListener('DOMContentLoaded', () => {
       openMessageMedia(mediaBtn.dataset.openMedia, mediaBtn);
       return;
     }
+    if (e.target.closest('.msg-voice, .msg-place')) return;
 
     const replyBtn = e.target.closest('[data-reply-message]');
     if (replyBtn) {
@@ -1828,6 +1964,17 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.tooltip-open').forEach(el => el.classList.remove('tooltip-open'));
       if (!wasOpen) tipTrigger.classList.add('tooltip-open');
     }
+  });
+
+  document.getElementById('chat-messages-container')?.addEventListener('input', (e) => {
+    const id = e.target.closest('[data-voice]')?.dataset.voice;
+    if (id && id === voice.id) voice.audio.currentTime = (e.target.value / 1000) * voice.audio.duration;
+  });
+
+  // Any "copy this" button: contact cards, the business number.
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-copy-text]');
+    if (btn) navigator.clipboard.writeText(btn.dataset.copyText).then(() => showToast('Copied', 'success')).catch(() => showToast('Could not copy'));
   });
 
   // Closes any tap-opened tooltip when the user taps/clicks elsewhere.
@@ -1904,7 +2051,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // was a hardcoded "AK" (Alex Kumar's initials) shown for every contact
   // regardless of their actual name.
   function initialsFor(name) {
-    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    const parts = (name || '').replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -16127,6 +16274,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="wa-icon-circle"><i data-lucide="phone-call"></i></div>
           <div>
             <div class="channel-name">${esc(knownDisplayName(status.waba))}</div>
+            ${status.waba.display_phone_number ? `<div class="channel-number">${esc(status.waba.display_phone_number)}<button type="button" class="icon-btn sm" data-copy-text="${escapeAttr(status.waba.display_phone_number)}" title="Copy" aria-label="Copy WhatsApp number"><i data-lucide="copy"></i></button></div>` : ''}
             <div class="channel-meta">Phone ID: ${esc(status.waba.phone_number_id)}</div>
             <div class="channel-meta"><strong>Quality:</strong> ${esc(status.waba.quality_rating || 'Unknown')}</div>
           </div>

@@ -62,12 +62,14 @@ after(async () => {
   await pool.end();
 });
 
-test('AC7: a photo shows its caption as text and opens in the chat with a Save link', async () => {
-  assert.match(await bubble('photo').innerText(), /View: Photo[\s\S]*site <b>plan<\/b>/);
-  await bubble('photo').locator('[data-open-media]').click();
-  await bubble('photo').locator('img.msg-media').waitFor();
+// Photos open by themselves since inbox-message-cards.md (was: a View button).
+test('AC7: a photo shows its caption as text and opens in the chat, with Save in the viewer', async () => {
+  assert.match(await bubble('photo').innerText(), /site <b>plan<\/b>/);
+  await bubble('photo').locator('.msg-photo img').waitFor();
   assert.equal(await bubble('photo').locator('img').evaluate((i) => i.decode().then(() => i.naturalWidth)), 1);
-  assert.equal(await bubble('photo').locator('a.msg-media-save').count(), 1);
+  await bubble('photo').locator('[data-open-media]').click();
+  assert.match(await page.locator('#media-viewer-save').getAttribute('href'), /^blob:/);
+  await page.locator('[data-close-viewer]').click();
 });
 
 test('AC7: a document downloads under its own name and is not opened', async () => {
