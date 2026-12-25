@@ -50,7 +50,18 @@ async function mergeContacts(db, clientId, dropId, keepId, { keepName = false } 
   }
 
   // A running flow or sequence moves too, unless the kept contact has its own:
-  // only one live row per contact (and sequence) is allowed.
+  // only one live row per contact (and sequence) is allowed. Then the dropped
+  // one ends with a record and its history moves (fix plan B8, TC-0342/0343).
+  const { rows: [keepLive] } = await db.query(
+    "select 1 from contact_flow_state where contact_id = $1 and status in ('active', 'processing') limit 1", [keepId]
+  );
+  if (keepLive) await require('../repositories/contactFlowStateRepo').endActive(db, clientId, { contactId: dropId }, 'merged');
+  await db.query(
+    `update sequence_enrolments m set status = 'stopped', reason = 'Merged into a contact already in this sequence', next_due_at = null, updated_at = now()
+     where m.contact_id = $1 and m.status in ('active', 'paused') and exists (select 1 from sequence_enrolments k
+       where k.contact_id = $2 and k.sequence_id = m.sequence_id and k.status in ('active', 'paused'))`,
+    [dropId, keepId]
+  );
   await db.query(
     `update contact_flow_state m set contact_id = $2 where m.contact_id = $1 and (m.status not in ('active', 'processing')
        or not exists (select 1 from contact_flow_state k where k.contact_id = $2 and k.status in ('active', 'processing')))`,

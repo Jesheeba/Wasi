@@ -1,6 +1,6 @@
 # Automation fix plan: closing every hole from the 1,000 test cases
 
-Status: **approved 2026-12-23** (owner: go with the recommendations, D1-D5 below). Release A (A1-A5) done. B3, B4, B6 and B7 done (2026-12-25). B5 not needed (see its row).
+Status: **approved 2026-12-23** (owner: go with the recommendations, D1-D5 below). Release A (A1-A5) done. B3, B4, B6, B7 and B8 done (2026-12-25). B5 not needed (see its row).
 Source: `unified-flow-builder/root-causes.md` (272 Fails, 82 Unclear), the five `unified-flow-builder/test-cases-*.md` files, and the 66 "Not built" rows. Automation only; AI assistant, AI step and intent rules are out of scope and must not change (`docs/ai-agent/SPEC.md` gates, `flowEngine.agentMayAnswer` allow-list).
 
 ## 1. Rules for every fix

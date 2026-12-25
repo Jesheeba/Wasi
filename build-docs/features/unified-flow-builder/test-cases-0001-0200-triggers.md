@@ -168,7 +168,7 @@ File shorthand: AE = `server/src/services/automationEngine.js`, FE = `services/f
 | TC-0118 | QR deleted. | Its rule turned off. | Survives | whatsappTools.js:95 | - |
 | TC-0119 | Same QR scanned twice in one day. | Fires each time (by design). | Survives | AE:86 once:false | - |
 | TC-0120 | QR prefilled text equals a keyword. | QR rule wins. | Survives | AE:209 source first | - |
-| TC-0121 | Prefilled text changed in WhatsApp Manager, not in Wasi. | Wasi copy updated or mismatch shown. | Unclear | ARR:3 joins local `prefilled_message` | Re-sync QR text from Meta |
+| TC-0121 | Prefilled text changed in WhatsApp Manager, not in Wasi. | Wasi copy updated or mismatch shown. | Survives (fixed B8) | ARR:3 joins local `prefilled_message` | Re-sync QR text from Meta |
 | TC-0122 | Prefilled text with an emoji "Hi 👋 offer". | Fires. | Survives | AE:57 | - |
 
 ### Rule lifecycle, sources and edge input

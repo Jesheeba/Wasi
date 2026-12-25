@@ -1,3 +1,9 @@
+## fix(automation-merge-and-payloads): merged contacts, unusual WhatsApp messages and big bursts (2026-12-25)
+- Merging two contacts that are both in a flow or the same follow-up sequence now ends the duplicate's one with a record instead of deleting it.
+- When WhatsApp sends several customers in one go, each keeps their own name. A message from your own number is ignored. A delivery status Wasi does not know no longer blocks the others.
+- Webhook steps in flows run in the background, so WhatsApp is never kept waiting; large bursts of flows (a campaign) are worked through faster.
+- QR code text changed in WhatsApp Manager is picked up when you open the QR codes page. No migration.
+
 ## fix(automation-number-health): flows pause while the WhatsApp number has a problem (2026-12-25)
 - If WhatsApp refuses a flow message because of the number itself (not connected, connection expired, account locked or restricted, payment or quality problem), the flow now waits at that step instead of stopping, and carries on by itself once the number is fixed. The chat shows "Flow paused" with the reason. After 7 days the flow stops. No migration.
 

@@ -575,10 +575,10 @@ function decideStatusTransition(currentStatus, incomingStatus) {
   }
   const incomingRank = STATUS_LADDER_RANK[incomingStatus];
   const currentRank = STATUS_LADDER_RANK[currentStatus] || 0;
-  // An incoming status this ladder doesn't recognize (not one of the 5
-  // values messages.status has ever allowed) is accepted as-is, same as
-  // before this guard existed - never silently drop a genuinely new value.
-  if (incomingRank === undefined) return { accept: true };
+  // A status this ladder doesn't know cannot be stored (messages.status allows
+  // only these 5 values): writing it threw and failed the whole webhook. It is
+  // logged and the row keeps its status (fix plan B8, TC-0665).
+  if (incomingRank === undefined) return { accept: false, reason: `unknown status '${incomingStatus}' from Meta - ignoring` };
   if (incomingRank <= currentRank) {
     return {
       accept: false,

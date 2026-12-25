@@ -99,6 +99,11 @@
   at the step (context {at, held, heldSince, holds}), retries 15/60/180/360 min (last repeats), flags the chat once
   (`flagChat`), stalls after 7 days. Checked before the transient retry. Each Meta-refused try leaves a failed
   message row (about 30 over 7 days). No immediate resume on reconnect: the next retry picks it up (max 6 h).
+- B8: contactMerge ends the dropped live run (`endActive` 'merged') before moving runs; clashing enrolments are
+  stopped. metaWebhook `contactEntry(value, from, userId)` per message and call; own `display_phone_number` skipped.
+  decideStatusTransition rejects unknown statuses (messages.status CHECK has 5 values). http_request steps rest
+  (due now, journal at) unless `chat.inRunner` (set by flowRunner). flowRunner loops claims up to DRAIN_MS 4 s,
+  `ticking` guard, lag warning. GET /qr-codes syncs prefilled text from Meta (best effort, connection released).
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

@@ -1299,6 +1299,8 @@ const createQrCode = (phoneNumberId, accessToken, prefilledMessage) => graphFetc
 const updateQrCode = (phoneNumberId, accessToken, code, prefilledMessage) => graphFetch(`/${phoneNumberId}/message_qrdls`, {
   method: 'POST', accessToken, body: { code, prefilled_message: prefilledMessage },
 });
+// Every QR code on the number, with the text Meta holds now (it can be changed in WhatsApp Manager).
+const listQrCodes = async (phoneNumberId, accessToken) => (await graphFetch(`/${phoneNumberId}/message_qrdls`, { accessToken })).data || [];
 const deleteQrCode = (phoneNumberId, accessToken, code) => graphFetch(`/${phoneNumberId}/message_qrdls/${encodeURIComponent(code)}`, {
   method: 'DELETE', accessToken,
 });
@@ -1528,6 +1530,7 @@ module.exports = {
   createQrCode,
   updateQrCode,
   deleteQrCode,
+  listQrCodes,
   getConversationalAutomation,
   setConversationalAutomation,
   getOfficialBusinessAccount,

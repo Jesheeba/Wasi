@@ -66,9 +66,12 @@ test("decideStatusTransition: 'pending' is never accepted from a webhook, regard
   }
 });
 
-test('decideStatusTransition: an unrecognized status value is accepted as-is (never silently dropped)', () => {
+// messages.status allows only 5 values, so storing a new one threw and failed
+// the whole webhook (fix plan B8, TC-0665): it is now logged, not stored.
+test('decideStatusTransition: an unrecognized status value is not stored, and says why (logged)', () => {
   const d = decideStatusTransition('sent', 'some_new_meta_status');
-  assert.equal(d.accept, true);
+  assert.equal(d.accept, false);
+  assert.match(d.reason, /unknown status 'some_new_meta_status'/);
 });
 
 // --- updateStatusByMetaId: SQL/params wiring around the guard ---

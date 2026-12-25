@@ -105,7 +105,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0662 | Pricing marketing_lite on a flow template. | send_route set. | Survives | MW:627-631 | - |
 | TC-0663 | Status redelivered after a 500. | No double forward. | Survives | MW:647-652 | - |
 | TC-0664 | Failed status on a flow message. | Inbox shows failed + reason. | Survives | CH:565-600 | - |
-| TC-0665 | Unknown status string from Meta. | Ignored safely. | Unclear | CH:572 | - |
+| TC-0665 | Unknown status string from Meta. | Ignored safely. | Survives (fixed B8) | CH:572 | - |
 
 ### D. Inbound webhook delivery
 
@@ -114,7 +114,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0666 | Meta redelivers an inbound message. | Flow not run twice. | Survives | CH:382, MW:354 | - |
 | TC-0667 | Throw after insert (e.g. usage counter) -> 500 -> redelivery. | Flow + forward still happen. | Fails | MW:355 (unguarded), MW:354 skip | Guard post-insert steps or forward first. |
 | TC-0668 | 3 messages from one contact in one payload. | Each matched in order sensibly. | Unclear | MW:228 | - |
-| TC-0669 | Payload with 2 contacts. | Each gets own name. | Fails | MW:227, 230 (contacts[0]) | Match contacts by wa_id. |
+| TC-0669 | Payload with 2 contacts. | Each gets own name. | Survives (fixed B8) | MW:227, 230 (contacts[0]) | Match contacts by wa_id. |
 | TC-0670 | Double tap: two webhooks same contact at once. | One next step. | Fails | FE:693-716 (send before CAS) | Claim run before sending. |
 | TC-0671 | Unknown WABA id. | Skipped, 200. | Survives | MW:977-983 | - |
 | TC-0672 | Bad signature. | 401. | Survives | MW:957 | - |
@@ -130,7 +130,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0682 | 'unsupported' message type. | No flow/rule reply. | Fails | MW:283 | Same. |
 | TC-0683 | CTWA referral arrives mid-flow. | Ad rule does not hijack. | Survives | AE:204-211 (allowSource false) | - |
 | TC-0684 | Old run (no timeout) from last week eats a new first message. | Old run expired; triggers work. | Fails | CFS:16-22, AE:112 | Expire waiting runs after N days. |
-| TC-0685 | Message from the business's own number. | Ignored. | Unclear | MW:228-240 | - |
+| TC-0685 | Message from the business's own number. | Ignored. | Survives (fixed B8) | MW:228-240 | - |
 
 ### E. Inbound message types
 

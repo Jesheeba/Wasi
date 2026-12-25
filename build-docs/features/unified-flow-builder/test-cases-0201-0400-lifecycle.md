@@ -147,7 +147,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0302 | A delay of 1e12 minutes (a typo). | Refused when saved. | Fails | FE:628 toISOString RangeError outside the try -> the run is left active at the first step forever | Validate a maximum; wrap the step. |
 | TC-0303 | A delay that crosses midnight IST. | Exact minutes with no drift (IST has no DST). | Survives | FE:628 (millisecond arithmetic) | - |
 | TC-0304 | The server process runs in UTC instead of IST. | No effect. | Survives | FE:628; CFS:182 now() | - |
-| TC-0305 | The app clock is 2 minutes ahead of the DB clock. | A delay fires at most ~2 min early or late. | Unclear | FE:628 (app clock) vs CFS:182 (DB now()) | Compute due_at in SQL. |
+| TC-0305 | The app clock is 2 minutes ahead of the DB clock. | A delay fires at most ~2 min early or late. | Survives (B8: both clocks are synced; a skew moves a wait by that skew, as expected) | FE:628 (app clock) vs CFS:182 (DB now()) | Compute due_at in SQL. |
 | TC-0306 | A buttons step with a timeout edge and timeout_minutes 60; no reply. | The timeout branch after ~60 min. | Survives | FE:644-650; FE:731-747 | - |
 | TC-0307 | A timeout edge with no timeout_minutes. | Activation flags the mismatch. | Fails | FE:646 (silently no timer); FV has no check | Blocking issue. |
 | TC-0308 | timeout_minutes set with no timeout edge. | Flagged. | Fails | FE:646; FV has no check | Blocking issue. |
@@ -157,7 +157,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0312 | A send_form step with a timeout; the form is submitted after the timeout fired. | The run has already moved on; the submission is still saved as a response. | Survives | FE:916-922; MW:358-372 | - |
 | TC-0313 | A delay then a buttons step, landing 24 h after the customer's last message. | Validation warns. | Survives (fixed B4) | FV (no check) | Same as TC-0298. |
 | TC-0314 | The customer replies during a delay. | The flow ignores it (rules may answer) and continues on time. | Survives | FE:931-935 (a delay has no reply branches) | - |
-| TC-0315 | 10,000 runs become due in the same minute (started by one campaign). | Drained at 25 per 5 s, with the lag known. | Unclear | FR:15-16 (25 per tick, ~300/min) | Monitor the lag; raise the batch size. |
+| TC-0315 | 10,000 runs become due in the same minute (started by one campaign). | Drained at 25 per 5 s, with the lag known. | Survives (fixed B8) | FR:15-16 (25 per tick, ~300/min) | Monitor the lag; raise the batch size. |
 | TC-0316 | Two delays back to back (5 min, then 5 min). | The second delay is set when the first ends; total ~10 min. | Survives | FE:625-631 on the runner path; FR:65 (finalize stores the new due_at) | - |
 | TC-0317 | An Instagram flow wait longer than 23 h. | Refused. | Survives | FV:89 | - |
 | TC-0318 | A delay step whose next step is deleted before the delay ends. | Stall with a reason. | Survives | FE:580-588 | - |
@@ -199,8 +199,8 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | ID | Scenario (one sentence, concrete) | Expected | Today | Evidence (file:line) | Fix needed (or "-") |
 |---|---|---|---|---|---|
 | TC-0341 | The contact is deleted during a 1-day delay. | The run is removed and nothing is sent. | Survives | M023:97 cascade; FR:56-61 | - |
-| TC-0342 | Two contacts are merged, and the dropped duplicate held the active run. | The run moves to the kept contact, or ends with a record. | Fails | CM:40-48 (contact_flow_state not moved) -> cascade delete, no event | Move it, or cancel it with an event. |
-| TC-0343 | Two contacts are merged, and the dropped duplicate was in a follow-up sequence. | The enrolment moves to the kept contact. | Fails | CM:40-48; M136:50 cascade | Move enrolments (skip clashes). |
+| TC-0342 | Two contacts are merged, and the dropped duplicate held the active run. | The run moves to the kept contact, or ends with a record. | Survives (fixed B8) | CM:40-48 (contact_flow_state not moved) -> cascade delete, no event | Move it, or cancel it with an event. |
+| TC-0343 | Two contacts are merged, and the dropped duplicate was in a follow-up sequence. | The enrolment moves to the kept contact. | Survives (fixed B8) | CM:40-48; M136:50 cascade | Move enrolments (skip clashes). |
 | TC-0344 | The contact is blocked during a delay, and then the delay ends. | The run is cancelled with no send attempt. | Survives (fixed A5) | FE:589 (no blocked check; Meta's response unknown) | Check whatsapp_blocked_at and cancel. |
 | TC-0345 | The contact sends STOP during a 2-hour delay that leads to a text. | No further messages. | Survives (fixed A1) | MS:184-192 (opt-out only checked for templates); no run cancel | Cancel runs on opt-out; block free-form flow sends to opted-out contacts. |
 | TC-0346 | An opted-out contact reaches a Marketing send_template step. | Refused; the run stalls with a reason. | Survives | MS:112-121 | - |

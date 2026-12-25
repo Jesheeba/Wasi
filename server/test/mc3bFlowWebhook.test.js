@@ -155,6 +155,9 @@ test('edge: config checks', () => {
 });
 
 // --- Engine ---
+// Run as flowRunner does (inRunner): from the webhook a webhook step waits for the
+// runner instead (fix plan B8, automationMergeAndPayloads TC-0570).
+const RUNNER_CHAT = { id: 'chat', inRunner: true };
 function graph(t, nodes, edges) {
   const events = [];
   const sends = [];
@@ -180,7 +183,7 @@ test('AC1 engine: success saves mapped values (skipping a wrong type), follows S
     [contactAttributeValuesRepo, 'upsert', async (db, c, contactId, attrId, value) => { saved.push([attrId, value]); }],
   ]);
   const { events, sends } = graph(t, { h: webhook([{ path: 'customer.city', attribute_id: CITY.id }, { path: 'customer.age', attribute_id: AGE.id }, { path: 'missing.x', attribute_id: CITY.id }]), ...texts }, branches);
-  await flowEngine.runToRest({}, 'c1', contact, { id: 'chat' }, 'f1', 'h');
+  await flowEngine.runToRest({}, 'c1', contact, RUNNER_CHAT, 'f1', 'h');
   assert.deepEqual(sends, ['OK']);
   assert.deepEqual(saved, [[CITY.id, 'Chennai']]);
   const ev = events.find((e) => e.eventType === 'http_requested');
@@ -196,10 +199,10 @@ test('AC1 engine: a 500, or a non-JSON answer when values must be saved, follows
     if (req.url === '/text') { res.writeHead(200); res.end('hello'); } else json(res, 500, {});
   });
   const { events, sends } = graph(t, { h: webhook([]), ...texts }, branches);
-  await flowEngine.runToRest({}, 'c1', contact, { id: 'chat' }, 'f1', 'h');
+  await flowEngine.runToRest({}, 'c1', contact, RUNNER_CHAT, 'f1', 'h');
   const nodes2 = { h: webhook([{ path: 'a', attribute_id: CITY.id }], { url: 'https://api.example.com/text' }), ...texts };
   const g2 = graph(t, nodes2, branches);
-  await flowEngine.runToRest({}, 'c1', contact, { id: 'chat' }, 'f1', 'h');
+  await flowEngine.runToRest({}, 'c1', contact, RUNNER_CHAT, 'f1', 'h');
   assert.deepEqual(sends, ['Sorry']);
   assert.deepEqual(g2.sends, ['Sorry']);
   assert.match(g2.events.find((e) => e.eventType === 'http_requested').detail.error, /not JSON/);
@@ -208,7 +211,7 @@ test('AC1 engine: a 500, or a non-JSON answer when values must be saved, follows
 
 test('edge: a failure with no Failed branch ends the flow; edge legality', async (t) => {
   const { sends } = graph(t, { h: webhook([], { url: 'https://127.0.0.1/x' }) }, []);
-  assert.deepEqual(await flowEngine.runToRest({}, 'c1', contact, { id: 'chat' }, 'f1', 'h'), { nodeId: 'h', status: 'completed' });
+  assert.deepEqual(await flowEngine.runToRest({}, 'c1', contact, RUNNER_CHAT, 'f1', 'h'), { nodeId: 'h', status: 'completed' });
   assert.deepEqual(sends, []);
   assert.ok(flowEngine.isEdgeTypeLegalForNode('http_request', 'success'));
   assert.ok(flowEngine.isEdgeTypeLegalForNode('http_request', 'failure'));

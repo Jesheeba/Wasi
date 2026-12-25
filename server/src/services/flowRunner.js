@@ -15,6 +15,13 @@ const partnerPlan = require('./partnerPlan');
 const TICK_MS = 5000;
 const BATCH_SIZE = 25;
 const ADVANCE_CONCURRENCY = 5;
+// A tick keeps claiming batches for this long, so a burst (a campaign starting
+// thousands of runs) drains in minutes, not hours; a lag over LAG_WARN_MS is
+// logged with how far behind it is (fix plan B8, TC-0315).
+const DRAIN_MS = 4000;
+const LAG_WARN_MS = 60_000;
+// Ticks may overlap: claimDueBatch takes each run once (skip locked), and a
+// guard would let one stuck pass stop the runner for good.
 // Old runs nobody will answer any more, once a minute in batches (contactFlowStateRepo.expireOld).
 const SWEEP = { ms: 60_000, lastAt: 0 };
 
@@ -42,7 +49,8 @@ async function advanceInstagram(row, base) {
     return;
   }
   const contact = await igFlowSteps.contactFor(row.client_id, conversation);
-  const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, igFlowSteps.igChat(account, conversation, await commentOf(row)), row);
+  const chat = Object.assign(igFlowSteps.igChat(account, conversation, await commentOf(row)), { inRunner: true });
+  const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, chat, row);
   await contactFlowStateRepo.finalizeProcessing(pool, { ...base, ...rest });
 }
 
@@ -85,7 +93,8 @@ async function advanceClaimed(row) {
       await contactFlowStateRepo.endActive(pool, row.client_id, { contactId: row.contact_id }, 'api_only_plan');
       return;
     }
-    const chat = await chatsRepo.findOrCreateByContact(pool, row.client_id, contact);
+    // inRunner: steps kept off the webhook path run here (flowEngine).
+    const chat = { ...(await chatsRepo.findOrCreateByContact(pool, row.client_id, contact)), inRunner: true };
     const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, chat, row);
     await contactFlowStateRepo.finalizeProcessing(pool, { ...base, ...rest });
   } catch (err) {
@@ -107,10 +116,16 @@ async function tick() {
       SWEEP.lastAt = Date.now();
       await contactFlowStateRepo.expireOld(pool);
     }
-    const batch = await contactFlowStateRepo.claimDueBatch(pool, BATCH_SIZE);
-    if (batch.length > 0) {
-      await runWithConcurrency(batch, ADVANCE_CONCURRENCY, advanceOne);
-    }
+    const started = Date.now();
+    let batch;
+    do {
+      batch = await contactFlowStateRepo.claimDueBatch(pool, BATCH_SIZE);
+      const oldest = Math.min(...batch.map((r) => new Date(r.due_at || Date.now()).getTime()));
+      if (batch.length && Date.now() - oldest > LAG_WARN_MS) {
+        console.warn(`flowRunner: behind by ${Math.round((Date.now() - oldest) / 1000)} s (batch of ${batch.length})`);
+      }
+      if (batch.length > 0) await runWithConcurrency(batch, ADVANCE_CONCURRENCY, advanceOne);
+    } while (batch.length === BATCH_SIZE && Date.now() - started < DRAIN_MS);
   } catch (err) {
     console.error('flowRunner tick failed:', err.message);
   }

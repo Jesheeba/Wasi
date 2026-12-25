@@ -226,10 +226,25 @@ async function applyFormAnswersToContact(clientId, contactId, formReply) {
 // Takes the resolved waba row (not just clientId) - build plan Phase 5's
 // hub forwarding needs waba.forward_to_url/forward_secret/id, which the
 // caller already has from wabasRepo.findByWabaId and shouldn't re-fetch.
+// Meta can put several customers in one change: each message takes the
+// contact entry with its own wa_id or user ID, so everyone keeps their own
+// name (fix plan B8, TC-0669). A single entry is used as before.
+function contactEntry(value, from, userId) {
+  const list = value.contacts || [];
+  return list.find((c) => (from && c.wa_id === from) || (userId && c.user_id === userId)) || (list.length === 1 ? list[0] : null);
+}
+
 async function handleInboundMessages(waba, value) {
   const clientId = waba.client_id;
-  const contactInfo = value.contacts?.[0];
+  const ownNumber = String(waba.display_phone_number || '').replace(/\D/g, '');
   for (const msg of value.messages || []) {
+    // A message from the business's own number is not a customer writing in
+    // (its own replies come as echoes): never a contact, a chat or a flow (TC-0685).
+    if (ownNumber && msg.from === ownNumber) {
+      console.warn('metaWebhook: ignored a message from the business number itself', { clientId, wamid: msg.id });
+      continue;
+    }
+    const contactInfo = contactEntry(value, msg.from, msg.from_user_id);
     // `from` is missing when the customer hides their phone number: Meta then
     // sends only their user ID (hidden-phone-numbers.md).
     const phone = msg.from;
@@ -918,10 +933,10 @@ function metaTime(v) {
 
 async function handleCalls(waba, value) {
   const clientId = waba.client_id;
-  const contactInfo = value.contacts?.[0];
   let did = false;
   for (const call of value.calls || []) {
     if (!call?.id) continue;
+    const contactInfo = contactEntry(value, call.from, call.from_user_id);
     if (call.event === 'connect' && call.direction === 'BUSINESS_INITIATED') {
       // Phase 2 (whatsapp-calling-phase2.md): a call we placed. Meta's SDP
       // answer, for the caller's browser to finish the connection.

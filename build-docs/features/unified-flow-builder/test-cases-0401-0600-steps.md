@@ -216,7 +216,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0567 | Customer name with quotes in JSON body. | Escaped JSON. | Survives | flowHttp.js:37, 129 | - |
 | TC-0568 | Header value never returned to browser. | Masked. | Survives | flowHttp.js:95-99 | - |
 | TC-0569 | Saved header can't be decrypted (secret rotated). | Failure with "enter it again". | Survives | flowHttp.js:125 | - |
-| TC-0570 | Webhook step runs inside Meta's webhook request (10 s each, several steps). | Off the webhook path. | Unclear | metaWebhook.js:439 awaits evaluateSafely before 200 (line 1114) | Run http steps from flowRunner, not the webhook |
+| TC-0570 | Webhook step runs inside Meta's webhook request (10 s each, several steps). | Off the webhook path. | Survives (fixed B8) | metaWebhook.js:439 awaits evaluateSafely before 200 (line 1114) | Run http steps from flowRunner, not the webhook |
 ### Go to another flow (go_to_flow)
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|

@@ -36,11 +36,31 @@ function metaFailure(res, err, fallback) {
 // ---------- QR codes ----------
 const qrMessage = z.string().trim().min(1, 'Enter the message the customer will send').max(140, 'Messages can be 140 characters at most');
 
+const QR_COLUMNS = 'id, code, prefilled_message, deep_link_url, qr_image_url, created_at';
 router.get('/qr-codes', asyncHandler(async (req, res) => {
-  const { rows } = await req.db.query(
-    'select id, code, prefilled_message, deep_link_url, qr_image_url, created_at from whatsapp_qr_codes where client_id = $1 order by created_at desc',
-    [req.clientId]
-  );
+  const list = () => req.db.query(`select ${QR_COLUMNS} from whatsapp_qr_codes where client_id = $1 order by created_at desc`, [req.clientId]);
+  let { rows } = await list();
+  // Text changed in WhatsApp Manager is copied here, so a QR code rule matches
+  // what customers really send (fix plan B8, TC-0121). Best effort: the list
+  // shows even when Meta does not answer.
+  const waba = rows.length ? await wabasRepo.findByClientId(req.clientId) : null;
+  if (waba?.status === 'connected' && waba.access_token_encrypted) {
+    let onMeta = null;
+    await req.commitAndRelease?.();
+    try {
+      onMeta = await metaClient.listQrCodes(waba.phone_number_id, decrypt(waba.access_token_encrypted));
+    } catch (err) {
+      console.error('whatsappTools: could not read QR codes from Meta:', err.message);
+    }
+    if (req.reacquireDb) req.db = await req.reacquireDb();
+    const changed = (onMeta || []).filter((m) => m.code && m.prefilled_message
+      && rows.some((r) => r.code === m.code && r.prefilled_message !== m.prefilled_message));
+    for (const m of changed) {
+      await req.db.query('update whatsapp_qr_codes set prefilled_message = $3, updated_at = now() where client_id = $1 and code = $2',
+        [req.clientId, m.code, m.prefilled_message]);
+    }
+    if (changed.length) ({ rows } = await list());
+  }
   res.json(rows);
 }));
 

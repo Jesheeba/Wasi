@@ -660,6 +660,11 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       node = await flowNodesRepo.findById(db, clientId, branch.to_node_id);
       continue;
     }
+    if (node?.type === 'http_request' && !interrupted && !chat?.inRunner) {
+      // Never inside Meta's webhook request (up to 10 s a call): flowRunner
+      // runs it on its next tick, within about 5 s (fix plan B8, TC-0570).
+      return { nodeId: node.id, status: 'active', dueAt: new Date().toISOString(), context: { at: { ...at, started: false } } };
+    }
     if (node?.type === 'http_request') {
       const { ok, detail } = interrupted ? { ok: false, detail: { ok: false, error: interrupted } } : await runHttpStep(db, clientId, contact, node);
       await flowEventsRepo.record(db, {
