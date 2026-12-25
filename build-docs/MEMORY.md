@@ -1,4 +1,10 @@
 # Project memory
+## 2026-12-25 - Instagram automations: one stored truth
+- The live rows (`flow_nodes`, `flow_edges`, `ig_rules`) are what runs; the draft is one JSON document beside them. No second engine.
+- "New" means `automation_flows.published_at` is set. New behaviour hangs on that, so older flows never change by themselves.
+- Pausing never touches a start's own on/off (`ig_rules.enabled`); `igAutomation.enabledRules` leaves out a paused automation's starts.
+- A published step is never deleted, only marked `removed_at`; a step id never changes its type.
+
 ## 2026-12-25 - Flow files share the Instagram file store
 - `ig_files` + the private bucket now also hold Send Media files (no second table). PDF limit is our storage's 25 MB, not WhatsApp's 100 MB.
 

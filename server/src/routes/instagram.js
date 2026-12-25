@@ -16,6 +16,9 @@ const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
+const automationFlowsRepo = require('../repositories/automationFlowsRepo');
+const igAutomationDrafts = require('../services/igAutomationDrafts');
+const igAutomationChecks = require('../services/igAutomationChecks');
 const partnerPlan = require('../services/partnerPlan');
 
 const LIST_LIMIT = 50;
@@ -47,6 +50,8 @@ router.use(asyncHandler(async (req, res, next) => {
   }
   return res.status(403).json({ error: 'Instagram is switched off for this account. Contact the Wasi team, or choose a plan with Instagram in Settings, Subscription.', code: 'social_not_enabled' });
 }));
+
+router.use('/automations', require('./igAutomations'));
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
@@ -448,14 +453,24 @@ const ruleBody = z.object({
   if (r.action === 'dm_reply' && [r.replyText, ...(r.replyVariants || [])].some(tooLong)) issue('replyText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
   if ([r.dmText, ...(r.dmVariants || [])].some(tooLong)) issue('dmText', `A DM can be at most ${instagram.LIMITS.dm} bytes (about 330 Tamil characters).`);
 });
+// `old`: the rule before this edit.
 // A "Start a flow" rule (mc-6): the flow must be this client's Instagram flow,
 // and a comment's flow can't begin with buttons or media (a comment gets one
 // text-only private reply).
-async function checkRuleFlow(req, b) {
+async function checkRuleFlow(req, b, old) {
   if (b.action !== 'start_flow') return null;
-  const { rows: [flow] } = await req.db.query('select id, name, channel, entry_node_id from automation_flows where client_id = $1 and id = $2', [req.clientId, b.flowId]);
+  const { rows: [flow] } = await req.db.query('select * from automation_flows where client_id = $1 and id = $2', [req.clientId, b.flowId]);
   if (!flow) return 'That flow was not found.';
   if (flow.channel !== 'instagram') return `"${flow.name}" is a WhatsApp flow. Choose an Instagram flow.`;
+  if (flow.published_at) { // made in Automations: its checks, and its public reply lives on the rule
+    // This form does not show that reply, so "none" does not mean "take it away".
+    if (b.appliesTo === 'comment' && !b.replyText && old?.flow_id === flow.id) Object.assign(b, { replyText: old.reply_text, replyVariants: old.reply_variants });
+    if (!b.enabled) return null;
+    const start = igAutomationDrafts.startOf({ applies_to: b.appliesTo, media_id: b.mediaId, keywords: b.keywords, action: b.action, reply_text: b.replyText, reply_variants: b.replyVariants });
+    const problem = igAutomationChecks.startProblem(await igAutomationDrafts.liveDoc(req.db, req.clientId, flow), start);
+    return problem && `"${flow.name}" cannot start this way. ${problem}`;
+  }
+  Object.assign(b, { replyText: null, replyVariants: null });
   if (b.appliesTo === 'comment' && flow.entry_node_id) {
     const { rows: [entry] } = await req.db.query('select type from flow_nodes where client_id = $1 and id = $2', [req.clientId, flow.entry_node_id]);
     if (entry && ['send_interactive_buttons', 'send_media'].includes(entry.type)) {
@@ -466,11 +481,12 @@ async function checkRuleFlow(req, b) {
 }
 
 // Rule fields a rule's kind doesn't use are stored empty: story mentions match
-// any mention ('*'); a flow rule keeps only its flow.
+// any mention ('*'); a flow rule keeps only its flow, and the public reply of a comment
+// (dropped again in checkRuleFlow when the flow was never published from Automations).
 function normaliseRule(b) {
   const out = { ...b };
   if (out.appliesTo === 'story_mention') out.keywords = ['*'];
-  if (out.action === 'start_flow') Object.assign(out, { replyText: null, dmText: null, replyVariants: null, dmVariants: null, inviteFollow: false, askWhatsapp: false, reminderHours: null, fileId: null, quickReplies: null, cards: null });
+  if (out.action === 'start_flow') Object.assign(out, { ...(out.appliesTo !== 'comment' && { replyText: null, replyVariants: null }), dmText: null, dmVariants: null, inviteFollow: false, askWhatsapp: false, reminderHours: null, fileId: null, quickReplies: null, cards: null });
   else out.flowId = null;
   return out;
 }
@@ -505,9 +521,23 @@ const ruleView = (r) => ({
 });
 const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId,
   b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId, b.replyVariants, b.dmVariants, b.inviteFollow, b.inviteText, b.askWhatsapp, b.whatsappText, b.reminderHours, b.reminderText];
-async function parseRule(req) {
+async function parseRule(req, old = null) {
   const b = normaliseRule(ruleBody.parse(req.body));
-  return { b, error: (await checkRuleFile(req, b)) || (await checkRuleFlow(req, b)) };
+  return { b, error: (await checkRuleFile(req, b)) || (await checkRuleFlow(req, b, old)) };
+}
+// A rule that starts an Instagram flow is part of that automation: with unpublished changes it is
+// edited there only, otherwise the automation gets a new version. True when it was refused.
+async function startsClosed(req, res, ...flowIds) {
+  for (const id of new Set(flowIds.filter(Boolean))) {
+    if (await automationFlowsRepo.allowLiveEdit(req.db, req.clientId, id)) continue;
+    await req.db.query('rollback'); // the version of the other flow
+    res.status(409).json({
+      error: 'This automation has changes that are not published yet. Open it in Instagram, Automations to publish them or throw them away first.',
+      code: 'has_unpublished_changes',
+    });
+    return true;
+  }
+  return false;
 }
 const oneRule = async (req, id) => (await req.db.query(`${RULES_SQL} and r.id = $2`, [req.clientId, id])).rows[0];
 
@@ -537,6 +567,7 @@ router.post('/rules', managers, asyncHandler(async (req, res) => {
   if (error) return res.status(400).json({ error });
   const { rows: [{ n }] } = await req.db.query('select count(*)::int as n from ig_rules where client_id = $1', [req.clientId]);
   if (n >= 100) return res.status(409).json({ error: 'You can have up to 100 Instagram rules.' });
+  if (await startsClosed(req, res, b.flowId)) return;
   const { rows } = await req.db.query(
     `insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, reply_text, dm_text, enabled, priority, file_id, quick_replies, cards, flow_id, reply_variants, dm_variants, invite_follow, invite_text, ask_whatsapp, whatsapp_text, reminder_hours, reminder_text)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) returning id`,
@@ -547,8 +578,11 @@ router.post('/rules', managers, asyncHandler(async (req, res) => {
 
 router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
-  const { b, error } = await parseRule(req);
+  const old = await oneRule(req, req.params.id);
+  if (!old) return res.status(404).json({ error: 'Rule not found' });
+  const { b, error } = await parseRule(req, old);
   if (error) return res.status(400).json({ error });
+  if (await startsClosed(req, res, old.flow_id, b.flowId)) return;
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
        dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, flow_id = $15, reply_variants = $16, dm_variants = $17,
@@ -562,6 +596,8 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
 
 router.delete('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
+  const old = await oneRule(req, req.params.id);
+  if (old && await startsClosed(req, res, old.flow_id)) return;
   const { rowCount } = await req.db.query('delete from ig_rules where client_id = $1 and id = $2', [req.clientId, req.params.id]);
   if (!rowCount) return res.status(404).json({ error: 'Rule not found' });
   res.status(204).send();
@@ -574,7 +610,7 @@ router.post('/rules/test', managers, asyncHandler(async (req, res) => {
   }).parse(req.body);
   const settings = await igAutomation.getSettings(req.clientId, req.db);
   const blocked = igAutomation.blockedWord(settings.blocklist, text);
-  const { rows } = await req.db.query('select * from ig_rules where client_id = $1 and enabled order by priority desc, created_at', [req.clientId]);
+  const rows = await igAutomation.enabledRules(req.clientId, req.db);
   const kind = { comment: 'comment', dm: 'dm', story: 'story_reply', story_mention: 'story_mention' }[appliesTo];
   // No post picked: post-limited rules count too (the reply says which post).
   const candidates = mediaId ? rows : rows.map((r) => ({ ...r, media_id: null }));

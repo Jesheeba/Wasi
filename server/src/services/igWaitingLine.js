@@ -83,7 +83,7 @@ const isConsentWord = (event) => event.kind !== 'comment' && !event.raw?.message
 
 // The rule that was held back answers now. Returns why not, or null.
 async function answer(account, conversation, event) {
-  const { rows: [rule] } = await pool.query('select * from ig_rules where client_id = $1 and id = $2', [event.client_id, event.auto_rule_id]);
+  const rule = await igAutomation.findRule(event.client_id, event.auto_rule_id);
   if (!rule) return 'The automation was deleted while this waited in line.';
   const settings = await igAutomation.getSettings(event.client_id);
   // A DM waiting for a comment rule: the file that rule promised (sent also when the rule is off, as live).

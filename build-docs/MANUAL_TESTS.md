@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 96. Instagram engine under the new automations (migration 166 first, then deploy)
+1. An Instagram rule and an older Instagram flow you already use: comment the word from another account. The answer is the same as before.
+2. Instagram > Settings: your hourly and daily limits are the ones you had (30 and 200 if you never changed them).
+3. The new screens are not there yet; they get their own test.
+
+Status: waiting for the owner
+
 ## 95. Paragraphs (after deploy, no migration)
 1. Flow > Send Media: paste a text with blank lines in Caption. The box shows them. Send the keyword from 9092766740: the caption arrives with the same spacing.
 2. Chat: type a line, Shift + Enter twice, another line, Enter. The phone and Wasi both show the blank line.

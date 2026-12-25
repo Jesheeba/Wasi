@@ -1,6 +1,12 @@
+// Every column but the draft itself: a draft can be large and holds encrypted webhook
+// headers, so callers only learn that there is one (has_draft). services/igAutomationDrafts.js
+// reads and writes it.
+const COLUMNS = `id, client_id, name, status, channel, entry_node_id, created_at, updated_at,
+  published_at, draft_version, (draft is not null) as has_draft`;
+
 async function findById(db, clientId, id) {
   const { rows } = await db.query(
-    'select * from automation_flows where client_id = $1 and id = $2',
+    `select ${COLUMNS} from automation_flows where client_id = $1 and id = $2`,
     [clientId, id]
   );
   return rows[0] || null;
@@ -8,7 +14,7 @@ async function findById(db, clientId, id) {
 
 async function list(db, clientId) {
   const { rows } = await db.query(
-    'select * from automation_flows where client_id = $1 order by created_at desc',
+    `select ${COLUMNS} from automation_flows where client_id = $1 order by created_at desc`,
     [clientId]
   );
   return rows;
@@ -16,7 +22,7 @@ async function list(db, clientId) {
 
 async function create(db, clientId, { name, channel = 'whatsapp' }) {
   const { rows } = await db.query(
-    `insert into automation_flows (client_id, name, channel) values ($1, $2, $3) returning *`,
+    `insert into automation_flows (client_id, name, channel) values ($1, $2, $3) returning ${COLUMNS}`,
     [clientId, name, channel]
   );
   return rows[0];
@@ -29,7 +35,7 @@ async function update(db, clientId, id, fields) {
   const setClause = columns.map((col, i) => `${col} = $${i + 3}`).join(', ');
   const values = columns.map((col) => fields[col]);
   const { rows } = await db.query(
-    `update automation_flows set ${setClause}, updated_at = now() where client_id = $1 and id = $2 returning *`,
+    `update automation_flows set ${setClause}, updated_at = now() where client_id = $1 and id = $2 returning ${COLUMNS}`,
     [clientId, id, ...values]
   );
   return rows[0] || null;
@@ -49,4 +55,14 @@ async function remove(db, clientId, id) {
   return rowCount > 0;
 }
 
-module.exports = { findById, list, create, update, remove };
+// An edit of the live steps from the old editor. Refused (false) while an Instagram flow has
+// unpublished changes; otherwise a new version, so an open new editor cannot save over it.
+async function allowLiveEdit(db, clientId, id) {
+  const { rowCount } = await db.query(
+    "update automation_flows set draft_version = draft_version + 1 where client_id = $1 and id = $2 and channel = 'instagram' and draft is null",
+    [clientId, id]
+  );
+  return rowCount > 0 || !(await findById(db, clientId, id))?.has_draft;
+}
+
+module.exports = { findById, list, create, update, remove, allowLiveEdit };

@@ -120,6 +120,9 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
 const REPEATABLE_TYPES = new Set(['condition', 'randomizer', 'go_to_flow', 'delay', 'end', 'ai_step', 'action']);
 // An Instagram message held back by the hourly/daily limit is tried again this often.
 const HOLD_MS = 5 * 60_000;
+// Several short messages in a row are one answer: an answer an Instagram automation did not
+// understand is dealt with only after this much silence (flowRunner).
+const SETTLE_MS = 4000;
 
 // A run of steps that never waits (sends, actions, conditions) is capped, so
 // a condition that loops back to itself can't spin forever. Far above any
@@ -131,6 +134,10 @@ const MAX_STEPS_PER_RUN = 50;
 // conversation, startEvent? }; its contact is the linked WhatsApp contact or a
 // stand-in with id null (tag/field steps then skip, conditions read false).
 const isInstagram = (chat) => chat?.channel === 'instagram';
+// chat.isNew: the run's flow was published from the Instagram Automations page
+// (automation_flows.published_at). Everything that asks again, waits or supersedes
+// differently from the older flows looks at it.
+const isPublished = async (db, clientId, flowId) => Boolean((await automationFlowsRepo.findById(db, clientId, flowId))?.published_at);
 function subjectOf(contact, chat) {
   return isInstagram(chat) ? { contactId: null, igConversationId: chat.conversation.id } : { contactId: contact.id };
 }
@@ -493,10 +500,12 @@ async function executeSendTemplate(db, clientId, contact, chat, node) {
 // What a condition step can check about the contact, read fresh (a step
 // earlier in this same run may have just changed a tag or field). Tags count
 // from either source, like tag broadcasts (broadcastRecipientsRepo).
-async function loadConditionFacts(db, clientId, contact, config) {
+async function loadConditionFacts(db, clientId, contact, config, chat) {
   const subjects = new Set((config?.rules || []).map((r) => r.subject));
-  const facts = { tagIds: new Set(), fields: new Map(), attributes: new Map(), optIn: 'unknown' };
+  const facts = { tagIds: new Set(), fields: new Map(), attributes: new Map(), optIn: 'unknown', hasWhatsappNumber: false };
   const row = contact?.id ? await contactsRepo.findById(db, clientId, contact.id) : null;
+  facts.hasWhatsappNumber = Boolean(row && phoneOnly(row.phone))
+    || (subjects.has('has_whatsapp_number') && isInstagram(chat) && await require('./igFlowSteps').gaveWhatsappNumber(db, clientId, chat.conversation));
   if (!row) return facts;
   facts.optIn = row.opt_in_status || 'unknown';
   if (subjects.has('tag')) {
@@ -512,14 +521,35 @@ async function loadConditionFacts(db, clientId, contact, config) {
 
 // go_to_flow switches the run into another flow; the returned resting state
 // then carries that flowId so the caller moves contact_flow_state with it.
-// `run`: { version } the claimed row's version, { skip } the first step was cut
+// `run`: { id, version } the claimed row's version, { skip } the first step was cut
 // off after it began (not executed again), { held } it was held before. Filled
 // in for the caller: { reached } a message went out, { error } why it stalled,
 // { heldBy } the limit it now waits for.
 async function runToRest(db, clientId, contact, chat, flowId, startNodeId, fallbackNodeId = startNodeId, run = {}) {
   const state = Object.assign(run, { flowId });
+  if (isInstagram(chat)) chat.isNew = await isPublished(db, clientId, flowId);
   const rest = await runSteps(db, clientId, contact, chat, state, startNodeId, fallbackNodeId);
   return state.flowId === flowId ? rest : { ...rest, flowId: state.flowId };
+}
+
+// How an Instagram run started, for the journal: what a pass that takes over must still know.
+const startOf = (chat, eventId = chat?.startEvent?.id) => ({
+  ...(eventId ? { eventId } : {}), ...(eventId && chat?.startRuleId ? { ruleId: chat.startRuleId } : {}), ...(chat?.firstWaits ? { first: true } : {}),
+  ...(chat?.left ? { left: chat.left } : {}),
+});
+// chat.left: the run this person was in before this start. It is over once the first message
+// of the new one was accepted; a refused start puts it back. Held: decided when that goes out.
+async function settleLeft(db, clientId, chat, { refused = false, held = false } = {}) {
+  if (!chat?.left || held) return;
+  const id = chat.left;
+  chat.left = null;
+  if (!(refused && await contactFlowStateRepo.putBack(db, clientId, id))) await contactFlowStateRepo.leftBehind(db, clientId, id);
+}
+const firstAt = (chat, result) => (result?.first && chat?.isNew ? { context: { first: true } } : {});
+
+function timeoutAt(node, edges) {
+  const minutes = Number(node.config?.timeout_minutes);
+  return edges.some((e) => e.condition_type === 'timeout') && Number.isFinite(minutes) ? new Date(Date.now() + minutes * 60_000).toISOString() : null;
 }
 
 const INTERRUPTED = 'Wasi restarted while this step was being sent. It may have gone out, so it was not sent again.';
@@ -534,16 +564,17 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     // took over: contactFlowStateRepo.endActive), or picked up by another pass,
     // does nothing more.
     const eventId = chat?.startEvent?.id || state.skip?.eventId;
-    const at = node && { nodeId: node.id, flowId: state.flowId, started: !REPEATABLE_TYPES.has(node.type), ...(eventId ? { eventId } : {}) };
+    const at = node && { nodeId: node.id, flowId: state.flowId, started: !REPEATABLE_TYPES.has(node.type), ...startOf(chat, eventId) };
     if (node && !(await contactFlowStateRepo.isRunning(db, clientId, subjectOf(contact, chat), { version: state.version, at }))) {
       return { nodeId: lastRealNodeId, status: 'cancelled' };
     }
     const interrupted = state.skip ? INTERRUPTED : null;
-    const pausedForDm = state.skip?.eventId && node?.type === 'send_text';
+    const wasFirst = Boolean(state.skip?.eventId || state.skip?.first);
+    const pausedForDm = wasFirst && node?.type === 'send_text';
     state.skip = null;
     if (node && ++steps > MAX_STEPS_PER_RUN) {
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'stalled',
         detail: { error: `Stopped after ${MAX_STEPS_PER_RUN} steps without waiting for the customer - the flow probably loops back on itself.` },
       });
@@ -552,13 +583,13 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     if (node?.type === 'condition') {
       let outcome;
       try {
-        outcome = evaluateCondition(node.config, await loadConditionFacts(db, clientId, contact, node.config));
+        outcome = evaluateCondition(node.config, await loadConditionFacts(db, clientId, contact, node.config, chat));
       } catch (err) {
-        await flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id, eventType: 'stalled', detail: { error: err.message } });
+        await flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'stalled', detail: { error: err.message } });
         return { nodeId: node.id, status: 'stalled' };
       }
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'condition_evaluated', detail: outcome,
       });
       lastRealNodeId = node.id;
@@ -571,7 +602,7 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     if (node?.type === 'randomizer') {
       const path = pickPath(node.config?.paths || []);
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'path_chosen', detail: { pathId: path?.id ?? null, label: path?.label ?? null },
       });
       lastRealNodeId = node.id;
@@ -584,7 +615,7 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     if (node?.type === 'http_request') {
       const { ok, detail } = interrupted ? { ok: false, detail: { ok: false, error: interrupted } } : await runHttpStep(db, clientId, contact, node);
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id, eventType: 'http_requested', detail,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'http_requested', detail,
       });
       lastRealNodeId = node.id;
       const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
@@ -599,7 +630,7 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       const entry = sameChannel && target.status === 'active' && target.entry_node_id ? await flowNodesRepo.findById(db, clientId, target.entry_node_id) : null;
       if (!entry) {
         await flowEventsRepo.record(db, {
-          clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id, eventType: 'stalled',
+          clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'stalled',
           detail: { error: !target ? 'The flow this step goes to no longer exists.'
             : !sameChannel ? `The flow "${target.name}" is for another channel.`
               : `The flow "${target.name}" is not active, or has no first step.` },
@@ -607,17 +638,18 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
         return { nodeId: node.id, status: 'stalled' };
       }
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'flow_jumped', detail: { toFlowId: target.id, toFlowName: target.name },
       });
       state.flowId = target.id;
+      if (isInstagram(chat)) chat.isNew = Boolean(target.published_at);
       lastRealNodeId = entry.id;
       node = entry;
       continue;
     }
     if (!node) {
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: lastRealNodeId,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: lastRealNodeId,
         eventType: 'stalled',
         detail: { error: 'The next node in this flow no longer exists - it was likely deleted while this contact was mid-flow.' },
       });
@@ -627,14 +659,14 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     let result;
     try {
       if (isInstagram(chat)) chat.step = { nodeId: node.id, sent: 0 };
-      result = interrupted ? { interrupted, pause: pausedForDm } : isInstagram(chat)
+      result = interrupted ? { interrupted, pause: pausedForDm, first: wasFirst } : isInstagram(chat)
         ? await require('./igFlowSteps').executeNode(db, clientId, contact, chat, node)
         : await executeNode(db, clientId, contact, chat, node);
     } catch (err) {
       if (err.code === 'ig_limit') { // stays at this step, which flowRunner tries again (resumeRun)
         if (!state.held) {
           await flowEventsRepo.record(db, {
-            clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id, eventType: 'entered', detail: { held: err.message },
+            clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'entered', detail: { held: err.message },
           });
         }
         state.heldBy = err.message;
@@ -646,21 +678,25 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       }
       state.error = err.message;
       await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
+        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
         eventType: 'stalled', detail: { error: err.message, code: err.code },
       });
       return { nodeId: node.id, status: 'stalled' };
     }
 
     await flowEventsRepo.record(db, {
-      clientId, ...subjectOf(contact, chat), flowId: state.flowId, nodeId: node.id,
+      clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
       eventType: node.type === 'end' ? 'completed' : 'entered',
       ...(result?.skipped ? { detail: { skipped: result.skipped } } : {}),
       ...(result?.interrupted ? { detail: { interrupted: result.interrupted } } : {}),
+      ...(result?.unknown ? { detail: { noAnswer: true } } : {}), // Instagram never said whether it went out
       ...(result?.id ? { detail: { messageId: result.id } } : {}), // whose buttons these are (stepOfMessage)
     });
     state.held = false;
-    if (!REPEATABLE_TYPES.has(node.type) && node.type !== 'notify_team') state.reached = true;
+    if (!REPEATABLE_TYPES.has(node.type) && node.type !== 'notify_team') {
+      state.reached = true;
+      if (!result?.skipped) await settleLeft(db, clientId, chat);
+    }
     lastRealNodeId = node.id;
     // Instagram comment start (mc-6): the first message went as the comment's
     // private reply; nothing more may be sent until the person DMs back, so
@@ -668,7 +704,7 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     if (result?.pause) {
       const next = (await flowEdgesRepo.listForNode(db, clientId, node.id)).find((e) => e.condition_type === 'always');
       if (!next) return { nodeId: node.id, status: 'completed' }; // one-message flow: nothing to wait for
-      return { nodeId: node.id, status: 'active', waitingSince: new Date().toISOString() };
+      return { nodeId: node.id, status: 'active', waitingSince: new Date().toISOString(), ...firstAt(chat, result) };
     }
 
     // End, and Hand off: once the chat is handed to a person, no later step
@@ -700,12 +736,7 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       // A form with nowhere to continue is "send and finish", not a contact
       // parked in this flow forever (which would block every other flow).
       if (node.type === 'send_form' && !edges.length) return { nodeId: node.id, status: 'completed' };
-      const timeoutEdge = edges.find((e) => e.condition_type === 'timeout');
-      const timeoutMinutes = Number(node.config?.timeout_minutes);
-      const dueAt = timeoutEdge && Number.isFinite(timeoutMinutes)
-        ? new Date(Date.now() + timeoutMinutes * 60_000).toISOString()
-        : null;
-      return { nodeId: node.id, status: 'active', waitingSince: new Date().toISOString(), dueAt };
+      return { nodeId: node.id, status: 'active', waitingSince: new Date().toISOString(), dueAt: timeoutAt(node, edges), ...firstAt(chat, result) };
     }
 
     const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
@@ -734,25 +765,28 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
 async function startFlow(db, clientId, contact, chat, flow) {
   if (!flow.entry_node_id) return { started: false, reason: 'no_entry_node' }; // draft flow with no entry node - nothing to run
 
+  if (chat?.left && !(await contactFlowStateRepo.setAside(db, clientId, chat.left))) chat.left = null; // ended meanwhile
   let state;
   try {
     state = await contactFlowStateRepo.create(db, {
-      clientId, ...subjectOf(contact, chat), flowId: flow.id, currentNodeId: flow.entry_node_id, status: 'processing',
-      context: { at: { nodeId: flow.entry_node_id, flowId: flow.id, started: false, ...(chat?.startEvent ? { eventId: chat.startEvent.id } : {}) } },
+      clientId, ...subjectOf(contact, chat), flowId: flow.id, currentNodeId: flow.entry_node_id, status: 'processing', startEventId: chat?.startedBy || null,
+      context: { at: { nodeId: flow.entry_node_id, flowId: flow.id, started: false, ...startOf(chat) } },
     });
   } catch (err) {
+    await settleLeft(db, clientId, chat, { refused: true });
     if (err.code === '23505') return { started: false, reason: 'already_active' }; // another concurrent trigger already started a flow for this contact - first one wins
     throw err;
   }
 
-  const run = { version: state.version };
+  const run = { id: state.id, version: state.version };
   const rest = await contactFlowStateRepo.withHeartbeat(db, state,
     () => runToRest(db, clientId, contact, chat, flow.id, flow.entry_node_id, flow.entry_node_id, run));
-  await contactFlowStateRepo.advance(db, {
+  const saved = await contactFlowStateRepo.advance(db, {
     clientId, ...subjectOf(contact, chat),
     expectedNodeId: flow.entry_node_id, expectedVersion: state.version, expectedStatus: 'processing',
     ...rest,
   });
+  await settleLeft(db, clientId, chat, { refused: Boolean(saved) && rest.status === 'stalled', held: rest.context?.held });
   if (rest.status === 'stalled' && run.error && !run.reached) return { started: false, reason: 'first_message_failed', error: run.error };
   return { started: true, ...(run.heldBy ? { held: run.heldBy } : {}) };
 }
@@ -773,7 +807,7 @@ async function claim(db, clientId, contact, chat, flowState, toNodeId) {
 // `flowState` is a claimed run.
 async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge, eventType = 'button_clicked', extraDetail = {}) {
   await flowEventsRepo.record(db, {
-    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: flowState.current_node_id,
+    clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: flowState.current_node_id,
     eventType,
     detail: { edgeId: matchedEdge.id, conditionType: matchedEdge.condition_type, conditionValue: matchedEdge.condition_value, ...extraDetail },
   });
@@ -783,7 +817,7 @@ async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge,
   // doesn't exist, the contact must stay reported at the real node they're
   // still on, never at the nonexistent one (see runToRest's comment).
   const rest = await contactFlowStateRepo.withHeartbeat(db, flowState, () => runToRest(
-    db, clientId, contact, chat, flowState.flow_id, matchedEdge.to_node_id, flowState.current_node_id, { version: flowState.version }
+    db, clientId, contact, chat, flowState.flow_id, matchedEdge.to_node_id, flowState.current_node_id, { id: flowState.id, version: flowState.version }
   ));
   const updated = await contactFlowStateRepo.advance(db, {
     clientId, ...subjectOf(contact, chat),
@@ -792,7 +826,7 @@ async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge,
   });
   if (!updated && rest.status !== 'cancelled') {
     await flowEventsRepo.record(db, {
-      clientId, ...subjectOf(contact, chat), flowId: rest.flowId || flowState.flow_id, nodeId: rest.nodeId,
+      clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: rest.flowId || flowState.flow_id, nodeId: rest.nodeId,
       eventType: 'superseded',
     });
   }
@@ -811,10 +845,16 @@ async function continueFlow(db, clientId, contact, chat, flowState, matchedEdge,
 async function advanceDueNode(db, clientId, contact, chat, flowState) {
   if (flowState.context?.at) return resumeRun(db, clientId, contact, chat, flowState);
   const node = await flowNodesRepo.findById(db, clientId, flowState.current_node_id);
+  if (node.removed_at) return endAtRemovedStep(db, clientId, contact, chat, node, flowState.context?.confused && 'Their answer could not be handled: the step was removed from the automation');
   const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
+  if (flowState.context?.confused) return notUnderstood(db, clientId, contact, chat, flowState, node, edges);
   if (node.type === 'ai_step') return runAiStep(db, clientId, contact, chat, flowState, node, edges);
   const edge = edges.find((e) => e.condition_type === dueEdgeType(node.type));
 
+  if (!edge && isInstagram(chat) && node.type !== 'delay' && await isPublished(db, clientId, flowState.flow_id)) {
+    // "No answer" was taken out by a publish: they can still answer.
+    return { nodeId: node.id, status: 'active', waitingSince: flowState.waiting_since, context: flowState.context || {} };
+  }
   if (!edge) {
     // No edge to advance along - shouldn't happen given Stage 6's
     // write-time validation (a delay node always needs an 'always' edge; a
@@ -822,20 +862,20 @@ async function advanceDueNode(db, clientId, contact, chat, flowState) {
     // but this row was already claimed into 'processing' and must be
     // resolved one way or another, not left to be reclaimed forever.
     await flowEventsRepo.record(db, {
-      clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: node.id,
+      clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: node.id,
       eventType: 'stalled', detail: { error: `no ${dueEdgeType(node.type)} edge configured on this node` },
     });
     return { nodeId: node.id, status: 'stalled' };
   }
 
   await flowEventsRepo.record(db, {
-    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: node.id,
+    clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: node.id,
     eventType: 'timed_out', detail: { edgeId: edge.id, conditionType: edge.condition_type },
   });
   // fallbackNodeId = flowState.current_node_id - same reasoning as
   // continueFlow's call: if edge.to_node_id (or a node further along an
   // 'always' chain from it) doesn't exist, stay reported at the real node.
-  return runToRest(db, clientId, contact, chat, flowState.flow_id, edge.to_node_id, flowState.current_node_id, { version: flowState.version });
+  return runToRest(db, clientId, contact, chat, flowState.flow_id, edge.to_node_id, flowState.current_node_id, { id: flowState.id, version: flowState.version });
 }
 
 // A run whose journal names a step: held back by a limit, or its pass was cut
@@ -844,29 +884,94 @@ async function advanceDueNode(db, clientId, contact, chat, flowState) {
 async function resumeRun(db, clientId, contact, chat, flowState) {
   const { at, held } = flowState.context;
   const flowId = at.flowId || flowState.flow_id;
-  const node = at.started ? await flowNodesRepo.findById(db, clientId, at.nodeId) : null;
+  const step = await flowNodesRepo.findById(db, clientId, at.nodeId);
+  if (isInstagram(chat)) chat.left = at.left;
+  if (step?.removed_at) {
+    await settleLeft(db, clientId, chat);
+    return endAtRemovedStep(db, clientId, contact, chat, step, 'Their next message did not go out: the step was removed from the automation');
+  }
+  // The question was being asked again: once is enough, wait for the answer.
+  if (at.again && step) return waitAgain(step, await flowEdgesRepo.listForNode(db, clientId, step.id));
+  if (isInstagram(chat)) {
+    chat.startRuleId = at.ruleId;
+    chat.firstWaits = Boolean(at.first) && (!at.started || !AUTO_ADVANCE_TYPES.has(step?.type) || step.type === 'notify_team');
+  }
+  const node = at.started ? step : null;
   const rest = node?.type === 'ai_step'
     ? await runAiStep(db, clientId, contact, chat, { ...flowState, flow_id: flowId, current_node_id: node.id }, node, await flowEdgesRepo.listForNode(db, clientId, node.id), INTERRUPTED)
-    : await runToRest(db, clientId, contact, chat, flowId, at.nodeId, flowState.current_node_id, { version: flowState.version, held, skip: at.started ? at : null });
+    : await runToRest(db, clientId, contact, chat, flowId, at.nodeId, flowState.current_node_id, { id: flowState.id, version: flowState.version, held, skip: at.started ? at : null });
+  const refused = Boolean(chat?.left) && rest.status === 'stalled' && Boolean(await contactFlowStateRepo.finalizeProcessing(db, { // before the other run is active again
+    clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version, flowId, ...rest,
+  }));
+  await settleLeft(db, clientId, chat, { refused, held: rest.context?.held });
   return { flowId, ...rest };
+}
+
+// A step taken out by a publish: whoever stands on it cannot go on. `tellTeam`: why, when
+// the person is waiting for something.
+async function endAtRemovedStep(db, clientId, contact, chat, node, tellTeam = null) {
+  await contactFlowStateRepo.endActive(db, clientId, subjectOf(contact, chat), 'step_removed');
+  if (tellTeam) await require('./igFlowSteps').handToTeam(chat.conversation.id, tellTeam);
+  return { nodeId: node.id, status: 'cancelled' };
+}
+
+const waitAgain = (node, edges) => ({
+  nodeId: node.id, status: 'active', waitingSince: new Date().toISOString(), dueAt: timeoutAt(node, edges), context: { asked: true },
+});
+
+// Published Instagram automations: an answer the waiting step could not use, once the person
+// has stopped writing. Asked again once, then the team takes over. The run is claimed.
+async function notUnderstood(db, clientId, contact, chat, flowState, node, edges) {
+  const steps = require('./igFlowSteps');
+  const { id, version, flow_id: flowId } = flowState;
+  const event = (eventType, detail) => flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), runId: id, flowId, nodeId: node.id, eventType, detail });
+  const toTeam = async (why) => {
+    await contactFlowStateRepo.endActive(db, clientId, subjectOf(contact, chat), 'not_understood');
+    await steps.handToTeam(chat.conversation.id, why);
+    return { nodeId: node.id, status: 'cancelled' };
+  };
+  if (flowState.context.asked) {
+    // "No number" has its own branch (LEGAL_EDGE_TYPES_BY_NODE_TYPE).
+    const noNumber = node.type === 'ask_whatsapp_number' && edges.find((e) => e.condition_type === 'timeout');
+    if (!noNumber) return toTeam('Their answer did not fit the question, also after asking again');
+    await event('reply_captured', { edgeId: noNumber.id, whatsappNumber: { outcome: 'invalid', phone: null, gaveUp: true } });
+    return runToRest(db, clientId, contact, chat, flowId, noNumber.to_node_id, node.id, { id, version });
+  }
+  chat.isNew = true;
+  if (!(await contactFlowStateRepo.isRunning(db, clientId, subjectOf(contact, chat), { version, at: { nodeId: node.id, flowId, started: true, again: true } }))) {
+    return { nodeId: node.id, status: 'cancelled' };
+  }
+  try {
+    await steps.askAgain(db, clientId, contact, chat, node);
+  } catch (err) {
+    // Tried again when there is room; the right answer in the meantime still counts.
+    if (err.code === 'ig_limit') return { nodeId: node.id, status: 'active', waitingSince: flowState.waiting_since, dueAt: new Date(Date.now() + HOLD_MS).toISOString(), context: { confused: true } };
+    if (err.code === 'ig_opted_out') {
+      await contactFlowStateRepo.endActive(db, clientId, subjectOf(contact, chat), 'opted_out');
+      return { nodeId: node.id, status: 'cancelled' };
+    }
+    return toTeam(`Could not ask again: ${err.message}`);
+  }
+  await event('message_sent', { askedAgain: true });
+  return waitAgain(node, edges);
 }
 
 // mc-7a: the AI step's model call, then the branch it chose. No branch for the
 // outcome ends the run (like a condition); 'path' with no branch falls back to
 // 'default' so a missing outcome branch still has somewhere to go.
 async function runAiStep(db, clientId, contact, chat, flowState, node, edges, interrupted = null) {
-  const { version } = flowState;
+  const { id, version } = flowState;
   if (!(await contactFlowStateRepo.isRunning(db, clientId, subjectOf(contact, chat), { version, at: { nodeId: node.id, flowId: flowState.flow_id, started: true } }))) {
     return { nodeId: node.id, status: 'cancelled' };
   }
   const out = interrupted ? { edgeType: 'failure', detail: { interrupted } } : await require('./aiFlowStep').run(db, clientId, contact, chat, node);
   await flowEventsRepo.record(db, {
-    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: node.id, eventType: 'ai_step_ran', detail: out.detail,
+    clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: node.id, eventType: 'ai_step_ran', detail: out.detail,
   });
   const edge = edges.find((e) => e.condition_type === out.edgeType && (out.edgeType !== 'path' || e.condition_value === out.edgeValue))
     || (out.edgeType === 'path' ? edges.find((e) => e.condition_type === 'default') : null);
   if (!edge) return { nodeId: node.id, status: 'completed' };
-  return runToRest(db, clientId, contact, chat, flowState.flow_id, edge.to_node_id, flowState.current_node_id, { version });
+  return runToRest(db, clientId, contact, chat, flowState.flow_id, edge.to_node_id, flowState.current_node_id, { id, version });
 }
 
 // What evaluating one inbound message tells the caller (AI agent gate 5,
@@ -922,10 +1027,28 @@ function agentMayAnswer(outcome) {
 // payload; desktop Instagram shows no buttons, so a typed reply equal to a
 // button's label (any case) counts as that tap. WhatsApp events pass through.
 function igButtonEvent(node, inboundEvent, chat) {
-  if (!isInstagram(chat) || inboundEvent.kind !== 'text' || node?.type !== 'send_interactive_buttons') return inboundEvent;
+  if (!isInstagram(chat) || node?.type !== 'send_interactive_buttons') return inboundEvent;
+  const buttons = node.config?.buttons || [];
+  // A tapped button that was taken out since counts as its name typed.
+  if (inboundEvent.kind !== 'text' && !(chat.isNew && !buttons.some((b) => b.id === inboundEvent.buttonId))) return inboundEvent;
   const typed = normalizeKeyword(inboundEvent.text);
-  const button = (node.config?.buttons || []).find((b) => normalizeKeyword(b.title) === typed);
-  return button ? { kind: 'button_click', buttonId: button.id, buttonTitle: button.title, text: inboundEvent.text } : inboundEvent;
+  const button = chat.isNew ? choiceOf(buttons, inboundEvent.text) : buttons.find((b) => normalizeKeyword(b.title) === typed);
+  if (button) return { kind: 'button_click', buttonId: button.id, buttonTitle: button.title, text: inboundEvent.text };
+  return inboundEvent.kind === 'text' ? inboundEvent : { kind: 'text', text: inboundEvent.text };
+}
+
+// The choice a typed answer names: "order", "Order!", "order please", or "2" for the second.
+// Numbers count only when no name has a digit ("1 kg" / "2 kg").
+const plainText = (s) => normalizeKeyword(s).normalize('NFC').replace(/[\uFE0E\uFE0F]/g, '');
+function choiceOf(buttons, text) {
+  const exact = buttons.find((b) => plainText(b.title) === plainText(text));
+  if (exact || !plainText(text)) return exact || null;
+  const bare = (s) => plainText(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+  const said = bare(text);
+  const asked = said.replace(/^(please|pls|plz) | (please|pls|plz)$/g, '');
+  const named = said && buttons.find((b) => [said, asked].includes(bare(b.title)));
+  if (named) return named;
+  return /^\d{1,2}$/.test(said) && !buttons.some((b) => /\d/.test(b.title)) ? buttons[Number(said) - 1] || null : null;
 }
 
 // "Ask for WhatsApp number" (mc-6b): a number continues via 'always' with the
@@ -954,7 +1077,7 @@ async function askWhatsappNumberReply(db, clientId, contact, chat, flowState, no
     let error = null;
     try { await steps.askNumberAgain(chat, node); } catch (err) { error = err.message; }
     await flowEventsRepo.record(db, {
-      clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: node.id,
+      clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: node.id,
       eventType: 'unmatched_input', detail: { invalid_number: true, inboundEvent, ...(error ? { error } : {}) },
     });
     await contactFlowStateRepo.advance(db, { // still waiting here, as before the claim
@@ -973,7 +1096,7 @@ async function askWhatsappNumberReply(db, clientId, contact, chat, flowState, no
 // Ends a claimed run where it is.
 async function finishRun(db, clientId, contact, chat, flowState, eventType, detail) {
   await flowEventsRepo.record(db, {
-    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: flowState.current_node_id, eventType, detail,
+    clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: flowState.current_node_id, eventType, detail,
   });
   await contactFlowStateRepo.advance(db, {
     clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version, expectedStatus: 'processing',
@@ -983,13 +1106,33 @@ async function finishRun(db, clientId, contact, chat, flowState, eventType, deta
 
 async function continueActiveFlow(db, clientId, contact, chat, flowState, inboundEvent, msg) {
   const unmatched = (why = {}) => flowEventsRepo.record(db, {
-    clientId, ...subjectOf(contact, chat), flowId: flowState.flow_id, nodeId: flowState.current_node_id,
+    clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: flowState.current_node_id,
     eventType: 'unmatched_input', detail: { inboundEvent, ...why },
   }).then(() => null);
   // The flow is sending right now, or its next message waits for room in a
   // limit: this message is no answer to a question the person hasn't seen yet.
   const busy = () => unmatched({ busy: true });
-  if (flowState.status === 'processing' || flowState.context?.held) return busy();
+  if (flowState.status === 'processing') return busy();
+  const currentNode = await flowNodesRepo.findById(db, clientId, flowState.current_node_id);
+  const stepGone = async () => {
+    const elsewhere = await chat.answeredElsewhere?.(flowState.flow_id);
+    await endAtRemovedStep(db, clientId, contact, chat, currentNode, !elsewhere && 'Wrote back, but the step they were at was removed from the automation');
+    return elsewhere ? null : { handled: true, how: 'flow_step_removed' };
+  };
+  if (isInstagram(chat) && currentNode?.removed_at) return stepGone();
+  if (flowState.context?.held) return busy();
+  if (isInstagram(chat)) chat.isNew = await isPublished(db, clientId, flowState.flow_id);
+  // Kept for a moment, then asked again or handed over (notUnderstood).
+  const confused = async () => {
+    const waiting = await contactFlowStateRepo.advance(db, {
+      clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version,
+      nodeId: flowState.current_node_id, status: 'active', waitingSince: flowState.waiting_since,
+      dueAt: new Date(Date.now() + SETTLE_MS).toISOString(), context: { ...flowState.context, confused: true },
+    });
+    if (!waiting) return busy();
+    await unmatched({ notUnderstood: true });
+    return { handled: true, how: 'flow_not_understood' };
+  };
   // A button of an earlier step (they scrolled up) never answers this one.
   if (inboundEvent.stepId && inboundEvent.stepId !== flowState.current_node_id) return unmatched({ earlierStep: inboundEvent.stepId });
   const goOn = async (edge, eventType, extra) => {
@@ -999,7 +1142,6 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
     return true;
   };
   const edges = await flowEdgesRepo.listForNode(db, clientId, flowState.current_node_id);
-  const currentNode = await flowNodesRepo.findById(db, clientId, flowState.current_node_id);
 
   // capture_reply doesn't branch on WHAT was said (resolveInboundEdge's
   // button_id/keyword/default matching is meaningless here) - any
@@ -1009,6 +1151,8 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
   // like some OTHER node's keyword/button id is never misrouted.
   if (currentNode?.type === 'capture_reply') {
     const alwaysEdge = edges.find((e) => e.condition_type === 'always');
+    // A photo, voice note or sticker is no answer to a question.
+    if (alwaysEdge && chat?.isNew && !String(inboundEvent.text || '').trim()) return confused();
     if (alwaysEdge) {
       const capture = async () => ({ capture: await captureReply(db, clientId, contact, currentNode, inboundEvent.text) });
       if (!(await goOn(alwaysEdge, 'reply_captured', capture))) return busy();
@@ -1019,6 +1163,9 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
     // through to the same 'unmatched_input' recording every other
     // no-match case gets, rather than a special case here.
   } else if (currentNode?.type === 'ask_whatsapp_number' && isInstagram(chat)) {
+    if (chat.isNew && !require('./igFlowSteps').parseWhatsappNumber(inboundEvent.text)) {
+      return (await chat.answeredElsewhere?.(flowState.flow_id)) ? unmatched() : confused();
+    }
     return (await askWhatsappNumberReply(db, clientId, contact, chat, flowState, currentNode, edges, inboundEvent)) || busy();
   } else if (isInstagram(chat) && AUTO_ADVANCE_TYPES.has(currentNode?.type)) {
     // Only an Instagram run rests on a sending step: after a comment's private
@@ -1029,6 +1176,7 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
       if (!(await goOn(alwaysEdge, 'reply_received', { text: String(inboundEvent.text || '').slice(0, 200) }))) return busy();
       return { handled: true, how: 'flow_continued' };
     }
+    if (chat.isNew) return stepGone(); // everything after the first message was taken out
   } else if (currentNode?.type === 'ai_step') {
     // mc-7a: the AI is about to read the conversation (flowRunner's next tick);
     // the new message is part of what it reads, so it is recorded as
@@ -1042,7 +1190,20 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
       return { handled: true, how: 'flow_form_submitted' };
     }
   } else {
-    const matched = resolveInboundEdge(edges, igButtonEvent(currentNode, inboundEvent, chat));
+    const asksChoice = chat?.isNew && currentNode?.type === 'send_interactive_buttons';
+    const buttons = asksChoice // the names as they were sent
+      ? await require('./igFlowSteps').shownButtons(db, clientId, contact, chat, currentNode.config?.buttons) : [];
+    const step = asksChoice ? { ...currentNode, config: { ...currentNode.config, buttons } } : currentNode;
+    let matched = resolveInboundEdge(asksChoice ? edges.filter((e) => e.condition_type !== 'default') : edges, igButtonEvent(step, inboundEvent, chat));
+    if (!matched && asksChoice) {
+      // Not one of the choices. Any answer to a first message goes on when there is one way to
+      // go; else another automation's word comes before "anything else" and asking again.
+      const anyway = edges.find((e) => e.condition_type === 'default')
+        || (flowState.context?.first && buttons.length === 1 && edges.find((e) => e.condition_type === 'button_id' && e.condition_value === buttons[0].id));
+      if (!(flowState.context?.first && anyway) && await chat.answeredElsewhere?.(flowState.flow_id)) return unmatched();
+      if (!anyway) return confused();
+      matched = anyway;
+    }
     if (matched) {
       if (!(await goOn(matched))) return busy();
       return { handled: true, how: 'flow_continued' };
@@ -1098,6 +1259,7 @@ async function evaluateInstagram(db, clientId, contact, chat, event) {
   const inboundEvent = payload
     ? { kind: 'button_click', buttonId: String(buttonId), stepId, buttonTitle: event.text, text: event.text || '' }
     : { kind: 'text', text: event?.text || '' };
+  chat.tapped = Boolean(payload); // on a phone: cards show there
   const outcome = await continueActiveFlow(db, clientId, contact, chat, flowState, inboundEvent, null);
   return { active: true, outcome: outcome || { handled: false, how: 'unmatched_input' } };
 }

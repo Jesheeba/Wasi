@@ -1,3 +1,9 @@
+## feat(instagram-automation-engine): drafts and "Go live" for Instagram automations (2026-12-25)
+- API and engine for the coming automation screens: a draft next to the live version, checks before going live, pause, turn on again, copy. Migration 166.
+- New automations: up to 13 choices, one more try when an answer is not understood and then the team, files in a step, public reply after the private message, once a day per person and post.
+- New accounts: 100 automatic Instagram replies an hour and 600 a day. Existing accounts keep their limits.
+- Older flows, rules and WhatsApp flows behave as before.
+
 ## fix(message-paragraphs): line breaks are kept in captions, replies and chat bubbles (2026-12-25)
 - Send Media caption, Notify team and "ask again" texts, and the inbox reply box are multi-line (Shift + Enter in the inbox).
 - Wasi shows the line breaks in chat, captions, flow list and campaign preview.

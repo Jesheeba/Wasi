@@ -180,7 +180,7 @@ router.post('/:id/ai-change', asyncHandler(async (req, res) => {
 // A step of the flow in the URL (and of this client), or null.
 async function stepOfFlow(req, nodeId) {
   const node = await flowNodesRepo.findById(req.db, req.clientId, nodeId);
-  return node && node.flow_id === req.params.id.toLowerCase() ? node : null;
+  return node && !node.removed_at && node.flow_id === req.params.id.toLowerCase() ? node : null;
 }
 
 // Full graph in one call - the editor needs the flow, every node, and
@@ -201,7 +201,18 @@ router.get('/:id', asyncHandler(async (req, res) => {
   res.json({ ...flow, nodes: nodes.map(maskNode), edges, issues, instagram_rules: rules[flow.id] || [] });
 }));
 
-router.patch('/:id', asyncHandler(async (req, res) => {
+// An Instagram automation with unpublished changes is edited in one place only: publishing
+// them would silently undo an edit made here.
+const liveEdit = asyncHandler(async (req, res, next) => {
+  if (!uuid.safeParse(req.params.id).success || await automationFlowsRepo.allowLiveEdit(req.db, req.clientId, req.params.id)) return next();
+  return res.status(409).json({
+    error: 'This automation has changes that are not published yet. Open it in Instagram, Automations to publish them or throw them away first.',
+    code: 'has_unpublished_changes',
+  });
+});
+router.use(['/:id/nodes', '/:id/edges'], liveEdit);
+
+router.patch('/:id', liveEdit, asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const data = automationFlowUpdateSchema.parse(req.body);
   if (data.entry_node_id && !(await stepOfFlow(req, data.entry_node_id))) return res.status(404).json({ error: 'Not found' });

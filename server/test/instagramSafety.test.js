@@ -654,13 +654,15 @@ test('IGB-021: no number when the list was cut at 7 days, or the rule is for eve
 // Last: it takes the columns away and puts them back.
 test('IGB-061/093: migration 164 refuses to roll back while someone is opted out or waiting, else goes down and up', async () => {
   const { runner } = require('node-pg-migrate');
-  const migrate = (direction) => runner({
+  const migrate = (direction, count = 1) => runner({
     databaseUrl: pgServer.url, dir: require('node:path').join(__dirname, '../src/db/migrations'), migrationsTable: 'pgmigrations',
-    direction, count: 1, log: () => {}, noLock: true,
+    direction, count, log: () => {}, noLock: true,
   });
+  const { rows: [{ newer }] } = await pool.query("select count(*)::int as newer from pgmigrations where name > '164_ig_opt_out_and_waiting_line'");
+  if (newer) await migrate('down', newer); // 164 is no longer the last one
   await dm('IGSID90', 'stop');
   await assert.rejects(migrate('down'), /164_ig_opt_out_and_waiting_line/);
   await pool.query('update ig_conversations set opted_out_at = null');
   assert.deepEqual((await migrate('down')).map((m) => m.name), ['164_ig_opt_out_and_waiting_line']);
-  assert.equal((await migrate('up')).length, 1);
+  assert.equal((await migrate('up', 1 + newer)).length, 1 + newer);
 });

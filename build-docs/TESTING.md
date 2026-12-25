@@ -1,5 +1,12 @@
 # Testing
 
+## instagram-automation-engine, 2026-12-25
+- `igFlowEngine` (75), `igAutomationDrafts` (29). Embedded Postgres, Meta faked.
+- Independent QA: 12 findings in round 1, fixed with a test each; round 2 found one more (an automation paused while its people were being moved to another one came back), fixed with a test.
+- Known, accepted: a person who answers the old automation in the same moment a new one is refused by Instagram loses that one answer.
+- Regression: full suite. Failures that are the same without this change: `templateLanguageHardcodeFixes`, `tenantIsolation` #3, `teamInviteFallbackAndRemove`, `themeAndVisualRefresh` AC4, `settingsRedesign` webhook (expects 4 events, now 6), `chatUiPass` team member tests, `firstTimeGuidance` and `homeDashboard` Agent, `errorDialogUI` list, `adminSummaryRedesign` onboarding, `aiFlowBuilder` AC3, `chatsLastAgentReplyAt` source scan, `partnerActionLinks` AC12, `accessibility` admin pages.
+- Tests changed: `instagramSafety` rollback test rolls back newer migrations first; `instagramUI` settings expects the new default of 100 an hour.
+
 ## message-paragraphs, 2026-12-25
 - `flowMediaUpload` AC3 + AC8, `inboxMessageCardsUI` last test. All pass.
 - Regression, all pass: mc3FlowSteps (+UI), automationVariables, whatsappQuickWinsUI, instagramBuilderRepairsUI, oneSystem. Test changed: `mc3FlowStepsUI` finds the team message as a textarea.

@@ -374,12 +374,13 @@ async function record(account, req, status, extra = {}) {
   const { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null, file = null } = req;
   // noAnswer: Meta never replied (timeout, network), so the message may be out.
   // waiting: held back by a sending limit; igWaitingLine replaces this row by the outcome.
-  const rich = extra.noAnswer ? { ...richExtra(req), noAnswer: true } : extra.waiting ? { ...richExtra(req), waiting: true } : richExtra(req);
+  // code: the reason, for programs.
+  const rich = { ...richExtra(req), ...(extra.noAnswer ? { noAnswer: true } : {}), ...(extra.waiting ? { waiting: true } : {}), ...(extra.code ? { code: extra.code } : {}) };
   const { rows } = await pool.query(
     `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id, extra)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
     [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body ?? ''),
-      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null, rich ? JSON.stringify(rich) : null]
+      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null, Object.keys(rich).length ? JSON.stringify(rich) : null]
   );
   return rows[0];
 }

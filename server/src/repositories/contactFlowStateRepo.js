@@ -6,6 +6,9 @@
 // at; `started` is true from just before something goes out, so a pass that is
 // cut off never repeats that step. Saving a rest clears it. A step held back by
 // an Instagram limit rests with { at, held: true } and is tried again when due.
+// An Instagram automation at rest may carry { first } (its first message waits for an
+// answer), { confused } (an answer it did not understand, dealt with when due) and { asked }
+// (it asked again already).
 const { BLOCKED_STATUSES } = require('../services/serviceAccess');
 
 function subject({ contactId, igConversationId }) {
@@ -36,12 +39,12 @@ async function findActive(db, clientId, contactId) {
 // start a flow at nearly the same moment, the second INSERT throws a
 // unique_violation (Postgres code 23505) - flowEngine.js treats that as
 // "someone else already won," not an error.
-async function create(db, { clientId, contactId, igConversationId = null, flowId, currentNodeId, status = 'active', context = {} }) {
+async function create(db, { clientId, contactId, igConversationId = null, flowId, currentNodeId, status = 'active', context = {}, startEventId = null }) {
   const { rows } = await db.query(
-    `insert into contact_flow_state (client_id, contact_id, ig_conversation_id, flow_id, current_node_id, status, context)
-     values ($1, $2, $3, $4, $5, $6, $7)
+    `insert into contact_flow_state (client_id, contact_id, ig_conversation_id, flow_id, current_node_id, status, context, start_event_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)
      returning *`,
-    [clientId, igConversationId ? null : contactId, igConversationId, flowId, currentNodeId, status, JSON.stringify(context)]
+    [clientId, igConversationId ? null : contactId, igConversationId, flowId, currentNodeId, status, JSON.stringify(context), startEventId]
   );
   return rows[0];
 }
@@ -121,16 +124,44 @@ async function endActive(db, clientId, { contactId, igConversationId }, reason) 
     `with ended as (
        update contact_flow_state set status = 'cancelled', due_at = null, version = version + 1, updated_at = now()
        where client_id = $1 and ${col} = $2 and status in ('active', 'processing')
-       returning client_id, contact_id, ig_conversation_id, flow_id, current_node_id
+       returning id, client_id, contact_id, ig_conversation_id, flow_id, current_node_id
      )
-     insert into flow_events (client_id, contact_id, ig_conversation_id, flow_id, node_id, event_type, detail)
-     select client_id, contact_id, ig_conversation_id, flow_id, current_node_id, 'run_ended', jsonb_build_object('reason', $3::text)
+     insert into flow_events (run_id, client_id, contact_id, ig_conversation_id, flow_id, node_id, event_type, detail)
+     select id, client_id, contact_id, ig_conversation_id, flow_id, current_node_id, 'run_ended', jsonb_build_object('reason', $3::text)
      from ended
      returning flow_id`,
     [clientId, subjectId, reason]
   );
   return rows.length;
 }
+
+// A new automation takes a person over from the run they are in: that run steps aside, and
+// is over only when the first message of the new one was accepted (leftBehind). When the new
+// start was refused it goes on where it was (putBack); a pass that was cut off by stepping
+// aside is picked up by flowRunner. Only one run per person is ever active (unique index).
+const setAside = async (db, clientId, id) => (await db.query(
+  `update contact_flow_state set status = 'cancelled', version = version + 1, updated_at = now()
+   where client_id = $1 and id = $2 and status in ('active', 'processing')`, [clientId, id]
+)).rowCount > 0;
+async function putBack(db, clientId, id) {
+  try {
+    return (await db.query(
+      `update contact_flow_state set status = 'active', version = version + 1, updated_at = now(),
+         due_at = case when context ? 'at' then now() else due_at end,
+         context = case when context ? 'at' then context || '{"held": true}' else context end
+       where client_id = $1 and id = $2 and status = 'cancelled'
+         and exists (select 1 from automation_flows f where f.id = flow_id and f.status = 'active')`, [clientId, id] // paused meanwhile: it stays over
+    )).rowCount > 0;
+  } catch (err) {
+    if (err.code === '23505') return false; // they are in another run by now
+    throw err;
+  }
+}
+const leftBehind = (db, clientId, id) => db.query(
+  `insert into flow_events (run_id, client_id, contact_id, ig_conversation_id, flow_id, node_id, event_type, detail)
+   select id, client_id, contact_id, ig_conversation_id, flow_id, current_node_id, 'run_ended', '{"reason": "superseded"}'
+   from contact_flow_state where client_id = $1 and id = $2`, [clientId, id]
+);
 
 // Is the run still this pass's? Checked before each step, so a run ended
 // mid-pass (endActive) or taken over by another pass sends nothing more. The
@@ -175,10 +206,10 @@ async function expireOld(db, { limit = 500, id = null } = {}) {
      ), ended as (
        update contact_flow_state s set status = 'cancelled', version = version + 1, updated_at = now()
        from old where s.id = old.id
-       returning s.client_id, s.contact_id, s.ig_conversation_id, s.flow_id, s.current_node_id, s.waiting_since
+       returning s.id, s.client_id, s.contact_id, s.ig_conversation_id, s.flow_id, s.current_node_id, s.waiting_since
      )
-     insert into flow_events (client_id, contact_id, ig_conversation_id, flow_id, node_id, event_type, detail)
-     select client_id, contact_id, ig_conversation_id, flow_id, current_node_id, 'run_ended',
+     insert into flow_events (run_id, client_id, contact_id, ig_conversation_id, flow_id, node_id, event_type, detail)
+     select id, client_id, contact_id, ig_conversation_id, flow_id, current_node_id, 'run_ended',
             jsonb_build_object('reason', 'expired', 'why', case when waiting_since is null then 'no_next_time' else 'no_answer' end)
      from ended
      returning id`,
@@ -213,4 +244,4 @@ async function endForChat(db, clientId, chatId, reason) {
   return chat?.contact_id ? endActive(db, clientId, { contactId: chat.contact_id }, reason) : 0;
 }
 
-module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing, endActive, isRunning, endForChat, withHeartbeat, HEARTBEAT, expireOld, isOld, stepOfMessage };
+module.exports = { findActive, findActiveForIg, create, advance, claimDueBatch, finalizeProcessing, endActive, setAside, putBack, leftBehind, isRunning, endForChat, withHeartbeat, HEARTBEAT, expireOld, isOld, stepOfMessage };

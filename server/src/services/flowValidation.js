@@ -21,28 +21,35 @@ const aiConfig = require('./aiAgent/config');
 const { unknownVariables, variablesIn, keyOf, BUILT_IN } = require('../utils/renderVariables');
 const { unmappedParams } = require('../utils/templateParamMapping');
 
-// Every text a step sends or saves that can hold {{variables}} (fix plan A4).
-function variableTexts(node) {
+// Every text a step sends or saves that can hold {{variables}} (fix plan A4). Button names
+// and the text for asking again are filled in on Instagram only; WhatsApp sends them as typed.
+function variableTexts(node, channel) {
   const c = node.config || {};
   if (node.type === 'notify_team') return [c.message];
   if (node.type === 'send_media') return [c.caption];
   if (node.type === 'action') return c.kind === 'set_field' ? [c.value] : [];
-  return [c.body];
+  if (channel !== 'instagram') return [c.body];
+  const titles = node.type === 'send_interactive_buttons' && Array.isArray(c.buttons) ? c.buttons.map((b) => b?.title) : [];
+  return [c.body, c.retry_body, ...titles];
+}
+
+// null, or the message about {{names}} that are neither built in nor a contact field.
+function unknownVariableProblem(texts, fieldNames) {
+  const unknown = [...new Set(texts.flatMap((text) => unknownVariables(text, fieldNames)))];
+  return unknown.length ? `{{${unknown.join('}}, {{')}}} is not a contact field. Use {{customer_name}}, {{customer_phone}} or the name of a contact field.` : null;
 }
 
 // {{names}} that are not built in and not a contact field; and a variable
 // saved into a number / yes-no / date field that isn't a field of that type.
 // The field list is read only when a name isn't built in.
-async function variableIssues(db, clientId, node, attributeList) {
+async function variableIssues(db, clientId, node, texts, attributeList) {
   const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
   const out = [];
-  const keys = variableTexts(node).flatMap(variablesIn);
+  const keys = texts.flatMap(variablesIn);
   const custom = keys.some((k) => !BUILT_IN.includes(k));
   const attributes = custom ? await attributeList() : [];
-  const unknown = [...new Set(variableTexts(node).flatMap((text) => unknownVariables(text, attributes.map((a) => a.name))))];
-  if (unknown.length) {
-    out.push(issue('unknown_variable', `{{${unknown.join('}}, {{')}}} is not a contact field. Use {{customer_name}}, {{customer_phone}} or the name of a contact field.`));
-  }
+  const unknown = unknownVariableProblem(texts, attributes.map((a) => a.name));
+  if (unknown) out.push(issue('unknown_variable', unknown));
   const c = node.config || {};
   if (node.type === 'action' && c.kind === 'set_field' && variablesIn(c.value).length && c.attribute_id) {
     const target = await contactAttributesRepo.findById(db, clientId, c.attribute_id);
@@ -319,7 +326,8 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
-    if (variableTexts(node).some((text) => variablesIn(text).length)) issues.push(...(await variableIssues(db, clientId, node, attributeList)));
+    const texts = variableTexts(node, channel);
+    if (texts.some((text) => variablesIn(text).length)) issues.push(...(await variableIssues(db, clientId, node, texts, attributeList)));
     if (node.type === 'ai_step' && channel !== 'instagram') issues.push(...(await aiStepIssues(db, clientId, node, outgoing)));
     issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id, channel)));
     issues.push(...channelIssues(node, channel));
@@ -377,4 +385,4 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
   return issues;
 }
 
-module.exports = { validateFlow, NOT_ON_INSTAGRAM };
+module.exports = { validateFlow, unknownVariableProblem, NOT_ON_INSTAGRAM };
