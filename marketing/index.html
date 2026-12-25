@@ -241,6 +241,17 @@
   <link rel="stylesheet" href="/breakpoints.css" />
   <link rel="stylesheet" href="/marketing/marketing.css?v=20261223a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/home.css?v=20261225b" />
+  <script>
+    /* Scenes start from their finished state unless this class is set, so no
+       JavaScript or reduced motion means a complete, still page. */
+    (function (r) {
+      r.classList.add('js');
+      setTimeout(function () { if (!window.wasiHome) { r.classList.remove('motion'); r.classList.add('js-missing'); } }, 4000); /* home.js never came */
+      if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+      r.classList.add('motion');
+    })(document.documentElement);
+  </script>
   <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
@@ -255,6 +266,7 @@
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <a href="#features">Features</a>
+        <a href="#automation">Automation</a>
         <a href="#how-it-works">How it works</a>
         <a href="#pricing">Pricing</a>
         <a href="#explainer">WhatsApp API</a>
@@ -269,101 +281,151 @@
           <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </button>
         <a href="/app" class="btn btn-secondary">Log in</a>
-        <a href="/marketing/signup.html" class="btn btn-primary">Start Free Trial</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
       </div>
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
   <main id="main" tabindex="-1">
 
-  <!-- ================= HERO ================= -->
-  <section class="hero">
-    <span class="leaf leaf-1" aria-hidden="true"></span>
-    <span class="leaf leaf-2" aria-hidden="true"></span>
-    <div class="container">
-      <div class="hero-copy">
-        <p class="hero-kicker">Conversations. Campaigns. Growth.</p>
-        <h1>Turn conversations into <span class="accent">customers.</span></h1>
-        <p class="lede">A modern WhatsApp business platform to manage chats, contacts, campaigns and automations - all in one place, on Meta's official Cloud API.</p>
+  <!-- ================= HERO (scenes: home.css + home.js) ================= -->
+  <section class="hx">
+    <div class="container hx-head hero-copy">
+      <h1>WhatsApp and Instagram, <span>answered in one place.</span></h1>
+      <div class="hx-side">
+        <p class="lede">One team inbox for WhatsApp, with Instagram comments and DMs beside it. Common questions get an instant answer from flows you draw yourself.</p>
         <div class="hero-cta-row">
-          <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Start Free Trial</a>
-          <a href="#how-it-works" class="btn btn-secondary btn-lg">See how it works</a>
+          <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a>
+          <a href="#pricing" class="btn btn-secondary btn-lg">See pricing</a>
         </div>
-        <p class="hero-meta">No credit card to start &nbsp;·&nbsp; Self-serve setup &nbsp;·&nbsp; Official Meta Cloud API</p>
+      </div>
+    </div>
 
-        <div class="benefit-list">
-          <div class="benefit">
-            <div class="icon-tile"><i data-lucide="message-square"></i></div>
-            <div><h3>Unified inbox</h3><p>Respond faster with a clean, focused chat experience.</p></div>
+    <div class="hx-stage">
+      <div class="hx-bg" aria-hidden="true"><svg viewBox="0 0 40 28"><path class="a" d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path class="b" d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg></div>
+      <div class="hx-try" id="hx-try" role="group" aria-labelledby="hx-try-label">
+        <p id="hx-try-label">Try it. Send a message as Meera, a customer:</p>
+        <button type="button" class="hx-chip" data-say="fees" aria-pressed="false">What are the fees?</button>
+        <button type="button" class="hx-chip" data-say="person" aria-pressed="false">Can I talk to someone?</button>
+        <button type="button" class="hx-chip" data-say="stop" aria-pressed="false">STOP</button>
+      </div>
+      <p class="hx-status" id="hx-status" role="status"></p>
+      <div class="hx-scene" id="hx-scene">
+        <div class="win" role="img" aria-label="The Wasi inbox: a menu, a list of customer conversations, and the open chat with Meera, where an automatic flow has greeted her.">
+          <div class="win-side">
+            <div class="win-brand"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>Wasi</div>
+            <div class="win-nav on">Chat</div>
+            <div class="win-nav" id="hx-ig">Instagram<span class="win-count land">2</span></div>
+            <div class="win-nav more">Contacts</div>
+            <div class="win-nav more">Campaigns</div>
+            <div class="win-nav more">Templates</div>
+            <div class="win-nav more">Automation</div>
+            <div class="win-nav more">Analytics</div>
           </div>
-          <div class="benefit">
-            <div class="icon-tile"><i data-lucide="users"></i></div>
-            <div><h3>Grow your audience</h3><p>Manage contacts, tags and consent with ease.</p></div>
+          <div class="win-list">
+            <div class="win-title">Conversations</div>
+            <div class="win-tabs"><span>Unassigned</span><span>Mine</span><span class="on">All</span><span id="hx-needs">Needs a person</span><span>Resolved</span></div>
+            <div class="row on" id="hx-row" data-row="0"><span class="av land">MK</span><div class="land"><b>Meera K.</b><small>Hi, I want to know more</small></div></div>
+            <div class="row" data-row="1"><span class="av land">AR</span><div class="land"><b>Arjun R.</b><small>Weekend batch இருக்கா?</small></div></div>
+            <div class="row" data-row="2"><span class="av land">FN</span><div class="land"><b>Fathima N.</b><small>Admission open hai kya?</small></div></div>
+            <div class="row" data-row="3"><span class="av land">KV</span><div class="land"><b>Karthik V.</b><small>Can you send the timetable?</small></div></div>
+            <div class="row" data-row="4"><span class="av">SD</span><div><b>Sana D.</b><small>Thanks, see you Saturday.</small></div></div>
+            <div class="row" data-row="5"><span class="av">RP</span><div><b>Ravi P.</b><small>Okay, paid just now.</small></div></div>
+            <div class="row"><span class="av">LS</span><div><b>Latha S.</b><small>Can I pay by UPI?</small></div></div>
+            <div class="row"><span class="av">IA</span><div><b>Imran A.</b><small>Received the notes, thank you.</small></div></div>
           </div>
-          <div class="benefit">
-            <div class="icon-tile"><i data-lucide="send"></i></div>
-            <div><h3>Run campaigns</h3><p>Create, schedule and track campaigns that convert.</p></div>
+          <div class="win-chat">
+            <div class="win-chat-head"><span class="av">MK</span><div>Meera K.<small>WhatsApp Business</small></div><span class="win-field" id="hx-field" hidden></span></div>
+            <div class="win-thread" id="hx-win-thread">
+              <div class="note">Yesterday</div>
+              <div class="msg c">Where is the class held?</div>
+              <div class="msg b"><small>Divya</small>Lake View Road, opposite the park.</div>
+              <div class="note">Today</div>
+              <div class="msg c">Hi, I want to know more</div>
+              <div class="msg b"><small>Bot flow</small>Welcome! Ask about fees, or to talk to someone.</div>
+            </div>
           </div>
-          <div class="benefit">
-            <div class="icon-tile"><i data-lucide="workflow"></i></div>
-            <div><h3>Automate with flows</h3><p>Set up powerful automations without code.</p></div>
+        </div>
+        <div class="ph">
+          <div class="ph-screen">
+            <div class="ph-bar" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 40 11"><path d="M0 8h2.4v3H0zM4 5.5h2.4V11H4zM8 3h2.4v8H8zM12 0h2.4v11H12z"/><path d="M20 1h16a1.6 1.6 0 0 1 1.6 1.6v5.8A1.6 1.6 0 0 1 36 10H20a1.6 1.6 0 0 1-1.6-1.6V2.6A1.6 1.6 0 0 1 20 1zm18.4 3H39.4v3h-1z"/></svg></div>
+            <div class="ph-head"><span class="av" aria-hidden="true">B</span><div>Brightline Coaching<small>Meera's phone</small></div></div>
+            <div class="ph-thread" id="hx-ph-thread" role="log" aria-label="Sample chat on Meera's phone">
+              <div class="day">Yesterday</div>
+              <div class="msg c">Where is the class held?</div>
+              <div class="msg b">Lake View Road, opposite the park.</div>
+              <div class="day">Today</div>
+              <div class="msg c">Hi, I want to know more</div>
+              <div class="msg b">Welcome! Ask about fees, or to talk to someone.</div>
+            </div>
           </div>
         </div>
       </div>
-
-      <div class="hero-visual">
-        <div class="app-mock" role="img" aria-label="Illustration of the Wasi inbox: navigation sidebar, a conversation list and an open chat thread.">
-          <div class="mock-side">
-            <div class="mock-brand">
-              <svg viewBox="0 0 40 28" fill="none"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
-              Wasi
-            </div>
-            <div class="mock-nav active"><i data-lucide="message-square"></i>Chat</div>
-            <div class="mock-nav"><i data-lucide="users"></i>Contacts</div>
-            <div class="mock-nav"><i data-lucide="send"></i>Campaigns</div>
-            <div class="mock-nav"><i data-lucide="layout-template"></i>Templates</div>
-            <div class="mock-nav"><i data-lucide="workflow"></i>Automation</div>
-            <div class="mock-nav"><i data-lucide="bar-chart-3"></i>Analytics</div>
-          </div>
-          <div class="mock-list">
-            <div class="mock-list-head">Conversations</div>
-            <div class="mock-chip-row"><span class="mock-chip on">All</span><span class="mock-chip">Unread</span><span class="mock-chip">Mine</span></div>
-            <div class="mock-convo active"><span class="mock-avatar">RM</span><div><b>Rohan M.</b><small>Can you share the pricing?</small></div></div>
-            <div class="mock-convo"><span class="mock-avatar">SI</span><div><b>Sneha I.</b><small>Thanks! That looks great.</small></div></div>
-            <div class="mock-convo"><span class="mock-avatar">AS</span><div><b>Aarav S.</b><small>Can we schedule a demo?</small></div></div>
-            <div class="mock-convo"><span class="mock-avatar">NK</span><div><b>Neha K.</b><small>Welcome! Let me know if you…</small></div></div>
-          </div>
-          <div class="mock-chat">
-            <div class="mock-chat-head"><span class="mock-avatar">RM</span><div>Rohan M.<small>WhatsApp</small></div></div>
-            <div class="mock-thread">
-              <div class="bubble in">Hi! I want to know more about your WhatsApp platform.</div>
-              <div class="bubble auto">Auto-reply: Thanks for reaching out - a teammate will be right with you.</div>
-              <div class="bubble out">Hi Rohan! Wasi helps you manage conversations, run campaigns and automate your business on WhatsApp.</div>
-              <div class="bubble in">That sounds great. Can you share the pricing plans?</div>
-            </div>
-            <div class="mock-compose"><div class="mock-input">Type a message…</div><div class="mock-send"><i data-lucide="send"></i></div></div>
-          </div>
-        </div>
-        <p class="mock-caption">Illustrative preview of the Wasi inbox - sample conversation, not real customer data.</p>
+      <div class="fly" id="hx-fly" aria-hidden="true">
+        <div data-to="0" style="--mx:2%;--my:-6%;--x:3%;--y:2%;--z:40px;--r:9deg"><small>WhatsApp</small>Hi, I want to know more</div>
+        <div data-to="1" style="--mx:30%;--my:14%;--x:27%;--y:-9%;--z:150px;--r:-7deg"><small>WhatsApp</small>Weekend batch இருக்கா?</div>
+        <div class="ig" data-to="ig" style="--mx:6%;--my:38%;--x:54%;--y:4%;--z:60px;--r:-12deg"><small>Instagram comment</small>Price please</div>
+        <div data-to="2" style="--mx:36%;--my:60%;--x:10%;--y:30%;--z:200px;--r:6deg"><small>WhatsApp</small>Admission open hai kya?</div>
+        <div data-to="3" style="--mx:4%;--my:82%;--x:42%;--y:33%;--z:90px;--r:-9deg"><small>WhatsApp</small>Can you send the timetable?</div>
+        <div class="ig" data-to="ig" style="--x:66%;--y:-14%;--z:-40px;--r:-14deg"><small>Instagram message</small>Is there a demo class?</div>
       </div>
+      <p class="mock-caption">Sample data. Nothing you tap here is sent to anyone.</p>
     </div>
   </section>
 
-  <!-- ================= CREDIBILITY (no numbers claimed) ================= -->
-  <section class="credibility section-white">
-    <div class="container credibility-grid">
-      <div class="credibility-item">
-        <div class="icon-tile"><i data-lucide="layers"></i></div>
-        <div><h3>The official Meta Cloud API</h3><p>Not the single-device Business App - the platform serious WhatsApp tooling runs on.</p></div>
+  <!-- ================= FACTS (no numbers claimed) ================= -->
+  <section class="facts" aria-label="Good to know">
+    <div class="container">
+      <p><b>Meta's official Cloud API</b>Wasi runs on the WhatsApp platform Meta provides for businesses.</p>
+      <p><b>Keep your WhatsApp Business app</b>Connect the number you already use. Replies you send from the app do not show in Wasi.</p>
+      <p><b>No markup on messages</b>Meta bills you for WhatsApp messages directly. Wasi adds nothing.</p>
+    </div>
+  </section>
+
+  <!-- ================= FLOW STORY ================= -->
+  <section class="flow" id="automation" aria-labelledby="flow-title">
+    <div class="flow-pin">
+      <h2 id="flow-title">Draw the conversation once. <span>It replies day and night.</span></h2>
+      <div class="flow-board">
+        <div class="flow-canvas" aria-hidden="true">
+          <div class="flow-map">
+            <svg viewBox="0 0 56 23">
+              <path class="base" d="M9 9C10.6 9 9.8 7.8 11.4 7.8"/><path class="base" d="M24.4 12.1C26.6 12.1 24.8 4.2 27 4.2"/><path class="base" d="M24.4 14.4C26.6 14.4 24.8 19.9 27 19.9"/><path class="base" d="M40 5C43 5 40 12.4 43 12.4"/>
+              <path class="draw" data-at="2" pathLength="1" d="M9 9C10.6 9 9.8 7.8 11.4 7.8"/><path class="draw" data-at="3" pathLength="1" d="M24.4 12.1C26.6 12.1 24.8 4.2 27 4.2"/><path class="draw" data-at="4" pathLength="1" d="M40 5C43 5 40 12.4 43 12.4"/>
+            </svg>
+            <div class="fnode n1" data-at="1"><b>Trigger keyword</b>“fees”</div>
+            <div class="fnode n2" data-at="2"><b>Send Buttons</b>Class 10 is ₹1,800 a month.<span class="opt">Choose a batch</span><span class="opt">Timetable</span></div>
+            <div class="fnode n3" data-at="3"><b>Capture Reply</b>Which batch suits you?<span class="got">Preferred batch: Weekend</span></div>
+            <div class="fnode n4" data-at="4"><b>Hand Off to Human</b>Tell the team.</div>
+            <div class="fnode n6" data-at="4"><b>Your inbox</b>Meera K.<br><span class="flag">Needs a person</span></div>
+            <div class="fnode n5" data-at="2"><b>Send Media</b>timetable.pdf</div>
+          </div>
+          <p class="flow-note">Sample data</p>
+        </div>
+        <div class="ph" role="img" aria-label="Meera's phone. She writes fees at 11:40 pm, chooses a batch, answers Weekend, gets a confirmation, and a teacher replies the next morning.">
+          <div class="ph-screen">
+            <div class="ph-bar"><span id="flow-clock">9:05 am</span><svg viewBox="0 0 40 11"><path d="M0 8h2.4v3H0zM4 5.5h2.4V11H4zM8 3h2.4v8H8zM12 0h2.4v11H12z"/><path d="M20 1h16a1.6 1.6 0 0 1 1.6 1.6v5.8A1.6 1.6 0 0 1 36 10H20a1.6 1.6 0 0 1-1.6-1.6V2.6A1.6 1.6 0 0 1 20 1zm18.4 3H39.4v3h-1z"/></svg></div>
+            <div class="ph-head"><span class="av">B</span><div>Brightline Coaching<small>Meera's phone</small></div></div>
+            <div class="ph-thread">
+              <div class="msg c" data-at="1">Hi, fees?</div>
+              <div class="msg b" data-at="2">Class 10 is ₹1,800 a month.</div>
+              <div class="opts" data-at="2"><span>Choose a batch</span><span>Timetable</span></div>
+              <div class="msg c" data-at="3">Choose a batch</div>
+              <div class="msg b" data-at="3">Which batch suits you?</div>
+              <div class="msg c" data-at="3">Weekend</div>
+              <div class="msg b" data-at="3">Noted. A teacher will confirm in the morning.</div>
+              <div class="day" data-at="4">Next morning</div>
+              <div class="msg b" data-at="4">Hi Meera, Divya here. I have kept a Saturday seat for you.</div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="credibility-item">
-        <div class="icon-tile"><i data-lucide="zap"></i></div>
-        <div><h3>Self-serve setup</h3><p>Connect your own number in minutes through Meta's signup flow - no agency in the middle.</p></div>
-      </div>
-      <div class="credibility-item">
-        <div class="icon-tile"><i data-lucide="shield-check"></i></div>
-        <div><h3>Your data, your account</h3><p>Contacts and conversations are scoped to your business alone. Export or close anytime.</p></div>
-      </div>
+      <ol class="flow-steps">
+        <li data-step="1"><h3>A word starts it</h3><p>Meera writes “fees” at 11:40 pm. The flow with that keyword picks it up.</p><div class="fnode" aria-hidden="true"><b>Trigger keyword</b>“fees”</div></li>
+        <li data-step="2"><h3>It offers choices</h3><p>She gets the price and two buttons, so she taps instead of typing.</p><div class="fnode" aria-hidden="true"><b>Send Buttons</b>Class 10 is ₹1,800 a month.<span class="opt">Choose a batch</span><span class="opt">Timetable</span></div></li>
+        <li data-step="3"><h3>It remembers the answer</h3><p>“Weekend” is saved on her contact, ready for your next campaign.</p><div class="fnode" aria-hidden="true"><b>Capture Reply</b>Which batch suits you?<span class="got">Preferred batch: Weekend</span></div></li>
+        <li data-step="4"><h3>It calls in a person</h3><p>The chat is flagged for your team, with everything she said above it.</p><div class="fnode" aria-hidden="true"><b>Hand Off to Human</b>Tell the team.<br><span class="flag">Needs a person</span></div></li>
+      </ol>
     </div>
   </section>
 
@@ -586,7 +648,7 @@
             <li><a href="/developers">API docs</a></li>
             <li><a href="/blog">Blog</a></li>
             <li><a href="/whatsapp-templates">Template library</a></li>
-            <li><a href="/marketing/signup.html">Start Free Trial</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -615,5 +677,6 @@
 
   <script src="/marketing/plans.js?v=20261223a"></script>
   <script src="/marketing/marketing.js"></script>
+  <script src="/marketing/home.js?v=20261225b"></script>
 </body>
 </html>

@@ -1116,3 +1116,9 @@ Account support@sirahdigital.in, your phone 9092766740.
 2. `PUT /api/v1/templates/{id}` with a changed body and its sample values: 200, status `pending`; in WhatsApp Manager the template shows "In review".
 3. Until Meta approves, a send of that template still delivers the old text.
 4. `DELETE /api/v1/templates/{id}`: 204; it is gone from WhatsApp Manager and from Wasi's Templates page.
+
+## 93. Website redesign, look preview (branch only, before step 2)
+1. Open the preview on a laptop: six messages fly in; four land in the chat list and Instagram shows 2.
+2. Tap "What are the fees?", then "Weekend": phone, chat and contact field all react. Try the other two buttons.
+3. Scroll down: the flow draws itself step by step, and backwards when you scroll up.
+4. Repeat 1-3 in dark mode and on a real phone (the flow is a plain list there).

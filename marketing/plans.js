@@ -46,7 +46,7 @@
           (p.gst ? '<div class="price-gst">' + gstLine(p) + '</div>' : '') +
           '<div class="price-note">' + p.note + '</div>' +
           '<ul class="price-features">' + p.features.map(function (f) { return '<li>' + CHECK + f.replace('&', '&amp;') + '</li>'; }).join('') + '</ul>' +
-          '<a href="/marketing/signup.html?plan=' + encodeURIComponent(p.id) + '" class="btn ' + cta + ' btn-block">' + (p.id === 'Growth' ? 'Start Free Trial' : 'Get started') + '</a>' +
+          '<a href="/marketing/signup.html?plan=' + encodeURIComponent(p.id) + '" class="btn ' + cta + ' btn-block">Get started</a>' +
           '</div>';
       }).join('');
     }

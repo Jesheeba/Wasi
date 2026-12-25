@@ -1,3 +1,9 @@
+## feat(website-redesign): step 1, new homepage opening and flow story (2026-12-25, branch only)
+- Hero: WhatsApp and Instagram messages fly into a Wasi inbox; visitors can send three sample messages and see the phone and inbox react.
+- Flow story: a bot flow draws itself as you scroll (laptops); a plain list on phones.
+- "Start Free Trial" is now "Get started" on the landing page and pricing cards (Wasi has no general free trial).
+- Fixed: the top menu disappeared after the first screen; the headline re-wrapped while its font loaded and pushed the page down.
+
 ## feat(inbox-message-cards): proper cards for photos, voice, files, locations and contacts (2026-12-25)
 - Photos show by themselves, voice notes have a player, files, locations and contacts have cards. Full-size photo and video viewer.
 - Settings > WhatsApp shows the phone number. No database change.

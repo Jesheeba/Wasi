@@ -51,6 +51,9 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
+/* The shared CRM styles pin body to one screen; on the site that
+   made the sticky header scroll away after the first screen. */
+html body { height: auto; min-height: 100%; }
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; }
 ul { list-style: none; }
@@ -397,7 +400,7 @@ footer.site-footer { background: var(--deep-bg); color: rgba(255, 255, 255, 0.75
   .credibility-grid { grid-template-columns: 1fr; gap: 20px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
   .nav-toggle { display: flex; }
   .nav-links {
     display: none; position: absolute; top: var(--header-height); left: 0; right: 0;

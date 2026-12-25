@@ -1,4 +1,10 @@
 # Project memory
+## 2026-12-25 - Website redesign: approach approved by the owner
+- Same stack (static HTML, CSS, small vanilla JS); 3D is CSS only, no WebGL or animation library. Limited 3D by the owner's request.
+- Third-party research code stays outside this repo (`Desktop/wasi-website-research/`), owner's instruction.
+- The finished picture is in the HTML; `home.js` only adds motion. Demo data is invented and labelled.
+- Open: D1 trial, D2 "3,000 outgoing messages", D3 GST in Rs 2,999, D4 provider switching.
+
 ## 2026-12-25 - Inbox cards
 - Photos load by themselves (owner wanted a good design); videos, voice and files still wait for a click. No real map tiles: privacy.
 - Owner confirmed live: photo, voice, PDF, location, contact and replies all work (MANUAL_TESTS #79, #80 steps for normal numbers, #91).

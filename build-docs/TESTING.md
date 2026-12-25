@@ -1,5 +1,15 @@
 # Testing
 
+## website-redesign step 1, 2026-12-25
+- `homeScenes.test.js` (16: AC1-AC7, opening, try-it). All pass.
+- Regression, all pass: marketingBrand, seoAeo, blogSite, instagramPlansUI, designSystemPhase1, marketingBannersGroup5, googleLogin. The last two, partnerConnectUI and accessibility ran on a private embedded Postgres (googleLogin, accessibility and marketingBannersGroup5 as temporary copies on other ports).
+- `partnerConnectUI`: 7 of 8; "google on partner login" is intermittent (2 of 3 repeats pass; the miss is signup.html, unchanged here, taking over 10 s to load outside scripts). Needs `ALLOWED_ORIGINS=http://localhost:4000`.
+- `accessibility`: 10 of 11; the failure is the known admin Health table (dark).
+- Found and fixed: headline re-wrap moved the phone layout (CLS 0.17 to under 0.02); layout jump when home.js never loads; on short laptops the reply buttons fell below the screen.
+- Two tests corrected: the "no mixed chats" check matched the word "fees" in the greeting; the landing check raced the animation.
+- After updating to the latest master: seoAeo passes; marketingBrand and homeScenes each had one page load time out at 30 s in a parallel run, and both tests passed when repeated. Likely slow outside files (fonts, icons), not proven; step 0 self-hosts them.
+- Not tested: a real phone, Safari, Firefox, a screen reader, load time on 4G (AC2's LCP and page weight belong to step 0).
+
 ## inbox-message-cards, 2026-12-25
 - `inboxMessageCardsUI.test.js` (8, AC1-AC8), looked at in light, dark and 375px. All pass.
 - `inboxMediaAndUnsupportedUI` AC7 rewritten: a photo now opens by itself, so there is no View button to click.

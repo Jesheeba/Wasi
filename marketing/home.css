@@ -1,0 +1,270 @@
+/* Homepage scenes: hero and flow story (build-docs/features/website-redesign.md).
+   The HTML is the finished picture. Anything that starts hidden or moves is
+   written under html.motion, which the page head sets only when JavaScript runs
+   and the visitor has not asked for reduced motion. Colours live in this block. */
+:root {
+  --scene-bg: #143518;
+  --scene-leaf-a: #1B4521;
+  --scene-leaf-b: #225429;
+  --scene-ink: #FFFFFF;
+  --scene-ink-soft: rgba(255, 255, 255, 0.78);
+  --scene-chip: rgba(255, 255, 255, 0.1);
+  --scene-chip-line: rgba(255, 255, 255, 0.28);
+  --scene-shadow: 0 40px 80px -24px rgba(4, 18, 7, 0.6), 0 8px 24px -8px rgba(4, 18, 7, 0.4);
+  --bubble-shadow: 0 18px 40px -12px rgba(4, 18, 7, 0.45), 0 2px 6px rgba(4, 18, 7, 0.14);
+  --phone-body: #0B120D;
+  --phone-line: #2B352D;
+  --flow-dot: rgba(20, 53, 24, 0.13);
+  --flow-idle: #C3CCC2;
+}
+html[data-theme="dark"] {
+  --scene-bg: #16301A;
+  --scene-leaf-a: #1C3B21;
+  --scene-leaf-b: #214627;
+  --flow-dot: rgba(255, 255, 255, 0.08);
+  --flow-idle: #3C4A3F;
+}
+
+/* Stand-in while Instrument Serif loads: Times at the same width, so the
+   headline does not re-wrap and push the page. 83.4% = measured width ratio. */
+@font-face { font-family: 'Instrument Serif Fallback'; src: local('Times New Roman'), local('Liberation Serif'), local('Tinos'); size-adjust: 83.4%; }
+
+/* ---------- Hero copy ---------- */
+.hx { padding: 72px 0 0; overflow: clip; }
+.hx-head { max-width: 1320px; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 32px 64px; align-items: end; }
+.hx-head h1 { font-size: clamp(2.9rem, 6.7vw, 6.1rem); line-height: 0.98; letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+.hx-head h1 span { color: var(--text-muted); }
+.hx-side .lede { font-size: 1.06rem; line-height: 1.55; max-width: none; margin-bottom: 22px; }
+.hx-side .hero-cta-row { margin-bottom: 0; }
+
+/* ---------- Hero stage ---------- */
+.hx-stage { position: relative; width: min(1408px, 100% - 32px); margin: 48px auto 0; padding: 28px 44px 64px; border-radius: 28px; background: var(--scene-bg); color: var(--scene-ink); perspective: 1500px; perspective-origin: 50% 20%; }
+.hx-bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.hx-bg svg { position: absolute; right: -16%; top: -52%; width: 104%; height: auto; overflow: visible; transform: rotate(-14deg); }
+.hx-bg .a { fill: var(--scene-leaf-a); }
+.hx-bg .b { fill: var(--scene-leaf-b); }
+.hx-try { display: none; }
+html.js .hx-try { position: relative; z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.hx-try p { font-size: 0.9rem; color: var(--scene-ink-soft); margin-right: 6px; }
+.hx-chip {
+  min-height: 40px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer;
+  color: var(--scene-ink); background: var(--scene-chip); border: 1px solid var(--scene-chip-line);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.hx-chip:hover { background: rgba(255, 255, 255, 0.18); }
+.hx-chip:active { transform: scale(0.97); }
+.hx-chip[aria-pressed="true"] { background: var(--deep-accent); border-color: var(--deep-accent); color: var(--deep-btn-ink); }
+.hx-stage :focus-visible { outline: 3px solid var(--deep-accent); outline-offset: 3px; box-shadow: none; }
+.hx-scene { position: relative; display: flex; align-items: flex-start; transform-style: preserve-3d; }
+
+/* Product window (same structure as the CRM chat screen) */
+.win {
+  position: relative; flex: 1 1 auto; min-width: 0; height: 556px; margin-right: 250px;
+  display: grid; grid-template-columns: 176px 306px minmax(0, 1fr); overflow: hidden;
+  background: var(--bg-card); color: var(--text); border-radius: 16px; box-shadow: var(--scene-shadow);
+}
+.win-side { background: var(--bg-sidebar); color: var(--deep-ink); padding: 18px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }
+.win-brand { display: flex; align-items: center; gap: 8px; padding: 0 8px 16px; font-size: 1.1rem; font-weight: 700; color: var(--deep-text); }
+.win-brand svg { width: 26px; height: 18px; }
+.win-nav { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 10px; border-radius: 8px; }
+.win-nav.on { background: rgba(74, 201, 89, 0.2); color: var(--deep-text); font-weight: 600; }
+.win-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; text-align: center; font-size: 0.7rem; font-weight: 700; background: var(--deep-accent); color: var(--deep-btn-ink); }
+.win-list { border-right: 1px solid var(--border); min-width: 0; }
+.win-title { padding: 16px 16px 10px; font-size: 0.98rem; font-weight: 600; }
+.win-tabs { display: flex; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+.win-tabs span { padding-bottom: 9px; }
+.win-tabs .on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--brand); }
+.win-tabs .hot { color: var(--warning); font-weight: 600; }
+.row { display: flex; align-items: center; gap: 11px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-card); }
+.row.on { background: var(--bg-subtle); }
+.row > div { min-width: 0; flex: 1; }
+.row b { display: block; font-size: 0.84rem; font-weight: 600; }
+.row small { display: block; font-size: 0.77rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; font-weight: 600; background: var(--bg-muted); color: var(--text); }
+.flag { flex: none; padding: 3px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 600; background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+.flag.stop { background: var(--bg-muted); color: var(--text); border-color: var(--border-strong); }
+.win-chat { display: flex; flex-direction: column; min-width: 0; background: var(--chat-wallpaper); }
+.win-chat-head { display: flex; align-items: center; gap: 10px; padding: 11px 18px; background: var(--bg-card); border-bottom: 1px solid var(--border); font-size: 0.86rem; font-weight: 600; }
+.win-chat-head small { display: block; font-size: 0.74rem; font-weight: 400; color: var(--text-muted); }
+.win-field { margin-left: auto; padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; background: var(--brand-soft); color: var(--color-primary-700); }
+.win-thread { flex: 1; min-height: 0; padding: 18px 58px 18px 18px; overflow: hidden; display: flex; flex-direction: column; gap: 9px; }
+
+/* Messages, shared by the window (business side) and the phones (customer side) */
+.msg { flex: none; max-width: 84%; padding: 9px 12px; border-radius: 12px; font-size: 0.84rem; line-height: 1.42; }
+.msg small { display: block; margin-bottom: 1px; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
+.win-thread .msg.c { align-self: flex-start; background: var(--chat-bubble-in); color: var(--chat-ink); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.win-thread .msg.b { align-self: flex-end; background: var(--chat-bubble-out); color: var(--chat-ink); border-bottom-right-radius: 4px; }
+.win-thread .opts { display: flex; gap: 6px; margin-top: 7px; }
+.win-thread .opts span { padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--border-strong); }
+.note { align-self: center; padding: 4px 12px; border-radius: 999px; font-size: 0.72rem; background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); text-align: center; }
+
+.ph { flex: none; width: 292px; padding: 9px; border-radius: 40px; background: var(--phone-body); border: 1px solid var(--phone-line); box-shadow: var(--scene-shadow); }
+.ph-screen { display: flex; flex-direction: column; height: 100%; border-radius: 32px; overflow: hidden; background: var(--wa-wallpaper); color: var(--wa-ink); }
+.ph-bar { display: flex; justify-content: space-between; align-items: center; padding: 9px 22px 0; font-size: 0.7rem; font-weight: 600; background: var(--wa-bubble); }
+.ph-bar svg { width: 40px; height: 11px; fill: currentColor; }
+.ph-head { display: flex; align-items: center; gap: 9px; padding: 8px 14px 10px; background: var(--wa-bubble); font-size: 0.86rem; font-weight: 600; }
+.ph-head small { display: block; font-size: 0.72rem; font-weight: 400; color: var(--wa-muted); }
+.ph-head .av { width: 32px; height: 32px; background: var(--brand-strong); color: var(--on-brand); }
+.ph-thread { flex: 1; min-height: 0; padding: 14px 11px; overflow: hidden; display: flex; flex-direction: column; gap: 7px; }
+.ph .msg { font-size: 0.86rem; }
+.ph .msg small { display: none; }
+.ph .msg.c { align-self: flex-end; background: var(--wa-bubble-out); border-bottom-right-radius: 4px; }
+.ph .msg.b { align-self: flex-start; background: var(--wa-bubble); border-bottom-left-radius: 4px; }
+.ph .opts { align-self: flex-start; width: 84%; display: grid; gap: 4px; }
+.ph .opts > * { display: grid; place-items: center; min-height: 36px; border: 0; border-radius: 10px; font: inherit; font-size: 0.84rem; font-weight: 600; background: var(--wa-bubble); color: var(--color-primary-700); }
+.ph .opts button { cursor: pointer; }
+.ph .opts button:hover:not([aria-disabled]) { background: var(--wa-variable-bg); }
+.ph .opts button[aria-disabled] { color: var(--wa-muted); cursor: default; }
+.ph .day { align-self: center; padding: 3px 10px; border-radius: 8px; font-size: 0.7rem; background: var(--wa-bubble); }
+.hx .ph { position: absolute; right: 0; top: 26px; height: 580px; transform: translateZ(50px) scale(0.9667); /* depth when tilted, true size (sharp text) at rest */ }
+.hx-stage .mock-caption { position: relative; margin: 74px 0 -30px; text-align: left; color: var(--scene-ink-soft); font-size: 0.78rem; }
+
+/* Loose messages: only drawn while the opening scene runs */
+.fly { display: none; }
+/* Its own 3D space above the window: sharing the window's would let the browser
+   cut bubbles where their planes cross. */
+html.motion .fly { display: block; position: absolute; left: 44px; right: 44px; top: 96px; height: 556px; pointer-events: none; perspective: 1500px; z-index: 4; }
+.fly div {
+  position: absolute; left: var(--x); top: var(--y); transform: translateZ(var(--z)) rotateY(var(--r)); width: max-content; max-width: 290px; padding: 12px 17px; border-radius: 18px 18px 18px 5px;
+  background: var(--bg-card); color: var(--text); font-size: 1rem; line-height: 1.35; box-shadow: var(--bubble-shadow);
+}
+.fly small { display: block; font-size: 0.74rem; color: var(--text-muted); }
+.fly .ig { border-radius: 18px 18px 5px 18px; background: var(--deep-accent); color: var(--deep-btn-ink); }
+.fly .ig small { color: inherit; }
+html.motion:not(.hx-done) .hx .land { opacity: 0; }
+html.motion:not(.hx-done) .hx .win { transform: rotateX(15deg) translateY(20px) scale(0.98); }
+html.motion .hx .win { transform-origin: 50% 100%; transition: transform 1100ms var(--ease-out-expo); }
+html.motion .hx .win .land { transition: opacity 260ms var(--ease); }
+html.motion .hx-try { transition: opacity 400ms var(--ease) 200ms; }
+html.js-missing .hx-try { visibility: hidden; } /* dead buttons go, their space stays: no jump */
+html.motion:not(.hx-settled) .hx-try:not(:focus-within) { opacity: 0; pointer-events: none; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+html.motion .pop { animation: pop 380ms var(--ease-spring) both; }
+
+/* What just happened in Wasi, in words: always there for screen readers, shown
+   where the window has no room for the open chat. */
+.hx-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 1180px) {
+  html.js .hx-status { position: relative; z-index: 3; width: auto; height: auto; min-height: 1.5em; margin: 0 0 14px; clip-path: none; font-size: 0.9rem; color: var(--scene-ink); }
+}
+@media (max-width: 720px) { html.js .hx-status { text-align: center; } }
+/* Short laptop screens: keep the buttons and the chat in the first view. */
+@media (min-width: 1181px) and (max-height: 780px) {
+  .hx { padding-top: 40px; }
+  .hx-head h1 { font-size: clamp(2.9rem, 5.2vw, 5rem); }
+  .hx-stage { margin-top: 32px; padding-top: 20px; }
+  .hx-try { margin-bottom: 20px; }
+  .hx .ph { height: min(580px, calc(100vh - 200px)); } /* the whole phone fits under the buttons after a tap */
+}
+
+/* ---------- Facts ---------- */
+.facts { padding: 60px 0 0; }
+.facts .container { max-width: 1320px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.facts p { padding: 4px 32px; font-size: 0.95rem; color: var(--text-muted); border-left: 1px solid var(--border-strong); }
+.facts b { display: block; font-size: 1.02rem; font-weight: 600; color: var(--text); }
+
+/* ---------- Flow story ---------- */
+.flow { padding: 128px 0 104px; scroll-margin-top: -84px; }
+.flow-pin { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+.flow h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.4rem, 4.6vw, 4.1rem); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.flow h2 span { color: var(--text-muted); }
+.flow-board { display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); gap: 24px; height: 520px; margin: 32px 0 26px; }
+.flow-canvas {
+  position: relative; container-type: size; display: grid; place-items: center; overflow: hidden; border-radius: 20px;
+  background: radial-gradient(var(--flow-dot) 1.1px, transparent 1.3px) 0 0 / 20px 20px, var(--bg-card);
+  border: 1px solid var(--border);
+}
+/* One unit system: 1em = 1/56 of the map, so nodes and lines scale together. */
+.flow-map { position: relative; width: 56em; height: 23em; font-size: min(100cqw / 59, 100cqh / 25.5); }
+.flow-map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.flow-map path { fill: none; stroke-linecap: round; stroke-width: 0.17; }
+.flow-map .base { stroke: var(--flow-idle); stroke-dasharray: 0.3 0.45; }
+.flow-map .draw { stroke: var(--brand); stroke-width: 0.24; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.fnode { background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 0.8em; padding: 0.85em 1em; color: var(--text); font-size: 1em; line-height: 1.4; }
+.fnode b { display: block; margin-bottom: 0.25em; font-size: 0.86em; font-weight: 600; color: var(--color-primary-700); }
+.fnode .opt { display: block; margin-top: 0.5em; padding: 0.35em 0.7em; border-radius: 0.5em; font-size: 0.92em; font-weight: 500; background: var(--bg-muted); }
+.fnode .got { display: block; margin-top: 0.5em; padding: 0.35em 0.7em; border-radius: 0.5em; font-size: 0.92em; font-weight: 600; background: var(--brand-soft); color: var(--color-primary-700); }
+.fnode .flag { display: inline-block; margin-top: 0.5em; font-size: 0.88em; }
+.flow-map .fnode { position: absolute; width: 13em; }
+.flow-map .n1 { left: 0; top: 7em; width: 9em; }
+.n2 { left: 11.4em; top: 4.5em; }
+.n3 { left: 27em; top: 0; }
+.n4 { left: 43em; top: 9.4em; }
+.n5 { left: 27em; top: 17.6em; }
+.n6 { left: 43em; top: 17em; }
+.flow-board .ph { width: 100%; height: 100%; box-shadow: var(--shadow-overlay); }
+.flow-note { position: absolute; left: 18px; bottom: 14px; font-size: 0.78rem; color: var(--text-muted); }
+.flow-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.flow-steps li { padding-top: 16px; border-top: 2px solid var(--brand); }
+.flow-steps h3 { margin-bottom: 4px; font-size: 1.02rem; font-weight: 600; }
+.flow-steps p { font-size: 0.9rem; line-height: 1.5; color: var(--text-muted); }
+.flow-steps .fnode { display: none; }
+
+/* Pinned chapter: wide and tall enough screens only, and only with motion. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  html.motion .flow { padding: 0; height: 250vh; }
+  .flow-pin { position: sticky; top: var(--header-height); } /* only moves once .flow is taller, below */
+  html.motion .flow-pin { height: calc(100vh - var(--header-height)); padding-block: clamp(20px, 5vh, 56px) 28px; display: flex; flex-direction: column; }
+  html.motion .flow-board { flex: 1; height: auto; min-height: 0; max-height: 560px; margin-block: clamp(16px, 3vh, 32px); }
+  html.motion .flow-map .draw { transition: stroke-dashoffset 700ms var(--ease-in-out); }
+  html.motion .flow-map .fnode { transition: transform 620ms var(--ease-out-expo) 260ms, color 300ms 260ms, background-color 300ms 260ms, border-color 300ms, box-shadow 300ms; }
+  html.motion .flow-steps li { transition: border-color 300ms; }
+  html.motion .flow-steps li { border-color: var(--border-strong); }
+  html.motion .flow-steps li.past, html.motion .flow-steps li.now { border-color: var(--brand); }
+  html.motion .flow-map .fnode.now { border-color: var(--brand); box-shadow: 0 0 0 0.25em var(--brand-soft), 0 1.2em 2.4em -1em rgba(20, 53, 24, 0.35); }
+  html.motion .flow .off.draw { stroke-dashoffset: 1; opacity: 0; }
+  /* Steps still to come: an empty outline, so nothing half-readable is shown. */
+  html.motion .flow-map .fnode.off { color: transparent; background: transparent; border-style: dashed; transform: scale(0.95); }
+  html.motion .flow-map .fnode > * { transition: opacity 300ms var(--ease) 320ms; }
+  html.motion .flow-map .fnode.off > * { opacity: 0; transition-delay: 0ms; }
+  html.motion .flow-steps li:not(.now) h3 { color: var(--text-muted); }
+  html.motion .flow .ph .off { display: none; }
+}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1180px) {
+  .win { grid-template-columns: 1fr; margin-right: 316px; height: 520px; align-content: start; }
+  .win-chat, .win-brand, .win-side .more { display: none; }
+  .win-side { flex-direction: row; padding: 8px 10px; }
+  .win-nav { gap: 8px; }
+  .hx .ph { height: 520px; top: 0; }
+  .hx-stage .mock-caption { margin-top: 28px; }
+}
+@media (max-width: 1099px) {
+  .hx { padding-top: 44px; }
+  .hx-head { grid-template-columns: 1fr; align-items: start; }
+  .hx-side { max-width: 560px; }
+  .flow { padding: 88px 0 64px; }
+  .flow-canvas { display: none; }
+  .flow-pin { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 32px 40px; }
+  .flow h2 { grid-column: 1 / -1; }
+  .flow-board { display: block; order: 2; height: 560px; margin: 0; position: sticky; top: 92px; }
+  .flow-steps { grid-template-columns: 1fr; gap: 0; }
+  .flow-steps li { position: relative; padding: 0 0 36px 26px; border-top: 0; border-left: 2px solid var(--brand); }
+  .flow-steps li:last-child { padding-bottom: 0; }
+  .flow-steps li::before { content: ''; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--bg-app); }
+  .flow-steps .fnode { display: block; margin-top: 14px; font-size: 0.86rem; max-width: 340px; }
+}
+@media (max-width: 720px) {
+  .hx { padding-top: 32px; }
+  .hx-head { gap: 20px; }
+  .hx-stage { width: calc(100% - 16px); margin-top: 32px; padding: 14px 14px 26px; border-radius: 24px; }
+  .hx-scene { flex-direction: column; align-items: center; }
+  .win { flex: none; width: 100%; height: auto; margin: 0; }
+  .win .row:nth-of-type(n + 7) { display: none; }
+  .hx-try { order: 1; margin: 24px 0 16px; justify-content: center; text-align: center; }
+  .hx-try p { width: 100%; margin: 0; }
+  .hx-stage { display: flex; flex-direction: column; }
+  .hx-scene { display: contents; }
+  .hx-status { order: 2; }
+  .hx .ph { order: 2; position: relative; align-self: center; width: min(300px, 100%); height: 440px; transform: none; }
+  .hx-stage .mock-caption { order: 3; margin: 20px 0 0; text-align: center; }
+  html.motion .fly { left: 14px; right: 14px; top: 14px; height: 340px; }
+  .fly div:not([style*='--mx']) { display: none; }
+  .fly div { left: var(--mx); top: var(--my); transform: none; max-width: 210px; padding: 9px 13px; font-size: 0.9rem; }
+  .facts { padding-top: 40px; }
+  .facts .container { grid-template-columns: 1fr; gap: 20px; }
+  .facts p { padding: 0 0 0 18px; }
+  .flow-pin { grid-template-columns: 1fr; }
+  .flow-board { position: static; width: min(300px, 100%); height: 520px; margin: 0 auto; }
+}
