@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp 24-hour window explained, with a timeline example","description":"The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-24-hour-window","url":"https://wasi.sirahagents.com/blog/whatsapp-24-hour-window","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp 24 hour window","articleSection":"WhatsApp API basics","wordCount":1564,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"WhatsApp API basics","item":"https://wasi.sirahagents.com/blog/category/basics"},{"@type":"ListItem","position":3,"name":"WhatsApp 24-hour window explained, with a timeline example","item":"https://wasi.sirahagents.com/blog/whatsapp-24-hour-window"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does my reply reset the WhatsApp 24-hour window?","acceptedAnswer":{"@type":"Answer","text":"No. Only the customer's own message or call starts or resets the window. Your replies, however many, do not extend it."}},{"@type":"Question","name":"Can I message a customer on WhatsApp after 24 hours?","acceptedAnswer":{"@type":"Answer","text":"Yes, but only with an approved template message. Free-form text, media and interactive buttons or lists are refused once the window has closed, unless they are part of an approved template."}},{"@type":"Question","name":"Does sending a template open a new 24-hour window?","acceptedAnswer":{"@type":"Answer","text":"No. A template lets you reach the customer, but the window opens only when they reply or call. From that reply, you have a fresh 24 hours."}},{"@type":"Question","name":"Are replies inside the 24-hour window free?","acceptedAnswer":{"@type":"Answer","text":"Not entirely, since 1 October 2026. Each business number gets 1,000 free service messages a month, after which service replies are charged, and utility templates sent inside the window are charged too."}},{"@type":"Question","name":"How long is the free entry point window from a click-to-WhatsApp ad?","acceptedAnswer":{"@type":"Answer","text":"Meta's developer pricing page says it may remain open for up to 7 days. It opens when you reply, within the customer service window, to a customer who messaged you from an ad that clicks to WhatsApp, using the WhatsApp Android or iOS app."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/basics">WhatsApp API basics</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>WhatsApp 24-hour window explained, with a timeline example</h1>
-        <p class="blog-post-lede">The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 7 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>WhatsApp 24-hour window explained, with a timeline example</h1>
+      <p class="mast-lede">The WhatsApp 24-hour window decides when you can send free-form replies. See what opens and resets it, what it costs and what to send once it closes.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 7 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#what-opens-resets-and-closes-the-window">What opens, resets and closes the window?</a></li><li><a href="#what-can-you-send-inside-and-outside-the-window">What can you send inside and outside the window?</a></li><li><a href="#how-does-the-window-play-out-over-a-few-days">How does the window play out over a few days?</a></li><li><a href="#what-does-the-window-cost-since-october-2026">What does the window cost since October 2026?</a></li><li><a href="#how-does-the-free-entry-point-window-from-ads-work">How does the free entry point window from ads work?</a></li><li><a href="#what-happens-if-you-send-after-the-window-closes">What happens if you send after the window closes?</a></li><li><a href="#how-should-your-team-work-with-the-window">How should your team work with the window?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -296,14 +307,14 @@
             <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (customer service windows)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing (incl. free entry point window)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes" rel="noopener" target="_blank">Meta: Cloud API error codes</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-reply-buttons-messages" rel="noopener" target="_blank">Meta: Interactive reply buttons messages</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-list-messages" rel="noopener" target="_blank">Meta: Interactive list messages</a></li><li><a href="https://developers.facebook.com/documentation/ads-commerce/marketing-api/ad-creative/messaging-ads/click-to-whatsapp" rel="noopener" target="_blank">Meta: Click-to-WhatsApp ads</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (coexistence)</a></li><li><a href="https://whatsappbusiness.com/products/platform-pricing/#rates" rel="noopener" target="_blank">WhatsApp Business Platform rate calculator (India rates)</a></li></ul>
             <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -311,7 +322,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -319,14 +333,17 @@
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -336,6 +353,7 @@
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -346,20 +364,6 @@
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

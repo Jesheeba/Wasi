@@ -76,75 +76,132 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261204b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
-  <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js" defer></script>
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/marketing/index.html" class="nav-logo" aria-label="Wasi home">
-          <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
-          <span>Wasi</span>
-        </a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
+        <a href="/blog">Blog</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
       <div class="nav-actions">
         <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
           <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </button>
-        <a href="/marketing/signup.html" class="btn btn-primary">Start Free Trial</a>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
       </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <main id="main" tabindex="-1">
-
-  <section class="section-tight">
-    <div class="container container-prose simple-page">
+  <header class="mast night">
+    <div class="wide">
       <h1>Delete your Wasi account</h1>
-      <p class="page-lede">How to request deletion of a Wasi account and its data. This applies to the Wasi web app and the Wasi Android app (in.sirahdigital.wasi), which share the same account.</p>
-
-      <div class="legal-prose simple-card">
-        <div>
+      <p class="page-lede mast-lede">How to request deletion of a Wasi account and its data. This applies to the Wasi web app and the Wasi Android app (in.sirahdigital.wasi), which share the same account.</p>
+      <nav class="chips" aria-label="Legal pages"><a href="/marketing/privacy.html">Privacy</a><a href="/marketing/terms.html">Terms</a><a href="/marketing/delete-account.html" aria-current="page">Delete account</a></nav>
+    </div>
+  </header>
+  <div class="wide docs-layout sheet">
+    <nav class="docs-toc" aria-label="On this page">
+      <p class="docs-toc-title">On this page</p>
+      <ul><li><a href="#send-a-deletion-request">1. Send a deletion request</a></li><li><a href="#we-confirm-and-delete">2. We confirm and delete</a></li><li><a href="#what-is-deleted">3. What is deleted</a></li><li><a href="#what-we-keep-and-for-how-long">4. What we keep, and for how long</a></li><li><a href="#deleting-only-some-data">Deleting only some data</a></li><li><a href="#customers-of-a-business-that-uses-wasi">Customers of a business that uses Wasi</a></li></ul>
+    </nav>
+    <main id="main" tabindex="-1">
+      <div class="legal-prose">
+        <div id="send-a-deletion-request">
           <h2>1. Send a deletion request</h2>
           <p>Email <a href="mailto:support@sirahdigital.in?subject=Delete%20my%20Wasi%20account">support@sirahdigital.in</a> with the subject <strong>Delete my Wasi account</strong>, from the email address registered on the account. Include your business name. Only the account owner can request deletion of the whole account.</p>
         </div>
-        <div>
+        <div id="we-confirm-and-delete">
           <h2>2. We confirm and delete</h2>
           <p>We reply to confirm the request came from the account owner, then delete the account within 30 days of that confirmation. Your WhatsApp Business Account itself stays with you on Meta; we only disconnect Wasi from it.</p>
         </div>
-        <div>
+        <div id="what-is-deleted">
           <h2>3. What is deleted</h2>
           <p>Your account and login details, team members, connected WhatsApp account details and access token, contacts, chats and messages, media, templates, campaigns, automation flows, API keys and settings.</p>
         </div>
-        <div>
+        <div id="what-we-keep-and-for-how-long">
           <h2>4. What we keep, and for how long</h2>
           <p>Invoices and payment records, for as long as Indian tax and accounting law requires (currently up to 8 years). Limited security and audit logs, which are not used for any other purpose. Messages you already sent through WhatsApp remain on your customers' phones and are outside our control.</p>
         </div>
-        <div>
+        <div id="deleting-only-some-data">
           <h2>Deleting only some data</h2>
           <p>You do not need to delete your account to remove data. You can delete contacts, templates and flows yourself inside the app, or email us to ask for specific data to be removed.</p>
         </div>
-        <div>
+        <div id="customers-of-a-business-that-uses-wasi">
           <h2>Customers of a business that uses Wasi</h2>
           <p>If a business messaged you through Wasi and you want your data removed, contact that business; they control it. You can also email us and we will pass your request on. See our <a href="/marketing/privacy.html">Privacy Policy</a>.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  </main>
+    </main>
+  </div>
 
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
+            <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Company</h2>
+          <ul>
+            <li><a href="/#faq">FAQ</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
+          </ul>
+        </div>
+      </div>
       <div class="footer-bottom">
-        <span>© 2026 Wasi CRM. All rights reserved.</span>
+        <span>© 2026 Wasi. All rights reserved.</span>
         <span>Built on the official Meta WhatsApp Cloud API.</span>
       </div>
     </div>
   </footer>
+
+  <script src="/marketing/marketing.js"></script>
+  <script src="/marketing/pages.js?v=20261226a"></script>
 
 </body>
 </html>

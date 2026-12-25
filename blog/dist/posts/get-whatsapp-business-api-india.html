@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"How to get WhatsApp Business API in India: step by step","description":"How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta's signup window asks and how to fix common blockers.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india","url":"https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"how to get whatsapp business api in india","articleSection":"WhatsApp API basics","wordCount":1980,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"WhatsApp API basics","item":"https://wasi.sirahagents.com/blog/category/basics"},{"@type":"ListItem","position":3,"name":"How to get WhatsApp Business API in India: step by step","item":"https://wasi.sirahagents.com/blog/get-whatsapp-business-api-india"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I get the WhatsApp Business API directly from Meta in India?","acceptedAnswer":{"@type":"Answer","text":"Yes. A developer can create a Meta app with the WhatsApp use case and use the Cloud API directly, but then has to build the inbox, webhook and template screens too. Most small businesses connect through a provider's Embedded Signup window instead."}},{"@type":"Question","name":"Do I need business verification before I start?","acceptedAnswer":{"@type":"Answer","text":"No, you can connect a number without it. Verification matters later: it is one way to raise your messaging limit from 250 to 2,000, and it is required for the blue tick and the 6,000-template allowance."}},{"@type":"Question","name":"Can I use the number I already have on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"A number on the WhatsApp Business app can be connected through coexistence if your provider supports it, with app version 2.24.17 or higher. A number on personal WhatsApp must have that WhatsApp account deleted before it can be registered, or you use a different number."}},{"@type":"Question","name":"What kind of phone number works for the WhatsApp Business API?","acceptedAnswer":{"@type":"Answer","text":"Meta says the number must be owned by you, have a country and area code (short codes are not supported) and be able to receive a voice call or SMS. Meta recommends a mobile number; for a landline, use the voice call option."}},{"@type":"Question","name":"Who owns the WhatsApp account if I connect through a provider?","acceptedAnswer":{"@type":"Answer","text":"You do. Meta states that businesses onboarded through Embedded Signup own all their WhatsApp assets and keep full access to WhatsApp Manager, which a provider cannot restrict."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/basics">WhatsApp API basics</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>How to get WhatsApp Business API in India: step by step</h1>
-        <p class="blog-post-lede">How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta&#39;s signup window asks and how to fix common blockers.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>How to get WhatsApp Business API in India: step by step</h1>
+      <p class="mast-lede">How to get WhatsApp Business API in India: what to prepare, which route to pick, what Meta&#39;s signup window asks and how to fix common blockers.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#what-do-you-need-before-you-start">What do you need before you start?</a></li><li><a href="#which-route-should-you-take">Which route should you take?</a></li><li><a href="#what-does-metas-signup-window-ask-for">What does Meta&#39;s signup window ask for?</a></li><li><a href="#how-do-you-get-the-api-through-wasi">How do you get the API through Wasi?</a></li><li><a href="#what-happens-after-you-are-connected">What happens after you are connected?</a></li><li><a href="#a-worked-example-a-diagnostic-lab-in-coimbatore">A worked example: a diagnostic lab in Coimbatore</a></li><li><a href="#what-blocks-people-and-how-do-you-fix-it">What blocks people, and how do you fix it?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -266,14 +277,14 @@
             <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview" rel="noopener" target="_blank">Meta: Embedded Signup overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/default-flow" rel="noopener" target="_blank">Meta: Embedded Signup default flow (screens)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers" rel="noopener" target="_blank">Meta: Business phone numbers</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/display-names" rel="noopener" target="_blank">Meta: Display names</a></li><li><a href="https://www.facebook.com/business/help/757569725593362" rel="noopener" target="_blank">Meta Business Help Centre: Display name guidelines for the WhatsApp Business Platform</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started" rel="noopener" target="_blank">Meta: WhatsApp Cloud API get started</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" rel="noopener" target="_blank">Meta: Messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-review" rel="noopener" target="_blank">Meta: Template review</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users" rel="noopener" target="_blank">Meta: Onboard WhatsApp Business app users (coexistence)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview (template limits)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener" target="_blank">Meta: WhatsApp Business Platform pricing</a></li></ul>
             <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -281,7 +292,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -289,14 +303,17 @@
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -306,6 +323,7 @@
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -316,20 +334,6 @@
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

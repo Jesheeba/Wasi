@@ -76,18 +76,30 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261204b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
 </head>
 <body>
   <a class="skip-link" href="#docs-main">Skip to main content</a>
 
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
       <a href="/" class="nav-logo" aria-label="Wasi home">
         <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
         <span>Wasi</span>
       </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/developers" aria-current="page">Developers</a>
+        <a href="/blog">Blog</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
       <div class="nav-actions">
         <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
           <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -95,15 +107,44 @@
           <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </button>
         <a href="/app" class="btn btn-secondary">Log in</a>
-        <a href="/marketing/signup.html" class="btn btn-primary">Start Free Trial</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+
+  <header class="mast night">
+    <div class="wide dv-top">
+      <div class="dv-copy">
+        <h1>Wasi API Reference</h1>
+        <p class="page-lede mast-lede">Send WhatsApp messages from your own software, and get replies and delivery updates back. Version 1. Base URL <code>https://wasi.sirahagents.com/api/v1</code></p>
+        <nav class="chips" aria-label="Start here"><a href="#quickstart">Quick start</a><a href="#webhooks">Webhooks</a><a href="#error-codes">Error codes</a><a href="#support">AI assistants and n8n</a></nav>
+      </div>
+      <div class="dv-demo">
+        <div class="dv-req">
+<pre tabindex="0" aria-label="Sample request"><code><span class="k">POST</span> /api/v1/messages
+{
+  <span class="s">"to"</span>: "919876543210",
+  <span class="s">"type"</span>: "template",
+  <span class="s">"template"</span>: "order_confirmation",
+  <span class="s">"params"</span>: {
+    <span class="s">"customer_name"</span>: "Priya",
+    <span class="s">"order_id"</span>: "4821"
+  }
+}</code></pre>
+          <div class="dv-bar"><span id="dv-state" role="status"><b>201</b> Accepted by Meta</span><button type="button" class="btn btn-primary dv-send" id="dv-send" hidden>Send</button></div>
+        </div>
+        <p class="dv-msg" id="dv-msg">Hi Priya, order 4821 is confirmed.<small>10:42</small></p>
+        <p class="dv-note">Sample. Nothing is sent from this page.</p>
       </div>
     </div>
   </header>
 
-  <section class="section-tight">
-    <div class="container docs-layout">
+  <div class="sheet">
+    <div class="wide docs-layout">
 
       <nav class="docs-toc" aria-label="On this page">
+        <input class="docs-find" id="docs-find" type="search" placeholder="Find a field or error code" aria-label="Find in the API reference" hidden />
         <p class="docs-toc-title">On this page</p>
         <ul>
           <li><a href="#overview">Overview</a></li>
@@ -134,12 +175,10 @@
           <li><a href="#versioning">Versioning</a></li>
           <li><a href="#support">Support</a></li>
         </ul>
+        <p class="docs-none" id="docs-none" role="status"></p>
       </nav>
 
       <main class="docs-main" id="docs-main" tabindex="-1">
-        <h1>Wasi API Reference</h1>
-        <p class="page-lede">Version 1 &middot; Base URL <code>https://wasi.sirahagents.com/api/v1</code></p>
-
         <section id="overview" class="docs-section">
           <h2>Overview</h2>
           <p>The Wasi API lets your own software (a CRM, an e-commerce store, an internal tool, an automation platform such as n8n or Make) send WhatsApp messages and read conversations through your Wasi account.</p>
@@ -904,55 +943,55 @@ X-Wasi-API-Deprecation-Info: what to use instead</code></pre>
         </section>
       </main>
     </div>
-  </section>
+  </div>
 
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
+            <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Company</h2>
+          <ul>
+            <li><a href="/#faq">FAQ</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
+          </ul>
+        </div>
+      </div>
       <div class="footer-bottom">
-        <span>&copy; 2026 Wasi. All rights reserved.</span>
-        <span>Built on the official Meta WhatsApp Cloud API. <a href="/marketing/privacy.html">Privacy</a> &middot; <a href="/marketing/terms.html">Terms</a></span>
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
       </div>
     </div>
   </footer>
 
-  <script>
-    // Copy buttons on code blocks, and highlight the current section in the
-    // table of contents. The page is complete without this script.
-    (function () {
-      document.querySelectorAll('pre.docs-code').forEach(function (pre) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'docs-copy';
-        btn.textContent = 'Copy';
-        btn.setAttribute('aria-label', 'Copy code');
-        btn.addEventListener('click', function () {
-          var text = pre.querySelector('code').innerText;
-          var done = function (label) { btn.textContent = label; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
-          if (!navigator.clipboard) return done('Copy failed');
-          navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done('Copy failed'); });
-        });
-        pre.appendChild(btn);
-      });
-
-      // A deep link (/developers#webhooks) scrolls before the web fonts load;
-      // the text then reflows and the section ends up off screen. Re-align once.
-      var target = location.hash && document.getElementById(location.hash.slice(1));
-      if (target && document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(function () { target.scrollIntoView({ behavior: 'auto' }); });
-      }
-
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.docs-section').forEach(function (s) { observer.observe(s); });
-    })();
-  </script>
+  <script src="/marketing/marketing.js"></script>
+  <script src="/marketing/pages.js?v=20261226a"></script>
 </body>
 </html>

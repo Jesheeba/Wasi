@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"How to store OAuth tokens securely: encrypt, hash, never log","description":"How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/store-oauth-tokens-securely","url":"https://wasi.sirahagents.com/blog/store-oauth-tokens-securely","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"how to store oauth tokens securely","articleSection":"Integrations","wordCount":1935,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"How to store OAuth tokens securely: encrypt, hash, never log","item":"https://wasi.sirahagents.com/blog/store-oauth-tokens-securely"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Should I encrypt or hash OAuth tokens?","acceptedAnswer":{"@type":"Answer","text":"Encrypt a token you must send again, such as an access or refresh token you use to call an API. Hash a secret you only need to check, such as an API key you issued or a client secret, because you never need the original back."}},{"@type":"Question","name":"Where should the encryption key live?","acceptedAnswer":{"@type":"Answer","text":"Not in the database next to the tokens. OWASP advises storing encryption keys in a separate location from the encrypted data, for example in the server environment or a key management service, so one breach does not expose both."}},{"@type":"Question","name":"Is SHA-256 enough for storing API keys?","acceptedAnswer":{"@type":"Answer","text":"For long, randomly generated keys, yes: there is nothing to guess, and SHA-256 allows a fast indexed lookup. Passwords are different: OWASP rules out fast hashes for them because they let attackers make many guesses quickly, so use Argon2id, bcrypt or PBKDF2."}},{"@type":"Question","name":"Is localStorage safe for an access token?","acceptedAnswer":{"@type":"Answer","text":"Any script running on your page can read localStorage, so a cross-site scripting bug exposes the token. An HttpOnly, Secure cookie cannot be read by JavaScript, which is why MDN recommends it for session cookies."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>How to store OAuth tokens securely: encrypt, hash, never log</h1>
-        <p class="blog-post-lede">How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>How to store OAuth tokens securely: encrypt, hash, never log</h1>
+      <p class="mast-lede">How to store OAuth tokens securely: encrypt tokens you reuse with AES-256-GCM, hash API keys you only check, keep keys out of the database and logs.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#which-secrets-do-you-encrypt-and-which-do-you-hash">Which secrets do you encrypt, and which do you hash?</a></li><li><a href="#how-do-you-encrypt-a-stored-access-token">How do you encrypt a stored access token?</a></li><li><a href="#where-should-the-encryption-key-live">Where should the encryption key live?</a></li><li><a href="#how-should-you-store-api-keys-you-issue">How should you store API keys you issue?</a></li><li><a href="#what-should-never-happen-to-a-token">What should never happen to a token?</a></li><li><a href="#how-do-least-privilege-and-revocation-fit-in">How do least privilege and revocation fit in?</a></li><li><a href="#where-should-a-browser-keep-its-token">Where should a browser keep its token?</a></li><li><a href="#worked-example-what-wasi-does-today">Worked example: what Wasi does today</a></li><li><a href="#what-should-you-check-before-you-ship">What should you check before you ship?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -302,14 +313,14 @@ function keyMatches(presented, storedHash) {
             <ul><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Cryptographic Storage Cheat Sheet</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Secrets Management Cheat Sheet</a></li><li><a href="https://nodejs.org/api/crypto.html" rel="noopener" target="_blank">Node.js crypto module (createCipheriv, getAuthTag, setAuthTag, timingSafeEqual)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">RFC 9700: Best Current Practice for OAuth 2.0 Security</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Password Storage Cheat Sheet (fast hashes and passwords)</a></li><li><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf" rel="noopener" target="_blank">NIST SP 800-38D: Galois/Counter Mode (GCM) and GMAC</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6750.html" rel="noopener" target="_blank">RFC 6750: OAuth 2.0 Bearer Token Usage (section 5.3)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies" rel="noopener" target="_blank">MDN: Using HTTP cookies (HttpOnly, Secure, SameSite)</a></li><li><a href="https://wasi.sirahagents.com/developers" rel="noopener" target="_blank">Wasi Hub API reference (authentication)</a></li></ul>
             <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -317,7 +328,10 @@ function keyMatches(presented, storedHash) {
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -325,14 +339,17 @@ function keyMatches(presented, storedHash) {
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -342,6 +359,7 @@ function keyMatches(presented, storedHash) {
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -352,20 +370,6 @@ function keyMatches(presented, storedHash) {
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

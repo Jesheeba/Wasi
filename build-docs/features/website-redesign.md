@@ -41,6 +41,18 @@ Not built, needs the owner: "Ask us on WhatsApp" button (number and hours), what
 - The demo phone and the Instagram section now look like the Instagram app: post with icons, comments panel, message pop-up, DM. No Instagram logo.
 - Every hint that a shop collects money is gone (UPI, COD, "paid"). Reason: `razorpayClient.createPaymentLink` uses Wasi's own Razorpay keys, so a customer's money reaches Wasi, not the shop. Tested. Put payment content back only once shops connect their own Razorpay account.
 
+## Inner pages (2026-12-25, homepage look approved by the owner)
+- Pages: signup, API reference, blog (index, topics, posts), templates (index, pages), privacy, terms, delete account, and the four account pages (reset, verify, invite, partner link).
+- Files: `site.css` (shared look, split out of `home.css`), `pages.css`, `pages.js`, `signup-side.js`. `signup.js` is unchanged: the new side panel only reads the form.
+- One header and footer: blog and template pages take theirs from `marketing/index.html` when built, so run `node server/scripts/blog/build.js` after changing either.
+- Signup side panel: business name in a sample chat, then the monthly bill with GST and coupon, then what to keep ready. Plans can be picked from the keyboard. Partner signups keep the chat (their plan is not in `plans.js`).
+- API reference: sample request with Send (sends nothing), find box over the contents, code blocks with language and Copy.
+- Blog and template cards are drawn as messages; no stock pictures.
+- Legal wording unchanged; only section ids and a contents list were added.
+- About 390 lines of the old landing page's CSS removed from `marketing.css` (classes used nowhere).
+- Edge cases: no JavaScript (content complete, no dead buttons), 320 px phones, very long names, reduced motion, a business name containing HTML (shown as text).
+- Tests: `server/test/innerPages.test.js`.
+
 ## What we include (ranked)
 | # | Item | Where | 3D? |
 |---|---|---|---|

@@ -89,7 +89,7 @@ const wrapTables = (html) => html.replace(/<table>/g, '<div class="table-wrap" r
 
 function headings(body) {
   return [...body.matchAll(/^##\s+(.+)$/gm)].map((m) => {
-    const text = m[1].replace(/[*_`]/g, '').trim();
+    const text = m[1].replace(/[*`]/g, '').trim(); // underscores belong to names such as whatsapp_business_management
     return { text, id: slugify(markdown().parseInline(m[1])) };
   });
 }
@@ -177,8 +177,7 @@ function themeScript() {
   return themeScriptCache;
 }
 
-const LOGO = '<svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>';
-const CSS_VERSION = '20261216b';
+const CSS_VERSION = '20261226a';
 
 function head({ title, description, canonical, ogType = 'website', jsonLd, noindex = false }) {
   return `<!DOCTYPE html>
@@ -208,77 +207,37 @@ function head({ title, description, canonical, ogType = 'website', jsonLd, noind
   <link rel="stylesheet" href="/breakpoints.css" />
   <link rel="stylesheet" href="/marketing/marketing.css?v=${CSS_VERSION}" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=${CSS_VERSION}" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=${CSS_VERSION}" />
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 </head>`;
+}
+
+// The header and footer are the homepage's own, so the site has one of each.
+let chromeCache;
+function siteChrome() {
+  if (!chromeCache) {
+    const html = fs.readFileSync(path.join(REPO_ROOT, 'marketing', 'index.html'), 'utf8').replace(/\r/g, '');
+    const part = (open, close) => html.slice(html.indexOf(open), html.indexOf(close, html.indexOf(open)) + close.length)
+      .replace(/href="#/g, 'href="/#').replace(/href="\/marketing\/index\.html"/g, 'href="/"');
+    chromeCache = {
+      header: part('<header class="site-nav">', '</header>').replace('class="site-nav"', 'class="site-nav over"').replace('<a href="/blog">', '<a href="/blog" aria-current="page">'),
+      footer: part('<footer class="site-footer">', '</footer>').replace(/<h4>/g, '<h2 class="footer-heading">').replace(/<\/h4>/g, '</h2>'),
+    };
+  }
+  return chromeCache;
 }
 
 function header(mainId) {
   return `<body>
   <a class="skip-link" href="#${mainId}">Skip to main content</a>
-  <header class="site-nav">
-    <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home">${LOGO}<span>Wasi</span></a>
-      <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
-        <a href="/#pricing">Pricing</a>
-        <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
-        <a href="/app" class="nav-login-mobile">Log in</a>
-      </nav>
-      <div class="nav-actions">
-        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
-          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        </button>
-        <a href="/app" class="btn btn-secondary">Log in</a>
-        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
-      </div>
-      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
-    </div>
-  </header>`;
+  ${siteChrome().header}`;
 }
 
 const FOOTER = `
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home">${LOGO}<span>Wasi</span></a>
-          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
-        </div>
-        <div class="footer-col">
-          <h2 class="footer-heading">Product</h2>
-          <ul>
-            <li><a href="/#features">Features</a></li>
-            <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
-            <li><a href="/developers">API docs</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
-          <ul>
-            <li><a href="/blog">Blog</a></li>
-            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
-            <li><a href="/app">Log in</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h2 class="footer-heading">Legal</h2>
-          <ul>
-            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
-            <li><a href="/marketing/terms.html">Terms of Service</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 Wasi. All rights reserved.</span>
-        <span>Built on the official Meta WhatsApp Cloud API.</span>
-      </div>
-    </div>
-  </footer>
-  <script src="/marketing/marketing.js" defer></script>`;
+  ${siteChrome().footer}
+  <script src="/marketing/marketing.js" defer></script>
+  <script src="/marketing/pages.js?v=${CSS_VERSION}" defer></script>`;
 
 function ctaBand() {
   return `<section class="cta-band blog-cta" aria-labelledby="cta-title">
@@ -291,12 +250,15 @@ function ctaBand() {
 const fmtDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const readMinutes = (body) => Math.max(1, Math.round(wordCount(body) / 220));
 
-function card(e) {
+// The card is a message: the title is the bubble, the reading time the reply.
+function card(e, level = 'h2') {
   return `<article class="blog-card">
-            <p class="blog-card-cluster">${esc(CLUSTERS[e.cluster] || e.cluster)}</p>
-            <h2 class="blog-card-title"><a href="/blog/${esc(e.slug)}">${esc(e.title)}</a></h2>
+            <div class="cover t-${esc(e.cluster)}">
+              <${level} class="blog-card-title"><a href="/blog/${esc(e.slug)}">${esc(e.title)}</a></${level}>
+              <span class="cover-reply">${e.read_minutes} min read <svg viewBox="0 0 18 11" aria-hidden="true"><path d="M1 6l3.5 3.5L12 1.5M7 8.5l1.5 1L16.5 1.5"/></svg></span>
+            </div>
             <p class="blog-card-desc">${esc(e.description)}</p>
-            <p class="blog-card-meta"><time datetime="${esc(e.updated_on || e.publish_date)}">${fmtDate(e.updated_on || e.publish_date)}</time> · ${e.read_minutes} min read</p>
+            <p class="blog-card-meta"><b>${esc(CLUSTERS[e.cluster] || e.cluster)}</b> · <time datetime="${esc(e.updated_on || e.publish_date)}">${fmtDate(e.updated_on || e.publish_date)}</time></p>
           </article>`;
 }
 
@@ -340,17 +302,20 @@ function renderPost(meta, body) {
   const tocItems = [...toc, ...(faq.length ? [{ id: 'faq', text: 'Frequently asked questions' }] : []), { id: 'sources', text: 'Sources' }];
   return `${head({ title: `${meta.title} | Wasi`, description: meta.description, canonical: url, ogType: 'article', jsonLd: { '@context': 'https://schema.org', '@graph': graph } })}
 ${header('post-main')}
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/${esc(meta.cluster)}">${esc(CLUSTERS[meta.cluster])}</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>${esc(meta.title)}</h1>
-        <p class="blog-post-lede">${esc(meta.description)}</p>
-        <p class="blog-post-meta">By ${esc(meta.author)} · Updated <time datetime="${esc(updated)}">${fmtDate(updated)}</time> · ${readMinutes(body)} min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>${esc(meta.title)}</h1>
+      <p class="mast-lede">${esc(meta.description)}</p>
+      <p class="mast-meta">By ${esc(meta.author)} · Updated <time datetime="${esc(updated)}">${fmtDate(updated)}</time> · ${readMinutes(body)} min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul>${tocItems.map((h) => `<li><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('')}</ul>
@@ -368,28 +333,13 @@ ${wrapTables(md.parse(body))}
             <ul>${meta.sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank">${esc(s.title)}</a></li>`).join('')}</ul>
             <p class="blog-checked">Facts checked on ${fmtDate(meta.reviewed_on || updated)}. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          ${ctaBand()}
-          <!--RELATED-->
         </main>
       </div>
+      <!--RELATED-->
+      ${ctaBand()}
     </div>
   </div>
 ${FOOTER}
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
 </body>
 </html>
 `;
@@ -399,7 +349,7 @@ function renderRelated(entries) {
   if (!entries.length) return '';
   return `<section class="blog-related" aria-labelledby="related-title">
             <h2 id="related-title">Keep reading</h2>
-            <div class="blog-grid">${entries.map(card).join('')}</div>
+            <div class="blog-grid">${entries.map((e) => card(e, 'h3')).join('')}</div>
           </section>`;
 }
 
@@ -410,29 +360,32 @@ function renderIndex({ entries, page, pages, cluster, clusters = Object.keys(CLU
   const description = cluster
     ? `Guides on ${CLUSTERS[cluster].toLowerCase()} for businesses using WhatsApp in India, from the Wasi team.`
     : 'Practical guides on the WhatsApp Business API, templates, campaigns, chatbots and pricing for Indian businesses, from the Wasi team.';
+  const lead = page === 1 && entries.length > 1 ? entries[0] : null;
   const link = (n) => (n > 1 ? `${base}/page/${n}` : base);
   return `${head({ title, description, canonical, jsonLd: { '@context': 'https://schema.org', '@type': 'Blog', name: 'Wasi blog', url: `${SITE}/blog`, publisher: { '@type': 'Organization', name: 'Wasi', url: SITE } } })}
 ${header('blog-main')}
   <main id="blog-main" tabindex="-1">
-    <section class="section-tight">
-      <div class="container">
-        <header class="blog-index-head">
-          <p class="hero-kicker">Wasi blog</p>
-          <h1>${cluster ? esc(CLUSTERS[cluster]) : 'WhatsApp Business, explained for <span class="accent">Indian businesses</span>'}</h1>
-          <p class="blog-post-lede">${esc(description)}</p>
-        </header>
-        <nav class="blog-clusters" aria-label="Topics">
+    <header class="mast night">
+      <div class="wide">
+        <h1>${cluster ? esc(CLUSTERS[cluster]) : 'WhatsApp Business, explained for <span class="accent">Indian businesses.</span>'}</h1>
+        <p class="mast-lede">${esc(description)}</p>
+        <nav class="chips row" aria-label="Topics">
           <a href="/blog"${cluster ? '' : ' aria-current="page"'}>All</a>
           ${Object.entries(CLUSTERS).filter(([k]) => clusters.includes(k)).map(([k, v]) => `<a href="/blog/category/${k}"${cluster === k ? ' aria-current="page"' : ''}>${esc(v)}</a>`).join('\n          ')}
         </nav>
-        ${entries.length ? `<div class="blog-grid">${entries.map(card).join('')}</div>` : '<p class="blog-empty">No posts here yet. New guides are published every day.</p>'}
+      </div>
+    </header>
+    <div class="sheet">
+      <div class="wide">
+        ${lead ? `<div class="blog-first">${card(lead)}</div>` : ''}
+        ${entries.length ? `<div class="blog-grid">${(lead ? entries.slice(1) : entries).map((e) => card(e)).join('')}</div>` : '<p class="blog-empty">No posts here yet.</p>'}
         ${pages > 1 ? `<nav class="blog-pager" aria-label="Pages">
           ${page > 1 ? `<a href="${link(page - 1)}" rel="prev">Newer posts</a>` : '<span></span>'}
           <span>Page ${page} of ${pages}</span>
           ${page < pages ? `<a href="${link(page + 1)}" rel="next">Older posts</a>` : '<span></span>'}
         </nav>` : ''}
       </div>
-    </section>
+    </div>
   </main>
 ${FOOTER}
 </body>

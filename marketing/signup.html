@@ -76,14 +76,41 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261204b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
-  <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js" defer></script>
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <div class="wizard-shell">
+    <aside class="su-side night" aria-labelledby="su-title">
+      <h1 id="su-title">Your customers <em>are already typing.</em></h1>
+      <div class="su-view" data-view="chat">
+        <div class="su-phone"><div class="su-screen">
+          <div class="su-head"><span class="su-av" id="su-av" aria-hidden="true">Y</span><span id="su-name">Your business</span></div>
+          <div class="su-thread">
+            <p class="me">Hi, are you open today?</p>
+            <p id="su-hello">Hi! Thanks for writing to us. How can we help?</p>
+            <p class="me">Can I come by at 5?</p>
+            <p>Yes, see you at 5.</p>
+          </div>
+        </div></div>
+        <p class="su-note">Sample chat</p>
+      </div>
+      <div class="su-view" data-view="plan" hidden>
+        <div class="su-bill">
+          <h2 id="su-plan"></h2>
+          <dl id="su-sums"></dl>
+          <ul id="su-gets"></ul>
+          <p id="su-extra">WhatsApp message charges are separate. They are set by Meta.</p>
+        </div>
+      </div>
+      <div class="su-view su-ready" data-view="ready" hidden>
+        <ol id="su-list"></ol>
+      </div>
+    </aside>
     <header class="wizard-nav">
       <div class="container">
         <a href="/marketing/index.html" class="nav-logo" aria-label="Wasi home">
@@ -280,5 +307,6 @@
   <script>WasiPlans.renderSignupOptions(document.getElementById('plan-options'));</script>
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="/marketing/signup.js?v=20261223b"></script>
+  <script src="/marketing/signup-side.js?v=20261226a"></script>
 </body>
 </html>

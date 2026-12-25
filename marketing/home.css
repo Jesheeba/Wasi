@@ -1,60 +1,7 @@
 /* Homepage (build-docs/features/website-redesign.md). The HTML is the finished
    page. Anything that starts hidden or moves is under html.motion, which the
    page head sets only when JavaScript runs and the visitor has not asked for
-   reduced motion. Colours live in this block. */
-:root {
-  --night: #071509; --night-up: #0F2A14; --night-line: rgba(233, 246, 234, 0.16);
-  --night-ink: #F1F8F0; --night-soft: #B4C8B6; --leaf: #4AC959; --leaf-ink: #06200B; --mint: #C9F2CD;
-  --tick-sent: #51685A; --tick-got: #DCEBDD; --tick-seen: #53BDEB; --tick-fail: #FF8272;
-  --say-dim: #7A857C; --tpl-bad: #A3281C; --memo: #FFF3C9; --memo-ink: #463608; --memo-mark: #FFDF7E;
-  --scene-ink: var(--night-ink); --scene-ink-soft: var(--night-soft);
-  --scene-chip-line: rgba(255, 255, 255, 0.34);
-  --scene-shadow: 0 60px 120px -30px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --phone-body: #050B06; --phone-line: #33443A;
-  --flow-idle: #55705B; --plan: #143518;
-  --ig-bg: #FFFFFF; --ig-ink: #0C1014; --ig-mute: #5F6972; --ig-soft: #EFF0F2; --ig-line: #DBDFE3; --ig-link: #3F51E8; --ig-blue: #4A5DF9; --ig-violet: #7C3AED; --ig-white: #FFFFFF; --ig-r1: #F9CE34; --ig-r2: #EE2A7B; --ig-r3: #6228D7;
-  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 20l19-8L3 4v6l11 2-11 2z'/%3E%3C/svg%3E");
-  --silk-1: #7A1B3A; --silk-2: #0F5A41; --silk-3: #23376F; --zari: #EADFC4; --rail: #2A3B2E;
-}
-html { scroll-padding-top: var(--header-height); }
-html[data-theme="dark"] { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2306200B'%3E%3Cpath d='M3 20l19-8L3 4v6l11 2-11 2z'/%3E%3C/svg%3E"); --ig-bg: #0C1014; --ig-ink: #F3F5F7; --ig-mute: #A3ACB5; --ig-soft: #23292F; --ig-line: #323A42; --ig-link: #9AA6FF; --say-dim: #76837A; --tpl-bad: #FF9B8E; }
-
-/* Stand-in while Instrument Serif loads: Times at the same width, so the
-   headline does not re-wrap and push the page. 83.4% = measured width ratio. */
-@font-face { font-family: 'Instrument Serif Fallback'; src: local('Times New Roman'), local('Liberation Serif'), local('Tinos'); size-adjust: 83.4%; }
-@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); size-adjust: 107%; ascent-override: 90%; descent-override: 22.5%; line-gap-override: 0%; }
-body, .btn { font-family: 'Inter', 'Inter Fallback', sans-serif; }
-
-/* == Shared */
-.wide { width: min(1272px, 100% - 48px); margin-inline: auto; }
-.big { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.7rem, 6.4vw, 6.2rem); line-height: 0.96; letter-spacing: -0.025em; text-wrap: balance; }
-.big em { font-style: normal; color: var(--text-muted); }
-.lead { max-width: 52ch; margin-top: 22px; font-size: 1.12rem; line-height: 1.6; color: var(--text-muted); }
-.lead.small { font-size: 0.95rem; margin-top: 14px; }
-.night { background: var(--night); color: var(--night-ink); }
-.night .big, .night h3 { color: var(--night-ink); }
-.night .big em { color: var(--leaf); }
-.night .lead { color: var(--night-soft); }
-.night .btn-primary { --btn-primary-top: var(--deep-btn-top); --brand-strong: var(--deep-accent); --btn-primary-edge: var(--deep-btn-edge); --on-brand: var(--deep-btn-ink); }
-.btn-ghost { color: var(--night-ink); background: rgba(7, 21, 9, 0.5); border: 1px solid var(--scene-chip-line); }
-.btn-ghost:hover { background: rgba(255, 255, 255, 0.14); color: var(--night-ink); }
-.night :focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; box-shadow: none; }
-html.motion .rv { opacity: 0; transform: translateY(56px); }
-html.motion .rv.in { opacity: 1; transform: none; transition: opacity 700ms var(--ease) var(--wait, 0ms), transform 1100ms var(--ease-out-expo) var(--wait, 0ms); }
-
-/* The header is clear over dark scenes and solid over light ones. */
-.site-nav { background: color-mix(in srgb, var(--bg-app) 88%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transition: background-color 300ms, border-color 300ms; }
-.site-nav.over { background: rgba(7, 21, 9, 0.82); border-color: transparent; }
-.site-nav.over .nav-logo span { color: var(--night-ink); }
-.site-nav.over .theme-icon-btn { color: var(--night-ink); background: transparent; border-color: var(--scene-chip-line); }
-.site-nav.over .nav-toggle { background: transparent; border-color: var(--scene-chip-line); }
-.site-nav.over .nav-toggle span, .site-nav.over .nav-toggle span::before, .site-nav.over .nav-toggle span::after { background: var(--night-ink); }
-.site-nav.over.nav-open .nav-toggle span { background: transparent; }
-.site-nav.over .btn-secondary { color: var(--night-ink); background: transparent; border-color: var(--scene-chip-line); box-shadow: none; }
-.site-nav.over .btn-primary { --btn-primary-top: var(--deep-btn-top); --brand-strong: var(--deep-accent); --btn-primary-edge: var(--deep-btn-edge); --on-brand: var(--deep-btn-ink); }
-@media (min-width: 1041px) { .site-nav.over .nav-links a { color: var(--night-ink); } }
-.site-nav.over :focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; box-shadow: none; }
-
+   reduced motion. Colours and the shared look are in site.css. */
 /* == Opening */
 .open { position: relative; padding: 0; margin-top: calc(-1 * var(--header-height)); }
 .open-pin { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 42%, #17421F 0%, #0B2210 42%, var(--night) 78%); }
@@ -550,11 +497,4 @@ footer.site-footer { margin-top: 0; background: var(--night); border-top: 1px so
   .price .price-card { padding: 30px 24px 26px; }
   .ask .faq-item summary { font-size: 1.1rem; padding: 20px 0; }
 }
-@media (max-width: 1040px) { .site-nav .nav-actions { margin-left: auto; } }
 @media (max-width: 360px) { .hx-pick button { padding: 0 10px; } .hx-pick button, .hx-pick select { font-size: 0.86rem; } .hx-pick select { width: 108px; margin-left: 2px; padding-left: 8px; } .site-nav .container { padding: 0 14px; } .site-nav .nav-actions { gap: 6px; } .site-nav .btn.btn-primary { padding: 0 12px; } }
-/* The phone menu follows the header: dark over dark sections, and easy to tap. */
-@media (max-width: 1040px) {
-  .site-nav .nav-links a { padding: 13px 0; font-size: 1.1rem; }
-  .site-nav.over .nav-links { background: var(--night); border-color: var(--night-line); } .site-nav.over .nav-links a { color: var(--night-ink); }
-  .site-nav .nav-links .nav-login-mobile { margin-top: 10px; text-align: center; border: 1px solid var(--border-strong); border-radius: 10px; } .site-nav.over .nav-links .nav-login-mobile { border-color: var(--scene-chip-line); }
-}

@@ -76,79 +76,136 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261204b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
-  <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js" defer></script>
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/marketing/index.html" class="nav-logo" aria-label="Wasi home">
-          <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
-          <span>Wasi</span>
-        </a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
+        <a href="/blog">Blog</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
       <div class="nav-actions">
         <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
           <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         </button>
-        <a href="/marketing/signup.html" class="btn btn-primary">Start Free Trial</a>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
       </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <main id="main" tabindex="-1">
-
-  <section class="section-tight">
-    <div class="container container-prose simple-page">
+  <header class="mast night">
+    <div class="wide">
       <h1>Terms of Service</h1>
-      <p class="page-lede">Last updated: November 2026</p>
-
-      <div class="legal-prose simple-card">
-        <div>
+      <p class="page-lede mast-lede">Last updated: November 2026</p>
+      <nav class="chips" aria-label="Legal pages"><a href="/marketing/privacy.html">Privacy</a><a href="/marketing/terms.html" aria-current="page">Terms</a><a href="/marketing/delete-account.html">Delete account</a></nav>
+    </div>
+  </header>
+  <div class="wide docs-layout sheet">
+    <nav class="docs-toc" aria-label="On this page">
+      <p class="docs-toc-title">On this page</p>
+      <ul><li><a href="#acceptance-of-terms">1. Acceptance of terms</a></li><li><a href="#the-service">2. The service</a></li><li><a href="#your-responsibilities">3. Your responsibilities</a></li><li><a href="#messaging-billing">4. Messaging &amp; billing</a></li><li><a href="#suspension-termination">5. Suspension &amp; termination</a></li><li><a href="#disclaimers">6. Disclaimers</a></li><li><a href="#changes">7. Changes</a></li></ul>
+    </nav>
+    <main id="main" tabindex="-1">
+      <div class="legal-prose">
+        <div id="acceptance-of-terms">
           <h2>1. Acceptance of terms</h2>
           <p>By creating an account or using Wasi CRM, you agree to these Terms of Service and our Privacy Policy.</p>
         </div>
-        <div>
+        <div id="the-service">
           <h2>2. The service</h2>
           <p>Wasi CRM provides a chat inbox, contacts, campaigns, automation, and message template management built on Meta's WhatsApp Business Platform (Cloud API). We act as a Meta Tech Provider - your WhatsApp Business Account is created and/or connected under our Meta App via Embedded Signup, and you retain ownership of your WhatsApp Business Account and Meta Business Manager.</p>
         </div>
-        <div>
+        <div id="your-responsibilities">
           <h2>3. Your responsibilities</h2>
           <p>You are responsible for the accuracy of contacts and messages you send, compliance with WhatsApp's Business Messaging Policy and Commerce Policy, and keeping your account credentials secure.</p>
         </div>
-        <div>
+        <div id="messaging-billing">
           <h2>4. Messaging &amp; billing</h2>
           <p>WhatsApp message pricing is set and billed by Meta according to its then-current pricing model (per-message or conversation-based, depending on category and Meta's current policy). Your subscription fee to Wasi CRM is separate and billed via our payment provider.</p>
         </div>
-        <div>
+        <div id="suspension-termination">
           <h2>5. Suspension &amp; termination</h2>
           <p>We may suspend or terminate accounts that violate WhatsApp's platform policies, these terms, or applicable law. You may cancel your subscription and request account deletion at any time.</p>
         </div>
-        <div>
+        <div id="disclaimers">
           <h2>6. Disclaimers</h2>
           <p>The service is provided "as is." We do not guarantee message delivery rates, template approval outcomes, or WhatsApp Business Account approval - those decisions rest with Meta.</p>
         </div>
-        <div>
+        <div id="changes">
           <h2>7. Changes</h2>
           <p>We may update these terms from time to time; continued use of the service after changes constitutes acceptance.</p>
         </div>
       </div>
-    </div>
-  </section>
-
-  </main>
+    </main>
+  </div>
 
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
+            <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Company</h2>
+          <ul>
+            <li><a href="/#faq">FAQ</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
+          </ul>
+        </div>
+      </div>
       <div class="footer-bottom">
-        <span>© 2026 Wasi CRM. All rights reserved.</span>
+        <span>© 2026 Wasi. All rights reserved.</span>
         <span>Built on the official Meta WhatsApp Cloud API.</span>
       </div>
     </div>
   </footer>
+
+  <script src="/marketing/marketing.js"></script>
+  <script src="/marketing/pages.js?v=20261226a"></script>
 
 </body>
 </html>

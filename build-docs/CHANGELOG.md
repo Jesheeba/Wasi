@@ -1,3 +1,8 @@
+## feat(website-redesign): signup, API reference, blog, templates and legal pages in the new look (2026-12-25, branch only)
+- Same header, footer and dark opening band everywhere. Signup shows a side panel that follows the form.
+- Fixed: header too wide on 320 px phones; blog contents lists dropped underscores (`whatsappbusinessmanagement`); "Start Free Trial" gone from the API reference.
+- Old landing page CSS removed.
+
 ## feat(website-redesign): demo messages look tappable (2026-12-25, branch only)
 - Each message on the phone is now a typed message with its own Send / Post / Open button, a "get a reply" line and a short pulse on the next tap.
 

@@ -1,5 +1,12 @@
 # Testing
 
+## website-redesign inner pages, 2026-12-25
+- `innerPages.test.js` 13 new, all pass. `homeScenes` 25, seoAeo, marketingBrand, blogSite, blogChecks, publicApiDocs, designSystemPhase1, hubApiMediaMessages: pass.
+- On a private local database: googleLogin + partnerActionLinks 22, marketingBannersGroup5 + instagramPlansUI 13, partnerConnectUI 8: pass (needs `ALLOWED_ORIGINS=http://localhost:4000`).
+- `accessibility.test.js` 9 of 11: the admin Health table scroll area (light and dark) fails as it did before this work; no admin file changed.
+- Found by the tests and fixed: a white tab on the legal pages in dark mode, 320 px header overflow, a long word in a blog FAQ, the connect step wider than a phone, contents marker stale after a jump.
+- Homepage code limit now also counts `site.css` (30 KB for the four files, was 29 for three): splitting one file in two compresses slightly worse.
+
 ## website-redesign tappable demo, 2026-12-25
 - `homeScenes.test.js` 25 (new: "what can be tapped looks like it, and says a reply will come"), seoAeo + marketingBrand 18: all pass.
 - Size limit raised from 28 to 29 KB: the send buttons add about 0.5 KB; cutting code comments was the only alternative.

@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"OAuth vs API key for WhatsApp: which should your app use?","description":"OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp","url":"https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"oauth vs api key whatsapp","articleSection":"Integrations","wordCount":1911,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"OAuth vs API key for WhatsApp: which should your app use?","item":"https://wasi.sirahagents.com/blog/oauth-vs-api-key-whatsapp"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is an API key less secure than OAuth?","acceptedAnswer":{"@type":"Answer","text":"Not by itself. A long random API key kept on a server is a sound credential for your own systems. OAuth is safer when a third party needs access to someone else's account, because that person consents to a limited scope and can revoke one app without affecting the others."}},{"@type":"Question","name":"Does the WhatsApp Cloud API use OAuth?","acceptedAnswer":{"@type":"Answer","text":"Meta's Embedded Signup, the flow a provider uses to connect a business's number, is OAuth-style: the business approves permissions and the provider's server exchanges a short-lived code for a business token. After that, Cloud API calls carry that token as a bearer token."}},{"@type":"Question","name":"Should I put a WhatsApp API key in my mobile app or website?","acceptedAnswer":{"@type":"Answer","text":"No. Anyone who can read the app or the page source can copy the key and send messages as your business. Call your own server from the app, and let the server call the WhatsApp provider."}},{"@type":"Question","name":"Does Wasi support OAuth for third-party apps?","acceptedAnswer":{"@type":"Answer","text":"Not at the time of writing. Wasi's Hub API, Zapier app, n8n node and MCP server all authenticate with a Bearer API key created under Settings > Developer / API."}},{"@type":"Question","name":"How do I rotate a WhatsApp API key without downtime?","acceptedAnswer":{"@type":"Answer","text":"Create a second key, switch your integration to it, confirm messages still go out, then revoke the old one. In Wasi you cannot revoke your only active key, so creating the new one first is the natural order."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>OAuth vs API key for WhatsApp: which should your app use?</h1>
-        <p class="blog-post-lede">OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>OAuth vs API key for WhatsApp: which should your app use?</h1>
+      <p class="mast-lede">OAuth vs API key for WhatsApp integrations: what each gives you, where each goes wrong, and which fits a backend, n8n, Zapier or a multi-tenant SaaS.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#what-does-oauth-2-0-give-you-that-an-api-key-does-not">What does OAuth 2.0 give you that an API key does not?</a></li><li><a href="#what-does-an-api-key-give-you">What does an API key give you?</a></li><li><a href="#what-can-go-wrong-with-each">What can go wrong with each?</a></li><li><a href="#which-one-fits-your-integration">Which one fits your integration?</a></li><li><a href="#how-do-meta-and-whatsapp-providers-handle-it">How do Meta and WhatsApp providers handle it?</a></li><li><a href="#worked-example-an-agency-in-chennai-with-three-client-accounts">Worked example: an agency in Chennai with three client accounts</a></li><li><a href="#how-should-you-handle-api-keys-day-to-day">How should you handle API keys day to day?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -240,14 +251,14 @@
             <ul><li><a href="https://www.rfc-editor.org/rfc/rfc6749.html" rel="noopener" target="_blank">IETF RFC 6749: The OAuth 2.0 Authorization Framework</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">IETF RFC 9700: Best Current Practice for OAuth 2.0 Security</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6750.html" rel="noopener" target="_blank">IETF RFC 6750: OAuth 2.0 Bearer Token Usage (section 5.3)</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP Secrets Management Cheat Sheet</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/overview" rel="noopener" target="_blank">Meta: Embedded Signup overview (exchangeable code, business tokens)</a></li><li><a href="https://wasi.sirahagents.com/developers" rel="noopener" target="_blank">Wasi Hub API reference (authentication, one key per integration)</a></li></ul>
             <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -255,7 +266,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -263,14 +277,17 @@
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -280,6 +297,7 @@
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -290,20 +308,6 @@
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

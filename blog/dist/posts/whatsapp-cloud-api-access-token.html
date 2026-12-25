@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Cloud API access token: which one to use","description":"Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token","url":"https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"whatsapp cloud api access token","articleSection":"Integrations","wordCount":1938,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"WhatsApp Cloud API access token: which one to use","item":"https://wasi.sirahagents.com/blog/whatsapp-cloud-api-access-token"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does a WhatsApp Cloud API access token expire?","acceptedAnswer":{"@type":"Answer","text":"It depends on the type. Meta says user access tokens from the App Dashboard expire every few hours, while system user tokens are long-lived; for tests Meta suggests a 60-day expiry. Any token can still be revoked or invalidated before its expiry."}},{"@type":"Question","name":"Which access token should I use in production?","acceptedAnswer":{"@type":"Answer","text":"If you send messages for your own business, Meta recommends a system user access token. If you are a tech provider onboarding other businesses through Embedded Signup, use the business token you get by exchanging each customer's code."}},{"@type":"Question","name":"How do I check what an access token can do?","acceptedAnswer":{"@type":"Answer","text":"Call Graph API's debug_token endpoint with the token as input_token. It returns is_valid, expires_at, scopes and granular_scopes, which lists the Messaging account IDs each permission applies to."}},{"@type":"Question","name":"Can I use the temporary token from the API setup page in my app?","acceptedAnswer":{"@type":"Answer","text":"Only for a first test. Meta says it is a user access token that expires within hours and is regenerated on each visit to the page, so an app built on it stops sending as soon as it expires."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,20 +115,23 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>WhatsApp Cloud API access token: which one to use</h1>
-        <p class="blog-post-lede">Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>WhatsApp Cloud API access token: which one to use</h1>
+      <p class="mast-lede">Choose the right WhatsApp Cloud API access token: user, system user or business token, how long each lasts, and how to check one with debug_token.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 9 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
-          <ul><li><a href="#which-access-tokens-does-meta-offer-for-the-whatsapp-cloud-api">Which access tokens does Meta offer for the WhatsApp Cloud API?</a></li><li><a href="#why-is-the-api-setup-token-not-enough">Why is the API setup token not enough?</a></li><li><a href="#which-token-should-a-business-sending-its-own-messages-use">Which token should a business sending its own messages use?</a></li><li><a href="#which-token-does-a-tech-provider-use">Which token does a tech provider use?</a></li><li><a href="#how-do-you-inspect-a-token-with-debug-token">How do you inspect a token with debugtoken?</a></li><li><a href="#how-much-access-should-a-token-have">How much access should a token have?</a></li><li><a href="#worked-example-a-kochi-agency-with-two-kinds-of-work">Worked example: a Kochi agency with two kinds of work</a></li><li><a href="#how-does-wasi-handle-the-token">How does Wasi handle the token?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
+          <ul><li><a href="#which-access-tokens-does-meta-offer-for-the-whatsapp-cloud-api">Which access tokens does Meta offer for the WhatsApp Cloud API?</a></li><li><a href="#why-is-the-api-setup-token-not-enough">Why is the API setup token not enough?</a></li><li><a href="#which-token-should-a-business-sending-its-own-messages-use">Which token should a business sending its own messages use?</a></li><li><a href="#which-token-does-a-tech-provider-use">Which token does a tech provider use?</a></li><li><a href="#how-do-you-inspect-a-token-with-debug-token">How do you inspect a token with debug_token?</a></li><li><a href="#how-much-access-should-a-token-have">How much access should a token have?</a></li><li><a href="#worked-example-a-kochi-agency-with-two-kinds-of-work">Worked example: a Kochi agency with two kinds of work</a></li><li><a href="#how-does-wasi-handle-the-token">How does Wasi handle the token?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
         </nav>
         <main class="blog-article" id="post-main" tabindex="-1">
           <article class="post-body">
@@ -267,14 +278,14 @@
             <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens" rel="noopener" target="_blank">Meta: Access Tokens Guide (WhatsApp Business Platform)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-customers-as-a-tech-provider" rel="noopener" target="_blank">Meta: Onboarding business customers as a Tech Provider (exchange the token code for a business token)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (token code time-to-live)</a></li><li><a href="https://developers.facebook.com/docs/graph-api/reference/debug_token/" rel="noopener" target="_blank">Meta: Graph API reference, debug_token</a></li><li><a href="https://developers.facebook.com/docs/facebook-login/guides/%20access-tokens/debugging" rel="noopener" target="_blank">Meta: Access token debugging and error handling (tokens must be from the same app)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/manage-accounts" rel="noopener" target="_blank">Meta: Manage accounts (granular_scopes and target_ids for shared accounts)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/permissions" rel="noopener" target="_blank">Meta: WhatsApp permissions (App Review, debug_token sample for a system user token)</a></li><li><a href="https://developers.facebook.com/docs/facebook-login/guides/access-tokens/" rel="noopener" target="_blank">Meta: Facebook Login access tokens (lifetimes, invalidation, app secret on the server)</a></li></ul>
             <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -282,7 +293,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -290,14 +304,17 @@
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -307,6 +324,7 @@
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -317,20 +335,6 @@
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

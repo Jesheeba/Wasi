@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"OAuth state parameter and redirect URI: a developer checklist","description":"How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri","url":"https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"oauth state parameter redirect uri","articleSection":"Integrations","wordCount":1635,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://wasi.sirahagents.com/blog/category/integrations"},{"@type":"ListItem","position":3,"name":"OAuth state parameter and redirect URI: a developer checklist","item":"https://wasi.sirahagents.com/blog/oauth-state-parameter-redirect-uri"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the state parameter in OAuth?","acceptedAnswer":{"@type":"Answer","text":"It is a value your app sends with the authorization request and the provider returns unchanged on the callback. RFC 6749 describes it as an opaque value used to keep state between the request and the callback, and it is the usual way to stop login CSRF."}},{"@type":"Question","name":"Do I still need state if I use PKCE?","acceptedAnswer":{"@type":"Answer","text":"RFC 9700 says a client may rely on PKCE for CSRF protection once it has confirmed the authorization server supports PKCE. Most apps keep state anyway, because it also carries the page to return to and catches expired or replayed callbacks early."}},{"@type":"Question","name":"Why do I get a redirect_uri_mismatch error?","acceptedAnswer":{"@type":"Answer","text":"The redirect URI in your request does not exactly match one you registered with the provider. Google, for example, compares the scheme, case and trailing slash, so https://app.example.com/callback and https://app.example.com/callback/ are different URIs."}},{"@type":"Question","name":"Can I register a wildcard redirect URI?","acceptedAnswer":{"@type":"Answer","text":"You should not. RFC 9700 requires authorization servers to use exact string matching, because any weak page that a wildcard or prefix covers can be used to collect authorization codes."}},{"@type":"Question","name":"How long should an OAuth state value be valid?","acceptedAnswer":{"@type":"Answer","text":"No RFC fixes a number. Keep it short, a few minutes to about 15, accept it once, and reject it when it does not belong to the browser session that started the login."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/integrations">Integrations</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>OAuth state parameter and redirect URI: a developer checklist</h1>
-        <p class="blog-post-lede">How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>OAuth state parameter and redirect URI: a developer checklist</h1>
+      <p class="mast-lede">How the OAuth state parameter and exact redirect URI matching stop login CSRF and code theft, with a signed-state Node.js example and a launch checklist.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#what-attack-does-the-state-parameter-stop">What attack does the state parameter stop?</a></li><li><a href="#how-do-you-generate-bind-and-verify-state">How do you generate, bind and verify state?</a></li><li><a href="#why-must-the-redirect-uri-match-exactly">Why must the redirect URI match exactly?</a></li><li><a href="#where-does-pkce-fit">Where does PKCE fit?</a></li><li><a href="#how-long-should-an-authorization-code-live">How long should an authorization code live?</a></li><li><a href="#how-does-wasi-handle-state-and-redirect-uris">How does Wasi handle state and redirect URIs?</a></li><li><a href="#what-should-you-check-before-launch">What should you check before launch?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -289,14 +300,14 @@ const challenge = crypto.createHash(&#39;sha256&#39;).update(verifier).digest(&#
             <ul><li><a href="https://www.rfc-editor.org/rfc/rfc6749.html" rel="noopener" target="_blank">IETF RFC 6749: The OAuth 2.0 Authorization Framework (state, code lifetime, CSRF)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9700.html" rel="noopener" target="_blank">IETF RFC 9700: Best Current Practice for OAuth 2.0 Security (exact matching, PKCE, open redirectors)</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc7636.html" rel="noopener" target="_blank">IETF RFC 7636: Proof Key for Code Exchange (PKCE)</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html" rel="noopener" target="_blank">OWASP OAuth 2.0 Cheat Sheet</a></li><li><a href="https://developers.google.com/identity/protocols/oauth2/web-server" rel="noopener" target="_blank">Google: Using OAuth 2.0 for Web Server Applications (redirect URI matching, state)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation" rel="noopener" target="_blank">Meta: Embedded Signup implementation (exchangeable code lifetime)</a></li><li><a href="https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b" rel="noopener" target="_blank">Node.js crypto: timingSafeEqual</a></li></ul>
             <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -304,7 +315,10 @@ const challenge = crypto.createHash(&#39;sha256&#39;).update(verifier).digest(&#
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -312,14 +326,17 @@ const challenge = crypto.createHash(&#39;sha256&#39;).update(verifier).digest(&#
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -329,6 +346,7 @@ const challenge = crypto.createHash(&#39;sha256&#39;).update(verifier).digest(&#
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -339,20 +357,6 @@ const challenge = crypto.createHash(&#39;sha256&#39;).update(verifier).digest(&#
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

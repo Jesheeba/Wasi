@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-25 - Website redesign: homepage look approved, inner pages follow it
+- Owner approved the homepage look and asked for signup, developer, blog and legal pages to match.
+- `signup.js` stays untouched by design work: payment and WhatsApp connection depend on it.
+
 ## 2026-12-25 - Payment links pay Wasi, not the shop (found, not fixed)
 - `POST /api/payment-links` creates every client's link with Wasi's `RAZORPAY_KEY_ID`. No split or payout exists. Planned fix: each shop connects its own Razorpay keys (no Meta approval needed). Separate session.
 - Until then the website must not say shops can take payments.

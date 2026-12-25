@@ -57,9 +57,9 @@ test('AC1: no free trial or no-card claim on the landing page or its pricing car
   for (const f of ['marketing/index.html', 'marketing/plans.js']) assert.doesNotMatch(read(f), /free trial|no credit card/i, f);
 });
 
-test('AC2: homepage code stays small (home.js, home.css and bubbles.js under 29 KB gzipped together, no 3D library)', () => {
-  const size = ['marketing/home.js', 'marketing/home.css', 'marketing/bubbles.js'].reduce((n, f) => n + zlib.gzipSync(read(f)).length, 0);
-  assert.ok(size < 29 * 1024, `${size} bytes`);
+test('AC2: homepage code stays small (home.js, home.css, site.css and bubbles.js under 30 KB gzipped together, no 3D library)', () => {
+  const size = ['marketing/home.js', 'marketing/home.css', 'marketing/site.css', 'marketing/bubbles.js'].reduce((n, f) => n + zlib.gzipSync(read(f)).length, 0);
+  assert.ok(size < 30 * 1024, `${size} bytes`);
   assert.doesNotMatch(read('marketing/index.html'), /three(\.module)?(\.min)?\.js|gsap|unpkg/);
 });
 

@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Import contacts from CSV or Excel into a WhatsApp CRM","description":"How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp","url":"https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp","datePublished":"2026-12-21","dateModified":"2026-12-21","inLanguage":"en-IN","keywords":"import contacts csv whatsapp","articleSection":"Campaigns","wordCount":1608,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Campaigns","item":"https://wasi.sirahagents.com/blog/category/campaigns"},{"@type":"ListItem","position":3,"name":"Import contacts from CSV or Excel into a WhatsApp CRM","item":"https://wasi.sirahagents.com/blog/import-contacts-csv-whatsapp"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I upload an Excel file directly to a WhatsApp CRM?","acceptedAnswer":{"@type":"Answer","text":"It depends on the CRM. Wasi reads .csv files only, so in Excel use File > Save As and choose a CSV format. Only the active sheet is saved, so save each sheet as its own file."}},{"@type":"Question","name":"What phone number format should a WhatsApp contact list use?","acceptedAnswer":{"@type":"Answer","text":"The full international number: country code and number, digits only, for example 919842212345. A tool may add 91 to a 10-digit Indian number for you, but numbers from other countries need their code."}},{"@type":"Question","name":"Does importing contacts mean I can message them on WhatsApp?","acceptedAnswer":{"@type":"Answer","text":"No. Meta's policy lets a business message only people who gave their number and agreed to receive its messages. An import stores the contacts; permission has to come from the people themselves."}},{"@type":"Question","name":"Why do Tamil or Hindi names turn into question marks after import?","acceptedAnswer":{"@type":"Answer","text":"Usually the file was not saved as UTF-8, and the letters were turned into '?' before the upload, so the CRM cannot recover them. Save the sheet again as a UTF-8 CSV and import that file."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/campaigns">Campaigns</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>Import contacts from CSV or Excel into a WhatsApp CRM</h1>
-        <p class="blog-post-lede">How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>Import contacts from CSV or Excel into a WhatsApp CRM</h1>
+      <p class="mast-lede">How to import contacts from a CSV or Excel file into a WhatsApp CRM: fix the phone column, map each column, tag the batch and record opt-in.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-21">21 Dec 2026</time> · 7 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#why-convert-the-spreadsheet-to-csv-first">Why convert the spreadsheet to CSV first?</a></li><li><a href="#how-should-the-phone-column-look">How should the phone column look?</a></li><li><a href="#importing-a-list-is-not-permission-to-message-it">Importing a list is not permission to message it</a></li><li><a href="#worked-example-a-coaching-institute-in-madurai">Worked example: a coaching institute in Madurai</a></li><li><a href="#step-by-step-contacts-import-csv-in-wasi">Step by step: Contacts &gt; Import CSV in Wasi</a></li><li><a href="#after-the-import-send-to-the-right-people-first">After the import: send to the right people first</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -240,14 +251,14 @@
             <ul><li><a href="https://support.microsoft.com/en-us/excel/get-started/import-or-export-text-txt-or-csv-files" rel="noopener" target="_blank">Microsoft: Import or export text (.txt or .csv) files</a></li><li><a href="https://support.microsoft.com/en-us/office/file-formats-that-are-supported-in-excel-0943ff2c-6014-4e8d-aaea-b83d51d46247" rel="noopener" target="_blank">Microsoft: File formats that are supported in Excel</a></li><li><a href="https://support.microsoft.com/en-us/excel/file-formats-supported-in-excel-for-mac" rel="noopener" target="_blank">Microsoft: File formats supported in Excel for Mac</a></li><li><a href="https://support.google.com/docs/answer/49114" rel="noopener" target="_blank">Google: Download a file (Docs Editors Help)</a></li><li><a href="https://whatsappbusiness.com/policy/" rel="noopener" target="_blank">WhatsApp Business Messaging Policy</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/getting-opt-in" rel="noopener" target="_blank">Meta: Get opt-in for WhatsApp</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview" rel="noopener" target="_blank">Meta: Templates overview</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta: Send messages (message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/per-user-limits" rel="noopener" target="_blank">Meta: Per-user marketing template limits</a></li><li><a href="https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf" rel="noopener" target="_blank">Digital Personal Data Protection Act, 2023 (Gazette of India)</a></li></ul>
             <p class="blog-checked">Facts checked on 21 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -255,7 +266,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -263,14 +277,17 @@
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -280,6 +297,7 @@
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -290,20 +308,6 @@
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

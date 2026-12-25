@@ -79,20 +79,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="/marketing/marketing.css?v=20261216b" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226a" />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WhatsApp Business API limit of 250 a day: how it really works","description":"The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000.","mainEntityOfPage":"https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day","url":"https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day","datePublished":"2026-12-16","dateModified":"2026-12-16","inLanguage":"en-IN","keywords":"whatsapp business api limit 250 per day","articleSection":"Campaigns","wordCount":1769,"image":"https://wasi.sirahagents.com/img/og-wasi.png","author":{"@type":"Organization","name":"Wasi Team","url":"https://wasi.sirahagents.com"},"publisher":{"@type":"Organization","name":"Wasi","url":"https://wasi.sirahagents.com","logo":{"@type":"ImageObject","url":"https://wasi.sirahagents.com/img/apple-touch-icon.png"}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Blog","item":"https://wasi.sirahagents.com/blog"},{"@type":"ListItem","position":2,"name":"Campaigns","item":"https://wasi.sirahagents.com/blog/category/campaigns"},{"@type":"ListItem","position":3,"name":"WhatsApp Business API limit of 250 a day: how it really works","item":"https://wasi.sirahagents.com/blog/whatsapp-business-api-limit-250-per-day"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the WhatsApp 250 limit per message or per person?","acceptedAnswer":{"@type":"Answer","text":"Per person. Meta defines the limit as the number of unique WhatsApp phone numbers you can deliver messages to outside a customer service window in a moving 24 hours, not as a count of messages."}},{"@type":"Question","name":"Do replies to customers count toward the 250 limit?","acceptedAnswer":{"@type":"Answer","text":"Meta's definition counts only messages delivered outside a customer service window. When a customer messages you, a 24-hour window opens, so your replies inside it fall outside that count."}},{"@type":"Question","name":"How do I increase my WhatsApp limit from 250 to 2,000?","acceptedAnswer":{"@type":"Answer","text":"Complete one of Meta's three scaling paths: verify your business, have your partner verify it, or deliver 2,000 template messages outside customer service windows to unique users within 30 days using high-quality templates. Meta then reviews your message quality before approving."}},{"@type":"Question","name":"How long does it take to go from 2,000 to 10,000?","acceptedAnswer":{"@type":"Answer","text":"Once your messages are high quality across all numbers and templates and you have used at least half of your current limit in the last 7 days, Meta raises the limit by one level within 6 hours."}},{"@type":"Question","name":"Is the WhatsApp messaging limit per phone number?","acceptedAnswer":{"@type":"Answer","text":"No. Since 7 October 2025 the limit is set per business portfolio and shared by all of its phone numbers, so one busy number can use up the allowance for the rest."}}]}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#post-main">Skip to main content</a>
-  <header class="site-nav">
+  <header class="site-nav over">
     <div class="container">
-      <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="/#features">Features</a>
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
         <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
         <a href="/blog" aria-current="page">Blog</a>
-        <a href="/developers">API docs</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
       <div class="nav-actions">
@@ -107,17 +115,20 @@
       <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
     </div>
   </header>
-  <div class="section-tight">
-    <div class="container blog-post-wrap">
+  <div class="read-bar" aria-hidden="true"></div>
+  <header class="mast post night">
+    <div class="wide">
       <nav class="blog-breadcrumb" aria-label="Breadcrumb">
         <ol><li><a href="/blog">Blog</a></li><li><a href="/blog/category/campaigns">Campaigns</a></li></ol>
       </nav>
-      <header class="blog-post-head">
-        <h1>WhatsApp Business API limit of 250 a day: how it really works</h1>
-        <p class="blog-post-lede">The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000.</p>
-        <p class="blog-post-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 8 min read</p>
-      </header>
-      <div class="docs-layout blog-layout">
+      <h1>WhatsApp Business API limit of 250 a day: how it really works</h1>
+      <p class="mast-lede">The WhatsApp Business API limit of 250 per day counts people, not messages. See what counts, why you are stuck and how to reach 2,000 and 10,000.</p>
+      <p class="mast-meta">By Wasi Team · Updated <time datetime="2026-12-16">16 Dec 2026</time> · 8 min read</p>
+    </div>
+  </header>
+  <div class="sheet">
+    <div class="wide">
+      <div class="docs-layout">
         <nav class="docs-toc" aria-label="On this page">
           <p class="docs-toc-title">On this page</p>
           <ul><li><a href="#what-does-the-250-limit-actually-count">What does the 250 limit actually count?</a></li><li><a href="#why-is-the-limit-set-per-business-portfolio">Why is the limit set per business portfolio?</a></li><li><a href="#how-do-you-get-from-250-to-2-000">How do you get from 250 to 2,000?</a></li><li><a href="#how-do-you-get-from-2-000-to-10-000-and-beyond">How do you get from 2,000 to 10,000 and beyond?</a></li><li><a href="#a-worked-timeline-planning-a-3-000-contact-campaign">A worked timeline: planning a 3,000-contact campaign</a></li><li><a href="#why-are-you-stuck-at-250-or-2-000">Why are you stuck at 250 (or 2,000)?</a></li><li><a href="#is-the-250-limit-the-same-as-error-131049-or-a-rate-limit">Is the 250 limit the same as error 131049 or a rate limit?</a></li><li><a href="#how-do-you-see-how-many-people-you-have-left-today">How do you see how many people you have left today?</a></li><li><a href="#faq">Frequently asked questions</a></li><li><a href="#sources">Sources</a></li></ul>
@@ -297,14 +308,14 @@
             <ul><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messaging-limits" rel="noopener" target="_blank">Meta for Developers: Messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/upcoming-messaging-limits-changes" rel="noopener" target="_blank">Meta for Developers: Upcoming changes to messaging limits</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages" rel="noopener" target="_blank">Meta for Developers: Send messages (customer service windows, message quality)</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-quality" rel="noopener" target="_blank">Meta for Developers: Template quality</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/template-pausing" rel="noopener" target="_blank">Meta for Developers: Template pausing</a></li><li><a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/marketing-templates/per-user-limits" rel="noopener" target="_blank">Meta for Developers: Per-user marketing limits</a></li><li><a href="https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes" rel="noopener" target="_blank">Meta for Developers: Cloud API error codes</a></li></ul>
             <p class="blog-checked">Facts checked on 16 Dec 2026. WhatsApp rules and prices change; tell us at <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a> if something here is out of date.</p>
           </section>
-          <section class="cta-band blog-cta" aria-labelledby="cta-title">
+        </main>
+      </div>
+      <!--RELATED-->
+      <section class="cta-band blog-cta" aria-labelledby="cta-title">
           <h2 id="cta-title">Put this into practice on WhatsApp</h2>
           <p>Wasi gives your team a shared WhatsApp inbox, campaigns, templates and chatbot flows on Meta's official API.</p>
           <div class="hero-cta-row"><a href="/marketing/signup.html?utm_source=blog" class="btn btn-primary">Get started</a></div>
         </section>
-          <!--RELATED-->
-        </main>
-      </div>
     </div>
   </div>
 
@@ -312,7 +323,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-col footer-brand">
-          <a href="/" class="nav-logo" aria-label="Wasi home"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg><span>Wasi</span></a>
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
           <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
         </div>
         <div class="footer-col">
@@ -320,14 +334,17 @@
           <ul>
             <li><a href="/#features">Features</a></li>
             <li><a href="/#pricing">Pricing</a></li>
-            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2 class="footer-heading">Learn</h2>
+          <h2 class="footer-heading">Company</h2>
           <ul>
-            <li><a href="/blog">Blog</a></li>
+            <li><a href="/#faq">FAQ</a></li>
             <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
             <li><a href="/app">Log in</a></li>
           </ul>
@@ -337,6 +354,7 @@
           <ul>
             <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
             <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
           </ul>
         </div>
       </div>
@@ -347,20 +365,6 @@
     </div>
   </footer>
   <script src="/marketing/marketing.js" defer></script>
-  <script>
-    (function () {
-      if (!('IntersectionObserver' in window)) return;
-      var links = {};
-      document.querySelectorAll('.docs-toc a[href^="#"]').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || !links[e.target.id]) return;
-          Object.keys(links).forEach(function (k) { links[k].removeAttribute('aria-current'); });
-          links[e.target.id].setAttribute('aria-current', 'true');
-        });
-      }, { rootMargin: '-10% 0px -80% 0px' });
-      document.querySelectorAll('.blog-article h2[id]').forEach(function (h) { observer.observe(h); });
-    })();
-  </script>
+  <script src="/marketing/pages.js?v=20261226a" defer></script>
 </body>
 </html>

@@ -33,6 +33,8 @@ const CATEGORY_NOTES = {
 };
 
 const industrySlug = (t) => slugify(t.industry === 'General/Other' ? 'general' : t.industry);
+const industryName = (g) => (g === 'General/Other' ? 'Any business' : g);
+const groupId = (g) => slugify(g === 'General/Other' ? 'general' : g);
 const pagePath = (t) => `/whatsapp-templates/${industrySlug(t)}/${slugify(t.use_case)}`;
 const filled = (text, samples) => String(text || '').replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi, (m, k) => (samples && samples[k] ? samples[k] : m));
 const human = (k) => k.replace(/_/g, ' ');
@@ -70,14 +72,16 @@ function templatePage(t, all) {
   return `${head({ title: `${title} | Wasi`, description, canonical: url, jsonLd })}
 ${header('tpl-main')}
   <main id="tpl-main" tabindex="-1">
-    <section class="section-tight">
-      <div class="container blog-post-wrap">
-        <nav class="blog-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="/whatsapp-templates">WhatsApp templates</a></li><li><a href="/whatsapp-templates#${industrySlug(t)}">${esc(t.industry)}</a></li></ol></nav>
-        <header class="blog-post-head">
-          <h1>${esc(t.title)} WhatsApp template</h1>
-          <p class="blog-post-lede">${esc(description)}</p>
-          <p class="blog-post-meta"><span class="tpl-chip">${esc(t.category)}</span> · ${esc(t.industry)}</p>
-        </header>
+    <header class="mast post night">
+      <div class="wide">
+        <nav class="blog-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="/whatsapp-templates">WhatsApp templates</a></li><li><a href="/whatsapp-templates#${industrySlug(t)}">${esc(industryName(t.industry))}</a></li></ol></nav>
+        <h1>${esc(t.title)} WhatsApp template</h1>
+        <p class="mast-lede">${esc(description)}</p>
+        <p class="mast-meta"><span class="tpl-chip">${esc(t.category)}</span></p>
+      </div>
+    </header>
+    <div class="sheet">
+      <div class="wide">
         <div class="tpl-layout">
           <div class="post-body">
             <h2 id="template-text">Template text</h2>
@@ -98,11 +102,11 @@ ${header('tpl-main')}
           </div>
           <aside class="tpl-side" aria-label="Preview">${bubble(t)}</aside>
         </div>
-        ${related.length ? `<section class="blog-related" aria-labelledby="more-tpl"><h2 id="more-tpl">More ${esc(t.industry)} templates</h2>
+        ${related.length ? `<section class="blog-related" aria-labelledby="more-tpl"><h2 id="more-tpl">More templates: ${esc(industryName(t.industry))}</h2>
           <ul class="tpl-list">${related.map((x) => `<li><a href="${pagePath(x)}">${esc(x.title)}</a> <span class="tpl-chip">${esc(x.category)}</span></li>`).join('')}</ul></section>` : ''}
         ${ctaBand()}
       </div>
-    </section>
+    </div>
   </main>
 ${FOOTER}
 </body>
@@ -118,24 +122,26 @@ function indexPage(all) {
   return `${head({ title: `${title} | Wasi`, description, canonical: url, jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url } })}
 ${header('tpl-main')}
   <main id="tpl-main" tabindex="-1">
-    <section class="section-tight">
-      <div class="container">
-        <header class="blog-index-head">
-          <p class="hero-kicker">Template library</p>
-          <h1>WhatsApp templates you can <span class="accent">use today</span></h1>
-          <p class="blog-post-lede">${esc(description)} Each one is written to pass Meta's review and can be opened prefilled in Wasi.</p>
-        </header>
-        ${groups.map((g) => `<section class="tpl-group" aria-labelledby="${slugify(g === 'General/Other' ? 'general' : g)}">
-          <h2 id="${slugify(g === 'General/Other' ? 'general' : g)}">${esc(g === 'General/Other' ? 'Any business' : g)}</h2>
-          <div class="blog-grid">${all.filter((t) => t.industry === g).map((t) => `<article class="blog-card">
-            <p class="blog-card-cluster">${esc(t.category)}</p>
-            <h3 class="blog-card-title"><a href="${pagePath(t)}">${esc(t.title)}</a></h3>
-            <p class="blog-card-desc">${esc(filled(t.body, t.sample_values))}</p>
+    <header class="mast night">
+      <div class="wide">
+        <h1>WhatsApp templates you can <span class="accent">use today.</span></h1>
+        <p class="mast-lede">${esc(description)} Each one is written to pass Meta's review and can be opened prefilled in Wasi.</p>
+        <nav class="chips" aria-label="Kinds of business">${groups.map((g) => `<a href="#${groupId(g)}">${esc(industryName(g))}</a>`).join('')}</nav>
+      </div>
+    </header>
+    <div class="sheet">
+      <div class="wide">
+        ${groups.map((g) => `<section class="tpl-group" aria-labelledby="${groupId(g)}">
+          <h2 id="${groupId(g)}">${esc(industryName(g))}</h2>
+          <div class="blog-grid">${all.filter((t) => t.industry === g).map((t) => `<article class="blog-card tpl-card">
+            ${bubble(t)}
+            <h3><a href="${pagePath(t)}">${esc(t.title)}</a></h3>
+            <p class="blog-card-meta">${esc(t.category)}</p>
           </article>`).join('')}</div>
         </section>`).join('\n        ')}
         ${ctaBand()}
       </div>
-    </section>
+    </div>
   </main>
 ${FOOTER}
 </body>

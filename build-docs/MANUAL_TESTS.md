@@ -1124,3 +1124,6 @@ Account support@sirahdigital.in, your phone 9092766740.
    Tap Instagram: comment, open the DM, answer, tap a button. Then change the business in the menu.
 4. Keep scrolling: the flow, the Instagram story, and the 600 ticks (tap 408, 156, 36).
 5. Repeat in dark mode and on a real phone. Note any stutter or heat.
+6. Signup: type a business name (the sample chat shows it), continue, pick each plan (the bill changes). Stop before paying.
+7. Developers: press Send in the sample, type "webhook" in the find box, copy a code block.
+8. Blog, one post, Templates, Privacy, Terms: read on a phone; the contents row follows you.
