@@ -8,6 +8,8 @@ This file tracks features built under the global build workflow going forward.
 1. [excel-import](features/excel-import.md): built.
 2. [campaign-follow-up](features/campaign-follow-up.md): built. Follow up with people who read, replied, tapped or were missed.
 3. [quality-alerts](features/quality-alerts.md): built. Tell the client when Meta lowers their number's quality.
+- All three live since 2026-12-25 (a633ca6).
+- [share-new-chats](features/share-new-chats.md): plan written, waiting for the owner. No client has two agents yet, so Google Sheets first is recommended.
 - After these, each with its own plan and approval. Medium: share new chats out automatically, Google Sheets, HubSpot/Zoho. Large: Shopify orders, several numbers per account.
 
 ## In progress - Instagram flow builder (approved 2026-12-25)
