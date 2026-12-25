@@ -1,3 +1,6 @@
+## feat(instagram-automation-screens): Automations tab for Instagram (2026-12-26)
+- New Instagram > Automations: list, post picker, quick setup with a phone preview, Test, Go live, also to people who already commented. Old rules open there too; the Rules tab stays. No migration.
+- Fixed: a browser that disconnects during a save no longer leaves it half saved, on any page.
 ## fix(small-screens-and-dark): login width, video button, Health table (2026-12-25)
 - CRM login and signup: the Google button now fits the phone; before, it pushed the page past the edge.
 - Inbox: the video play button is no longer a white disc in dark mode.

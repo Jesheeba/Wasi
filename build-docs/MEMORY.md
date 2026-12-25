@@ -874,3 +874,9 @@ further since the account was confirmed working.
 - Ending a session reloads the page instead of clearing `state` field by field: a new cache or panel added later cannot be forgotten. Do not go back to hiding the dashboard.
 - A tab signed out because another tab changed account stays on the login page (`wasi-signed-out`), it does not open the other account by itself.
 - The admin panel still shows its login page briefly on refresh; not changed.
+
+## 2026-12-26 - Instagram automations: screens
+- Test in the browser uses the server's own matching file, not a copy, so it cannot say something else than the live result.
+- An old rule becomes an automation only when somebody changes it and goes live. No bulk conversion.
+- "Go live" with past comments is all or nothing; the person can always choose to go live without them.
+- A disconnected browser does not cancel a save. A handler that never answers loses its connection after 60 seconds.
