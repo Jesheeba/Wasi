@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-25 - Website redesign: write for shop owners
+- Owner asked for better content that connects, inspired by 10-12 providers. Decision: speak to shops, clinics, coaching centres and salons; developers come last. Borrow ideas, never wording, numbers or customer names.
+- "3,000 conversations" stays on the cards until the owner answers D2.
+
 ## 2026-12-25 - Website redesign: real 3D for the opening
 - Owner: first version "very basic, only 30%". Decision: one hand-written WebGL scene (`marketing/bubbles.js`), used at the start and the end only. Replaces "CSS only, no WebGL" below. Still no libraries.
 - The 3D must mean something: the bubbles are customers' messages and they form the Wasi mark.

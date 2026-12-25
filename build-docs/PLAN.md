@@ -7,6 +7,7 @@ This file tracks features built under the global build workflow going forward.
 ## In progress 2026-12-25 - Public website redesign (approved 2026-12-25)
 - Design doc: [website-redesign](features/website-redesign.md). Branch `feat/website-redesign`, not on master, not deployed.
 - Step 1 was shown and rejected as too basic ("30%"). The whole homepage was rebuilt with a real-time 3D opening. **Other pages wait for the owner's approval of the look.**
+- Version 3 (content for shop owners, ideas from 12 providers) is built and tested; waiting for the owner's approval of the look.
 
 ## Built 2026-12-25 - Partner API: connected Pages and past leads (approved 2026-12-25)
 - Design doc: [partner-lead-pages](features/partner-lead-pages.md).

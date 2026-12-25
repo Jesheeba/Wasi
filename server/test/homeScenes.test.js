@@ -316,3 +316,52 @@ test('Try it: works from the keyboard', async () => {
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('Pick your business: each one changes the customer, the messages and the answers, and its fee question can be finished', async () => {
+  const { ctx, page, errors } = await open();
+  await settled(page);
+  for (const [biz, shop, first, ask, pick, saved] of [
+    ['clinic', 'Nalam Clinic', 'Lakshmi', 'Is the doctor in on Saturday?', 'After 11', 'Visit time: After 11'],
+    ['shop', 'Thari Sarees', 'Kavitha', 'Price of the cotton saree?', 'Maroon', 'Colour: Maroon'],
+    ['salon', 'Farah Salon', 'Nisha', 'Hair spa rate?', 'Sunday', 'Preferred day: Sunday'],
+    ['coaching', 'Brightline Coaching', 'Meera', 'What are the fees?', 'Weekend', 'Preferred batch: Weekend'],
+  ]) {
+    await page.click(`[data-biz="${biz}"]`);
+    assert.deepEqual(await page.locator('#hx-biz [aria-pressed="true"]').evaluateAll((b) => b.map((x) => x.dataset.biz)), [biz]);
+    assert.match(await page.locator('#hx-try-label').textContent(), new RegExp(first));
+    assert.equal(await page.locator('[data-say="fees"]').textContent(), ask);
+    assert.match(await page.locator('#hx-scene .ph').textContent(), new RegExp(shop));
+    assert.match(await page.locator('#hx-row').textContent(), new RegExp(first));
+    await page.click('[data-say="fees"]');
+    await page.click(`#hx-ph-thread button:has-text("${pick}")`);
+    await page.waitForSelector(`#hx-field:has-text("${saved}")`);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Pick your business: changing it in the middle of a chat, by keyboard, leaves nothing of the old one', async () => {
+  const { ctx, page } = await open({ reducedMotion: 'reduce' });
+  await settled(page);
+  await page.click('[data-say="person"]');
+  await page.focus('[data-biz="salon"]');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(3500); // longer than the old chat would have needed
+  const scene = await page.locator('#hx-scene').textContent();
+  assert.doesNotMatch(scene, /Meera|Divya|Brightline|teacher/);
+  assert.match(scene, /Farah Salon/);
+  assert.equal(await page.locator('.row .flag').count(), 0);
+  await ctx.close();
+});
+
+test('Content: the missed chats, who to message before and after a campaign, and both bills are on the page', async () => {
+  const { ctx, page } = await open({ javaScriptEnabled: false });
+  assert.match(await page.locator('#missed').textContent(), /No reply[\s\S]*I thought you did/);
+  assert.match(await page.locator('.camp-more').textContent(), /Likely[\s\S]*Unsure[\s\S]*Unlikely/);
+  const bills = page.locator('.bills');
+  assert.match(await bills.textContent(), /From Wasi[\s\S]*From Meta/);
+  assert.match(await bills.locator('a').getAttribute('href'), /^https:\/\/([a-z]+\.)*(facebook|whatsapp)\.com\//);
+  assert.match(await page.locator('.open-price').textContent(), /₹800 a month \+ GST/);
+  assert.doesNotMatch(await page.locator('body').textContent(), /—/);
+  await ctx.close();
+});

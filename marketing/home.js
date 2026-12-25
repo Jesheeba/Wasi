@@ -42,10 +42,46 @@
   const row = $('hx-row');
   const field = $('hx-field');
   const needs = $('hx-needs');
+  // Four sample businesses. Replies are fixed, as in a real flow: it sends what the owner wrote.
+  const BIZ = {
+    coaching: {
+      shop: 'Brightline Coaching', kind: 'a coaching centre', name: 'Meera K.', first: 'Meera', av: 'MK', staff: 'Divya',
+      past: ['Where is the class held?', 'Lake View Road, opposite the park.'], hello: 'Welcome! Ask about fees, or to talk to someone.',
+      ask: 'What are the fees?', answer: 'Class 10 is ₹1,800 a month. Which batch suits you?', picks: ['Weekday', 'Weekend'], field: 'Preferred batch', what: 'a batch',
+      then: (n) => `${n} it is. Classes start at ${n === 'Weekend' ? '10 am' : '5 pm'}.`,
+      person: 'Can I talk to someone?', wait: 'Sure. A teacher will reply to you here.', staffSays: 'Hi Meera, Divya here. How can I help?',
+      list: ['Weekend batch இருக்கா?', 'Admission open hai kya?', 'Can you send the timetable?', 'Thanks, see you Saturday.', 'Okay, paid just now.', 'Can I pay by UPI?', 'Received the notes, thank you.'],
+    },
+    clinic: {
+      shop: 'Nalam Clinic', kind: 'a clinic', name: 'Lakshmi R.', first: 'Lakshmi', av: 'LR', staff: 'Priya',
+      past: ['Is there parking?', 'Yes, behind the building.'], hello: 'Welcome! Ask for timings, or to talk to the front desk.',
+      ask: 'Is the doctor in on Saturday?', answer: 'Yes, 10 am to 1 pm on Saturday. When would you like to come?', picks: ['Before 11', 'After 11'], field: 'Visit time', what: 'a time',
+      then: (n) => `Noted: ${n.toLowerCase()}. The front desk will confirm here.`,
+      person: 'I want to change my appointment', wait: 'Sure. The front desk will reply to you here.', staffSays: 'Hi Lakshmi, Priya here. 6:15 pm is free today. Shall I change it?',
+      list: ['Doctor எப்ப வருவாங்க?', 'Report kab milegi?', 'What is the consultation fee?', 'We are on the way.', 'Thank you, feeling better.', 'Can I bring my father too?', 'Is Sunday open?'],
+    },
+    shop: {
+      shop: 'Thari Sarees', kind: 'a saree shop', name: 'Kavitha S.', first: 'Kavitha', av: 'KS', staff: 'Nila',
+      past: ['Do you have a shop in Erode?', 'Yes, near the bus stand.'], hello: 'Welcome! Ask for a price, or to talk to the shop.',
+      ask: 'Price of the cotton saree?', answer: 'The cotton saree is ₹1,450. Which colour would you like to see?', picks: ['Maroon', 'Bottle green'], field: 'Colour', what: 'a colour',
+      then: (n) => `${n}, noted. We will send you photos here.`,
+      person: 'COD hai?', wait: 'The shop will reply to you here.', staffSays: 'Hi Kavitha, Nila here. Yes, we do cash on delivery. Which area?',
+      list: ['Blouse piece வருமா?', 'Silk mein kuch naya hai?', 'Do you ship to Madurai?', 'Received it, lovely colour!', 'Paid, please check.', 'Is this in stock?', 'Can I exchange it?'],
+    },
+    salon: {
+      shop: 'Farah Salon', kind: 'a salon', name: 'Nisha P.', first: 'Nisha', av: 'NP', staff: 'Farah',
+      past: ['Are you open on Monday?', 'Yes, 10 am to 8 pm.'], hello: 'Welcome! Ask for rates, or to talk to us.',
+      ask: 'Hair spa rate?', answer: 'Hair spa is ₹900. Which day suits you?', picks: ['Saturday', 'Sunday'], field: 'Preferred day', what: 'a day',
+      then: (n) => `${n}, noted. We will check and confirm the time here.`,
+      person: 'Can I come at 4 today?', wait: 'Let us check. Someone will reply to you here.', staffSays: 'Hi Nisha, Farah here. 4:30 is free. Shall I keep it for you?',
+      list: ['Bridal package இருக்கா?', 'Facial ka rate?', 'Can I bring my daughter too?', 'Loved the haircut!', 'Running 10 minutes late.', 'Do you do home visits?', 'See you on Sunday.'],
+    },
+  };
+  let biz = BIZ.coaching;
   let timers = [];
   const later = (ms, fn) => timers.push(setTimeout(fn, ms)); // the pauses are part of the story, motion or not
   const el = (cls, text) => { const d = document.createElement('div'); d.className = `${cls} pop`; d.textContent = text; return d; };
-  const keep = [phone, win].map((box) => [...box.children]); // the chat so far stays
+  let keep = [phone, win].map((box) => [...box.children]); // the chat so far stays
   const latest = () => [phone, win].forEach((box) => { box.scrollTop = box.scrollHeight; });
   const status = (text) => { $('hx-status').textContent = text; };
   const preview = (text) => { row.querySelector('small').textContent = text; };
@@ -83,40 +119,70 @@
     if (bubble) bubble.appendChild(shown);
     latest();
   }
-  function pickBatch(name) {
+  function picked(name) {
     say('c', name);
     later(700, () => {
-      say('b', `${name} it is. Classes start at ${name === 'Weekend' ? '10 am' : '5 pm'}.`, 'Bot flow');
-      status(`In Wasi: “${name}” is saved on Meera's contact.`);
-      field.hidden = false; field.textContent = `Preferred batch: ${name}`;
+      say('b', biz.then(name), 'Bot flow');
+      status(`In Wasi: “${name}” is saved on ${biz.first}'s contact.`);
+      field.hidden = false; field.textContent = `${biz.field}: ${name}`;
       field.classList.remove('pop'); void field.offsetWidth; field.classList.add('pop');
     });
   }
   const SCRIPTS = {
     fees() {
-      say('c', 'What are the fees?');
+      say('c', biz.ask);
       later(700, () => {
-        choices(['Weekday', 'Weekend'], pickBatch, say('b', 'Class 10 is ₹1,800 a month. Which batch suits you?', 'Bot flow'));
-        status('In Wasi: a flow answered. Now choose a batch on the phone.');
+        choices(biz.picks, picked, say('b', biz.answer, 'Bot flow'));
+        status(`In Wasi: a flow answered. Now choose ${biz.what} on the phone.`);
       });
     },
     person() {
-      say('c', 'Can I talk to someone?');
-      later(700, () => { say('b', 'Sure. A teacher will reply to you here.', 'Bot flow'); flag('Needs a person'); status('In Wasi: Meera\'s chat is marked “Needs a person”.'); });
-      later(2600, () => { say('b', 'Hi Meera, Divya here. How can I help?', 'Divya'); flag(''); status('In Wasi: Divya took the chat and replied.'); });
+      say('c', biz.person);
+      later(700, () => { say('b', biz.wait, 'Bot flow'); flag('Needs a person'); status(`In Wasi: ${biz.first}'s chat is marked “Needs a person”.`); });
+      later(2600, () => { say('b', biz.staffSays, biz.staff); flag(''); status(`In Wasi: ${biz.staff} took the chat and replied.`); });
     },
     stop() {
       say('c', 'STOP');
-      later(500, () => { flag('Opted out', 'stop'); note('Meera opted out. Her flow has ended, and she gets no more marketing messages.'); preview('STOP'); status('In Wasi: Meera is opted out. No more marketing messages.'); });
+      later(500, () => { flag('Opted out', 'stop'); note(`${biz.first} opted out. Her flow has ended, and she gets no more marketing messages.`); preview('STOP'); status(`In Wasi: ${biz.first} is opted out. No more marketing messages.`); });
     },
   };
-  function start(name) {
+  function reset() {
     timers.forEach(clearTimeout); timers = [];
     phone.replaceChildren(...keep[0]); win.replaceChildren(...keep[1]);
     field.hidden = true; flag(''); status('');
-    SCRIPTS[name]();
   }
+  function start(name) { reset(); SCRIPTS[name](); }
   const tryBox = $('hx-try');
+  // Another business: same product, its own customer, questions and answers.
+  const bizBox = $('hx-biz');
+  const scene = $('hx-scene');
+  bizBox.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-biz]');
+    if (!b || BIZ[b.dataset.biz] === biz) return;
+    biz = BIZ[b.dataset.biz];
+    bizBox.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const past = [['day', 'Yesterday'], ['c', biz.past[0]], ['b', biz.past[1], biz.staff], ['day', 'Today'], ['c', 'Hi, I want to know more'], ['b', biz.hello, 'Bot flow']];
+    keep = ['day', 'note'].map((line) => past.map(([who, text, by]) => {
+      const m = el(who === 'day' ? line : `msg ${who}`, text);
+      if (by && line === 'note') { const s = document.createElement('small'); s.textContent = by; m.prepend(s); }
+      return m;
+    }));
+    reset();
+    tryBox.querySelectorAll('[data-say]').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+    tryBox.querySelector('[data-say="fees"]').textContent = biz.ask;
+    tryBox.querySelector('[data-say="person"]').textContent = biz.person;
+    $('hx-try-label').textContent = `You are ${biz.first}, asking ${biz.kind}. Tap a message:`;
+    const head = scene.querySelector('.ph-head');
+    head.firstElementChild.textContent = biz.shop[0]; head.lastElementChild.firstChild.data = biz.shop; head.querySelector('small').textContent = `${biz.first}'s phone`;
+    phone.setAttribute('aria-label', `Sample chat on ${biz.first}'s phone`);
+    scene.querySelector('.win').setAttribute('aria-label', `The Wasi inbox of ${biz.shop}: a list of customer conversations, and the open chat with ${biz.first}, where an automatic flow has greeted her.`);
+    const chat = scene.querySelector('.win-chat-head');
+    chat.firstElementChild.textContent = biz.av; chat.children[1].firstChild.data = biz.name;
+    row.firstElementChild.textContent = biz.av; row.querySelector('b').textContent = biz.name; preview('Hi, I want to know more');
+    [...row.parentNode.querySelectorAll('.row')].slice(1).forEach((x, i) => { x.querySelector('small').textContent = biz.list[i]; });
+    scene.classList.remove('swap'); void scene.offsetWidth; scene.classList.add('swap');
+    latest();
+  });
   tryBox.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-say]');
     if (!chip) return;
@@ -163,13 +229,14 @@
       const r = opening.getBoundingClientRect();
       if (r.bottom > 0) {
         const p = clamp(-r.top / Math.max(1, r.height - vh()));
-        first.set({ order: between(p, 0.08, 0.46), exit: between(p, 0.6, 0.98) });
+        first.set({ order: between(p, 0.08, 0.46), exit: between(p, 0.56, 0.9) });
         const out = between(p, 0.03, 0.17); fadeCopy(copy, 1 - out, -90 * out);
         fadeCopy(second, between(p, 0.36, 0.46) * (1 - between(p, 0.6, 0.68)), 0);
       }
     }
     const lift = between(stage.getBoundingClientRect().top + 130, vh() * 0.12, vh() * 0.95);
     box3d.style.setProperty('--lift', lift.toFixed(3));
+    if (first) stage.style.setProperty('--in', between(vh() * 0.8 - stage.getBoundingClientRect().top, 0, vh() * 0.25).toFixed(2)); // after the messages have gone
     const w = $('say').getBoundingClientRect(); const lit = between(-w.top, -vh() * 0.62, w.height - vh() * 0.72) * words.length;
     words.forEach((s, i) => s.classList.toggle('dim', i >= lit));
     if (last) { const r = $('end').getBoundingClientRect(); last.set({ order: between(vh() - r.top, vh() * 0.25, vh() * 0.95) }); }
@@ -240,7 +307,7 @@
     if (clock < 4.2 && moving()) requestAnimationFrame(() => run(start)); else { clock = 9; count(1); ticks(); }
   }
   ticks();
-  if (moving()) { count(0); new IntersectionObserver(([en], watch) => { if (en.isIntersecting) { watch.disconnect(); run(performance.now()); } }, { threshold: 0.35 }).observe(canvas); }
+  if (moving()) { count(0); new IntersectionObserver(([en], watch) => { if (en.isIntersecting || en.boundingClientRect.bottom < vh()) { watch.disconnect(); run(performance.now()); } }, { threshold: [0, 0.35], rootMargin: '0px 0px -20% 0px' }).observe(canvas); }
   window.addEventListener('resize', ticks);
   keys.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;

@@ -19,6 +19,18 @@ Replaces the first hero and the "no live WebGL" rule below. Everything else stil
 - Page code: home.css + home.js + bubbles.js under 26 KB gzipped (was 10 KB for step 1).
 - The "Switching providers" section is off the page until D4 is answered.
 
+## Version 3 (2026-12-25, "make this bit better, connect to the users")
+Four agents: WhatsApp providers (AiSensy, Interakt, Wati, Gallabox, DoubleTick, Zoko), Instagram providers (Chatfuel, LinkDM, respond.io, SleekFlow, Superchat, Kommo; Manychat blocked reading), a content writer (four shop-owner readers) and a design critic (7.8/10 before). Ideas used, no wording or artwork copied:
+- Pick your business (coaching, clinic, saree shop, salon): customer, messages and answers change. All sample data.
+- "You know these chats": three missed chats before the promise.
+- Hero says who it is for and the lowest price. Developers moved below the FAQ.
+- Instagram story is a saree seller; says Wasi never asks for the password.
+- Campaigns: who is Likely / Unsure / Unlikely before, and the reason after.
+- Steps show pieces of the product; pricing rows line up; "Two bills, both clear"; 8 FAQs from owners' real worries (number blocked, Instagram safety, robot replies, leaving).
+- One page width and one heading scale everywhere.
+- `Inter Fallback` font (Arial at Inter's width) and a scrim sized from the screen stop the loading jump.
+Not built, needs the owner: "Ask us on WhatsApp" button (number and hours), what happens to a number after leaving, refund rule, D1 to D4.
+
 ## What we include (ranked)
 | # | Item | Where | 3D? |
 |---|---|---|---|

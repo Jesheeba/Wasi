@@ -135,6 +135,22 @@
       "mainEntity": [
         {
           "@type": "Question",
+          "name": "Can my number get blocked?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wasi uses Meta's official connection, not a bulk-sending tool. Meta can still limit a number that breaks its rules or that many people block or report. So message people who agreed to hear from you. When someone sends STOP, Wasi stops marketing messages to them."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I keep my number and the WhatsApp Business app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Connect the same number and the app stays on your phone. Replies you send from the app do not show in Wasi, so ask your team to reply from Wasi. Your old chats are not brought in."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "What do I need to connect WhatsApp?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -143,42 +159,42 @@
         },
         {
           "@type": "Question",
-          "name": "Can I keep using the WhatsApp Business app on my phone?",
+          "name": "What does Meta charge?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Connect the same number to Wasi and the app keeps working. Replies you send from the app do not show in Wasi, so ask your team to reply from Wasi."
+            "text": "Meta charges for WhatsApp messages, and the rate depends on the type of message and the country. You pay Meta directly. Wasi adds nothing on top."
           }
         },
         {
           "@type": "Question",
-          "name": "Who pays for the WhatsApp messages themselves?",
+          "name": "Is it safe for my Instagram account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "You pay Meta directly. Meta charges per message, and the rate depends on the type of message and the country. Wasi adds nothing on top. Your Wasi plan pays for the software."
+            "text": "You connect through Meta's own login and Wasi never asks for your Instagram password. After a comment, Instagram allows one private message until the person replies, and Wasi follows that. Any account can still be limited for unwanted messages, so reply to people who asked."
           }
         },
         {
           "@type": "Question",
-          "name": "What can Wasi do on Instagram?",
+          "name": "Will the replies sound like a robot?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "When someone comments a word you choose, Wasi can reply under the comment and send them a DM. It can also answer DMs, story replies and story mentions. Your team sees those chats in Wasi."
+            "text": "They say what you wrote, in your language. When someone asks for a person, the chat is marked for your team."
           }
         },
         {
           "@type": "Question",
-          "name": "Who owns my contacts and conversations?",
+          "name": "Can my staff use it without my phone?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "You do. They are kept in your account only. You can export your contacts as a CSV file, and ask us to delete your account at any time."
+            "text": "Yes. Each person gets their own login. You can assign chats, and leave notes that customers never see."
           }
         },
         {
           "@type": "Question",
-          "name": "Can I change plans later?",
+          "name": "Can I change plans, or leave?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, in Settings. The new plan starts when you pay for it, and days you have already paid for are kept."
+            "text": "You can change plans in Settings. The new plan starts when you pay for it, and days you have already paid for are kept. If you leave, you can export your contacts as a CSV file and ask us to delete your account. Chats cannot be exported today."
           }
         }
       ]
@@ -249,7 +265,7 @@
   <link rel="stylesheet" href="/breakpoints.css" />
   <link rel="stylesheet" href="/marketing/marketing.css?v=20261223a" />
   <link rel="stylesheet" href="/design-system.css" />
-  <link rel="stylesheet" href="/marketing/home.css?v=20261225f" />
+  <link rel="stylesheet" href="/marketing/home.css?v=20261225j" />
   <script>
     /* Scenes start from their finished state unless this class is set, so no
        JavaScript or reduced motion means a complete, still page. */
@@ -302,11 +318,12 @@
       <canvas class="open-gl" id="open-gl" aria-hidden="true"></canvas>
       <div class="open-copy hero-copy" id="open-copy">
         <h1><span class="ln"><span>WhatsApp and Instagram,</span></span> <span class="ln"><span>answered in one place.</span></span></h1>
-        <p>One team inbox for WhatsApp, with Instagram comments and DMs beside it. Common questions get an instant answer from flows you draw yourself.</p>
+        <p>For shops, clinics, coaching centres and salons. Your team answers from one inbox, and common questions get the answer you wrote.</p>
         <div class="hero-cta-row">
           <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a>
-          <a href="#inbox" class="btn btn-ghost btn-lg">Try it live</a>
+          <a href="#inbox" class="btn btn-ghost btn-lg">Try the demo</a>
         </div>
+        <p class="open-price">From &#8377;800 a month + GST. The demo needs no sign-up.</p>
       </div>
       <p class="open-second" id="open-second" aria-hidden="true">All of it, in Wasi.</p>
       <button type="button" class="motion-btn" id="motion-btn" aria-pressed="false">Pause motion</button>
@@ -317,8 +334,14 @@
   <section class="hx night" id="inbox" aria-labelledby="inbox-title">
     <div class="hx-stage" id="hx-stage">
       <h2 class="big" id="inbox-title">Go on, <em>be the customer.</em></h2>
+      <div class="hx-biz" id="hx-biz" role="group" aria-label="Pick a business like yours">
+        <button type="button" data-biz="coaching" aria-pressed="true">Coaching</button>
+        <button type="button" data-biz="clinic" aria-pressed="false">Clinic</button>
+        <button type="button" data-biz="shop" aria-pressed="false">Saree shop</button>
+        <button type="button" data-biz="salon" aria-pressed="false">Salon</button>
+      </div>
       <div class="hx-try" id="hx-try" role="group" aria-labelledby="hx-try-label">
-        <p id="hx-try-label">Send a message as Meera, a customer:</p>
+        <p id="hx-try-label">You are Meera, asking a coaching centre. Tap a message:</p>
         <button type="button" class="hx-chip" data-say="fees" aria-pressed="false">What are the fees?</button>
         <button type="button" class="hx-chip" data-say="person" aria-pressed="false">Can I talk to someone?</button>
         <button type="button" class="hx-chip" data-say="stop" aria-pressed="false">STOP</button>
@@ -378,19 +401,37 @@
       <p class="mock-caption">Sample data. Nothing you tap here is sent to anyone.</p>
     </div>
     <div class="facts" role="group" aria-label="Good to know">
-      <p><b>Meta's official Cloud API</b>Wasi runs on the WhatsApp platform Meta provides for businesses.</p>
+      <p><b>Official WhatsApp connection</b>Wasi runs on Meta's own Cloud API for businesses.</p>
       <p><b>Keep your WhatsApp Business app</b>Connect the number you already use.</p>
       <p><b>No markup on messages</b>Meta bills you for WhatsApp messages directly. Wasi adds nothing.</p>
     </div>
   </section>
 
+  <!-- ================= MISSED CHATS ================= -->
+  <section class="missed" id="missed" aria-labelledby="missed-title">
+    <div class="wide">
+      <h2 class="big rv" id="missed-title">You know <em>these chats.</em></h2>
+      <div class="missed-row">
+        <figure class="rv"><div class="lost" role="img" aria-label="WhatsApp. 11:52 pm: Fees? 9:40 am: Joined somewhere else, thanks.">
+          <span class="lost-app">WhatsApp</span><p class="in">Fees?<i>11:52 pm</i></p><p class="gap">No reply</p><p class="in">Joined somewhere else, thanks<i>9:40 am</i></p></div>
+          <figcaption>You were asleep.</figcaption></figure>
+        <figure class="rv"><div class="lost" role="img" aria-label="Comments under a reel: Price? Price?? Hello? Nobody answered.">
+          <span class="lost-app">Comments under your reel</span><p class="in">Price?<i>Fri</i></p><p class="in">Price??<i>Sat</i></p><p class="in">Hello?<i>Mon</i></p><p class="gap">No reply</p></div>
+          <figcaption>Nobody checked the comments.</figcaption></figure>
+        <figure class="rv"><div class="lost" role="img" aria-label="Staff chat. Did anyone reply to her? I thought you did.">
+          <span class="lost-app">Your staff, that evening</span><p class="in">Did anyone reply to her?<i>6:10 pm</i></p><p class="out">I thought you did<i>6:12 pm</i></p></div>
+          <figcaption>Everyone thought someone had.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= STATEMENT ================= -->
-  <section class="say" id="say"><p><span>Customers</span> <span>write</span> <span>late</span> <span>at</span> <span>night.</span> <span>On</span> <span>Sundays.</span> <span>In</span> <span>Tamil,</span> <span>in</span> <span>Hindi,</span> <span>in</span> <span>a</span> <span>comment</span> <span>under</span> <span>your</span> <span>reel.</span> <span>Wasi</span> <span>puts</span> <span>every</span> <span>one</span> <span>of</span> <span>them</span> <span>in</span> <span>front</span> <span>of</span> <span>your</span> <span>team,</span> <span>and</span> <span>answers</span> <span>the</span> <span>simple</span> <span>ones</span> <span>by</span> <span>itself.</span></p></section>
+  <section class="say" id="say"><p><span>Nobody</span> <span>was</span> <span>careless.</span> <span>The</span> <span>messages</span> <span>were</span> <span>in</span> <span>too</span> <span>many</span> <span>places.</span> <span>Wasi</span> <span>brings</span> <span>them</span> <span>to</span> <span>your</span> <span>team,</span> <span>and</span> <span>sends</span> <span>the</span> <span>answers</span> <span>you</span> <span>have</span> <span>written.</span></p></section>
 
   <!-- ================= FLOW STORY ================= -->
   <section class="flow pin" id="automation" data-pin="4" aria-labelledby="flow-title">
     <div class="flow-pin">
-      <h2 id="flow-title">Draw the conversation once. <span>It replies day and night.</span></h2>
+      <h2 id="flow-title">Write the answer once. <span>It replies day and night.</span></h2>
       <div class="flow-board">
         <div class="flow-canvas" aria-hidden="true">
           <div class="flow-map">
@@ -428,9 +469,10 @@
       <ol class="flow-steps">
         <li data-step="1"><h3>A word starts it</h3><p>Meera writes “fees” at 11:40 pm. The flow with that keyword picks it up.</p><div class="fnode" aria-hidden="true"><b>Trigger keyword</b>“fees”</div></li>
         <li data-step="2"><h3>It offers choices</h3><p>She gets the price and two buttons, so she taps instead of typing.</p><div class="fnode" aria-hidden="true"><b>Send Buttons</b>Class 10 is ₹1,800 a month.<span class="opt">Choose a batch</span><span class="opt">Timetable</span></div></li>
-        <li data-step="3"><h3>It remembers the answer</h3><p>“Weekend” is saved on her contact, ready for your next campaign.</p><div class="fnode" aria-hidden="true"><b>Capture Reply</b>Which batch suits you?<span class="got">Preferred batch: Weekend</span></div></li>
+        <li data-step="3"><h3>It saves the answer</h3><p>“Weekend” is saved on her contact, so you can find everyone who wants weekends.</p><div class="fnode" aria-hidden="true"><b>Capture Reply</b>Which batch suits you?<span class="got">Preferred batch: Weekend</span></div></li>
         <li data-step="4"><h3>It calls in a person</h3><p>The chat is flagged for your team, with everything she said above it.</p><div class="fnode" aria-hidden="true"><b>Hand Off to Human</b>Tell the team.<br><span class="flag">Needs a person</span></div></li>
       </ol>
+      <p class="flow-true">Wasi looks for the words you choose and sends what you wrote. It does not make up answers.</p>
     </div>
   </section>
 
@@ -438,32 +480,32 @@
   <section class="ig pin" id="instagram" data-pin="4" aria-labelledby="ig-title">
     <div class="ig-pin">
       <div class="ig-text">
-        <h2 class="big" id="ig-title">They comment. <em>You are already in their DMs.</em></h2>
+        <h2 class="big" id="ig-title">They comment “price?” <em>You answer in their DM.</em></h2>
         <ol class="ig-steps">
-          <li data-step="1"><h3>Someone comments a word</h3><p>You choose the word and the post. Here it is “price”.</p></li>
-          <li data-step="2"><h3>Wasi answers under the post</h3><p>Everyone reading the comments sees that you reply.</p></li>
-          <li data-step="3"><h3>And sends a DM</h3><p>One private message, with the details they asked for.</p></li>
-          <li data-step="4"><h3>They reply, and it carries on</h3><p>Buttons, questions, or a person from your team.</p></li>
+          <li data-step="1"><h3>Someone comments a word</h3><p>You choose the words, like price, rate or cost, and the post.</p></li>
+          <li data-step="2"><h3>Wasi replies under the post</h3><p>Everyone reading the comments sees that you answer.</p></li>
+          <li data-step="3"><h3>And sends one DM</h3><p>With the price you wrote for that post.</p></li>
+          <li data-step="4"><h3>She replies, and it carries on</h3><p>Now you can send buttons, or answer her yourself.</p></li>
         </ol>
-        <p class="ig-note">Sample data</p>
+        <p class="ig-note">You connect through Meta's own login. Wasi never asks for your Instagram password.<br>Sample data.</p>
       </div>
-      <div class="ig-stage" role="img" aria-label="An Instagram post by Brightline Coaching. Nithya comments price. Brightline replies under the post and sends Nithya a DM. Nithya answers and gets two buttons.">
+      <div class="ig-stage" role="img" aria-label="An Instagram post by Thari Sarees. Kavitha comments price. The shop replies under the post and sends Kavitha a DM with the price. Kavitha answers and gets two colour buttons.">
         <div class="post">
-          <div class="post-head"><span class="av">B</span><b>brightline.coaching</b></div>
-          <div class="post-art"><svg viewBox="0 0 40 28"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><p>Class 10<br>starts<br>Monday</p></div>
+          <div class="post-head"><span class="av">T</span><b>thari.sarees</b></div>
+          <div class="post-art"><svg viewBox="0 0 360 290" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="fold" x2="1"><stop class="fold-dark" offset="0"/><stop class="fold-light" offset=".45"/><stop class="fold-dark" offset="1"/></linearGradient><pattern id="folds" width="29" height="290" patternUnits="userSpaceOnUse"><rect width="29" height="290" fill="url(#fold)"/></pattern><pattern id="temple1" width="14.5" height="34" patternUnits="userSpaceOnUse" y="196"><path class="silk1" d="M0 0h14.5L7.25 20z"/><path class="silk1" d="M0 27h14.5v3H0z"/></pattern><pattern id="temple2" width="14.5" height="34" patternUnits="userSpaceOnUse" y="214"><path class="silk2" d="M0 0h14.5L7.25 20z"/><path class="silk2" d="M0 27h14.5v3H0z"/></pattern><pattern id="temple3" width="14.5" height="34" patternUnits="userSpaceOnUse" y="188"><path class="silk3" d="M0 0h14.5L7.25 20z"/><path class="silk3" d="M0 27h14.5v3H0z"/></pattern></defs><g transform="translate(4 0)"><rect class="silk1" width="116" height="290"/><rect width="116" height="290" fill="url(#folds)"/><rect class="zari" y="196" width="116" height="34"/><rect y="196" width="116" height="34" fill="url(#temple1)"/><rect class="zari" y="236" width="116" height="4"/><rect y="196" width="116" height="44" fill="url(#folds)"/></g><g transform="translate(122 0)"><rect class="silk2" width="116" height="290"/><rect width="116" height="290" fill="url(#folds)"/><rect class="zari" y="214" width="116" height="34"/><rect y="214" width="116" height="34" fill="url(#temple2)"/><rect class="zari" y="254" width="116" height="4"/><rect y="214" width="116" height="44" fill="url(#folds)"/></g><g transform="translate(240 0)"><rect class="silk3" width="116" height="290"/><rect width="116" height="290" fill="url(#folds)"/><rect class="zari" y="188" width="116" height="34"/><rect y="188" width="116" height="34" fill="url(#temple3)"/><rect class="zari" y="228" width="116" height="4"/><rect y="188" width="116" height="44" fill="url(#folds)"/></g><rect class="rail" width="360" height="7"/></svg></div>
           <div class="post-talk">
-            <p><b>arun_k</b> My sister studied here</p>
-            <p class="hot" data-at="1"><b>nithya.s</b> Price?</p>
-            <p class="re" data-at="2"><b>brightline.coaching</b> Hi Nithya, we have sent you the details in a DM.</p>
+            <p><b>thari.sarees</b> New cotton sarees. Comment PRICE and we will DM you.</p>
+            <p class="hot" data-at="1"><b>kavitha_s</b> Price?</p>
+            <p class="re" data-at="2"><b>thari.sarees</b> Hi Kavitha, we sent you the price in a DM.</p>
           </div>
         </div>
         <div class="dm" data-at="3">
-          <div class="dm-head"><span class="av">B</span><b>brightline.coaching</b></div>
+          <div class="dm-head"><span class="av">T</span><b>thari.sarees</b></div>
           <div class="dm-talk">
-            <p class="in">Hi Nithya! Class 10 is ₹1,800 a month, three evenings a week. Shall I share the timings?</p>
-            <p class="out" data-at="4">Yes please</p>
-            <p class="in" data-at="4">Which batch suits you?</p>
-            <p class="dm-btns" data-at="4"><span>Weekday</span><span>Weekend</span></p>
+            <p class="in">Hi Kavitha! This cotton saree is ₹1,450. Shall I show you the colours?</p>
+            <p class="out" data-at="4">Haan, dikhaiye</p>
+            <p class="in" data-at="4">Which one would you like to see?</p>
+            <p class="dm-btns" data-at="4"><span>Maroon</span><span>Bottle green</span></p>
           </div>
         </div>
       </div>
@@ -481,16 +523,30 @@
         <button type="button" data-key="fail" aria-pressed="false"><b data-n="36">36</b><span>Did not reach</span></button>
         <p id="camp-why" role="status">Sample campaign. Tap a number to find those people.</p>
       </div>
+      <div class="camp-more">
+        <div class="rv"><h3>Before you send</h3><p>Wasi marks each person Likely, Unsure or Unlikely to get the message, and tells you why. You choose who to leave out.</p>
+          <ul class="risk" aria-label="Sample recipients">
+            <li><b>Priya S.</b><span>Replied on 18 Dec</span><em class="ok">Likely</em></li>
+            <li><b>Arun M.</b><span>Has never replied</span><em class="mid">Unsure</em></li>
+            <li><b>Deepa R.</b><span>Opted out of marketing</span><em class="no">Unlikely</em></li>
+          </ul></div>
+        <div class="rv"><h3>After you send</h3><p>See who saw it, who got it but has not opened it, and who it did not reach. A failed message shows its reason in plain words.</p>
+          <ul class="risk" aria-label="Sample results">
+            <li><b>Priya S.</b><span>Opened at 10:42 am</span><em class="ok">Saw it</em></li>
+            <li><b>Arun M.</b><span>On the phone since 10:31 am</span><em class="mid">Delivered</em></li>
+            <li><b>Ravi P.</b><span>This number is not on WhatsApp</span><em class="no">Did not reach</em></li>
+          </ul></div>
+      </div>
     </div>
   </section>
 
   <!-- ================= FEATURES ================= -->
   <section class="kit" id="features" aria-labelledby="kit-title">
     <div class="wide">
-      <h2 class="big rv" id="kit-title">The rest of the job, <em>also done here.</em></h2>
+      <h2 class="big rv" id="kit-title">Small jobs, <em>done in the same place.</em></h2>
       <div class="kit-grid">
         <article class="tile t-tpl rv" id="tile-tpl">
-          <div><h3>Templates, checked as you type</h3><p>Wasi points out common reasons Meta rejects a template before you send it for approval.</p></div>
+          <div><h3>Fix a template before Meta sees it</h3><p>Meta must approve some messages first. Wasi points out common mistakes while you type.</p></div>
           <div class="demo" aria-hidden="true">
             <div class="tpl-field"><span class="bad">Hi {{1}}, your order is ready.</span><span class="good">Hi {{customer_name}}, your order is ready.</span></div>
             <p class="tpl-tip"><span class="bad">Give the variable a name, like {{customer_name}}</span><span class="good">Ready to send to Meta</span></p>
@@ -502,7 +558,7 @@
           <div class="demo sheet" aria-hidden="true"><b>Book a visit</b><span class="fld">Saturday</span><div class="slots"><span>10:00</span><span class="on">11:30</span><span>4:00</span></div><span class="go">Submit</span></div>
         </article>
         <article class="tile t-seq rv">
-          <div><h3>Sequences that know when to stop</h3><p>A welcome on day 1, tips on day 3, an offer on day 7. If someone sends STOP, the rest never go.</p></div>
+          <div><h3>Messages over many days</h3><p>A welcome on day 1, tips on day 3, an offer on day 7. If someone sends STOP, the rest do not go.</p></div>
           <ol class="demo seq" aria-hidden="true"><li><b>Day 1</b>Welcome</li><li><b>Day 3</b>Tips</li><li class="no"><b>Day 7</b>Offer</li></ol>
         </article>
         <article class="tile t-csv rv">
@@ -514,7 +570,7 @@
           <div class="demo memo" aria-hidden="true"><b>Internal note</b><p><mark>@Divya</mark> she asked for a sibling discount. Can you check?</p></div>
         </article>
         <article class="tile t-ana rv">
-          <div><h3>Numbers for the owner</h3><p>Messages, tags, campaigns, team replies, WhatsApp cost and template performance.</p></div>
+          <div><h3>Reports for the owner</h3><p>See messages, campaigns, team replies and what WhatsApp is costing you.</p></div>
           <div class="demo bars" aria-hidden="true"><i style="--h:38%"></i><i style="--h:54%"></i><i style="--h:46%"></i><i style="--h:70%"></i><i style="--h:62%"></i><i style="--h:88%"></i><i style="--h:76%"></i></div>
         </article>
       </div>
@@ -526,13 +582,80 @@
     <div class="wide">
       <div class="rv">
         <h2 class="big" id="keep-title">Keep the app. <em>Add the team.</em></h2>
-        <p class="lead">The WhatsApp Business app is made for one owner and a phone. Meta's Cloud API lets a whole team, flows and campaigns work on the same number. With Wasi you can have both.</p>
+        <p class="lead">Use the number already on your WhatsApp Business app. The app stays on your phone. Your team answers from Wasi, each with their own login, so customers do not need anyone's personal number.</p>
         <p class="lead small">One thing to know: replies you send from the app do not show in Wasi, so let the team reply from Wasi.</p>
       </div>
       <div class="link rv" aria-hidden="true">
         <div class="link-app"><p><i></i><i></i><i></i></p><b>Your phone</b><span>WhatsApp Business app</span></div>
         <div class="link-num">Same number</div>
-        <div class="link-wasi"><b>Your team</b><span>Wasi</span><p><i>D</i><i>R</i><i>S</i><i>+</i></p></div>
+        <div class="link-wasi"><b>Your team</b><span>Wasi</span><ul><li><i>D</i>Divya<em>replying to Meera</em></li><li><i>R</i>Ravi<em>assigned to Arjun</em></li><li><i>S</i>Sana<em>left a note</em></li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS ================= -->
+  <section class="how" id="how-it-works" aria-labelledby="how-title">
+    <div class="wide">
+      <h2 class="big rv" id="how-title">From signing up <em>to first reply.</em></h2>
+      <ol class="how-list">
+        <li class="rv"><div class="frag" aria-hidden="true"><span class="frag-btn"><svg viewBox="0 0 24 24"><path d="M12 11v3h4.6c-.5 2-2.300 3.300-4.600 3.300a5.300 5.300 0 1 1 3.500-9.300l2.200-2.200A8.400 8.400 0 1 0 12 20.400c4.900 0 8.100-3.400 8.100-8.200 0-.4 0-.8-.1-1.200z"/></svg>Continue with Google</span><span class="frag-line">or your email and a password</span></div><h3>Create your account</h3><p>Your business name, and a Google account or an email.</p></li>
+        <li class="rv"><div class="frag" aria-hidden="true"><span class="frag-plan on">WhatsApp<b>&#8377;2,999</b></span><span class="frag-plan">Instagram<b>&#8377;800 + GST</b></span></div><h3>Choose a plan and pay</h3><p>Take WhatsApp, Instagram, or both. Pay by the month.</p></li>
+        <li class="rv"><div class="frag" aria-hidden="true"><span class="frag-win"><i></i><i></i><i></i></span><span class="frag-num">+91 98765 43210<b>Connected</b></span></div><h3>Connect your number</h3><p>Meta's window opens inside Wasi. If another provider manages the number, ask them to release it first. Meta may check your business, which can take a few days.</p></li>
+        <li class="rv"><div class="frag" aria-hidden="true"><span class="frag-in">Fees?</span><span class="frag-out">Class 10 is &#8377;1,800 a month.</span></div><h3>Write your first answer</h3><p>Start with the five questions you answer most. Bring in your contacts when you are ready.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= PRICING (rendered by plans.js - single source) ================= -->
+  <section class="price" id="pricing" aria-labelledby="price-title">
+    <div class="wide">
+      <h2 class="big rv" id="price-title">WhatsApp, Instagram, <em>or both.</em></h2>
+      <div class="pricing-grid" id="pricing-grid"></div>
+      <div class="bills rv">
+        <h3>Two bills, both clear</h3>
+        <p><b>From Wasi</b>Your plan, every month.</p>
+        <p><b>From Meta</b>WhatsApp message charges, paid by you straight to Meta. They depend on the type of message and the country. Wasi adds nothing. <a href="https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing" rel="noopener">See how Meta charges</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="ask" id="faq" aria-labelledby="faq-title">
+    <div class="wide">
+      <h2 class="big rv" id="faq-title">Good questions.</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Can my number get blocked?<span class="chev"></span></summary>
+          <p>Wasi uses Meta's official connection, not a bulk-sending tool. Meta can still limit a number that breaks its rules or that many people block or report. So message people who agreed to hear from you. When someone sends STOP, Wasi stops marketing messages to them.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I keep my number and the WhatsApp Business app?<span class="chev"></span></summary>
+          <p>Yes. Connect the same number and the app stays on your phone. Replies you send from the app do not show in Wasi, so ask your team to reply from Wasi. Your old chats are not brought in.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What do I need to connect WhatsApp?<span class="chev"></span></summary>
+          <p>A Facebook account that manages your business on Meta, and a phone number. You can use the number already on your WhatsApp Business app, or a new one. Meta may ask you to verify your business before you can message many people. That is Meta's requirement and can take a few days.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What does Meta charge?<span class="chev"></span></summary>
+          <p>Meta charges for WhatsApp messages, and the rate depends on the type of message and the country. You pay Meta directly. Wasi adds nothing on top.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is it safe for my Instagram account?<span class="chev"></span></summary>
+          <p>You connect through Meta's own login and Wasi never asks for your Instagram password. After a comment, Instagram allows one private message until the person replies, and Wasi follows that. Any account can still be limited for unwanted messages, so reply to people who asked.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Will the replies sound like a robot?<span class="chev"></span></summary>
+          <p>They say what you wrote, in your language. When someone asks for a person, the chat is marked for your team.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can my staff use it without my phone?<span class="chev"></span></summary>
+          <p>Yes. Each person gets their own login. You can assign chats, and leave notes that customers never see.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I change plans, or leave?<span class="chev"></span></summary>
+          <p>You can change plans in Settings. The new plan starts when you pay for it, and days you have already paid for are kept. If you leave, you can export your contacts as a CSV file and ask us to delete your account. Chats cannot be exported today.</p>
+        </details>
       </div>
     </div>
   </section>
@@ -541,8 +664,8 @@
   <section class="dev night" id="developers" aria-labelledby="dev-title">
     <div class="wide">
       <div class="rv">
-        <h2 class="big" id="dev-title">One request. <em>One message on a phone.</em></h2>
-        <p class="lead">Send from your own software, and get delivered, read and reply events back at your address. There is a node for n8n and a server for AI assistants too.</p>
+        <h2 class="big" id="dev-title">Have your own software? <em>Connect it.</em></h2>
+        <p class="lead">Send WhatsApp messages from it, and get replies and delivery updates back. There is a node for n8n and a server for AI assistants too.</p>
         <a class="btn btn-ghost btn-lg" href="/developers">Read the API docs</a>
       </div>
       <div class="term rv">
@@ -562,67 +685,13 @@
     </div>
   </section>
 
-  <!-- ================= HOW IT WORKS ================= -->
-  <section class="how" id="how-it-works" aria-labelledby="how-title">
-    <div class="wide">
-      <h2 class="big rv" id="how-title">From signing up <em>to first reply.</em></h2>
-      <ol class="how-list">
-        <li class="rv"><h3>Create your account</h3><p>Business name, email and password, or continue with Google.</p></li>
-        <li class="rv"><h3>Choose a plan</h3><p>Growth is &#8377;2,999 a month for WhatsApp. Instagram is &#8377;800 a month + GST, alone or added to Growth.</p></li>
-        <li class="rv"><h3>Connect your number</h3><p>Meta's own window opens inside Wasi. Pick your business, confirm the number, done.</p></li>
-        <li class="rv"><h3>Start replying</h3><p>Your inbox is open. Bring in your contacts and draw your first flow.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ================= PRICING (rendered by plans.js - single source) ================= -->
-  <section class="price" id="pricing" aria-labelledby="price-title">
-    <div class="wide">
-      <h2 class="big rv" id="price-title">WhatsApp, Instagram, <em>or both.</em></h2>
-      <div class="pricing-grid" id="pricing-grid"></div>
-      <p class="fine-print">Prices are in rupees, per month. Meta bills WhatsApp messages to you directly, per message.</p>
-    </div>
-  </section>
-
-  <!-- ================= FAQ ================= -->
-  <section class="ask" id="faq" aria-labelledby="faq-title">
-    <div class="wide">
-      <h2 class="big rv" id="faq-title">Good questions.</h2>
-      <div class="faq-list">
-        <details class="faq-item">
-          <summary>What do I need to connect WhatsApp?<span class="chev"></span></summary>
-          <p>A Facebook account that manages your business on Meta, and a phone number. You can use the number already on your WhatsApp Business app, or a new one. Meta may ask you to verify your business before you can message many people. That is Meta's requirement and can take a few days.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Can I keep using the WhatsApp Business app on my phone?<span class="chev"></span></summary>
-          <p>Yes. Connect the same number to Wasi and the app keeps working. Replies you send from the app do not show in Wasi, so ask your team to reply from Wasi.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Who pays for the WhatsApp messages themselves?<span class="chev"></span></summary>
-          <p>You pay Meta directly. Meta charges per message, and the rate depends on the type of message and the country. Wasi adds nothing on top. Your Wasi plan pays for the software.</p>
-        </details>
-        <details class="faq-item">
-          <summary>What can Wasi do on Instagram?<span class="chev"></span></summary>
-          <p>When someone comments a word you choose, Wasi can reply under the comment and send them a DM. It can also answer DMs, story replies and story mentions. Your team sees those chats in Wasi.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Who owns my contacts and conversations?<span class="chev"></span></summary>
-          <p>You do. They are kept in your account only. You can export your contacts as a CSV file, and ask us to delete your account at any time.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Can I change plans later?<span class="chev"></span></summary>
-          <p>Yes, in Settings. The new plan starts when you pay for it, and days you have already paid for are kept.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
   <!-- ================= ENDING ================= -->
   <section class="end night" id="end" aria-labelledby="end-title">
     <canvas class="end-gl" id="end-gl" aria-hidden="true"></canvas>
     <div class="wide">
-      <h2 class="big" id="end-title">Someone is typing <em>to you right now.</em></h2>
-      <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a>
+      <h2 class="big" id="end-title">Your next customer has a question. <em>Have the answer ready.</em></h2>
+      <div class="end-cta"><a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a><a href="#inbox" class="btn btn-ghost btn-lg">Try the demo again</a></div>
+      <p class="end-price">From &#8377;800 a month + GST.</p>
     </div>
   </section>
 
@@ -675,9 +744,9 @@
     </div>
   </footer>
 
-  <script src="/marketing/plans.js?v=20261223a"></script>
+  <script src="/marketing/plans.js?v=20261225a"></script>
   <script src="/marketing/marketing.js"></script>
-  <script src="/marketing/bubbles.js?v=20261225f"></script>
-  <script src="/marketing/home.js?v=20261225f"></script>
+  <script src="/marketing/bubbles.js?v=20261225j"></script>
+  <script src="/marketing/home.js?v=20261225j"></script>
 </body>
 </html>

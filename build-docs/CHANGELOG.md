@@ -1,3 +1,8 @@
+## feat(website-redesign): version 3, content for shop owners (2026-12-25, branch only)
+- Demo for four kinds of business, missed-chats section, saree-shop Instagram story, before/after campaign lists, product pieces in the steps, clear bills, 8 plain FAQs, aligned pricing.
+- Ideas from 12 WhatsApp and Instagram providers; every line checked against the product report.
+- Fixed: page jump on phones while fonts load, demo heading colliding with the 3D messages, Instagram DM covering the post on small laptops.
+
 ## feat(website-redesign): whole homepage rebuilt around a 3D opening (2026-12-25, branch only)
 - Customer messages in seven languages fly in 3D, form the Wasi mark on scroll, then open into the product. Pause button; still picture where 3D cannot run.
 - New sections: Instagram story, 600-message campaign you can filter, feature tiles, keep the app, developers. FAQ, structured data and llms.txt corrected to what Wasi does.

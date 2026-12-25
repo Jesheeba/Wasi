@@ -1,5 +1,11 @@
 # Testing
 
+## website-redesign homepage v3, 2026-12-25
+- `homeScenes.test.js` 23, three new: every business finishes its story, switching mid-chat by keyboard leaves nothing behind, new content is on the page. All pass.
+- Regression, all pass: marketingBrand 9, seoAeo 9, blogSite + designSystemPhase1 + instagramPlansUI 42, marketingBannersGroup5 6, googleLogin 10, partnerConnectUI 8. `accessibility` 9 of 11: only the known admin Health table.
+- Found and fixed: layout shift 0.030 on phones (now 0.003), faint "Connected" text. One 30 s page-load timeout came from running four browser jobs at once; passes alone, twice.
+- Looked at: 1280x720 dark, 820 and 390 light. Not tested: a real phone, Safari, Firefox, a screen reader, 4G load time, real graphics speed.
+
 ## website-redesign homepage v2, 2026-12-25
 - `homeScenes.test.js` rewritten for the new page (20). All pass. AC4 now tests the pause button instead of "stops within 5 s" (design changed); the accessibility check waits for fades to finish.
 - Regression, all pass: marketingBrand 9, seoAeo 9, blogSite 16, instagramPlansUI 7, designSystemPhase1 19, marketingBannersGroup5 6, googleLogin 10, partnerConnectUI 8. `accessibility` 9 of 11: only the known admin Health table (light and dark).
