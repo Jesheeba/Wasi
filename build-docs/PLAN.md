@@ -4,9 +4,9 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
-## Built 2026-12-25 - Public website redesign (approved, on master, not deployed)
+## Built 2026-12-25 - Public website redesign (live since 2026-12-25, 7eb7153)
 - Design doc: [website-redesign](features/website-redesign.md). Homepage, signup, API reference, blog, templates, legal and account pages.
-- Before going live: the owner answers D1-D4 and the "Ask us" number.
+- Still open: the owner answers D1-D4 and the "Ask us" number.
 
 ## In progress - Small gaps against other WhatsApp platforms (approved 2026-12-25)
 1. [excel-import](features/excel-import.md): built.
