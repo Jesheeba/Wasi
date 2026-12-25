@@ -9,7 +9,7 @@
     ['WhatsApp', 'What are the fees?'], ['Instagram', 'Price please'], ['WhatsApp', 'விலை என்ன?'], ['WhatsApp', 'Is it in stock?'],
     ['WhatsApp', 'क्या आज खुला है?'], ['Instagram', 'Do you deliver?'], ['WhatsApp', 'Can I book for 6 pm?'], ['WhatsApp', 'ధర ఎంత?'],
     ['WhatsApp', 'Send me the location'], ['Instagram', 'Size M available?'], ['WhatsApp', 'Weekend batch இருக்கா?'], ['WhatsApp', 'Where is my order?'],
-    ['WhatsApp', 'ಬೆಲೆ ಎಷ್ಟು?'], ['Instagram', 'Love this! Link?'], ['WhatsApp', 'Can I pay by UPI?'], ['WhatsApp', 'कीमत क्या है?'],
+    ['WhatsApp', 'ಬೆಲೆ ಎಷ್ಟು?'], ['Instagram', 'Love this! Link?'], ['WhatsApp', 'Are you open now?'], ['WhatsApp', 'कीमत क्या है?'],
     ['WhatsApp', 'Thank you so much'], ['Instagram', 'Is there a demo class?'], ['WhatsApp', 'വില എത്ര?'], ['WhatsApp', 'Please call me back'],
     ['WhatsApp', 'Table for four tonight'], ['Instagram', 'Open on Sunday?'], ['WhatsApp', 'দাম কত?'], ['WhatsApp', 'Got it, see you soon'],
   ];

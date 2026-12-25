@@ -51,7 +51,7 @@
       ask: 'What are the fees?', answer: 'Class 10 is ₹1,800 a month. Which batch suits you?', picks: ['Weekday', 'Weekend'], field: 'Preferred batch',
       then: (n) => `${n} it is. Classes start at ${n === 'Weekend' ? '10 am' : '5 pm'}.`,
       person: 'Can I talk to someone?', wait: 'Sure. A teacher will reply to you here.', staffSays: 'Hi Meera, Divya here. How can I help?',
-      list: ['Weekend batch இருக்கா?', 'Admission open hai kya?', 'Can you send the timetable?', 'Thanks, see you Saturday.', 'Okay, paid just now.', 'Can I pay by UPI?', 'Received the notes, thank you.'],
+      list: ['Weekend batch இருக்கா?', 'Admission open hai kya?', 'Can you send the timetable?', 'Thanks, see you Saturday.', 'Is there a holiday on Friday?', 'Do you have a hostel?', 'Received the notes, thank you.'],
     },
     clinic: {
       at: 'nalam.clinic', art: 'Open on Saturday, 10 to 1', cap: 'Comment TIME and we will DM you.', word: 'Time?', pub: 'Hi Lakshmi, we sent you the timings in a DM.', dm: 'Hi Lakshmi! The doctor is in on Saturday, 10 am to 1 pm. Would you like to come?', yes: 'Yes', q: 'When would you like to come?',
@@ -67,9 +67,9 @@
       shop: 'Thari Sarees', name: 'Kavitha S.', first: 'Kavitha', av: 'KS', staff: 'Nila',
       past: ['Do you have a shop in Erode?', 'Yes, near the bus stand.'], hello: 'Welcome! Ask for a price, or to talk to the shop.',
       ask: 'Price of the cotton saree?', answer: 'The cotton saree is ₹1,450. Which colour would you like to see?', picks: ['Maroon', 'Bottle green'], field: 'Colour',
-      then: (n) => `${n}, noted. We will send you photos here.`,
-      person: 'COD hai?', wait: 'The shop will reply to you here.', staffSays: 'Hi Kavitha, Nila here. Yes, we do cash on delivery. Which area?',
-      list: ['Blouse piece வருமா?', 'Silk mein kuch naya hai?', 'Do you ship to Madurai?', 'Received it, lovely colour!', 'Paid, please check.', 'Is this in stock?', 'Can I exchange it?'],
+      then: (n) => `${n}, noted. The shop will message you here.`,
+      person: 'Do you have it in blue?', wait: 'The shop will reply to you here.', staffSays: 'Hi Kavitha, Nila here. Yes, navy and sky blue. We are open till 9 today.',
+      list: ['Blouse piece வருமா?', 'Silk mein kuch naya hai?', 'Do you ship to Madurai?', 'Received it, lovely colour!', 'What are your timings?', 'Is this in stock?', 'Can I exchange it?'],
     },
     salon: {
       at: 'farah.salon', art: 'Hair spa, ₹900', cap: 'Comment RATE and we will DM you.', word: 'Rate?', pub: 'Hi Nisha, we sent you the rate in a DM.', dm: 'Hi Nisha! Hair spa is ₹900. Shall I check a day for you?', yes: 'Yes, this week', q: 'Which day suits you?',
@@ -89,7 +89,7 @@
   const scene = $('hx-scene');
   let insta = false;
   const tag = (name) => name.toLowerCase().replace(/\W+(\w).*/, '_$1'); // Meera K. > meera_k
-  const latest = () => [phone, win].forEach((box) => { box.scrollTop = box.scrollHeight; });
+  const latest = () => [phone, win].forEach((box) => { box.scrollTop = box.querySelector('.ig-who') ? 0 : box.scrollHeight; }); // a post stays at its top
   const status = (text) => { $('hx-status').textContent = text; };
   const preview = (text) => { row.querySelector('small').textContent = text; };
   function flag(text, cls) {
@@ -127,14 +127,13 @@
     latest();
   }
   // What the customer can send next sits on the phone, where a real customer would tap.
-  const SAY = { fees: () => biz.ask, person: () => biz.person, stop: () => 'STOP', comment: () => biz.word, open: () => 'Open the DM', yes: () => biz.yes, again: () => 'Start again' };
+  const SAY = { fees: () => biz.ask, person: () => biz.person, stop: () => 'STOP', comment: () => biz.word, yes: () => biz.yes, again: () => 'Start again' };
   let used = [];
-  function offer(label, names) {
-    const here = tryBox.contains(document.activeElement);
+  function offer(label, names, here = tryBox.contains(document.activeElement)) {
     $('hx-try-label').textContent = label;
     tryBox.querySelectorAll('button').forEach((b) => b.remove());
     names.forEach((n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.say = n; b.textContent = SAY[n](); b.className = 'pop'; tryBox.appendChild(b); });
-    if (here) (phone.querySelector('.opts button:not([aria-disabled])') || tryBox.querySelector('button')).focus({ preventScroll: true });
+    if (here) (scene.querySelector('.ig-pop') || phone.querySelector('.opts button:not([aria-disabled])') || tryBox.querySelector('button')).focus({ preventScroll: true });
     latest();
   }
   const rest = (label) => offer(label || (insta ? '' : 'Tap to send'), insta ? ['again'] : [...['fees', 'person', 'stop'].filter((n) => !used.includes(n)), 'again']);
@@ -149,7 +148,10 @@
       rest();
     });
   }
-  const comment = (who, text, cls) => { const p = el(`cmt ${cls || ''}`, ` ${text}`); const b = document.createElement('b'); b.textContent = who; p.prepend(b); phone.appendChild(p); };
+  // Instagram's own screens: the post, the comments panel, the pop-up, the DM.
+  const make = (tag, cls, html) => { const x = document.createElement(tag); x.className = `${cls} pop`; x.innerHTML = html; return x; }; // only the fixed texts above
+  const top = (name, small, dm) => { const h = scene.querySelector('.ph-head'); h.children[1].firstChild.data = name; h.querySelector('small').textContent = small; scene.querySelector('.ph').classList.toggle('dm-view', dm); $('hx-type').textContent = dm ? 'Message…' : `Add a comment for ${biz.at}…`; };
+  const comment = (who, av, text, cls) => phone.querySelector('.ig-sheet').appendChild(make('div', `ig-row ${cls || ''}`, `<span class="av">${av}</span><p><b>${who}</b> <small>now</small><br>${text}<small>Reply</small></p><svg aria-hidden="true"><use href="#i-heart"/></svg>`));
   const SCRIPTS = {
     fees() {
       say('c', biz.ask);
@@ -165,26 +167,32 @@
       later(500, () => { flag('Opted out', 'stop'); note(`${biz.first} opted out. Her flow has ended, and she gets no more marketing messages.`); preview('STOP'); status(`In Wasi: ${biz.first} is opted out. No more marketing messages.`); offer('', ['again']); });
     },
     comment() {
-      comment(tag(biz.name), biz.word); note(`Commented “${biz.word}” on your post`); preview(biz.word); latest();
-      later(800, () => { comment(biz.at, biz.pub, 're'); note('Comment rule replied under the post'); status('In Wasi: a comment rule replied under the post and sent one DM.'); latest(); });
-      later(1900, () => { const m = el('msg b', biz.dm); const by = document.createElement('small'); by.textContent = 'Comment rule'; m.prepend(by); win.appendChild(m); preview(biz.dm); offer(`${biz.at} sent you a DM`, ['open']); });
+      phone.appendChild(make('div', 'ig-sheet', '<h3>Comments</h3>')); comment(tag(biz.name), biz.first[0], biz.word); note(`Commented “${biz.word}” on your post`); preview(biz.word);
+      later(800, () => { comment(biz.at, biz.shop[0], biz.pub, 're'); note('Comment rule replied under the post'); status('In Wasi: a comment rule replied under the post and sent one DM.'); });
+      later(1900, () => { const m = el('msg b', biz.dm); const by = document.createElement('small'); by.textContent = 'Comment rule'; m.prepend(by); win.appendChild(m); preview(biz.dm); 
+        const pop = make('button', 'ig-pop', `<span class="av">${biz.shop[0]}</span><span><b>${biz.at}</b> <small>now</small><br>${biz.dm}</span>`);
+        pop.type = 'button'; pop.dataset.say = 'open';
+        scene.querySelector('.ph-screen').appendChild(pop); offer('Tap the new message at the top', []);
+      });
     },
-    open() { phone.replaceChildren(el('day', 'You commented on their post'), el('msg b', biz.dm)); offer('Tap to send', ['yes']); },
+    open() { scene.querySelector('.ig-pop').remove(); top(biz.shop, biz.at, true); phone.replaceChildren(el('day', 'You commented on their post'), el('msg b', biz.dm)); offer('Tap to send', ['yes'], true); },
     yes() {
       say('c', biz.yes);
       later(700, () => { choices(biz.picks, picked, say('b', biz.q, 'Bot flow')); status('In Wasi: she replied, so a flow sent buttons.'); rest('Tap a button above'); });
     },
     again() { setup(); },
   };
-  tryBox.addEventListener('click', (e) => {
+  scene.querySelector('.ph').addEventListener('click', (e) => {
     const b = e.target.closest('[data-say]');
     if (!b || b.getAttribute('aria-disabled')) return;
     used.push(b.dataset.say); lock(); SCRIPTS[b.dataset.say]();
   });
   function post() {
-    const box = el('shot', ''); const art = document.createElement('div'); art.className = `shot-art ${biz.art ? '' : 'silk'}`;
-    if (biz.art) art.textContent = biz.art; else art.innerHTML = '<svg viewBox="0 0 360 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sarees"/></svg>';
-    box.append(art); phone.replaceChildren(box); comment(biz.at, biz.cap);
+    phone.replaceChildren($('ig-post').content.cloneNode(true));
+    const text = { av: biz.shop[0], at: biz.at, cap: biz.cap };
+    phone.querySelectorAll('[data-f]').forEach((x) => { x.textContent = text[x.dataset.f]; });
+    const art = phone.querySelector('.shot-art');
+    if (biz.art) art.textContent = biz.art; else { art.classList.add('silk'); art.innerHTML = '<svg viewBox="0 0 360 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#sarees"/></svg>'; }
   }
   // Another business or channel: same product, its own customer, questions and answers.
   function setup() {
@@ -197,9 +205,10 @@
       [['Yesterday'], ['c', biz.past[0]], ['b', biz.past[1], biz.staff], ['Today'], ['c', 'Hi, I want to know more'], ['b', biz.hello, 'Bot flow']]
         .forEach(([a, text, by]) => { if (text) say(a, text, by); else { phone.appendChild(el('day', a)); note(a); } });
     }
-    const shop = insta ? biz.at : biz.shop;
-    const head = scene.querySelector('.ph-head');
-    head.firstElementChild.textContent = biz.shop[0]; head.lastElementChild.firstChild.data = shop; head.querySelector('small').textContent = `${biz.first}'s phone`;
+    const old = scene.querySelector('.ig-pop'); if (old) old.remove();
+    scene.querySelector('.ph-head').firstElementChild.textContent = biz.shop[0];
+    scene.querySelector('.ph').style.setProperty('--av', `"${biz.shop[0]}"`);
+    if (insta) top('Posts', biz.at, false); else top(biz.shop, `${biz.first}'s phone`, false);
     phone.setAttribute('aria-label', `Sample chat on ${biz.first}'s phone`);
     scene.querySelector('.ph').classList.toggle('insta', insta);
     scene.querySelector('.win').setAttribute('aria-label', `The Wasi inbox of ${biz.shop}: ${insta ? 'Instagram' : 'WhatsApp'} conversations, with ${biz.first}'s open.`);

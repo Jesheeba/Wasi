@@ -1,3 +1,6 @@
+## feat(website-redesign): Instagram demo looks like Instagram; payment hints removed (2026-12-25, branch only)
+- Post, comments panel, message pop-up and DM in Instagram's look. Sample chats no longer mention paying.
+
 ## feat(website-redesign): cleaner demo with Instagram comment to DM (2026-12-25, branch only)
 - Tap messages on the phone itself; switch WhatsApp / Instagram; pick the business from a menu.
 

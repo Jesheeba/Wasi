@@ -37,6 +37,10 @@ Not built, needs the owner: "Ask us on WhatsApp" button (number and hours), what
 - Instagram: comment on the post, public reply, one text-only DM, the customer answers, then buttons. Wasi shows the rule, the comment and the DM. No field is saved, because Instagram flows need a linked contact for that.
 - Laptops: the phone stands beside the heading, so buttons, chat and inbox are on screen together.
 
+## Instagram look, and no payment claims (2026-12-25, owner questions)
+- The demo phone and the Instagram section now look like the Instagram app: post with icons, comments panel, message pop-up, DM. No Instagram logo.
+- Every hint that a shop collects money is gone (UPI, COD, "paid"). Reason: `razorpayClient.createPaymentLink` uses Wasi's own Razorpay keys, so a customer's money reaches Wasi, not the shop. Tested. Put payment content back only once shops connect their own Razorpay account.
+
 ## What we include (ranked)
 | # | Item | Where | 3D? |
 |---|---|---|---|

@@ -265,7 +265,7 @@
   <link rel="stylesheet" href="/breakpoints.css" />
   <link rel="stylesheet" href="/marketing/marketing.css?v=20261223a" />
   <link rel="stylesheet" href="/design-system.css" />
-  <link rel="stylesheet" href="/marketing/home.css?v=20261225o" />
+  <link rel="stylesheet" href="/marketing/home.css?v=20261225s" />
   <script>
     /* Scenes start from their finished state unless this class is set, so no
        JavaScript or reduced motion means a complete, still page. */
@@ -331,6 +331,13 @@
   </section>
 
   <!-- ================= THE PRODUCT, WORKING ================= -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C5.5 16 2.8 12.7 2.8 9.1a4.9 4.9 0 0 1 9.2-2.4 4.9 4.9 0 0 1 9.2 2.4c0 3.6-2.7 6.900-9.200 11.400z"/></symbol><symbol id="i-talk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.700 17.100A9.700 9.700 0 1 0 17 20.700l4.300 1z"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.500 3 9.500 10M21.500 3H2.500l7 7 3.200 11z"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-7-6.500L5 21z"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></symbol><symbol id="i-call" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h4l1.500 5-2.500 2a13 13 0 0 0 6 6l2-2.500 5 1.500v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 11 7-4v10l-7-4z"/></symbol><symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></symbol></svg>
+  <template id="ig-post">
+    <div class="ig-who"><span class="av" data-f="av"></span><b data-f="at"></b><i aria-hidden="true">•••</i></div>
+    <div class="shot-art"></div>
+    <div class="ig-acts"><svg aria-hidden="true"><use href="#i-heart"/></svg><svg aria-hidden="true"><use href="#i-talk"/></svg><svg aria-hidden="true"><use href="#i-share"/></svg><svg aria-hidden="true"><use href="#i-save"/></svg></div>
+    <p class="cmt"><b data-f="at"></b> <span data-f="cap"></span></p>
+  </template>
   <section class="hx night" id="inbox" aria-labelledby="inbox-title">
     <div class="hx-stage" id="hx-stage">
       <h2 class="big" id="inbox-title">Go on, <em>be the customer.</em></h2>
@@ -369,8 +376,8 @@
             <div class="row" data-row="2"><span class="av">FN</span><div><b>Fathima N.</b><small>Admission open hai kya?</small></div></div>
             <div class="row" data-row="3"><span class="av">KV</span><div><b>Karthik V.</b><small>Can you send the timetable?</small></div></div>
             <div class="row" data-row="4"><span class="av">SD</span><div><b>Sana D.</b><small>Thanks, see you Saturday.</small></div></div>
-            <div class="row" data-row="5"><span class="av">RP</span><div><b>Ravi P.</b><small>Okay, paid just now.</small></div></div>
-            <div class="row"><span class="av">LS</span><div><b>Latha S.</b><small>Can I pay by UPI?</small></div></div>
+            <div class="row" data-row="5"><span class="av">RP</span><div><b>Ravi P.</b><small>Is there a holiday on Friday?</small></div></div>
+            <div class="row"><span class="av">LS</span><div><b>Latha S.</b><small>Do you have a hostel?</small></div></div>
             <div class="row"><span class="av">IA</span><div><b>Imran A.</b><small>Received the notes, thank you.</small></div></div>
           </div>
           <div class="win-chat">
@@ -388,7 +395,7 @@
         <div class="ph">
           <div class="ph-screen">
             <div class="ph-bar" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 40 11"><path d="M0 8h2.4v3H0zM4 5.5h2.4V11H4zM8 3h2.4v8H8zM12 0h2.4v11H12z"/><path d="M20 1h16a1.6 1.6 0 0 1 1.6 1.6v5.8A1.6 1.6 0 0 1 36 10H20a1.6 1.6 0 0 1-1.6-1.6V2.6A1.6 1.6 0 0 1 20 1zm18.4 3H39.4v3h-1z"/></svg></div>
-            <div class="ph-head"><span class="av" aria-hidden="true">B</span><div>Brightline Coaching<small>Meera's phone</small></div></div>
+            <div class="ph-head"><span class="av" aria-hidden="true">B</span><div>Brightline Coaching<small>Meera's phone</small></div><span class="ig-tools" aria-hidden="true"><svg aria-hidden="true"><use href="#i-call"/></svg><svg aria-hidden="true"><use href="#i-film"/></svg></span></div>
             <div class="ph-thread" id="hx-ph-thread" role="log" aria-label="Sample chat on Meera's phone">
               <div class="day">Yesterday</div>
               <div class="msg c">Where is the class held?</div>
@@ -403,10 +410,11 @@
               <button type="button" data-say="person">Can I talk to someone?</button>
               <button type="button" data-say="stop">STOP</button>
             </div>
+            <div class="ig-type" aria-hidden="true"><svg aria-hidden="true"><use href="#i-cam"/></svg><span id="hx-type">Message…</span></div>
           </div>
         </div>
       </div>
-      <p class="mock-caption">Sample data. Nothing you tap here is sent to anyone.</p>
+      <p class="mock-caption">Sample data. Nothing you tap here is sent to anyone. Wasi handles the chats; your customers pay you the way they do now.</p>
     </div>
     <div class="facts" role="group" aria-label="Good to know">
       <p><b>Official WhatsApp connection</b>Wasi runs on Meta's own Cloud API for businesses.</p>
@@ -499,8 +507,9 @@
       </div>
       <div class="ig-stage" role="img" aria-label="An Instagram post by Thari Sarees. Kavitha comments price. The shop replies under the post and sends Kavitha a DM with the price. Kavitha answers and gets two colour buttons.">
         <div class="post">
-          <div class="post-head"><span class="av">T</span><b>thari.sarees</b></div>
+          <div class="post-head"><span class="av">T</span><b>thari.sarees</b><i aria-hidden="true">•••</i></div>
           <div class="post-art"><svg viewBox="0 0 360 290" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="fold" x2="1"><stop class="fold-dark" offset="0"/><stop class="fold-light" offset=".45"/><stop class="fold-dark" offset="1"/></linearGradient><pattern id="folds" width="29" height="290" patternUnits="userSpaceOnUse"><rect width="29" height="290" fill="url(#fold)"/></pattern><pattern id="temple1" width="14.5" height="34" patternUnits="userSpaceOnUse" y="196"><path class="silk1" d="M0 0h14.5L7.25 20z"/><path class="silk1" d="M0 27h14.5v3H0z"/></pattern><pattern id="temple2" width="14.5" height="34" patternUnits="userSpaceOnUse" y="214"><path class="silk2" d="M0 0h14.5L7.25 20z"/><path class="silk2" d="M0 27h14.5v3H0z"/></pattern><pattern id="temple3" width="14.5" height="34" patternUnits="userSpaceOnUse" y="188"><path class="silk3" d="M0 0h14.5L7.25 20z"/><path class="silk3" d="M0 27h14.5v3H0z"/></pattern></defs><g id="sarees"><g transform="translate(4 0)"><rect class="silk1" width="116" height="290"/><rect width="116" height="290" fill="url(#folds)"/><rect class="zari" y="196" width="116" height="34"/><rect y="196" width="116" height="34" fill="url(#temple1)"/><rect class="zari" y="236" width="116" height="4"/><rect y="196" width="116" height="44" fill="url(#folds)"/></g><g transform="translate(122 0)"><rect class="silk2" width="116" height="290"/><rect width="116" height="290" fill="url(#folds)"/><rect class="zari" y="214" width="116" height="34"/><rect y="214" width="116" height="34" fill="url(#temple2)"/><rect class="zari" y="254" width="116" height="4"/><rect y="214" width="116" height="44" fill="url(#folds)"/></g><g transform="translate(240 0)"><rect class="silk3" width="116" height="290"/><rect width="116" height="290" fill="url(#folds)"/><rect class="zari" y="188" width="116" height="34"/><rect y="188" width="116" height="34" fill="url(#temple3)"/><rect class="zari" y="228" width="116" height="4"/><rect y="188" width="116" height="44" fill="url(#folds)"/></g><rect class="rail" width="360" height="7"/></g></svg></div>
+          <div class="ig-acts"><svg aria-hidden="true"><use href="#i-heart"/></svg><svg aria-hidden="true"><use href="#i-talk"/></svg><svg aria-hidden="true"><use href="#i-share"/></svg><svg aria-hidden="true"><use href="#i-save"/></svg></div>
           <div class="post-talk">
             <p><b>thari.sarees</b> New cotton sarees. Comment PRICE and we will DM you.</p>
             <p class="hot" data-at="1"><b>kavitha_s</b> Price?</p>
@@ -508,13 +517,14 @@
           </div>
         </div>
         <div class="dm" data-at="3">
-          <div class="dm-head"><span class="av">T</span><b>thari.sarees</b></div>
+          <div class="dm-head"><span class="av">T</span><b>Thari Sarees<small>thari.sarees</small></b><span class="ig-tools"><svg aria-hidden="true"><use href="#i-call"/></svg><svg aria-hidden="true"><use href="#i-film"/></svg></span></div>
           <div class="dm-talk">
             <p class="in">Hi Kavitha! This cotton saree is ₹1,450. Shall I show you the colours?</p>
             <p class="out" data-at="4">Haan, dikhaiye</p>
             <p class="in" data-at="4">Which one would you like to see?</p>
             <p class="dm-btns" data-at="4"><span>Maroon</span><span>Bottle green</span></p>
           </div>
+          <div class="ig-type"><svg aria-hidden="true"><use href="#i-cam"/></svg><span>Message…</span></div>
         </div>
       </div>
     </div>
@@ -754,7 +764,7 @@
 
   <script src="/marketing/plans.js?v=20261225a"></script>
   <script src="/marketing/marketing.js"></script>
-  <script src="/marketing/bubbles.js?v=20261225o"></script>
-  <script src="/marketing/home.js?v=20261225o"></script>
+  <script src="/marketing/bubbles.js?v=20261225s"></script>
+  <script src="/marketing/home.js?v=20261225s"></script>
 </body>
 </html>

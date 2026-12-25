@@ -206,7 +206,9 @@ test('AC5: axe finds nothing on the whole page, light and dark, at the top and w
     assert.deepEqual(await axe(page, ['.hx']), [], `${theme} opted out`);
     await page.click('[data-ch="ig"]');
     assert.deepEqual(await axe(page, ['.hx']), [], `${theme} Instagram post`);
-    await page.click('[data-say="comment"]'); await page.click('[data-say="open"]'); await page.click('[data-say="yes"]');
+    await page.click('[data-say="comment"]'); await page.waitForSelector('.ig-pop');
+    assert.deepEqual(await axe(page, ['.hx']), [], `${theme} Instagram comments`);
+    await page.click('[data-say="open"]'); await page.click('[data-say="yes"]');
     await page.waitForSelector('#hx-ph-thread .opts button');
     assert.deepEqual(await axe(page, ['.hx']), [], `${theme} Instagram DM`);
     for (const sel of ['.say', '.flow', '#instagram', '#campaigns', '#features', '#explainer', '#developers', '#how-it-works', '#pricing', '#faq', '#end']) {
@@ -325,7 +327,7 @@ test('Try it on Instagram: comment, public reply, text-only DM, answer, then but
     await page.selectOption('#hx-biz', biz);
     assert.deepEqual(await page.locator('#hx-try button').allTextContents(), [word]);
     await page.click('[data-say="comment"]');
-    await page.waitForSelector(`#hx-ph-thread .cmt.re:has-text("${handle}")`);
+    await page.waitForSelector(`#hx-ph-thread .ig-row.re:has-text("${handle}")`);
     await page.click('[data-say="open"]');
     assert.equal(await page.locator('#hx-ph-thread .msg').count(), 1);
     assert.equal(await page.locator('#hx-ph-thread button').count(), 0, 'the first DM is text only');
@@ -348,6 +350,12 @@ test('Try it: works from the keyboard', async () => {
   await page.waitForFunction(() => document.activeElement.textContent === 'Weekday'); // focus moves to what can be tapped next
   await page.keyboard.press('Enter');
   await page.waitForSelector('#hx-field:has-text("Weekday")');
+  await page.click('[data-ch="ig"]');
+  await page.focus('[data-say="comment"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement.dataset.say === 'open'); // the pop-up
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement.dataset.say === 'yes');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -398,5 +406,7 @@ test('Content: the missed chats, who to message before and after a campaign, and
   assert.match(await bills.locator('a').getAttribute('href'), /^https:\/\/([a-z]+\.)*(facebook|whatsapp)\.com\//);
   assert.match(await page.locator('.open-price').textContent(), /₹800 a month \+ GST/);
   assert.doesNotMatch(await page.locator('body').textContent(), /—/);
+  // Wasi's payment links go to Wasi's own Razorpay account today, so nothing here may suggest shops collect money.
+  for (const f of ['marketing/index.html', 'marketing/home.js', 'marketing/bubbles.js']) assert.doesNotMatch(read(f), /\bUPI\b|\bCOD\b|cash on delivery|paid just now|Paid, please|collect payment|payment link/i, f);
   await ctx.close();
 });

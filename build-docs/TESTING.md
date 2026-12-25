@@ -1,5 +1,9 @@
 # Testing
 
+## website-redesign Instagram look, 2026-12-25
+- `homeScenes.test.js` 24, seoAeo + marketingBrand 18: all pass. New checks: no payment wording on the page, comments and pop-up pass axe, Instagram story works by keyboard.
+- Fixed: comments panel out of place on small phones, keyboard focus lost when the DM opened, "Comments" title invisible in light mode.
+
 ## website-redesign demo second pass, 2026-12-25
 - `homeScenes.test.js` 24: new Instagram story for all four businesses; the "switch quickly" test became "nothing else can be sent while the bot answers" (design changed); buttons must be on screen on a phone and a short laptop. seoAeo, designSystemPhase1, marketingBrand pass (37).
 - Size limit raised from 26 to 28 KB for the new demo.
