@@ -123,7 +123,12 @@ async function runRule(db, clientId, chat, contact, rule, release) {
     // The reply is itself a free-form text send - always legal here
     // since we're running this right after the inbound message that
     // just reopened the 24h window.
-    await messagingService.sendChatMessage(db, clientId, chat, { type: 'text', body: rule.action });
+    // {{customer_name}} and contact fields are filled like flow text (A4).
+    const flowEngine = require('./flowEngine');
+    const body = rule.action.includes('{{')
+      ? flowEngine.renderBody(rule.action, await flowEngine.withVariables(db, clientId, contact))
+      : rule.action;
+    await messagingService.sendChatMessage(db, clientId, chat, { type: 'text', body });
     return { handled: true, how: 'rule_text_reply' };
   } catch (err) {
     // Don't let one bad rule (e.g. WABA disconnected mid-flight) block

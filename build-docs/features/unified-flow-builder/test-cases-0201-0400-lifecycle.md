@@ -265,7 +265,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0390 | Activating with a retired form. | Refused. | Survives | FV:259-261 | - |
 | TC-0391 | Activating with a send_media step that has no file URL. | Refused. | Survives | FV:100 (send_media_invalid) | - |
 | TC-0392 | Activating with steps that can't be reached from the first step. | Advice shown (not blocking). | Fails | FV:174-322 (no reachability check) | Add reachability advice. |
-| TC-0393 | Activating with a template step whose `{{params}}` have no mapping. | Refused. | Fails | FV:224-237 (name and status only); FE:412-416 | Check that every parameter is mapped. |
+| TC-0393 | Activating with a template step whose `{{params}}` have no mapping. | Refused. | Survives (fixed A4) | FV:224-237 (name and status only); FE:412-416 | Check that every parameter is mapped. |
 | TC-0394 | Activating a flow that nothing starts (no rule points at it). | Advice: "nothing starts this". | Fails | backend map item 14; AF:188-200 | Add an advice issue. |
 | TC-0395 | Activating with a buttons step that has no outgoing edges and no timeout. | Warned: "people will wait here forever". | Fails | FV:196-211 (only fires when buttons exist unrouted) | Flag a waiting step with no exit. |
 | TC-0396 | Activating a cycle of automatic steps (a send_text loop). | Refused. | Fails | FV (no cycle check) | See TC-0277. |

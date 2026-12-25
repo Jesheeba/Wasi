@@ -1,3 +1,7 @@
+## fix(automation-variables): {{variables}} are filled everywhere, or caught before go live (2026-12-25)
+- Keyword rule replies, flow messages, buttons, lists, captions, forms, Notify team and Set field now fill {{customer_name}}, {{customer_phone}} and any contact field by its name ({{order_id}} for "Order ID", any capitals). Names with "$" print as typed. {{customer_name|there}} uses "there" when the contact has no real name.
+- Flow templates can take their values from contact fields; values are cleaned of new lines and long spaces for Meta; a link button ending in {{1}} gets its value too.
+- Before a flow goes live (CRM and Hub API) it is refused when a {{variable}} is not a contact field, a template parameter has no value, or a number / yes-no / date field would be filled from text. A rule reply with an unknown variable is refused. A live flow whose template later gained a variable shows the problem and stops with a clear reason instead of sending blank. No migration.
 ## fix(instagram-safety): STOP, one next step, a waiting line and a steadier flow editor (2026-12-25)
 - Instagram DMs: STOP and START work, "talk to a person" goes to the team, answers over the sending limit wait in line. Migration 164.
 - Bot flows on both channels: a run nobody answers ends after 7 days, two messages at once give one next step, a restart never sends a step twice, an old button does not answer the current question.

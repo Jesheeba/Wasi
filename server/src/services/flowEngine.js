@@ -53,7 +53,8 @@ const formSender = require('./formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const sequencesRepo = require('../repositories/sequencesRepo');
 const { flowIdFromToken } = require('../utils/whatsappFlowTemplates');
-const { resolveParamValues, buildTemplateComponents } = require('../utils/templateParamMapping');
+const { resolveParamValues, buildTemplateComponents, unmappedParams } = require('../utils/templateParamMapping');
+const { contactVariables, renderVariables } = require('../utils/renderVariables');
 const { validateContactAttributeValue } = require('../utils/validate');
 
 // Node types that don't wait for a reply - after executing, the engine
@@ -163,15 +164,21 @@ function normalizeKeyword(s) {
   return (s || '').trim().toLowerCase();
 }
 
-// The one placeholder the flow editor's Send Text/Send Buttons fields
-// advertise (see FlowNodeCard.jsx's "Hi {{customer_name}}, …" placeholder)
-// - unlike send_template's configurable paramMappings, this is a fixed,
-// always-on substitution over free text, not something authored per node.
-// contact.name is never null in practice (contactsRepo.upsertByPhone
-// defaults it to the phone number when Meta doesn't supply a display name),
-// but falls back to '' here rather than leaving the literal token in place.
+// {{variables}} in a step's text: utils/renderVariables.js (fix plan A4).
+// executeNode loads the contact's field values once per step (withVariables);
+// without them only {{customer_name}} / {{customer_phone}} are known.
 function renderBody(body, contact) {
-  return (body || '').replace(/\{\{\s*customer_name\s*\}\}/g, contact.name || '');
+  return renderVariables(body, contact?.variables || contactVariables(contact), contact);
+}
+
+async function withVariables(db, clientId, contact) {
+  if (!contact) return contact;
+  const attributes = contact.id ? await contactAttributeValuesRepo.listForContact(db, clientId, contact.id) : [];
+  return {
+    ...contact,
+    variables: contactVariables(contact, attributes),
+    attributeValues: Object.fromEntries(attributes.map((a) => [a.attributeId, a.value])),
+  };
 }
 
 // Pure - no DB, no network - deliberately, so it's unit-testable the same
@@ -369,6 +376,7 @@ async function notifyTeam(db, clientId, contact, chat, node) {
 // catches and turns into a 'stalled' state - a safe failure (nothing sent,
 // nothing silently skipped), not a crash.
 async function executeNode(db, clientId, contact, chat, node) {
+  contact = await withVariables(db, clientId, contact);
   if (node.type === 'send_text' || node.type === 'capture_reply') {
     // capture_reply's send side is identical to send_text - it's the SAME
     // prompt-then-wait shape, the only difference is what happens to the
@@ -447,7 +455,9 @@ async function executeSendTemplate(db, clientId, contact, chat, node) {
     // rejects), not a crash - better than a vague Meta-side rejection later.
     throw new Error(`Template "${node.config.templateName}" not found locally - cannot determine its real approved language to send correctly.`);
   }
-  const templateComponents = buildTemplateComponents(template, resolveParamValues(node.config.paramMappings, contact));
+  const missing = unmappedParams(template, node.config.paramMappings);
+  if (missing.length) throw new Error(`Template "${template.name}" has no value for {{${missing.join('}}, {{')}}}. Open this step and choose where each one comes from.`);
+  const templateComponents = buildTemplateComponents(template, resolveParamValues(node.config.paramMappings, contact, contact?.attributeValues));
   await messagingService.sendChatMessage(db, clientId, chat, {
     type: 'template',
     templateName: node.config.templateName,
@@ -1113,6 +1123,6 @@ async function evaluateSafely(db, clientId, contact, chat, msg, inboundBody) {
 
 module.exports = {
   evaluate, evaluateSafely, evaluateInstagram, agentMayAnswer, startFlow, advanceDueNode, subjectOf,
-  normalizeInboundEvent, resolveInboundEdge, dueEdgeType, isEdgeTypeLegalForNode, renderBody,
+  normalizeInboundEvent, resolveInboundEdge, dueEdgeType, isEdgeTypeLegalForNode, renderBody, withVariables,
   captureReply, submittedFormId, executeAction, notifyTeam, TAG_FIELD_ACTIONS, runToRest, MAX_STEPS_PER_RUN,
 };

@@ -17,6 +17,44 @@ const sequencesRepo = require('../repositories/sequencesRepo');
 const { checkHttpConfig } = require('../utils/flowHttp');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
+const { unknownVariables, variablesIn, keyOf, BUILT_IN } = require('../utils/renderVariables');
+const { unmappedParams } = require('../utils/templateParamMapping');
+
+// Every text a step sends or saves that can hold {{variables}} (fix plan A4).
+function variableTexts(node) {
+  const c = node.config || {};
+  if (node.type === 'notify_team') return [c.message];
+  if (node.type === 'send_media') return [c.caption];
+  if (node.type === 'action') return c.kind === 'set_field' ? [c.value] : [];
+  return [c.body];
+}
+
+// {{names}} that are not built in and not a contact field; and a variable
+// saved into a number / yes-no / date field that isn't a field of that type.
+// The field list is read only when a name isn't built in.
+async function variableIssues(db, clientId, node, attributeList) {
+  const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
+  const out = [];
+  const keys = variableTexts(node).flatMap(variablesIn);
+  const custom = keys.some((k) => !BUILT_IN.includes(k));
+  const attributes = custom ? await attributeList() : [];
+  const unknown = [...new Set(variableTexts(node).flatMap((text) => unknownVariables(text, attributes.map((a) => a.name))))];
+  if (unknown.length) {
+    out.push(issue('unknown_variable', `{{${unknown.join('}}, {{')}}} is not a contact field. Use {{customer_name}}, {{customer_phone}} or the name of a contact field.`));
+  }
+  const c = node.config || {};
+  if (node.type === 'action' && c.kind === 'set_field' && variablesIn(c.value).length && c.attribute_id) {
+    const target = await contactAttributesRepo.findById(db, clientId, c.attribute_id);
+    if (target && target.type !== 'text') {
+      const byKey = new Map(attributes.map((a) => [keyOf(a.name), a]));
+      const only = String(c.value).trim().match(/^\{\{[^{}]*\}\}$/) ? byKey.get(variablesIn(c.value)[0]) : null;
+      if (!only || only.type !== target.type) {
+        out.push(issue('action_value_variable_type', `"${target.name}" holds a ${target.type}; fill it only from another ${target.type} field.`));
+      }
+    }
+  }
+  return out;
+}
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -174,6 +212,8 @@ async function aiStepIssues(db, clientId, node, outgoing) {
 async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
   const issues = [];
   let lookups = null; // tags + contact fields, loaded once if a condition needs them
+  let attributes = null;
+  const attributeList = async () => (attributes ??= await contactAttributesRepo.list(db, clientId));
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
   const edgesByFromNode = new Map();
   for (const edge of edges) {
@@ -235,6 +275,19 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
             message: `Template "${templateName}" is ${template.status}, not approved - Meta will reject sends using it.`,
           });
         }
+        if (template) {
+          // Also after the template is edited to add a variable (A4).
+          const missing = unmappedParams(template, node.config?.paramMappings);
+          if (missing.length) {
+            issues.push({ nodeId: node.id, edgeId: null, code: 'template_param_unmapped', message: `Choose a value for {{${missing.join('}}, {{')}}} in template "${templateName}".` });
+          }
+          const byField = Object.entries(node.config?.paramMappings || {}).filter(([, m]) => m?.source === 'contact_attribute' && m.attributeId);
+          const fieldIds = byField.length ? new Set((await attributeList()).map((a) => a.id)) : null;
+          const gone = byField.filter(([, m]) => !fieldIds.has(m.attributeId)).map(([n]) => n);
+          if (gone.length) {
+            issues.push({ nodeId: node.id, edgeId: null, code: 'template_param_field_missing', message: `The contact field used for {{${gone.join('}}, {{')}}} no longer exists.` });
+          }
+        }
       }
     }
 
@@ -262,6 +315,7 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
+    if (variableTexts(node).some((text) => variablesIn(text).length)) issues.push(...(await variableIssues(db, clientId, node, attributeList)));
     if (node.type === 'ai_step' && channel !== 'instagram') issues.push(...(await aiStepIssues(db, clientId, node, outgoing)));
     issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id, channel)));
     issues.push(...channelIssues(node, channel));

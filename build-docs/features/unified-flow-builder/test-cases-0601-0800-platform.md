@@ -67,7 +67,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0629 | Same with async 131026 undeliverable. | Same. | Fails | MW:619-625 | Same. |
 | TC-0630 | Sync 131047 on a text step. | Stops with reason. | Survives (stall) | MS:420-432 | - |
 | TC-0631 | 131051 unsupported type. | Stops. | Survives (stall) | FE:594-599 | - |
-| TC-0632 | Template with `{{vars}}` from contact fields sends blank -> 132000. | Real values sent. | Fails | FE:438-441 | Pass attribute values; editor variable mapping (bugs 1-2). |
+| TC-0632 | Template with `{{vars}}` from contact fields sends blank -> 132000. | Real values sent. | Survives (fixed A4) | FE:438-441 | Pass attribute values; editor variable mapping (bugs 1-2). |
 | TC-0633 | 132001 template missing on Meta, row local. | Stops. | Survives (stall) | FE:594-599 | - |
 | TC-0634 | Template paused (132015). | Refused before send. | Survives | MS:82-104 | - |
 | TC-0635 | Template disabled (132016). | Refused before send. | Survives | MS:82-104 | - |

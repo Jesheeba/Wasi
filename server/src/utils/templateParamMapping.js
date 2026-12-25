@@ -7,6 +7,7 @@
 const metaClient = require('./metaClient');
 const { extractPlaceholders } = require('./templateParams');
 const { phoneOnly } = require('./waAddress');
+const { cleanParam } = require('./renderVariables');
 
 // Pure - no DB, no network (server/test/broadcastParamMapping.test.js).
 // `mappings` is { [paramName]: {source, field, attributeId, value} }, already
@@ -36,6 +37,8 @@ function resolveParamValues(mappings, contact, attributeValuesByAttributeId = {}
     } else if (mapping.source === 'static') {
       resolved[name] = mapping.value || '';
     }
+    // Meta refuses new lines, tabs and long runs of spaces (fix plan A4).
+    if (name in resolved) resolved[name] = cleanParam(resolved[name]);
   }
   return resolved;
 }
@@ -57,10 +60,43 @@ function buildTemplateComponents(template, paramValues) {
     if (headerNames.has(name)) headerValues[name] = value;
   }
 
+  // A URL button ending in {{1}} needs its own parameter: mapped as
+  // "button_<position>" (fix plan A4).
+  const buttonComponents = urlButtonParams(template)
+    .filter(({ name }) => paramValues[name])
+    .map(({ name, index }) => ({ type: 'button', sub_type: 'url', index: String(index), parameters: [{ type: 'text', text: paramValues[name] }] }));
+
   return [
     ...metaClient.buildNamedHeaderComponents(headerValues),
     ...metaClient.buildNamedBodyComponents(bodyValues),
+    ...buttonComponents,
   ];
+}
+
+function templateButtons(template) {
+  const b = template.buttons;
+  if (Array.isArray(b)) return b;
+  try { return JSON.parse(b || '[]') || []; } catch { return []; }
+}
+
+// URL buttons whose link has a {{...}} part.
+function urlButtonParams(template) {
+  return templateButtons(template)
+    .map((b, index) => ({ b, index }))
+    .filter(({ b }) => String(b?.type).toUpperCase() === 'URL' && /\{\{.*?\}\}/.test(b.url || ''))
+    .map(({ b, index }) => ({ name: `button_${index}`, index, text: b.text }));
+}
+
+// Parameters (body, header, URL buttons) with no mapping, or a static one left
+// empty. A flow step sending with one missing fails at Meta (131008).
+function unmappedParams(template, mappings = {}) {
+  const names = [...requiredParamNames(template), ...urlButtonParams(template).map((p) => p.name)];
+  return names.filter((n) => {
+    const m = mappings?.[n];
+    return !m || (m.source === 'static' && !cleanParam(m.value)) || (m.source === 'contact_attribute' && !m.attributeId)
+      || (m.source === 'contact_field' && !['name', 'phone'].includes(m.field))
+      || !['static', 'contact_attribute', 'contact_field'].includes(m.source);
+  });
 }
 
 // Every {{param}} in the template's body, plus its header if it's a TEXT
@@ -76,4 +112,4 @@ function requiredParamNames(template) {
   return [...new Set(names)];
 }
 
-module.exports = { resolveParamValues, buildTemplateComponents, requiredParamNames };
+module.exports = { resolveParamValues, buildTemplateComponents, requiredParamNames, urlButtonParams, unmappedParams };

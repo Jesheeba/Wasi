@@ -39,6 +39,12 @@
   `chatsRepo.personActed` (assign/resolve), `markAgentReplyNonFatal` (inbox reply), `insertEcho`; Instagram from the human
   send and from echoes. An Instagram echo is "a person" only if no `ig_sends.provider_id` matches it after 5 s
   (our own sends echo too). `*` skips when `humanActivity.isHumanActive`. Hand off = end of run.
+- A4: one renderer, `utils/renderVariables.js`; `flowEngine.withVariables` loads field values once per step.
+  An unknown {{name}} renders '' at run time and is a go-live issue (`unknown_variable`); "{{ }}" stays as typed.
+  {{customer_name}} with no fallback keeps the old behaviour (the phone when Meta gave no name). Template URL
+  button params are mapped as `button_<position>`; `unmappedParams` refuses a send with any parameter missing
+  (flows only; broadcasts unchanged). The visual editor has no mapping UI yet: its templates with variables are
+  blocked until the step is added again from the List view (no step editing there either).
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

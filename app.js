@@ -5755,13 +5755,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (template.header_type === 'TEXT' && template.header_content) {
       extractTemplateParams(template.header_content).forEach(p => { if (!params.includes(p)) params.push(p); });
     }
-    if (!params.length) { container.innerHTML = '<div class="fs-label text-muted">This template has no parameters.</div>'; return; }
-    container.innerHTML = params.map(p => `
+    // A URL button ending in {{1}} needs a value too (fix plan A4).
+    const buttons = Array.isArray(template.buttons) ? template.buttons : [];
+    const rows = params.map(p => ({ param: p, label: `{{${p}}}` }));
+    buttons.forEach((btn, i) => {
+      if (String(btn?.type).toUpperCase() === 'URL' && /\{\{.*?\}\}/.test(btn.url || '')) rows.push({ param: `button_${i}`, label: `Link button "${btn.text || i + 1}"` });
+    });
+    if (!rows.length) { container.innerHTML = '<div class="fs-label text-muted">This template has no parameters.</div>'; return; }
+    container.innerHTML = rows.map(({ param: p, label }) => `
       <div class="form-group param-map-row" data-param="${escapeHtml(p)}">
-        <label class="form-label">{{${escapeHtml(p)}}}</label>
+        <label class="form-label">${escapeHtml(label)}</label>
         <select class="form-input param-map-source">
           <option value="contact_field:name">Contact Name</option>
           <option value="contact_field:phone">Contact Phone</option>
+          ${(state.contactAttributes || []).map(a => `<option value="contact_attribute:${escapeHtml(a.id)}">Field: ${escapeHtml(a.name)}</option>`).join('')}
           <option value="static">Static Value</option>
         </select>
         <input type="text" class="form-input param-map-static-value mt-2" placeholder="Value" style="display: none;" />
@@ -5831,6 +5838,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const sourceVal = row.querySelector('.param-map-source').value;
         if (sourceVal === 'static') {
           paramMappings[param] = { source: 'static', value: row.querySelector('.param-map-static-value').value.trim() };
+        } else if (sourceVal.startsWith('contact_attribute:')) {
+          paramMappings[param] = { source: 'contact_attribute', attributeId: sourceVal.split(':')[1] };
         } else {
           const [, field] = sourceVal.split(':');
           paramMappings[param] = { source: 'contact_field', field };

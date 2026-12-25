@@ -142,7 +142,8 @@ const textOnlyFirst = (type) => new Error(`A comment's private reply can only be
 
 async function executeNode(db, clientId, contact, chat, node) {
   const c = node.config || {};
-  const body = (text) => flowEngine.renderBody(text, contact);
+  const filled = await flowEngine.withVariables(db, clientId, contact);
+  const body = (text) => flowEngine.renderBody(text, filled);
 
   if (node.type === 'send_text' || node.type === 'capture_reply' || node.type === 'ask_whatsapp_number') {
     const event = takeStartEvent(chat);

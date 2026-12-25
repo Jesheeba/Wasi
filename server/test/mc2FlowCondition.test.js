@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 // No DB here: the run-still-going check before each step (automation-fix-plan.md A1) answers yes.
 require('../src/repositories/contactFlowStateRepo').isRunning = async () => true;
+// fix plan A4: steps read the contact's field values; this fake db has none.
+require('../src/repositories/contactAttributeValuesRepo').listForContact = async () => [];
 const { evaluateCondition, checkConditionConfig } = require('../src/utils/flowCondition');
 const flowEngine = require('../src/services/flowEngine');
 const { validateFlow } = require('../src/services/flowValidation');
