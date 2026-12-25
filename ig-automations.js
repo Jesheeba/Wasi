@@ -64,6 +64,7 @@ const isAny = (s) => (s?.words || []).includes('*');
 const sameWords = (a, b) => a.length === b.length && a.every((w, i) => fold(w) === fold(b[i]));
 // "Also when someone sends the same word as a message": both starts carry the same words.
 function mirrored(doc) {
+  if (doc.starts.length !== 2) return false;
   const c = doc.starts[startIndex(doc, 'comment')]; const m = doc.starts[startIndex(doc, 'dm')];
   return Boolean(c && m && !isAny(c) && sameWords(c.words, m.words));
 }
@@ -145,6 +146,7 @@ function setKind(d, kind) {
   if (old) {
     Object.assign(doc, { steps: old.steps, edges: old.edges, entry: old.entry });
     stepOf(doc, doc.entry).config.body = body;
+    giveLateFiles(d, doc);
   } else if (kind === 'choices') {
     writeChoices(doc, newStep('send_interactive_buttons', { body, buttons: [newButton(), newButton()] }), [newStep('send_text', { body: '' }), newStep('send_text', { body: '' })]);
   } else {
@@ -153,6 +155,9 @@ function setKind(d, kind) {
   }
   fitText(doc);
 }
+
+// Files that arrived while their step was not in the document (another kind chosen, or undone).
+const giveLateFiles = ({ late }, doc) => doc.steps.forEach((s) => { if (late.has(s.id) && !s.config.file_id) s.config.file_id = late.get(s.id); });
 
 // The most messages one person can get, the reply under the comment included.
 function maxSends(doc) {
@@ -182,7 +187,8 @@ function newDoc(kind, mediaId, name) {
 // ------------------------------------------------------------------ state
 let H; // helpers from app.js
 let root; let dlg; let menuBox;
-const S = { view: 'list', filter: 'all', accounts: [], list: null, runs: [], listError: null, sending: null, media: null, mediaError: null, settings: null, changing: false, seq: 0 };
+const S = { view: 'list', filter: 'all', accounts: [], list: null, runs: [], listError: null, sending: null, media: null, mediaError: null, settings: null, changing: null, seq: 0 }; // changing: the start that gets another post
+const changing = () => S.changing !== null;
 let d = null; // the open automation
 const esc = (v) => H.esc(v);
 const readOnly = () => H.isAgent();
@@ -299,16 +305,16 @@ function pickHtml() {
   const others = (S.list || []).filter((a) => a.status !== 'paused' && a.id !== d?.id).sort((a, b) => isOn(b.status) - isOn(a.status)); // the ones that answer now first
   const used = (id) => others.find((a) => a.starts.some((t) => t.kind === 'comment' && t.mediaId === id));
   let posts;
-  if (S.mediaError) posts = `<div class="iga-note iga-note-bad iga-wide" role="alert">${ic('warn')}<div class="iga-grow"><b>Your posts could not be loaded.</b>${S.changing ? '' : ' The other choices still work.'}</div><button type="button" class="btn-secondary btn-auto" data-act="retry-media">Try again</button></div>`;
+  if (S.mediaError) posts = `<div class="iga-note iga-note-bad iga-wide" role="alert">${ic('warn')}<div class="iga-grow"><b>Your posts could not be loaded.</b>${changing() ? '' : ' The other choices still work.'}</div><button type="button" class="btn-secondary btn-auto" data-act="retry-media">Try again</button></div>`;
   else if (!S.media) posts = `<span class="sr-only" role="status">Loading your posts</span>${'<div class="iga-post" aria-hidden="true"><span class="skeleton iga-sk-post"></span></div>'.repeat(5)}`;
   else {
     posts = S.media.map((m) => `<button type="button" class="iga-post" data-act="pick" data-id="${esc(m.id)}">${thumb('comment', m.id)}<span class="iga-post-text"><b>${esc(clip(caption(m), 70))}</b>
       <span class="iga-small">${[m.type === 'VIDEO' ? 'Reel' : '', m.at ? ago(m.at) : ''].filter(Boolean).join(', ')}</span>${used(m.id) ? `<span class="iga-has">Has: ${esc(used(m.id).name)}</span>` : ''}</span></button>`).join('');
   }
-  return `<div class="iga-head"><button type="button" class="icon-btn" data-act="list" aria-label="${S.changing ? 'Back, keep the post' : 'Back to automations'}">${ic('back')}</button>
+  return `<div class="iga-head"><button type="button" class="icon-btn" data-act="list" aria-label="${changing() ? 'Back, keep the post' : 'Back to automations'}">${ic('back')}</button>
       <div class="iga-grow"><h2 class="iga-title" id="iga-h" tabindex="-1">Which post is it for?</h2><p class="text-muted">Wasi will answer the comments on it.</p></div></div>
     <div class="iga-posts">${posts}<button type="button" class="iga-post iga-post-any" data-act="pick" data-id="">${thumb('comment')}<span class="iga-post-text"><b>Any post</b><span class="iga-small">Also the ones you post later</span></span></button></div>
-    ${S.changing ? '' : `<h3 class="iga-h3">Not about a post?</h3><div class="iga-other">${[
+    ${changing() ? '' : `<h3 class="iga-h3">Not about a post?</h3><div class="iga-other">${[
       ['dm', 'msg', 'A word in a message', 'Someone writes "price" to you'], ['story', 'story', 'A reply to your story', 'Any story, any words or some'], ['story_mention', 'story', 'A mention in their story', 'Someone shares your shop'],
     ].map(([k, i, l, s]) => `<button type="button" data-act="pickother" data-v="${k}">${ic(i)}<span><b>${l}</b><span class="iga-small">${s}</span></span></button>`).join('')}</div>`}`;
 }
@@ -329,7 +335,7 @@ function whereOf(p) {
 function fieldOf(p) {
   const { doc } = d;
   if (p.start !== undefined) {
-    if (['public_reply_empty', 'one_public_reply'].includes(p.code) || (p.code === 'unknown_variable' && !p.stepId)) return 'pub:0';
+    if (['public_reply_empty', 'one_public_reply'].includes(p.code) || (p.code === 'unknown_variable' && !p.stepId)) return `pub:${p.start}:0`;
     if (!['no_words', 'stop_word', 'any_with_words', 'any_comment', 'same_word'].includes(p.code)) return null;
     return `words:${mirrored(doc) ? startIndex(doc, 'comment') : p.start}`;
   }
@@ -389,6 +395,9 @@ function wordHint(t) {
   return `Starts on ${t.words.map((w) => `"${esc(w)}"`).join(' or ')}. Capital letters do not matter.`;
 }
 const wordsField = (i, label) => field({ key: `words:${i}`, label, value: d.raw[i] ?? d.doc.starts[i].words.filter((w) => w !== '*').join(', '), ph: 'price, menu', hint: `<span data-words="${i}">${wordHint(d.doc.starts[i])}</span>` });
+// " 2" when several starts are about comments, so that every control says which one it is for.
+const commentStarts = () => d.doc.starts.map((t, i) => [t, i]).filter(([t]) => t.kind === 'comment');
+const numberOf = (i) => { const all = commentStarts(); return all.length > 1 ? ` ${all.findIndex(([, x]) => x === i) + 1}` : ''; };
 function startHtml() {
   const { doc } = d;
   const c = startIndex(doc, 'comment'); const m = startIndex(doc, 'dm');
@@ -396,22 +405,22 @@ function startHtml() {
     const any = isAny(t);
     if (t.kind === 'comment') {
       const p = post(t.mediaId);
-      return `<div class="iga-postline">${thumb('comment', t.mediaId)}<div class="iga-grow"><b>${!t.mediaId ? 'Any post' : p ? esc(clip(caption(p), 90)) : 'One post'}</b><p class="iga-small">${!t.mediaId ? 'Also the ones you post later' : p?.at ? ago(p.at) : ''}</p></div>
-          ${readOnly() ? '' : '<button type="button" class="btn-secondary btn-auto" data-act="changepost">Change<span class="sr-only"> the post</span></button>'}</div>
-        ${any ? '' : wordsField(i, 'Words in the comment')}${tick(`any:${i}`, any, 'Any comment, whatever they write')}
-        ${doc.starts.length === 1 || m >= 0 ? tick('alsodm', m >= 0, any ? 'Also when someone sends a word as a message' : 'Also when someone sends the same word as a message') : ''}`;
+      return `${numberOf(i) && `<p><b>Post${numberOf(i)}</b></p>`}<div class="iga-postline">${thumb('comment', t.mediaId)}<div class="iga-grow"><b>${!t.mediaId ? 'Any post' : p ? esc(clip(caption(p), 90)) : 'One post'}</b><p class="iga-small">${!t.mediaId ? 'Also the ones you post later' : p?.at ? ago(p.at) : ''}</p></div>
+          ${readOnly() ? '' : `<button type="button" class="btn-secondary btn-auto" data-act="changepost" data-i="${i}">Change<span class="sr-only"> the post${numberOf(i)}</span></button>`}</div>
+        ${any ? '' : wordsField(i, `Words in the comment${numberOf(i) && ` on post${numberOf(i)}`}`)}${tick(`any:${i}`, any, `Any comment${numberOf(i) && ` on post${numberOf(i)}`}, whatever they write`)}
+        ${doc.starts.length === 1 || (m >= 0 && doc.starts.length === 2) ? tick('alsodm', m >= 0, any ? 'Also when someone sends a word as a message' : 'Also when someone sends the same word as a message') : ''}`;
     }
     if (t.kind === 'dm') return c >= 0 && mirrored(doc) ? '' : `${any ? '' : wordsField(i, 'Words in the message')}${tick(`any:${i}`, any, 'Any message, when nothing else answers it (once a day for each person)')}`;
     if (t.kind === 'story') return `${any ? '' : wordsField(i, 'Words in the reply')}${tick(`any:${i}`, any, 'Any reply to any story')}`;
     return '<p class="text-muted">Someone mentions you in their story. This works for public accounts.</p>';
   }).join('');
 }
-function publicHtml() {
-  const t = d.doc.starts[startIndex(d.doc, 'comment')].publicReply;
-  return `${toggle('pub', t.on, 'Reply under the comment')}${t.on ? `${t.texts.map((x, i) => `<div class="iga-with-x">${field({ key: `pub:${i}`, label: `Public reply, version ${i + 1}`, labelHidden: true, value: shownText(x), area: 'one', max: 2200 })}
-      ${t.texts.length > 1 && !readOnly() ? `<button type="button" class="icon-btn" data-act="delpub" data-i="${i}" aria-label="Remove version ${i + 1}">${ic('x')}</button>` : ''}</div>`).join('')}
-    <div class="iga-under"><span class="form-hint">Wasi takes turns with these. It posts one only after the private message is delivered.</span>${t.texts.length < 10 && !readOnly() ? '<button type="button" class="iga-link" data-act="addpub">Add another version</button>' : ''}</div>` : ''}`;
-}
+const publicHtml = () => commentStarts().map(([{ publicReply: t }, n]) => {
+  const on = numberOf(n) && ` on post${numberOf(n)}`;
+  return `${toggle(`pub:${n}`, t.on, `Reply under the comment${on}`)}${t.on ? `${(t.texts.length ? t.texts : ['']).map((x, i) => `<div class="iga-with-x">${field({ key: `pub:${n}:${i}`, label: `Public reply${on}, version ${i + 1}`, labelHidden: true, value: shownText(x), area: 'one', max: 2200 })}
+      ${t.texts.length > 1 && !readOnly() ? `<button type="button" class="icon-btn" data-act="delpub" data-i="${n}" data-v="${i}" aria-label="Remove version ${i + 1}${on}">${ic('x')}</button>` : ''}</div>`).join('')}
+    <div class="iga-under"><span class="form-hint">Wasi takes turns with these. It posts one only after the private message is delivered.</span>${t.texts.length < 10 && !readOnly() ? `<button type="button" class="iga-link" data-act="addpub" data-i="${n}">Add another version<span class="sr-only">${on}</span></button>` : ''}</div>` : ''}`;
+}).join('');
 const WAIT = (comment) => `<div class="iga-band"><span><b>Wasi waits for their answer</b>${comment ? 'Instagram allows one message per comment. When they answer, you can chat for 24 hours.' : 'You can send more for 24 hours after each answer.'}</span></div>`;
 function nextHtml(q, comment) {
   const { doc } = d;
@@ -469,10 +478,13 @@ function limitText() {
 const SAVE_TEXT = { saved: 'Saved', saving: 'Saving...', offline: 'Not saved. Trying again...', refused: 'Not saved', conflict: 'Not saved', gone: 'Not saved' };
 const hasNews = () => d.view.status === 'draft' || d.view.hasUnpublishedChanges || d.saved !== d.rev;
 const wantsLive = () => (d.kind === 'rule' ? d.saved !== d.rev : hasNews());
-const canGoLive = () => !['offline', 'conflict', 'gone', 'refused'].includes(d.state) && !d.uploads.size && !d.going;
+const canGoLive = () => !['offline', 'conflict', 'gone', 'refused'].includes(d.state) && !uploading() && !d.going;
+// Files of steps that are not in the document any more hold nothing back.
+const uploading = () => [...d.uploads.keys()].some((id) => stepOf(d.doc, id));
 const goLabel = () => (['draft', 'paused'].includes(d.view.status) ? 'Go live' : 'Publish changes');
 const canPause = () => d.kind === 'automation' && isOn(d.view.status) && !wantsLive();
 function statusNote() {
+  if (d.notLive) return `<div class="iga-note iga-note-bad" role="alert">${ic('warn')}<div class="iga-grow"><b>${d.view.status === 'draft' ? 'It did not go live.' : 'That did not go through.'}</b> ${esc(d.notLive)}</div></div>`;
   if (d.state === 'conflict') return `<div class="iga-note iga-note-bad" role="alert">${ic('warn')}<div class="iga-grow"><b>This was changed somewhere else.</b> Your last change was not saved.</div><button type="button" class="btn-secondary btn-auto" data-act="reload">Load the new version</button></div>`;
   if (d.state === 'gone') return `<div class="iga-note iga-note-bad" role="alert">${ic('warn')}<div class="iga-grow"><b>This automation was deleted.</b> Nothing you change here is saved.</div></div>`;
   if (d.state === 'refused') return `<div class="iga-note iga-note-bad" role="alert">${ic('warn')}<div class="iga-grow"><b>Not saved.</b> ${esc(d.message || '')}</div></div>`;
@@ -532,6 +544,7 @@ const openingHtml = () => (d.error ? `<div class="iga-page"><div class="empty-st
 const EXAMPLE = 'nila.reads';
 const seen = (t) => esc(fill(t, EXAMPLE));
 const written = (s) => `${s.config.body || ''}${s.type === 'send_interactive_buttons' ? `\n\n${buttonsOf(s).map((b) => b.title || '...').join(' / ')}` : ''}`;
+const shownButtons = (s) => buttonsOf(s).map((b) => ({ ...b, title: fill(b.title, EXAMPLE) }));
 function bubble(s) {
   if (s.type === 'send_media') return `<div class="iga-b"><span class="iga-b-file">${ic('file')}${esc(fileName(s) || (s.config.media_url ? 'A file' : 'Your file'))}</span></div>${String(s.config.caption || '').trim() ? `<div class="iga-b">${seen(s.config.caption)}</div>` : ''}`;
   return String(s.config.body || '').trim() ? `<div class="iga-b">${seen(written(s))}</div>` : '<div class="iga-b iga-b-blank">Your message shows here</div>';
@@ -618,7 +631,7 @@ function derived() {
 // ------------------------------------------------------------------ opening, changing, saving
 let keys = 0;
 function openWith({ id = null, kind = 'automation', view = null, doc = null, error = null }) {
-  d = { key: `#${++keys}`, id, kind, view: view || { status: 'draft', problems: [], advice: [] }, doc, files: view?.files || {}, error, rev: 0, saved: 0, state: 'saved', undo: [], redo: [], tag: '', raw: {}, stash: {}, uploads: new Map(), quiet: new Set(), shown: false, live: null, going: false, left: null, missedOpen: false };
+  d = { key: `#${++keys}`, id, kind, view: view || { status: 'draft', problems: [], advice: [] }, doc, files: view?.files || {}, error, rev: 0, saved: 0, state: 'saved', undo: [], redo: [], tag: '', raw: [], kept: [], stash: {}, uploads: new Map(), late: new Map(), newId: uid(), sent: new Map(), quiet: new Set(), shown: false, live: null, going: false, left: null, missedOpen: false, unsure: null, notLive: '' };
   S.view = 'detail';
   return d;
 }
@@ -660,13 +673,17 @@ function snap(tag = '') {
 function restore(from, to) {
   if (!d?.doc || !d[from].length) return;
   d[to].push(pack());
+  const was = quickOf(d.doc); const { steps, edges, entry } = d.doc;
   d.doc = JSON.parse(d[from].pop());
-  Object.assign(d, { tag: '', raw: {} });
+  giveLateFiles(d, d.doc);
+  // Choosing the undone kind again brings it back, as it was before the first Undo.
+  if (was && was.kind !== quickOf(d.doc)?.kind) d.stash[was.kind] = (from === 'undo' && d.redo.map((x) => JSON.parse(x)).find((x) => quickOf(x)?.kind === was.kind)) || { steps, edges, entry };
+  Object.assign(d, { tag: '', raw: [] });
   changed();
   render();
 }
 function changed() {
-  d.rev += 1; d.live = null;
+  d.rev += 1; d.live = null; d.notLive = '';
   if (['conflict', 'gone'].includes(d.state)) return;
   if (d.state !== 'offline') d.state = 'saving';
   clearTimeout(d.timer);
@@ -679,6 +696,29 @@ function change(fn, focus) { snap(); fn(d.doc); changed(); render(focus); }
 function takeView(me, view) {
   me.id = view.id; me.kind = 'automation'; me.view = view; me.files = { ...me.files, ...view.files }; me.quiet.clear();
 }
+// No answer: nobody knows whether the server did it.
+const lost = (err) => (!err.status || err.status >= 500) && !err.isAuthError && !err.isSuspendedError && !err.isApiOnlyError;
+// The view shows what `me.unsure` asked for: that version went live.
+const wentLive = (me, view) => Boolean(me.unsure && view.publishedAt && view.publishedAt !== me.unsure.publishedAt && view.version === me.unsure.version + 1 && !view.hasUnpublishedChanges);
+// One request to save. Returns the view and the `rev` it holds: after a lost answer that can be
+// an earlier one of ours. No rev: somebody else's.
+async function sendDoc(me) {
+  const saveId = uid();
+  me.sent.set(saveId, me.rev);
+  const body = JSON.stringify({ doc: me.doc, saveId, ...(me.id && me.kind === 'automation' ? { version: me.view.version } : { id: me.newId }) });
+  let view;
+  try {
+    view = me.kind === 'rule' ? await api(`/rule/${encodeURIComponent(me.id)}/convert`, { method: 'POST', body })
+      : me.id ? await api(`/${encodeURIComponent(me.id)}`, { method: 'PUT', body }) : await api('', { method: 'POST', body });
+  } catch (err) {
+    if (err.body?.code !== 'version_conflict' || !(me.sent.size > 1 || me.unsure)) throw err;
+    view = await api(`/${encodeURIComponent(me.id)}`);
+  }
+  if (me.sent.has(view.saveId)) return [view, me.sent.get(view.saveId)];
+  if (!wentLive(me, view)) return [view];
+  me.doc.starts.forEach((s, i) => { if (!s.id && view.doc.starts[i]?.kind === s.kind) s.id = view.doc.starts[i].id; });
+  return [view, me.unsure.rev];
+}
 // One save at a time; what was changed meanwhile goes with the next one. True when all is saved.
 function save() {
   const me = d;
@@ -688,21 +728,20 @@ function save() {
   if (['conflict', 'gone'].includes(me.state)) return Promise.resolve(false);
   me.running = (async () => {
     while (me.saved !== me.rev) {
-      const { rev } = me;
-      const body = JSON.stringify({ doc: me.doc, ...(me.id && me.kind === 'automation' && { version: me.view.version }) });
       try {
-        const view = me.kind === 'rule' ? await api(`/rule/${encodeURIComponent(me.id)}/convert`, { method: 'POST', body })
-          : me.id ? await api(`/${encodeURIComponent(me.id)}`, { method: 'PUT', body }) : await api('', { method: 'POST', body });
+        const [view, rev] = await sendDoc(me);
+        if (rev === undefined) { Object.assign(me, { state: 'conflict', id: view.id, kind: 'automation' }); return false; }
+        me.sent.clear(); me.unsure = null;
         me.saved = rev;
         takeView(me, view);
         me.state = me.saved === me.rev ? 'saved' : 'saving';
       } catch (err) {
         const { status } = err;
-        if (!status || status >= 500 || status === 429) { me.state = 'offline'; me.timer = setTimeout(() => { if (d === me) save(); }, RETRY_MS); }
+        if (lost(err) || status === 429) { me.state = 'offline'; me.timer = setTimeout(() => { if (d === me) save(); }, RETRY_MS); }
         else if (status === 409 && err.body?.code === 'version_conflict') me.state = 'conflict';
         else if (status === 409 && err.body?.automationId) Object.assign(me, { state: 'conflict', id: err.body.automationId, kind: 'automation' }); // somebody else started on the same rule
         else if (status === 404) me.state = 'gone';
-        else { me.state = 'refused'; me.message = (err.body?.details || []).map((t) => String(t).replace(/^[\w.]+:\s*/, '')).join(' ') || err.message; }
+        else { me.state = 'refused'; me.message = (err.body?.details || []).map((t) => String(t).replace(/^[\w.]+:\s*/, '')).join(' ') || err.message; } // also: signed out, or the account was stopped (the app shows that)
         return false;
       } finally { if (d === me) derived(); }
     }
@@ -720,7 +759,8 @@ async function upload(stepId, picked) {
     const file = await H.authFetch('/api/instagram/files', { method: 'POST', body, timeoutMs: 180_000 });
     me.files[file.id] = file;
     me.uploads.delete(stepId);
-    if (d !== me || !stepOf(me.doc, stepId)) return;
+    if (d !== me) return;
+    if (!stepOf(me.doc, stepId)) { me.late.set(stepId, file.id); derived(); return; }
     change((doc) => { const c = stepOf(doc, stepId).config; c.file_id = file.id; delete c.media_type; });
   } catch (err) {
     me.uploads.delete(stepId);
@@ -732,17 +772,24 @@ async function upload(stepId, picked) {
 function toList(focus) {
   const last = d?.view.status === 'draft' && d.view.fromRuleId ? d.view.fromRuleId : d?.id; // its row is the rule's
   clearTimeout(d?.timer);
-  d = null; S.view = 'list'; S.changing = false; S.list = S.list || null;
+  d = null; S.view = 'list'; S.changing = null; S.list = S.list || null;
   const row = !focus && last ? `[data-act="open"][data-id="${last}"]` : null;
   render(row || '#iga-h');
   loadList(row);
 }
 async function leave() {
-  if (d?.doc && d.saved !== d.rev && !(await save())) {
-    H.showConfirm({ title: 'Leave without saving?', confirmLabel: 'Leave', body: 'Your last change is not saved.', onConfirm: () => toList() });
+  const busy = d?.doc && uploading();
+  if (!(await finish())) {
+    H.showConfirm({ title: 'Leave without saving?', confirmLabel: 'Leave', body: busy ? 'Your file is still uploading. If you leave now, it is not added.' : 'Your last change is not saved.', onConfirm: () => toList() });
     return;
   }
   toList();
+}
+// Before this page is left, also by logging out: false when something would be lost.
+async function finish() {
+  if (!d?.doc) return true;
+  const ok = d.saved === d.rev || await Promise.race([save(), new Promise((r) => { setTimeout(r, 10_000, false); })]);
+  return ok && !(d?.doc && uploading());
 }
 
 // ------------------------------------------------------------------ dialogs
@@ -831,8 +878,7 @@ function showChecks(problems) {
 // --- Go live
 async function goLive() {
   const me = d;
-  me.shown = true;
-  me.going = true; derived();
+  Object.assign(me, { shown: true, going: true, notLive: '' }); derived();
   const ok = await save();
   me.going = false;
   if (d !== me) return;
@@ -847,7 +893,7 @@ async function goLive() {
   me.ruleSeen = moved ? me.view.fromRuleVersion : undefined; // only with the notice in this dialog: else the server refuses, and the notice comes then
   const old = first && me.view.fromRuleId && ((S.list || []).find((a) => a.kind === 'rule' && a.id === me.view.fromRuleId) || {});
   const c = me.doc.starts[startIndex(me.doc, 'comment')];
-  me.past = first && c?.mediaId ? { on: false, off: new Set(), data: null, error: null } : null;
+  me.past = first && me.doc.starts.some((s) => s.kind === 'comment' && s.mediaId && s.enabled !== false) ? { on: false, off: new Set(), data: null, error: null } : null;
   dialog({
     title: again ? 'Publish your changes?' : 'Ready to go live?',
     body: `<p class="iga-sum">${esc(sentence(me.doc.starts, sendsOf(me.doc)))}</p>
@@ -888,7 +934,7 @@ function pastHtml({ data, error, on, off, alone }) {
       ${on && n && data.pace ? `<p class="iga-small">They go out slowly, at most ${many(data.pace.perHour, 'message')} an hour, so there is room for new comments.${data.estimate?.hours > 1 ? ` For everybody this takes about ${many(Math.ceil(data.estimate.hours), 'hour')}.` : ''}${willExpire ? ` ${many(willExpire, 'comment')} will be older than 7 days before their turn and get nothing.` : ''}</p>` : ''}</div>
     ${!nobody ? `<ul tabindex="0" aria-label="People who already commented">${data.people.map((p) => `<li>${on ? `<input type="checkbox" data-flag="pastone:${esc(p.eventId)}"${off.has(p.eventId) ? '' : ' checked'} aria-label="${esc(`Send to ${p.handle || 'this person'}`)}">` : ''}<span class="iga-grow">${who(p)}</span><span class="iga-why">${ago(p.at)}</span></li>`).join('')}
       ${data.skipped.map((p) => `<li><span class="iga-grow">${who(p)}</span><span class="iga-why">${esc(p.reason)}</span></li>`).join('')}</ul>` : ''}
-    ${gap > 0 ? `<details class="iga-details"><summary>Where are the other ${gap.toLocaleString(LOCALE)}?</summary><ol><li>Open the post in the Instagram app and scroll to the end of the comments.</li><li>Tap "View hidden comments" and unhide the good ones.</li><li>Look for restricted people and approve their comments.</li><li>Come back here and tap "Look again".</li></ol><p class="iga-small">Some comments may never be shared, for example from deleted accounts. Instagram does not tell Wasi which.</p><button type="button" class="btn-secondary btn-auto" data-act="lookagain">Look again</button></details>` : ''}</div>`;
+    ${gap > 0 ? `<details class="iga-details"><summary>Where ${gap === 1 ? 'is the other one' : `are the other ${gap.toLocaleString(LOCALE)}`}?</summary><ol><li>Open the post in the Instagram app and scroll to the end of the comments.</li><li>Tap "View hidden comments" and unhide the good ones.</li><li>Look for restricted people and approve their comments.</li><li>Come back here and tap "Look again".</li></ol><p class="iga-small">Some comments may never be shared, for example from deleted accounts. Instagram does not tell Wasi which.</p><button type="button" class="btn-secondary btn-auto" data-act="lookagain">Look again</button></details>` : ''}</div>`;
 }
 function drawPast() {
   const box = $('[data-part="past"]', dlg);
@@ -909,15 +955,40 @@ function openPast(a) {
   dialog({ title: 'Send to people who already commented', body: '<div data-part="past"></div><p class="iga-err" role="alert" id="iga-dlg-err"></p>', foot: '<button type="button" class="btn-secondary btn-auto" data-act="closedlg">Not now</button><button type="button" class="btn-primary btn-auto" data-act="confirmpast" disabled>Send</button>' });
   loadPast();
 }
+// After a lost answer: what really happened, as the answer would have said it, or null. The
+// server may still be at it, so it is asked a few times.
+async function whatHappened(me, alone, tries) {
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => { setTimeout(r, 1500); });
+    try {
+      if (alone) {
+        const { runs } = await H.authFetch('/api/instagram/past-runs');
+        const run = runs.find((x) => !me.unsure.runsBefore.has(x.id) && me.doc.starts.some((s) => s.id === x.ruleId));
+        if (run) return { past: { queued: run.total, reasons: [] } };
+      } else {
+        const view = await api(`/${encodeURIComponent(me.id)}`);
+        if (wentLive(me, view)) return { ...view, past: { queued: 0, reasons: [] } }; // the run on the page says how many
+      }
+    } catch (err) { if (!lost(err)) throw err; }
+  }
+  return null;
+}
 async function confirmSend(btn) {
   const me = d; const alone = btn.dataset.act === 'confirmpast';
-  const commentIds = pickedPast(); const first = me.view.status === 'draft';
+  const commentIds = pickedPast(); const first = me.view.status === 'draft'; const runsBefore = new Set(S.runs.map((r) => r.id));
   btn.disabled = true; btn.setAttribute('aria-busy', 'true');
   try {
-    const r = alone ? await send(`/${encodeURIComponent(me.id)}/past-comments`, { version: me.past.data.version, commentIds }, { timeoutMs: 60_000 })
-      : await send(`/${encodeURIComponent(me.id)}/publish`, { version: me.view.version, ruleVersion: me.ruleSeen, ...(commentIds.length && { sendToPast: { commentIds } }) }, { timeoutMs: 60_000 });
-    dlg.close();
-    if (d !== me) return;
+    const r = await (alone ? send(`/${encodeURIComponent(me.id)}/past-comments`, { version: me.past.data.version, commentIds }, { timeoutMs: 60_000 })
+      : send(`/${encodeURIComponent(me.id)}/publish`, { version: me.view.version, ruleVersion: me.ruleSeen, ...(commentIds.length && { sendToPast: { commentIds } }) }, { timeoutMs: 60_000 })).catch(async (err) => {
+      const again = Boolean(me.unsure);
+      if (lost(err)) me.unsure = { version: me.view.version, publishedAt: me.view.publishedAt, rev: me.saved, runsBefore: me.unsure?.runsBefore || runsBefore };
+      else if (!again || err.status !== 409) throw err;
+      const done = await whatHappened(me, alone, err.status ? 1 : 3);
+      if (!done) throw err.status ? err : new Error('No answer came back. Check your internet and try again. Nothing is done twice.');
+      return done;
+    });
+    if (d !== me) { if (S.view === 'list') loadList(); return; }
+    dlg.close(); me.unsure = null;
     if (alone) { if (r.past.queued) H.showToast(`Sending to ${people(r.past.queued)}.`, 'success'); } else {
       openWith({ id: r.id, view: r, doc: r.doc });
       d.live = { first };
@@ -925,14 +996,16 @@ async function confirmSend(btn) {
     }
     if (r.past) { d.left = r.past.reasons; derived(); loadRuns(); }
   } catch (err) {
-    if (d !== me) return;
+    if (d !== me) { H.reportError(err, { title: `"${me.doc.name}": that did not go through` }); return; }
     if (err.body?.code === 'not_ready') { Object.assign(me.view, { problems: err.body.problems, advice: err.body.advice || [] }); showChecks(); return; }
     if (err.body?.code === 'version_conflict') { dlg.close(); me.state = 'conflict'; derived(); return; }
     const moved = err.body?.code === 'rule_changed';
+    const text = (moved && RULE_MOVED) || err.message || 'That did not work. Try again.';
+    if (!dlg.open || !btn.isConnected) { me.notLive = text; derived(); return; } // closed meanwhile: said on the page
     if (moved) me.ruleSeen = err.body.ruleVersion; // told now; pressing again goes on
     btn.disabled = false; btn.removeAttribute('aria-busy');
     drawPast();
-    $('#iga-dlg-err', dlg).textContent = (moved && RULE_MOVED) || err.message || 'That did not work. Try again.';
+    $('#iga-dlg-err', dlg).textContent = text;
     $('[data-act="livewithout"]', dlg)?.toggleAttribute('hidden', !['past_busy', 'past_blocked'].includes(err.body?.code));
   }
 }
@@ -941,15 +1014,27 @@ async function confirmSend(btn) {
 let sim;
 async function openTest() {
   const me = d; const { doc } = d;
-  const t = doc.starts[Math.max(0, startIndex(doc, 'comment'))];
-  if (!t) { showChecks([{ stepId: null, code: 'no_start', message: 'Nothing starts this automation. Choose what starts it.' }]); return; }
+  if (!doc.starts.length) { showChecks([{ stepId: null, code: 'no_start', message: 'Nothing starts this automation. Choose what starts it.' }]); return; }
   // What else listens for words now. Without it (offline) only this automation is looked at.
-  me.others = await api('/matching', { timeoutMs: 5000 }).catch(() => me.others || { rules: [], blocklist: [] });
+  me.others = await api('/matching', { timeoutMs: 5000 }).catch(() => ({ rules: [], blocklist: [], unknown: true }));
   if (d !== me) return;
-  sim = { t, log: [], stage: 'start', at: null, again: false, n: 0 };
-  if (t.kind === 'story_mention') { say('sys', 'They mention you in their story.'); run(doc.entry); }
+  sim = { log: [], stage: 'pick', at: null, again: false, n: 0 };
+  if (doc.starts.length === 1 || mirrored(doc)) tryStart(Math.max(0, startIndex(doc, 'comment')));
   dialog({ title: 'Test', cls: 'iga-sim', body: '' });
   drawTest();
+}
+function tryStart(i) {
+  sim.t = d.doc.starts[i]; sim.stage = 'start';
+  if (sim.t.kind === 'story_mention') { say('sys', 'They mention you in their story.'); run(d.doc.entry); }
+}
+// What a real one would also depend on.
+function testNotes() {
+  const { sending, unknown } = d.others;
+  return [sending && !sending.connected && 'Instagram is not connected, so for real nobody gets anything now.',
+    sending?.connected && sending.paused && 'All automatic replies are paused in the Instagram settings, so for real nobody gets anything now.',
+    d.view.status === 'paused' && 'This automation is paused, so for real it does not start until you turn it on again.',
+    unknown ? 'Your other automations and blocked words could not be checked just now.' : readOnly() && 'Blocked words are not checked here: only an owner, admin or manager can see them.',
+  ].filter(Boolean);
 }
 const say = (kind, v) => sim.log.push([kind, v]);
 const stop = (text) => { say('sys', text); sim.stage = 'done'; };
@@ -978,21 +1063,51 @@ function run(id) {
     if (['http_request', 'ai_step', 'randomizer'].includes(s.type)) return stop('This step only works for real, so the test stops here.');
   }
 }
-function answer(text) {
+// Everything that listens now in the order it answers, with this page's starts in their places.
+function listening() {
+  const { rules } = d.others;
+  const mineNow = (r) => r.flow_id === d.id || r.id === d.id || r.id === d.view.fromRuleId;
+  const own = d.doc.starts.map((s) => M.startRule(s, { ...(rules.find((r) => r.id === s.id) || { created_at: new Date() }), own: s }));
+  return [...rules.filter((r) => !mineNow(r)), ...own].filter((r) => r.enabled).sort((a, b) => b.priority - a.priority || new Date(a.created_at) - new Date(b.created_at));
+}
+const answers = (winner) => `${winner.name ? `"${winner.name}"` : 'Another automation'} answers this one, not this automation.`;
+function stopped() {
+  say('sys', 'They asked to stop. They get this and then no more automatic messages:');
+  say('step', { type: 'send_text', config: { body: M.STOPPED_TEXT } });
+  sim.stage = 'done';
+}
+// The order of the server: STOP, blocked words, a person, "no", the step, another automation.
+// `tapped`: the button, when they tapped one.
+function answer(text, tapped) {
   const { doc } = d; const v = text.trim();
   if (!v) return;
   if (sim.stage === 'start') { begin(v); return; }
   say('me', v);
-  const s = sim.at; const out = outOf(doc, s.id);
-  const button = s.type === 'send_interactive_buttons' && M.choiceOf(buttonsOf(s), v);
-  if (M.isOptOutMessage(v) && !button) { stop('They asked to stop. The automation ends and they get no more automatic messages.'); return; }
-  if (M.wantsPerson(v) && !button) { stop('They asked for a person. Your team is told and the automation ends.'); return; }
+  const choice = sim.at.type === 'send_interactive_buttons';
+  const s = choice ? { ...sim.at, config: { ...sim.at.config, buttons: shownButtons(sim.at) } } : sim.at;
+  const out = outOf(doc, s.id); const event = { kind: 'dm', text: v }; const live = listening();
+  if (M.meansStop(v, s, tapped)) { stopped(); return; }
+  const blocked = M.blockedWord(d.others.blocklist, v);
+  if (blocked) { say('key', `"${blocked}" is on your list of blocked words. Your team is told and Wasi does not answer this.`); return; }
+  if (M.goesToTeam(v, event.kind, live, s)) { stop('They asked for a person. Your team is told and the automation ends.'); return; }
   const first = !sim.answered && firstWaits(doc, s);
-  if (M.saysNo(v) && !button && first && s.type !== 'capture_reply') { stop('They said no. The automation ends.'); return; }
-  sim.answered = true;
-  const go = s.type === 'send_interactive_buttons'
-    ? out.find((e) => (button && e.type === 'button_id' && e.value === button.id) || (e.type === 'keyword' && fold(e.value) === fold(v))) || out.find((e) => e.type === 'default') || (first && buttonsOf(s).length === 1 && out.find((e) => e.type === 'button_id'))
+  if (M.refuses(v, s, first)) { stop('They said no. The automation ends.'); return; }
+  const button = tapped || (choice && M.choiceOf(buttonsOf(s), v));
+  let go = choice ? out.find((e) => (button && e.type === 'button_id' && e.value === button.id) || (e.type === 'keyword' && fold(e.value) === fold(v)))
     : (s.type !== 'ask_whatsapp_number' || M.parseWhatsappNumber(v)) && out.find((e) => e.type === 'always');
+  if (!go) {
+    // Any answer to a first message goes on when there is one way to go; else another
+    // automation's word comes before "anything else" and before asking again.
+    const anyway = choice && (out.find((e) => e.type === 'default') || (first && buttonsOf(s).length === 1 && out.find((e) => e.type === 'button_id')));
+    const other = !(first && anyway) && M.matchRule(live, event);
+    if (other && !other.own && (other.action !== 'start_flow' || other.is_new)) {
+      say('key', answers(other));
+      if (other.is_new) stop('They are in the other automation now. This one ends for them.');
+      return;
+    }
+    go = anyway;
+  }
+  sim.answered = true;
   if (go) { if (s.type === 'ask_whatsapp_number') say('sys', 'Saved as their WhatsApp number.'); run(go.to); return; }
   if (!sim.again) { sim.again = true; say('sys', 'Not clear, so Wasi asks again once.'); say('step', { ...s, config: { ...s.config, body: s.config.retry_body || (s.type === 'send_interactive_buttons' ? 'Please choose one of these:' : s.config.body) } }); return; }
   const noNumber = s.type === 'ask_whatsapp_number' && out.find((e) => e.type === 'timeout');
@@ -1002,19 +1117,17 @@ function answer(text) {
 function begin(v) {
   const { t } = sim; const words = t.words.filter((w) => w !== '*');
   const event = { kind: { comment: 'comment', dm: 'dm', story: 'story_reply' }[t.kind], text: v, media_id: t.mediaId };
-  const { rules, blocklist } = d.others;
-  const mineNow = (r) => r.flow_id === d.id || r.id === d.id || r.id === d.view.fromRuleId;
-  const own = d.doc.starts.map((s) => M.startRule(s, { ...(rules.find((r) => r.id === s.id) || { created_at: new Date() }), own: true }));
-  const live = [...rules.filter((r) => !mineNow(r)), ...own].sort((a, b) => b.priority - a.priority || new Date(a.created_at) - new Date(b.created_at));
+  const live = listening(); const message = t.kind !== 'comment';
   const winner = M.matchRule(live, event, { catchAll: true });
-  const starts_ = Boolean(winner?.own);
-  const blocked = M.blockedWord(blocklist, v);
-  const stopped = t.kind !== 'comment' && M.isOptOutMessage(v);
-  const goes = starts_ && !blocked && !stopped;
-  if (t.kind === 'comment') say('comment', [v, goes ? publicReplyOf(t) : '']); else say('me', v);
-  if (stopped) say('key', 'Does not start: they asked to stop, so Wasi writes nothing more.');
+  const stops = message && M.meansStop(v);
+  const blocked = M.blockedWord(d.others.blocklist, v);
+  const toTeam = message && M.goesToTeam(v, event.kind, live); // not when somebody's word is exactly this
+  const goes = winner?.own && !stops && !blocked && !toTeam;
+  if (message) say('me', v); else say('comment', [v, goes ? publicReplyOf(winner.own) : '']);
+  if (stops) stopped();
   else if (blocked) say('key', `Does not start: "${blocked}" is on your list of blocked words. Your team is told.`);
-  else if (winner && !goes) say('key', `${winner.name ? `"${winner.name}"` : 'Another automation'} answers this one, not this automation.`);
+  else if (toTeam) say('key', 'Does not start: they asked for a person. Your team is told.');
+  else if (winner && !goes) say('key', answers(winner));
   else if (!goes) say('key', words.length ? `Does not start: none of your words (${words.join(', ')}).` : 'Does not start: you have not chosen any words yet.');
   else { say('key', 'Starts'); run(d.doc.entry); }
 }
@@ -1026,12 +1139,14 @@ function quiet() {
   if (later) { sim.answered = true; run(later.to); } else stop('The automation ends quietly.');
 }
 function drawTest() {
-  const { t } = sim; const start = sim.stage === 'start'; const wait = sim.stage === 'wait';
+  const { t } = sim; const pick = sim.stage === 'pick'; const start = sim.stage === 'start'; const wait = sim.stage === 'wait';
   const label = start && t.kind === 'comment' ? ['Your comment', 'Write a comment', 'Comment'] : ['Your message', 'Write a message', 'Send'];
-  const choices = wait && sim.at.type === 'send_interactive_buttons' && (sim.answered || !firstWaits(d.doc, sim.at)) ? buttonsOf(sim.at) : [];
+  const choices = wait && sim.at.type === 'send_interactive_buttons' && (sim.answered || !firstWaits(d.doc, sim.at)) ? shownButtons(sim.at) : [];
   $('.iga-dlg-body', dlg).innerHTML = `<p class="iga-small">You play the customer. Nothing is sent and nobody is saved.</p>
+    ${testNotes().map((n) => `<div class="iga-note iga-note-warn">${ic('info')}<div class="iga-grow">${n}</div></div>`).join('')}
     <div class="iga-screen" tabindex="0" role="log" aria-label="Test conversation">${sim.log.map(([k, v]) => (k === 'sys' ? sys(v) : k === 'key' ? sys(v, true) : k === 'me' ? mine(v) : k === 'comment' ? commentBox(t, v[0], v[1]) : bubble(v))).join('')
-      || sys(t.kind === 'comment' ? 'Write a comment the way a customer would.' : 'Write a message the way a customer would.')}
+      || sys(pick ? 'What do you want to try?' : t.kind === 'comment' ? 'Write a comment the way a customer would.' : 'Write a message the way a customer would.')}
+      ${pick ? `<div class="iga-chips">${d.doc.starts.map((x, i) => `<button type="button" data-act="trystart" data-i="${i}">${esc(startLine(x))}</button>`).join('')}</div>` : ''}
       ${choices.length ? `<div class="iga-chips">${choices.map((b, i) => `<button type="button" data-act="choose" data-i="${i}">${esc(b.title || '...')}</button>`).join('')}</div>` : ''}
       ${sim.stage === 'check' ? '<div class="iga-chips"><button type="button" data-act="pretend" data-v="true">Pretend yes</button><button type="button" data-act="pretend" data-v="false">Pretend no</button></div>' : ''}</div>
     ${wait ? '<button type="button" class="iga-link" data-act="quiet">They never answer</button>' : ''}
@@ -1043,8 +1158,8 @@ function drawTest() {
 
 // ------------------------------------------------------------------ what buttons do
 const ACT = {
-  new() { S.changing = false; S.view = 'new'; render('#iga-h'); loadMedia().then(() => { if (S.view === 'new') render(); }); },
-  list() { if (S.view === 'new' && S.changing) { S.changing = false; S.view = 'detail'; render('[data-act="changepost"]'); } else if (S.view === 'detail') leave(); else toList(); },
+  new() { S.changing = null; S.view = 'new'; render('#iga-h'); loadMedia().then(() => { if (S.view === 'new') render(); }); },
+  list() { if (S.view === 'new' && changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; render(`[data-act="changepost"][data-i="${i}"]`); } else if (S.view === 'detail') leave(); else toList(); },
   filter({ v }) { S.filter = v; render(); },
   'retry-list'() { S.list = null; loadList(); render('#iga-h'); },
   'retry-media'() { S.media = null; S.mediaError = null; render('#iga-h'); loadMedia({ again: true }).then(() => { if (S.view === 'new') render(); }); },
@@ -1053,18 +1168,22 @@ const ACT = {
   rules({ id }) { closeDialogs(); H.openTab('rules'); H.openRule(id); },
   pick({ id }) {
     const mediaId = id || null;
-    if (S.changing) { S.changing = false; S.view = 'detail'; change((doc) => { doc.starts[startIndex(doc, 'comment')].mediaId = mediaId; }, '[data-act="changepost"]'); return; }
+    if (changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; change((doc) => { doc.starts[i].mediaId = mediaId; }, `[data-act="changepost"][data-i="${i}"]`); return; }
     newAutomation('comment', mediaId, mediaId ? clip(caption(post(mediaId)), 60) : 'Any post');
   },
   pickother({ v }) { newAutomation(v, null, { dm: 'Word in a message', story: 'Story reply', story_mention: 'Story mention' }[v]); },
   open({ id }) { const a = itemOf(id); if (a?.draftId) openAutomation(a.draftId, 'automation'); else openAutomation(id, a?.kind || 'automation'); },
-  reload() { if (d.id) openAutomation(d.id, d.kind); else toList(); },
-  changepost() { S.changing = true; S.view = 'new'; render('#iga-h'); loadMedia({ again: Boolean(S.mediaError) }).then(() => { if (S.view === 'new') render(); }); },
+  reload() {
+    const go = () => { if (d.id) openAutomation(d.id, d.kind); else toList(); };
+    if (!d.doc || d.saved === d.rev) { go(); return; }
+    H.showConfirm({ title: 'Load the new version?', confirmLabel: 'Load it', body: 'What you changed here and is not saved will be lost.', onConfirm: go });
+  },
+  changepost({ i }) { S.changing = Number(i); S.view = 'new'; render('#iga-h'); loadMedia({ again: Boolean(S.mediaError) }).then(() => { if (S.view === 'new') render(); }); },
   more({ id }, el) { const a = itemOf(id); if (a) openMenu(el, a); },
   undo() { restore('undo', 'redo'); }, redo() { restore('redo', 'undo'); },
   kind({ v }) { change(() => setKind(d, v), v === 'none' ? '[data-act="kind"][data-v="file"]' : `[data-act="kind"][data-v="${v}"]`); },
-  addpub() { const n = d.doc.starts[startIndex(d.doc, 'comment')].publicReply.texts.length; change((doc) => { doc.starts[startIndex(doc, 'comment')].publicReply.texts.push(''); }, `[data-f="pub:${n}"]`); },
-  delpub({ i }) { change((doc) => { doc.starts[startIndex(doc, 'comment')].publicReply.texts.splice(Number(i), 1); }, '[data-f="pub:0"]'); },
+  addpub({ i }) { const n = d.doc.starts[i].publicReply.texts.length; change((doc) => { doc.starts[i].publicReply.texts.push(''); }, `[data-f="pub:${i}:${n}"]`); },
+  delpub({ i, v }) { change((doc) => { doc.starts[i].publicReply.texts.splice(Number(v), 1); }, `[data-f="pub:${i}:0"]`); },
   addchoice() {
     const b = newButton(); const q = quickOf(d.doc);
     change((doc) => { q.f.config.buttons = [...q.f.config.buttons, b]; writeChoices(doc, q.f, [...q.answers, newStep('send_text', { body: '' })]); }, `[data-f="btn:${q.f.id}:${b.id}"]`);
@@ -1122,7 +1241,8 @@ const ACT = {
   },
   delete({ id }) { closeDialogs(); remove(itemOf(id)); },
   past({ id }) { closeDialogs(); openPast(itemOf(id)); },
-  choose({ i }) { answer(buttonsOf(sim.at)[Number(i)].title || '...'); drawTest(); },
+  trystart({ i }) { tryStart(Number(i)); drawTest(); },
+  choose({ i }) { const b = shownButtons(sim.at)[Number(i)]; answer(b.title || '...', b); drawTest(); },
   pretend({ v }) { say('sys', v === 'true' ? 'Yes' : 'No'); run(goesTo(d.doc, sim.at.id, v)?.id); drawTest(); },
   quiet() { quiet(); drawTest(); },
 };
@@ -1135,9 +1255,9 @@ function typed(el) {
   if (kind === 'name') doc.name = v;
   if (kind === 'text') { const s = stepOf(doc, a); s.config[textKey(s)] = storedText(v); }
   if (kind === 'btn') buttonsOf(stepOf(doc, a)).find((x) => x.id === b).title = v;
-  if (kind === 'pub') doc.starts[startIndex(doc, 'comment')].publicReply.texts[Number(a)] = storedText(v);
+  if (kind === 'pub') doc.starts[a].publicReply.texts[Number(b)] = storedText(v);
   if (kind === 'words') {
-    const both = mirrored(doc) || (startIndex(doc, 'dm') >= 0 && !root.querySelector(`[data-f="words:${startIndex(doc, 'dm')}"]`));
+    const both = mirrored(doc);
     d.raw[a] = v;
     doc.starts[Number(a)].words = parseWords(v);
     if (both) doc.starts[startIndex(doc, 'dm')].words = parseWords(v);
@@ -1151,16 +1271,17 @@ function flagged(el) {
   change((doc) => {
     const c = startIndex(doc, 'comment'); const m = startIndex(doc, 'dm');
     if (flag === 'any') {
-      const both = mirrored(doc);
-      doc.starts[Number(arg)].words = on ? ['*'] : parseWords(d.raw[arg] || '');
-      if (!on && Number(arg) === c && m >= 0 && !both && !doc.starts[m].words.length) doc.starts[m].words = [...doc.starts[c].words];
-      if (on && both && Number(arg) === c) d.raw[m] = doc.starts[m].words.join(', ');
+      const s = doc.starts[arg];
+      if (on) d.kept[arg] = s.words; // unticking brings them back
+      s.words = on ? ['*'] : d.kept[arg] || [];
+      delete d.raw[arg];
+      if (!on && Number(arg) === c && m >= 0 && !doc.starts[m].words.length) doc.starts[m].words = [...s.words];
     }
     if (flag === 'alsodm') {
       if (on) doc.starts.push({ kind: 'dm', mediaId: null, words: isAny(doc.starts[c]) ? [] : [...doc.starts[c].words], publicReply: { on: false, texts: [] } });
-      else { doc.starts.splice(m, 1); delete d.raw[m]; }
+      else [doc.starts, d.raw, d.kept].forEach((list) => list.splice(m, 1));
     }
-    if (flag === 'pub') { const p = doc.starts[c].publicReply; p.on = on; if (on && !p.texts.length) p.texts.push(''); }
+    if (flag === 'pub') { const p = doc.starts[arg].publicReply; p.on = on; if (on && !p.texts.length) p.texts.push(''); }
     if (flag === 'ask' || flag === 'follow') {
       const q = quickOf(doc);
       const fresh = flag === 'ask' ? newStep('ask_whatsapp_number', { body: 'What is your WhatsApp number? We will send the details there.' }) : newStep('send_text', { body: 'Glad to help! Follow us to see new posts first.', skip_followers: true });
@@ -1200,12 +1321,18 @@ function init(helpers) {
     const all = [...menuBox.querySelectorAll('.iga-mi')]; const i = all.indexOf(document.activeElement);
     all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
   });
+  // The browser gives the focus back, except to a button that was busy when the dialog opened.
+  root.addEventListener('click', (e) => { S.opener = e.target.closest('[data-act]') || S.opener; }, true);
+  dlg.addEventListener('close', () => {
+    if (root.contains(document.activeElement) || !S.opener) return;
+    (S.opener.isConnected ? S.opener : [...root.querySelectorAll(selectorOf(S.opener))].find((b) => b.getClientRects().length))?.focus({ preventScroll: true });
+  });
   [dlg, menuBox].forEach((x) => x.addEventListener('click', (e) => { if (e.target === x && x === menuBox) x.close(); }));
   root.addEventListener('toggle', (e) => { if (e.target.id === 'iga-missed' && d) d.missedOpen = e.target.open; }, true);
   // A picture Instagram no longer serves: the icon behind it shows.
   root.addEventListener('error', (e) => { if (e.target.matches?.('.iga-thumb img')) e.target.remove(); }, true);
   window.addEventListener('online', () => { if (d?.state === 'offline') save(); });
-  window.addEventListener('beforeunload', (e) => { if (d?.doc && d.saved !== d.rev) e.preventDefault(); });
+  window.addEventListener('beforeunload', (e) => { if (d?.doc && !H.isLeaving() && (d.saved !== d.rev || uploading())) e.preventDefault(); });
 }
 
 // The tab was opened. An automation that is open stays open.
@@ -1224,5 +1351,5 @@ function hide() {
   root.closest('.view-container').classList.remove('iga-full');
 }
 
-window.igAutomations = { init, show, hide };
+window.igAutomations = { init, show, hide, finish };
 }());

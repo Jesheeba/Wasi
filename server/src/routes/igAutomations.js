@@ -30,6 +30,7 @@ const handle = (fn) => asyncHandler(async (req, res) => {
   }
 });
 const send = async (req, res, id, more = {}) => res.json({ ...(await drafts.view(req.db, req.clientId, id)), ...more });
+const idsOf = ({ id, saveId } = {}) => ({ id, saveId });
 const isAgent = (req) => req.actorType === 'team_member' && !['Admin', 'Manager'].includes(req.actorRole);
 const audit = (req, action, detail) => auditLogRepo.record({ actor_type: 'client', actor_id: req.clientId, action, target: `${req.clientId}: ${detail}`, actor_ip: req.ip });
 
@@ -59,20 +60,20 @@ router.get('/rule/:ruleId', anyRole, handle(async (req, res) => {
 }));
 
 router.post('/rule/:ruleId/convert', managers, handle(async (req, res) => {
-  const id = await drafts.convertRule(req.db, req.clientId, req.params.ruleId, req.body?.doc);
+  const id = await drafts.convertRule(req.db, req.clientId, req.params.ruleId, req.body?.doc, idsOf(req.body));
   res.status(201);
   await send(req, res, id);
 }));
 
 router.post('/', managers, handle(async (req, res) => {
-  const id = await drafts.create(req.db, req.clientId, req.body?.doc);
+  const id = await drafts.create(req.db, req.clientId, req.body?.doc, idsOf(req.body));
   res.status(201);
   await send(req, res, id);
 }));
 
 router.put('/:id', managers, handle(async (req, res) => {
   const { version } = versionSchema.parse(req.body);
-  await drafts.save(req.db, req.clientId, req.params.id, version, req.body.doc);
+  await drafts.save(req.db, req.clientId, req.params.id, version, req.body.doc, idsOf(req.body));
   await send(req, res, req.params.id);
 }));
 

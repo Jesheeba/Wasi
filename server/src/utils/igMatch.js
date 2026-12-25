@@ -62,7 +62,16 @@ const startRule = (start, more = {}) => ({
   reply_text: (start.publicReply?.on && start.publicReply.texts[0]) || null,
 });
 
-// --- "Talk to a person" and "no" ---
+// --- STOP, "talk to a person" and "no" ---
+// `step` is the step the person stands on ({ type, config }), if any.
+
+const namesButton = (step, text) => (step?.config?.buttons || []).some((b) => normalize(b.title) === normalize(text));
+// A STOP word that is the client's own button ("வேண்டாம்", "Quit") is that button's answer.
+// The plain words always stop, whatever a button says.
+const ALWAYS_STOP = new Set(['stop', 'unsubscribe']);
+const alwaysStops = (text) => ALWAYS_STOP.has(normalize(text));
+const meansStop = (text, step, tapped) => isOptOutMessage(text) && (alwaysStops(text) || !(tapped || namesButton(step, text)));
+const STOPPED_TEXT = 'You will not get automatic messages any more. Write START to get them again.';
 
 // Whole message only, like the STOP list.
 const PERSON_RE = /^(please )?(i want to |i need to |i would like to |can i |let me )?(talk|speak|chat) (to|with) (a |an |the |your )?(real )?(person|human|human being|agent|someone|somebody|representative|team|staff)( please)?$/;
@@ -74,9 +83,21 @@ const PERSON_WORDS = new Set([
   'kisi se baat karni hai', 'mujhe kisi se baat karni hai', 'insaan se baat karni hai', 'agent se baat karni hai',
 ].map(normalize));
 const wantsPerson = (text) => PERSON_WORDS.has(normalize(text)) || PERSON_RE.test(normalize(text));
+// The business's own answer to those exact words comes first: a rule's keyword (the enabled
+// `rules`) or a button of the waiting step.
+function goesToTeam(text, kind, rules, step) {
+  const said = normalize(text);
+  if (!wantsPerson(text) || namesButton(step, text)) return false;
+  if (rules.some((r) => r.applies_to === RULE_TARGET[kind] && r.keywords.some((k) => normalize(k) === said))) return false;
+  // "Are you a buyer or an agent?" - "Agent" answers that question.
+  return !(step?.type === 'capture_reply' && ` ${normalize(step.config?.body).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(` ${said} `));
+}
 // "No" to a comment's first message ("reply here to get it").
 const NO_WORDS = new Set(['no', 'no thanks', 'no thank you', 'nope', 'not interested', 'not now', 'wrong person', 'not me', 'illa', 'illai', 'இல்லை', 'nahi', 'nahin', 'नहीं'].map(normalize));
 const saysNo = (text) => NO_WORDS.has(normalize(text));
+// A text step waits only after a first message, where any message means "go on". A first message
+// with choices is the same, unless "no" is one of them. To a question "no" is an answer.
+const refuses = (text, step, first) => saysNo(text) && Boolean(step) && (step.type === 'send_text' || Boolean(first && step.type !== 'capture_reply' && !namesButton(step, text)));
 
 // --- Answers to a step ---
 
@@ -116,7 +137,7 @@ function parseWhatsappNumber(text) {
 
 const igMatch = {
   matchesTrigger, blockedWord, matchRule, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
-  isOptOutMessage, isOptInMessage, normalize, wantsPerson, saysNo, choiceOf, parseWhatsappNumber, addIndiaCode,
+  isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode,
 };
 if (node) module.exports = igMatch; else window.igMatch = igMatch;
 }());

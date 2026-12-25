@@ -108,6 +108,9 @@ async function find(db, clientId, id, { lock = false } = {}) {
   if (!flow) throw notFound();
   return flow;
 }
+// The page makes the id of a new automation, and one for every save. When an answer is lost it
+// can then ask again without making a second one, and see which of its saves arrived.
+const idSchema = z.object({ id: uuid.nullish(), saveId: uuid.nullish() });
 const docOf = async (db, clientId, flow) => flow.draft || liveDoc(db, clientId, flow);
 
 // --- Lists and views ---
@@ -225,14 +228,14 @@ async function stateOf(db, clientId, fromRule) {
 
 async function view(db, clientId, id, { agent = false } = {}) {
   const flow = await find(db, clientId, id);
-  const { fromRule, ...doc } = await docOf(db, clientId, flow);
+  const { fromRule, saveId = null, ...doc } = await docOf(db, clientId, flow);
   const files = await filesOf(db, clientId, doc);
   const { rows: inside } = await db.query(
     `select current_node_id as id, count(*)::int as n from contact_flow_state where client_id = $1 and flow_id = $2 and ${INSIDE} group by 1`, [clientId, id]);
   const { rowCount: hasStart } = await db.query('select 1 from ig_rules where client_id = $1 and flow_id = $2 and enabled limit 1', [clientId, id]);
   return {
     id: flow.id, name: doc.name, status: statusOf(flow, hasStart > 0, await sending(db, clientId)),
-    version: flow.draft_version, publishedAt: flow.published_at, hasUnpublishedChanges: Boolean(flow.draft) && flow.status !== 'draft',
+    version: flow.draft_version, saveId, publishedAt: flow.published_at, hasUnpublishedChanges: Boolean(flow.draft) && flow.status !== 'draft',
     fromRuleId: fromRule?.id || null, fromRuleVersion: await stateOf(db, clientId, fromRule),
     ...shownDoc(doc, files, agent),
     peopleInside: inside.reduce((sum, r) => sum + r.n, 0),
@@ -249,8 +252,9 @@ async function matching(db, clientId, { agent = false } = {}) {
   const rules = await igAutomation.enabledRules(clientId, db);
   return {
     blocklist: agent ? [] : (await igAutomation.getSettings(clientId, db)).blocklist,
-    rules: rules.map(({ id, flow_id, name, enabled, applies_to, media_id, keywords, priority, created_at, is_new }) => (
-      { id, flow_id, name: agent ? null : name, enabled, applies_to, media_id, keywords, priority, created_at, is_new })),
+    rules: rules.map(({ id, flow_id, name, action, enabled, applies_to, media_id, keywords, priority, created_at, is_new }) => (
+      { id, flow_id, name: agent ? null : name, action, enabled, applies_to, media_id, keywords, priority, created_at, is_new })),
+    sending: await sending(db, clientId),
   };
 }
 
@@ -323,13 +327,14 @@ async function viewRule(db, clientId, id, { agent = false } = {}) {
 }
 
 // The draft that takes the rule's place when it goes live. Until then the rule runs unchanged.
-async function convertRule(db, clientId, id, body) {
+async function convertRule(db, clientId, id, body, ids = {}) {
   const rule = await findRule(db, clientId, id, { lock: true });
+  const draftId = await draftOfRule(db, clientId, rule.id);
+  if (draftId && draftId === idSchema.parse(ids).id) return draftId; // asked again: this is that draft
   const { doc, why } = await ruleDoc(db, clientId, rule);
   if (why) throw new Refusal(409, 'not_convertible', why);
-  const draftId = await draftOfRule(db, clientId, rule.id);
   if (draftId) throw new Refusal(409, 'already_a_draft', 'There is already a draft for this rule. Open that one.', { automationId: draftId });
-  return create(db, clientId, body ?? doc, { id: rule.id, version: checks.ruleState(rule) });
+  return create(db, clientId, body ?? doc, ids, { id: rule.id, version: checks.ruleState(rule) });
 }
 
 // --- Drafts ---
@@ -349,18 +354,20 @@ async function storeDraft(db, clientId, id, version, raw) {
   return r.draft_version;
 }
 
-async function create(db, clientId, body, fromRule) {
-  const doc = { ...keepSecrets(docSchema.parse(body), null), fromRule };
-  const flow = await automationFlowsRepo.create(db, clientId, { name: doc.name, channel: 'instagram' });
+async function create(db, clientId, body, ids = {}, fromRule = undefined) {
+  const { id, saveId } = idSchema.parse(ids);
+  const doc = { ...keepSecrets(docSchema.parse(body), null), fromRule, saveId };
+  const flow = await automationFlowsRepo.create(db, clientId, { name: doc.name, channel: 'instagram', id });
+  if (!flow) return (await find(db, clientId, id)).id; // asked again: the one that is there, as it is
   await storeDraft(db, clientId, flow.id, flow.draft_version, doc);
   return flow.id;
 }
 
-async function save(db, clientId, id, version, body) {
-  const doc = docSchema.parse(body);
+async function save(db, clientId, id, version, body, ids = {}) {
+  const doc = docSchema.parse(body); const { saveId } = idSchema.parse(ids);
   const flow = await find(db, clientId, id);
   if (flow.draft_version !== version) throw conflict(flow.draft_version);
-  await storeDraft(db, clientId, id, version, { ...keepSecrets(doc, await docOf(db, clientId, flow)), fromRule: flow.draft?.fromRule });
+  await storeDraft(db, clientId, id, version, { ...keepSecrets(doc, await docOf(db, clientId, flow)), fromRule: flow.draft?.fromRule, saveId });
 }
 
 async function discard(db, clientId, id, version) {

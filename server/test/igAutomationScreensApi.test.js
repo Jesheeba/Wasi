@@ -667,3 +667,54 @@ test('past comments: the list and "Go live" agree about somebody who got the rul
 test('the files served to everybody hold words and code only', async () => {
   for (const f of ['optOutKeywords.js', 'igMatch.js']) assert.doesNotMatch(await (await realFetch(`${base}/${f}`)).text(), /in production|CLAUDE\.md|verified|native speaker|build plan|\d+ contacts/i);
 });
+
+// --- Asked again after a lost answer ---
+test('IGB-160: the same new automation sent twice is one draft; the answer says which save it holds', async () => {
+  const id = uid(); const [s1, s2] = [uid(), uid()];
+  const r1 = await ok('', { method: 'POST', body: { id, saveId: s1, doc: doc() } });
+  const r2 = await ok('', { method: 'POST', body: { id, saveId: s2, doc: doc({ name: 'Typed since' }) } });
+  assert.deepEqual([r1.id, r2.id, r1.version, r2.version, r1.saveId, r2.saveId, r2.name], [id, id, r1.version, r1.version, s1, s1, 'Price']);
+  assert.equal((await ok('')).automations.length, 1);
+  const r3 = await ok(`/${id}`, { method: 'PUT', body: { version: r2.version, saveId: s2, doc: { ...r2.doc, name: 'Typed since' } } });
+  assert.deepEqual([r3.saveId, r3.name, 'saveId' in r3.doc], [s2, 'Typed since', false]);
+  const again = await call(`/${id}`, { method: 'PUT', body: { version: r2.version, saveId: uid(), doc: r2.doc } });
+  assert.deepEqual([again.status, again.body.code], [409, 'version_conflict']);
+  assert.equal((await ok(`/${id}`)).saveId, s2);
+  assert.equal((await publish(r3)).body.saveId, null, 'nothing unsaved in a live one');
+  assert.equal((await post('', { id, doc: doc() }, { token: B.token })).status, 404, 'not of another account');
+  assert.equal((await post('', { id: 'x', doc: doc() })).status, 400);
+  assert.equal((await ok('')).automations.length, 1);
+});
+test('IGB-160: two of the same at the same moment are one draft', async () => {
+  const id = uid();
+  const out = await Promise.all([1, 2, 3].map(() => post('', { id, saveId: uid(), doc: doc() })));
+  assert.deepEqual(out.map((r) => [r.status, r.body.id]), Array(3).fill([201, id]));
+  assert.equal(new Set(out.map((r) => r.body.saveId)).size, 1);
+});
+test('IGB-160: converting a rule twice with the same id gives the same draft; another id is still refused', async () => {
+  const r = await rule(); const id = uid();
+  const v = await convert(r, { id, saveId: uid() });
+  const again = await convert(r, { id, saveId: uid() });
+  assert.deepEqual([v.id, again.id, again.saveId], [id, id, v.saveId]);
+  const other = await post(`/rule/${r.id}/convert`, { id: uid() });
+  assert.deepEqual([other.status, other.body.code, other.body.automationId], [409, 'already_a_draft', id]);
+});
+test('IGB-161: what "Test" is told besides words: whether anything is sent at all; a button named Stop is advice', async () => {
+  assert.deepEqual((await ok('/matching')).sending, { paused: false, connected: true });
+  await pool.query('update ig_settings set auto_paused = true where client_id = $1', [A.id]);
+  assert.deepEqual((await ok('/matching', { token: agent })).sending, { paused: true, connected: true });
+  const b = text('Bye'); const pick = (title) => ({ id: uid(), type: 'send_interactive_buttons', config: { body: 'More?', buttons: [{ id: 'x', title }] } });
+  for (const [title, told] of [['STOP!', true], ['Unsubscribe', true], ['Quit', false]]) {
+    const p = pick(title); const last = { ...b, id: uid() };
+    const v = await create(doc({ entry: p.id, steps: [p, last], edges: [{ from: p.id, to: last.id, type: 'button_id', value: 'x' }] }));
+    assert.equal(v.advice.some((t) => t.code === 'button_stops' && t.stepId === p.id), told, title);
+  }
+});
+test('IGB-161: "talk to a person", STOP and "no": one code for the server and the Test', async () => {
+  const m = require('../src/utils/igMatch');
+  const word = { applies_to: 'dm', keywords: ['Agent'] }; const q = { type: 'capture_reply', config: { body: 'Are you a buyer or an agent?' } };
+  const pick = { type: 'send_interactive_buttons', config: { buttons: [{ id: '1', title: 'Quit' }, { id: '2', title: 'Stop' }, { id: '3', title: 'No' }] } };
+  assert.deepEqual([m.goesToTeam('agent', 'dm', []), m.goesToTeam('agent', 'dm', [word]), m.goesToTeam('agent', 'story_reply', [word]), m.goesToTeam('Agent', 'dm', [], q), m.goesToTeam('human', 'dm', [], q)], [true, false, true, false, true]);
+  assert.deepEqual([m.meansStop('quit'), m.meansStop('quit', pick), m.meansStop('quit now', pick), m.meansStop('Stop', pick), m.meansStop('Stop', pick, true), m.meansStop('Quit', pick, true)], [true, false, false, true, true, false]);
+  assert.deepEqual([m.refuses('no', { type: 'send_text' }), m.refuses('no', pick, true), m.refuses('nope', pick, true), m.refuses('nope', pick, false), m.refuses('no', q, true), m.refuses('no', undefined)], [true, false, true, false, false, false]);
+});

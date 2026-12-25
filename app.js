@@ -1120,14 +1120,21 @@ document.addEventListener('DOMContentLoaded', () => {
       title: 'Log out?',
       body: 'You can log back in any time.',
       confirmLabel: 'Log out',
-      onConfirm: async () => {
-        stopPolling();
-        localStorage.removeItem('client_token');
-        localStorage.removeItem('actor_type');
-        showAuthView();
-      },
+      onConfirm: () => { logOut(); },
     });
   });
+  // An Instagram automation that is open is saved first. Not saved: the person decides.
+  async function logOut() {
+    const out = () => {
+      stopPolling();
+      localStorage.removeItem('client_token');
+      localStorage.removeItem('actor_type');
+      showAuthView();
+    };
+    if (await window.igAutomations.finish()) { out(); return; }
+    await new Promise((r) => { setTimeout(r); }); // the first question closes itself after its answer
+    showConfirm({ title: 'Log out without saving?', body: 'Your last change to the Instagram automation is not saved.', confirmLabel: 'Log out', onConfirm: out });
+  }
 
   // Resumes a session on page load if a token is already stored (spec §3
   // step 7: don't force a returning user to re-type their password every
@@ -13758,6 +13765,7 @@ document.addEventListener('DOMContentLoaded', () => {
   igAutomations.init({
     authFetch, esc, showToast, reportError, showConfirm, connectInstagram,
     isAgent: () => state.actorRole === 'Agent',
+    isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
     // A rule the new page cannot show opens in its own form.

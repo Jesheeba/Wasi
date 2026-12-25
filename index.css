@@ -494,6 +494,9 @@ html.booting #app-shell { visibility: hidden; }
     justify-content: center;
     padding: 12px;
   }
+  /* The header's buttons do not fit beside the logo: below it, not over the page. */
+  .sidebar-header { flex-direction: column; justify-content: center; gap: 8px; height: auto; padding: 12px 0; }
+  .sidebar-header-actions { flex-direction: column; }
 }
 
 /* Mobile (<=640px): the existing off-canvas drawer overlay - EXISTING,
@@ -4085,7 +4088,7 @@ button.iga-post:hover { border-color: var(--brand-dark); transform: translateY(-
 .iga-choose { position: relative; cursor: pointer; }
 .iga-choose:focus-within { box-shadow: var(--focus-ring); }
 .iga-fields:disabled .iga-tick, .iga-fields:disabled .wasi-toggle, .iga-fields:disabled .iga-kind { cursor: default; }
-.iga-choice { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-subtle); }
+.iga-choice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-subtle); }
 .iga-choice .iga-link { justify-self: start; }
 .iga-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .iga-limit, .iga-more { margin-top: 16px !important; font-size: 0.8125rem; line-height: 1.5; text-align: center; color: var(--text-muted); }

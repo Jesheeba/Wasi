@@ -10,6 +10,7 @@ const { checkMediaConfig } = require('../utils/flowSteps');
 const { renderVariables, variablesIn } = require('../utils/renderVariables');
 const { ruleVersion } = require('./igPastComments');
 const { isOptOutMessage } = require('../utils/optOutKeywords');
+const { alwaysStops } = require('../utils/igMatch');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
@@ -334,6 +335,10 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
       const after = new Set(outOf(s.id).map((e) => e.to));
       for (const id of after) for (const e of outOf(id)) after.add(e.to);
       if (s.id === doc.entry || [...after].some((id) => byId.get(id).type === 'send_media')) advise(s.id, 'invite_first', 'Give them what they asked for first, then invite them to follow.');
+    }
+    for (const s of steps) {
+      const stop = buttonsOf(s).map((b) => str(b.title)).find(alwaysStops);
+      if (stop) advise(s.id, 'button_stops', `Whoever chooses "${stop}" gets no more automatic messages from you. Give that choice another name if you do not mean that.`);
     }
     for (const s of doc.steps) if (!reached.has(s.id)) advise(s.id, 'not_reached', 'No step leads here, so nobody gets this one.');
   }

@@ -21,8 +21,8 @@ const { resolveApiKey } = require('./aiAgent/agentService');
 const flowEngine = require('./flowEngine');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
-const { isOptOutMessage, isOptInMessage, normalize } = require('../utils/optOutKeywords');
-const { matchesTrigger, blockedWord, matchRule, onItsPost, originalPost, hasWord, RULE_TARGET, wantsPerson, saysNo } = require('../utils/igMatch');
+const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
+const { matchesTrigger, blockedWord, matchRule, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
 const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
@@ -537,17 +537,6 @@ const settle = () => Promise.all([...inFlight]);
 
 // --- STOP, START and "talk to a person" ---
 
-const STOPPED_TEXT = 'You will not get automatic messages any more. Write START to get them again.';
-
-// A STOP word that is the client's own button ("வேண்டாம்", "Quit") is that button's answer.
-// The plain words always stop, whatever a button says.
-const ALWAYS_STOP = new Set(['stop', 'unsubscribe']);
-async function meansStop(conversation, event) {
-  if (!isOptOutMessage(event.text)) return false;
-  if (ALWAYS_STOP.has(normalize(event.text))) return true;
-  return !event.raw?.message?.quick_reply?.payload && !isButtonOf(await currentStep(conversation), event.text);
-}
-
 async function optOut(account, conversation, event, settings) {
   const { rows: [was] } = await pool.query(
     `update ig_conversations c set opted_out_at = now(), pending_offer = null, remind_at = null, remind_rule_id = null
@@ -574,7 +563,6 @@ async function currentStep(conversation) {
   }
   return step;
 }
-const isButtonOf = (step, text) => (step?.config?.buttons || []).some((b) => normalize(b.title) === normalize(text));
 // is_new: the rule starts an automation published from the Automations page. A paused one's
 // starts are not in the list of enabled rules: they answer nobody and keep nobody from answering.
 const RULES_SQL = `select r.*, (f.published_at is not null) as is_new
@@ -582,16 +570,9 @@ const RULES_SQL = `select r.*, (f.published_at is not null) as is_new
 const enabledRules = async (clientId, db = pool) => (await db.query(`${RULES_SQL} and r.enabled and (f.published_at is null or f.status = 'active') order by r.priority desc, r.created_at`, [clientId])).rows;
 const findRule = async (clientId, id, db = pool) => (await db.query(`${RULES_SQL} and r.id = $2`, [clientId, id])).rows[0] || null;
 
-// Asked for a person: the team at once, no further automatic question. The business's own
-// answer to those exact words comes first: a rule's keyword or a button of the waiting step.
+// Asked for a person: the team at once, no further automatic question.
 async function handToTeam(account, conversation, event) {
-  const said = normalize(event.text);
-  const target = RULE_TARGET[event.kind];
-  if ((await enabledRules(account.client_id)).some((r) => r.applies_to === target && r.keywords.some((k) => normalize(k) === said))) return false;
-  const step = await currentStep(conversation);
-  if (isButtonOf(step, event.text)) return false;
-  // "Are you a buyer or an agent?" - "Agent" answers that question.
-  if (step?.type === 'capture_reply' && ` ${normalize(step.config?.body).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(` ${said} `)) return false;
+  if (!goesToTeam(event.text, event.kind, await enabledRules(account.client_id), await currentStep(conversation))) return false;
   await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: conversation.id }, 'asked_for_a_person');
   await pool.query('update ig_conversations set pending_offer = null, remind_at = null, remind_rule_id = null where id = $1', [conversation.id]);
   await flagForHuman(conversation.id, 'Asked to talk to a person', { cooldown: true });
@@ -614,7 +595,8 @@ async function automate({ account, conversation, event }) {
   const settings = await getSettings(account.client_id);
   // Direct messages only: "stop!" under a post is usually a joke, not a request.
   if (FLOW_KINDS.has(event.kind)) {
-    if (await meansStop(conversation, event)) return optOut(account, conversation, event, settings);
+    // A plain STOP needs no look at the step, so that nothing can come between it and the opt-out.
+    if (isOptOutMessage(event.text) && (alwaysStops(event.text) || meansStop(event.text, await currentStep(conversation), event.raw?.message?.quick_reply?.payload))) return optOut(account, conversation, event, settings);
     if (conversation.opted_out_at && isOptInMessage(event.text)) {
       // Not a START that was written before the STOP and handled late.
       await pool.query('update ig_conversations set opted_out_at = null where id = $1 and opted_out_at <= (select created_at from ig_events where id = $2)', [conversation.id, event.id]);
@@ -632,10 +614,8 @@ async function automate({ account, conversation, event }) {
   }
   if (FLOW_KINDS.has(event.kind)) {
     if (wantsPerson(event.text) && await handToTeam(account, conversation, event)) return undefined;
-    // A text step waits only after a first message, where any DM means "go on". A first message
-    // with choices is the same, unless "no" is one of them. To a question "no" is an answer.
     const step = saysNo(event.text) && await currentStep(conversation);
-    if (step && (step.type === 'send_text' || (step.context?.first && step.type !== 'capture_reply' && !isButtonOf(step, event.text)))) {
+    if (step && refuses(event.text, step, step.context?.first)) {
       await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: conversation.id }, 'said_no');
       return undefined;
     }
