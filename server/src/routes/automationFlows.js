@@ -19,6 +19,7 @@ const { isEdgeTypeLegalForNode } = require('../services/flowEngine');
 const { validateFlow, NOT_ON_INSTAGRAM } = require('../services/flowValidation');
 const { sealHeaders, maskNode } = require('../utils/flowHttp');
 const { requireRole } = require('../middleware/requireRole');
+const flowFiles = require('../services/flowFiles');
 
 const router = Router();
 
@@ -48,6 +49,9 @@ router.post('/', asyncHandler(async (req, res) => {
   const flow = await automationFlowsRepo.create(req.db, req.clientId, data);
   res.status(201).json(flow);
 }));
+
+// A file for a Send Media step (flow-media-upload.md).
+router.post('/files', flowFiles.parseUpload, asyncHandler(flowFiles.handleUpload));
 
 // Whether the "Describe a flow" button shows, and this month's count.
 router.get('/ai-builder', asyncHandler(async (req, res) => {

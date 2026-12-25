@@ -39,6 +39,54 @@ function TemplateMediaField({ cfg, onConfigChange, template }) {
   );
 }
 
+// Send Media: a file from this computer, or a public link (flow-media-upload.md).
+function MediaFileField({ cfg, onConfigChange }) {
+  const [status, setStatus] = useState('');
+  const { file_id, file_name, media_url, filename, ...rest } = cfg;
+
+  const onFile = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setStatus('Uploading…');
+    try {
+      const saved = await api.uploadFlowFile(file);
+      onConfigChange(({ media_url, filename, ...now }) => ({ ...now, media_type: saved.mediaType, file_id: saved.id, file_name: saved.name, ...(saved.mediaType === 'document' ? { filename: saved.name } : {}) }));
+      setStatus('');
+    } catch (err) {
+      setStatus(`Upload failed: ${err.message}`);
+    }
+  };
+
+  return (
+    <>
+      <div className="wf-field-label">File</div>
+      {file_id && (
+        <div className="wf-file">
+          <span className="wf-file-name">{file_name || 'Uploaded file'}</span>
+          <button type="button" className="wf-btn-sm" onClick={() => onConfigChange({ ...rest, media_url: '' })}>Remove</button>
+        </div>
+      )}
+      <label className={`wf-btn-sm wf-upload ${status === 'Uploading…' ? 'is-busy' : ''}`}>
+        {status === 'Uploading…' ? status : file_id ? 'Replace file' : 'Upload file'}
+        <input type="file" aria-label="Upload file" accept=".pdf,.jpg,.jpeg,.png,.mp4" disabled={status === 'Uploading…'} onChange={onFile} />
+      </label>
+      <div className="wf-field-static" role="status">{status && status !== 'Uploading…' ? status : 'PDF up to 25 MB, JPG or PNG 5 MB, MP4 16 MB.'}</div>
+      {!file_id && (
+        <>
+          <div className="wf-field-label">Or a file link (https)</div>
+          <select className="wf-select" aria-label="Media type" value={cfg.media_type || 'image'} onChange={(e) => onConfigChange({ ...cfg, media_type: e.target.value })}>
+            <option value="image">Image</option>
+            <option value="video">Video</option>
+            <option value="document">Document</option>
+          </select>
+          <TextField className="wf-input" aria-label="File link" type="url" value={media_url} placeholder="https://..." onCommit={(v) => onConfigChange({ ...cfg, media_url: v.trim() })} />
+        </>
+      )}
+    </>
+  );
+}
+
 // Every text, number and time box. It keeps its own copy while it has the
 // focus, so a save, a refresh or a trimmed value never changes the text under
 // the cursor; App.jsx (editNode) decides when to save.
@@ -373,14 +421,7 @@ export default function FlowNodeCard({ id, data, selected }) {
 
       {node.type === 'send_media' && (
         <div className="wf-field nodrag">
-          <div className="wf-field-label">Type</div>
-          <select className="wf-select" aria-label="Media type" value={cfg.media_type || 'image'} onChange={(e) => onConfigChange({ ...cfg, media_type: e.target.value })}>
-            <option value="image">Image</option>
-            <option value="video">Video</option>
-            <option value="document">Document</option>
-          </select>
-          <div className="wf-field-label">File link (https)</div>
-          <TextField className="wf-input" aria-label="File link" type="url" value={cfg.media_url} placeholder="https://..." onCommit={(v) => onConfigChange({ ...cfg, media_url: v.trim() })} />
+          <MediaFileField cfg={cfg} onConfigChange={onConfigChange} />
           <div className="wf-field-label">Caption (optional)</div>
           <TextField className="wf-input" aria-label="Caption" maxLength={1024} value={cfg.caption} onCommit={(v) => onConfigChange({ ...cfg, caption: v })} />
           {cfg.media_type === 'document' && (

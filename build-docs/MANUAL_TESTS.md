@@ -18,6 +18,11 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 94. Upload a file in a flow (after deploy, no migration)
+1. Automation > Flows > a flow > Visual Editor > Send Media > Upload file: pick a PDF. Its name shows and the red message goes away.
+2. Connect it after a Send Text step, set a keyword, activate.
+3. From 9092766740 send the keyword: the text and then the PDF arrive, with the right name, and the PDF opens.
+
 ## 93. Instagram safety (migration 164 first, then deploy)
 Use a second Instagram account and a rule on a test keyword.
 1. DM the keyword: the answer comes. DM STOP: one confirmation. DM the keyword again: nothing. DM START, then the keyword: the answer comes.

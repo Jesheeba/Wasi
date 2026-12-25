@@ -1,5 +1,10 @@
 # Testing
 
+## flow-media-upload, 2026-12-25
+- `flowMediaUpload.test.js` (7, AC1-AC7), storage and sends faked. All pass.
+- Regression, all pass: mc3FlowSteps (+UI), mc1FlowTagsFieldsUI, flowValidation, mc6InstagramFlows, instagramFiles, automationOptOut, automationHumanTakeover, automationBlockedAccount, hubApiMediaMessages. Also instagramSafety, automationRunSafety, automationVariables after merging.
+- Test changed: `flowSendForm` lacked the stand-in for contact field values added in automation-fix-plan A4 (failed on master before this change).
+
 ## instagram-safety, 2026-12-25
 - `instagramSafety` (49), `automationRunSafety` (29, races on two connections, restarts, WhatsApp and Instagram), `instagramBuilderRepairs` (7), `instagramBuilderRepairsUI` (10). All pass, embedded Postgres, Meta faked.
 - Independent QA found six cases before release, fixed with a test each except the last: a STOP word used as a button label, a question that offers the word "agent", a restart in a team alert before the first text, a past comment held in the last moment, a lost STOP after a person replied, the last edit on closing the editor (code only).

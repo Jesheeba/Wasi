@@ -1,3 +1,8 @@
+## feat(flow-media-upload): upload a PDF, photo or video in the Send Media step (2026-12-25)
+- "Upload file" in both flow editors, next to the link. No database change.
+- Fixed: empty blue bar and stale messages at the top of the Visual Editor.
+
+
 ## fix(automation-variables): {{variables}} are filled everywhere, or caught before go live (2026-12-25)
 - Keyword rule replies, flow messages, buttons, lists, captions, forms, Notify team and Set field now fill {{customer_name}}, {{customer_phone}} and any contact field by its name ({{order_id}} for "Order ID", any capitals). Names with "$" print as typed. {{customer_name|there}} uses "there" when the contact has no real name.
 - Flow templates can take their values from contact fields; values are cleaned of new lines and long spaces for Meta; a link button ending in {{1}} gets its value too.

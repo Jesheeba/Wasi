@@ -14,6 +14,7 @@ const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const flowEngine = require('./flowEngine');
+const flowFiles = require('./flowFiles');
 const contactsRepo = require('../repositories/contactsRepo');
 const { withIndiaCode } = require('../utils/csvContacts');
 
@@ -165,8 +166,8 @@ async function executeNode(db, clientId, contact, chat, node) {
   if (node.type === 'send_media') {
     if (chat.startEvent) throw textOnlyFirst('Send Media');
     const kind = MEDIA_KIND[c.media_type];
-    if (!kind || !/^https:\/\//i.test(c.media_url || '')) throw new Error('This media step needs an https link to an image, video or document.');
-    await send(chat, { channel: 'dm', body: '', file: { kind, url: c.media_url } });
+    if (!kind || (!c.file_id && !/^https:\/\//i.test(c.media_url || ''))) throw new Error('This media step needs an https link to an image, video or document.');
+    await send(chat, { channel: 'dm', body: '', file: { kind, url: (await flowFiles.mediaForSend(clientId, c)).url } });
     if (String(c.caption || '').trim()) await send(chat, { channel: 'dm', body: body(c.caption) }); // no captions on Instagram files
     return undefined;
   }

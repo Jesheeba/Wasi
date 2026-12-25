@@ -42,6 +42,7 @@ const contactsRepo = require('../repositories/contactsRepo');
 const { evaluateCondition } = require('../utils/flowCondition');
 const { listSections, pickPath } = require('../utils/flowSteps');
 const flowHttp = require('../utils/flowHttp');
+const flowFiles = require('./flowFiles');
 const { phoneOnly } = require('../utils/waAddress');
 const chatsRepo = require('../repositories/chatsRepo');
 const chatNotesRepo = require('../repositories/chatNotesRepo');
@@ -403,7 +404,7 @@ async function executeNode(db, clientId, contact, chat, node) {
     // number (mediaHeaderService.uploadOnce), 24h window enforced there.
     const c = node.config || {};
     await messagingService.sendChatMessage(db, clientId, chat, {
-      type: c.media_type, mediaUrl: c.media_url,
+      type: c.media_type, mediaUrl: (await flowFiles.mediaForSend(clientId, c)).url,
       caption: renderBody(c.caption, contact) || undefined, filename: c.filename || undefined,
     });
   } else if (node.type === 'send_list') {

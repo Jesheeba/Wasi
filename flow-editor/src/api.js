@@ -46,6 +46,11 @@ export const api = {
     form.append('file', file);
     return request(`/templates/${templateId}/header-media`, { method: 'POST', body: form });
   },
+  uploadFlowFile: (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request('/automation-flows/files', { method: 'POST', body: form });
+  },
   listTags: () => request('/tags'),
   listContactAttributes: () => request('/contact-attributes'),
   listForms: () => request('/whatsapp-flows'),

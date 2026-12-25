@@ -10,6 +10,7 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
 const { checkConditionConfig } = require('../utils/flowCondition');
+const flowFiles = require('./flowFiles');
 const { checkMediaConfig, checkListConfig, checkRandomizerConfig, checkNotifyConfig } = require('../utils/flowSteps');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
@@ -135,7 +136,10 @@ async function moreStepIssues(db, clientId, node, outgoing, flowId, channel = 'w
   const c = node.config || {};
   const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
   const all = (code, problems) => problems.map((m) => issue(code, m));
-  if (node.type === 'send_media') return all('send_media_invalid', checkMediaConfig(c));
+  if (node.type === 'send_media') {
+    const problem = c.file_id ? await flowFiles.fileProblem(db, clientId, c) : null;
+    return all('send_media_invalid', [...checkMediaConfig(c), ...(problem ? [problem] : [])]);
+  }
   if (node.type === 'send_list') return all('send_list_invalid', checkListConfig(c));
   if (node.type === 'notify_team') {
     const out = all('notify_team_invalid', checkNotifyConfig(c));

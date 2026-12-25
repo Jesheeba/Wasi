@@ -1,4 +1,7 @@
 # Project memory
+## 2026-12-25 - Flow files share the Instagram file store
+- `ig_files` + the private bucket now also hold Send Media files (no second table). PDF limit is our storage's 25 MB, not WhatsApp's 100 MB.
+
 ## 2026-12-25 - Instagram flow builder approved; step 1 is safety
 - Order: safety (this one), engine, list + quick setup + test + go live, builder, history, then the old Rules tab retires once every rule feature exists in the new screens.
 - Owner's settings: new accounts get 100 automatic replies an hour and 600 a day (existing accounts keep theirs); a silent person leaves after 7 days without any message or flag; an answer not understood is asked once more, then goes to the team (new automations only); Agents may look, not change.

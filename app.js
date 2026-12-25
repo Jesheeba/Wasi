@@ -5292,7 +5292,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const rules = (c.rules || []).map(describeConditionRule);
       return rules.length ? `If ${c.match === 'any' ? 'any' : 'all'}: ${escapeHtml(rules.join(c.match === 'any' ? ' OR ' : ' AND '))}` : 'No checks yet';
     }
-    if (node.type === 'send_media') return `${escapeHtml(c.media_type || '')}: ${escapeHtml(c.media_url || '')}${c.caption ? ` - ${escapeHtml(c.caption)}` : ''}`;
+    if (node.type === 'send_media') return `${escapeHtml(c.media_type || '')}: ${escapeHtml(c.file_id ? c.file_name || 'uploaded file' : c.media_url || '')}${c.caption ? ` - ${escapeHtml(c.caption)}` : ''}`;
     if (node.type === 'send_list') return `${escapeHtml(c.body || '')} - options: ${(c.rows || []).map(r => escapeHtml(r.title)).join(', ')}`;
     if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${p.weight}%`).join(' / ');
     if (node.type === 'go_to_flow') return `Go to: ${escapeHtml((state.flows || []).find(f => f.id === c.flow_id)?.name || 'a deleted flow')}`;
@@ -5563,6 +5563,39 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Send Media's upload (flow-media-upload.md): stored at once, so a bad file
+  // says so here. The input remembers the stored file for collectNewNodeConfig.
+  async function uploadNewNodeFile(e) {
+    const input = e.target;
+    const status = document.getElementById('new-bot-flow-node-file-status');
+    const link = document.getElementById('new-bot-flow-node-media-url');
+    const type = document.getElementById('new-bot-flow-node-media-type');
+    const submit = document.querySelector('#add-bot-flow-node-form button[type="submit"]');
+    delete input.dataset.fileId;
+    link.disabled = false;
+    type.disabled = false;
+    if (!input.files[0]) return;
+    const form = new FormData();
+    form.append('file', input.files[0]);
+    status.textContent = 'Uploading…';
+    submit.disabled = true;
+    try {
+      const saved = await authFetch('/api/automation-flows/files', { method: 'POST', body: form, timeoutMs: 120_000 });
+      input.dataset.fileId = saved.id;
+      input.dataset.fileName = saved.name;
+      type.value = saved.mediaType;
+      link.disabled = true; // the uploaded file wins over a link
+      type.disabled = true;
+      if (saved.mediaType === 'document') document.getElementById('new-bot-flow-node-filename').value = saved.name;
+      status.textContent = `Uploaded: ${saved.name}`;
+    } catch (err) {
+      input.value = '';
+      status.textContent = err.message;
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
   function renderNewNodeConfigFields(type) {
     const container = document.getElementById('new-bot-flow-node-config-fields');
     if (type === 'send_text') {
@@ -5621,12 +5654,14 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshIcons();
     } else if (type === 'send_media') {
       container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-file">Upload a file</label><input id="new-bot-flow-node-file" class="form-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.mp4" /><p class="fs-caption text-muted" id="new-bot-flow-node-file-status" role="status">PDF up to 25 MB, JPG or PNG 5 MB, MP4 16 MB.</p></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-type">Type</label>
           <select id="new-bot-flow-node-media-type" class="form-input"><option value="image">Image</option><option value="video">Video</option><option value="document">Document (PDF etc.)</option></select></div>
-        <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-url">File link</label><input id="new-bot-flow-node-media-url" class="form-input" type="url" placeholder="https://..." required /></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-url">Or a file link</label><input id="new-bot-flow-node-media-url" class="form-input" type="url" placeholder="https://..." required /></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-caption">Caption (optional)</label><textarea id="new-bot-flow-node-caption" class="form-input" rows="2" maxlength="1024" placeholder="Hi {{customer_name}}, here is our brochure"></textarea></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-filename">File name shown (documents, optional)</label><input id="new-bot-flow-node-filename" class="form-input" maxlength="240" placeholder="brochure.pdf" /></div>
-        <p class="fs-caption text-muted">The file must be at a public https link. WhatsApp sizes: image 5 MB, video 16 MB, document 100 MB.</p>`;
+        <p class="fs-caption text-muted">A link must open the file itself, without a login.</p>`;
+      document.getElementById('new-bot-flow-node-file').addEventListener('change', uploadNewNodeFile);
     } else if (type === 'send_list') {
       container.innerHTML = `
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Message</label><textarea id="new-bot-flow-node-body" class="form-input" rows="2" maxlength="1024" required placeholder="Which batch suits you?"></textarea></div>
@@ -5882,11 +5917,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const fields = document.getElementById('new-bot-flow-node-config-fields');
     if (type === 'send_media') {
+      const uploaded = document.getElementById('new-bot-flow-node-file').dataset;
       const filename = document.getElementById('new-bot-flow-node-filename').value.trim();
       const caption = document.getElementById('new-bot-flow-node-caption').value.trim();
       return {
         media_type: document.getElementById('new-bot-flow-node-media-type').value,
-        media_url: document.getElementById('new-bot-flow-node-media-url').value.trim(),
+        ...(uploaded.fileId ? { file_id: uploaded.fileId, file_name: uploaded.fileName } : { media_url: document.getElementById('new-bot-flow-node-media-url').value.trim() }),
         ...(caption ? { caption } : {}), ...(filename ? { filename } : {}),
       };
     }

@@ -15,7 +15,7 @@ Changes from the draft:
 - List rows reuse `button_id` branches (a row tap is normalised to a button tap), not a
   new `list_row_id` type; one section per list.
 - Media is sent from a public https link through the Hub API media path (fetched once
-  per file and number); no new media table, no upload in the editor yet.
+  per file and number); no new media table, upload added 2026-12-25, see flow-media-upload.md.
 - Notify team = an internal chat note (member @mentioned) + an email to that member or
   the owner; there is no in-app notification store. Email failure never stops the flow.
 - go_to_flow moves `contact_flow_state.flow_id` in the same row; loops are stopped by
