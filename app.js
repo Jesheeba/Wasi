@@ -4391,7 +4391,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const reached = meta.recipient_count - (meta.skipped_count || 0);
       const answerEl = document.getElementById('broadcast-detail-answer');
       const noteEl = document.getElementById('broadcast-detail-outcome-note');
-      const onTheWay = (meta.pending_count || 0) + (meta.sent_count || 0);
+      // The API's counts are running totals (sent includes delivered, which
+      // includes read), so each part of the bar is the difference.
+      const notSeen = Math.max(0, (meta.delivered_count || 0) - (meta.read_count || 0));
+      const onTheWay = Math.max(0, reached - (meta.delivered_count || 0) - (meta.failed_count || 0));
       if (answerEl) {
         answerEl.textContent = !reached ? 'Nobody has been sent this campaign yet.'
           : reached < 20 ? `Sent to ${reached.toLocaleString('en-IN')} ${reached === 1 ? 'person' : 'people'} - too few to judge.`
@@ -4408,7 +4411,7 @@ document.addEventListener('DOMContentLoaded', () => {
           title: `${meta.title}: what happened`, unit: 'People',
           parts: [
             { name: 'Saw it', value: meta.read_count || 0, color: '--chart-ord-3' },
-            { name: 'Delivered, not seen yet', value: meta.delivered_count || 0, color: '--chart-ord-2' },
+            { name: 'Delivered, not seen yet', value: notSeen, color: '--chart-ord-2' },
             { name: 'On the way', value: onTheWay, color: '--chart-ord-1', ink: '--text' },
             { name: 'Did not reach', value: meta.failed_count || 0, color: '--chart-fail' },
           ].filter((part) => part.value > 0),
