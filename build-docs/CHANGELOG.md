@@ -1,3 +1,6 @@
+## feat(website-redesign): cleaner demo with Instagram comment to DM (2026-12-25, branch only)
+- Tap messages on the phone itself; switch WhatsApp / Instagram; pick the business from a menu.
+
 ## feat(website-redesign): version 3, content for shop owners (2026-12-25, branch only)
 - Demo for four kinds of business, missed-chats section, saree-shop Instagram story, before/after campaign lists, product pieces in the steps, clear bills, 8 plain FAQs, aligned pricing.
 - Ideas from 12 WhatsApp and Instagram providers; every line checked against the product report.

@@ -16,7 +16,7 @@ Replaces the first hero and the "no live WebGL" rule below. Everything else stil
 - Whole homepage rebuilt: product demo, statement, flow story with a moving camera, Instagram, 600-tick campaign, feature tiles, keep the app, developers, steps, pricing, FAQ, ending.
 - Motion keeps going, so there is a "Pause motion" button (replaces "stops within 5 s" in AC4). The opening is sticky on phones too; flow and Instagram stay unpinned there.
 - No WebGL, data saver, low memory, reduced motion or no JS: a still background and the complete page. A slow device drops quality, then stops the motion.
-- Page code: home.css + home.js + bubbles.js under 26 KB gzipped (was 10 KB for step 1).
+- Page code: home.css + home.js + bubbles.js under 28 KB gzipped (26 before the Instagram demo; 10 for step 1).
 - The "Switching providers" section is off the page until D4 is answered.
 
 ## Version 3 (2026-12-25, "make this bit better, connect to the users")
@@ -30,6 +30,12 @@ Four agents: WhatsApp providers (AiSensy, Interakt, Wati, Gallabox, DoubleTick, 
 - One page width and one heading scale everywhere.
 - `Inter Fallback` font (Arial at Inter's width) and a scrim sized from the screen stop the loading jump.
 Not built, needs the owner: "Ask us on WhatsApp" button (number and hours), what happens to a number after leaving, refund rule, D1 to D4.
+
+## Demo, second pass (2026-12-25, "looks clustered", "add Instagram comment reply DM")
+- One control: WhatsApp | Instagram, plus a menu for the business. The two rows of buttons are gone.
+- What the customer can send sits at the foot of the phone; only what makes sense next is offered; locked while the bot answers.
+- Instagram: comment on the post, public reply, one text-only DM, the customer answers, then buttons. Wasi shows the rule, the comment and the DM. No field is saved, because Instagram flows need a linked contact for that.
+- Laptops: the phone stands beside the heading, so buttons, chat and inbox are on screen together.
 
 ## What we include (ranked)
 | # | Item | Where | 3D? |

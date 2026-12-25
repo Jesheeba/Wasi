@@ -1,5 +1,11 @@
 # Testing
 
+## website-redesign demo second pass, 2026-12-25
+- `homeScenes.test.js` 24: new Instagram story for all four businesses; the "switch quickly" test became "nothing else can be sent while the bot answers" (design changed); buttons must be on screen on a phone and a short laptop. seoAeo, designSystemPhase1, marketingBrand pass (37).
+- Size limit raised from 26 to 28 KB for the new demo.
+- Fixed: faint Instagram buttons, menu too wide at 320px, window still tilted when read.
+- Drive C was full, which crashed test browsers; temporary files moved to drive D.
+
 ## website-redesign homepage v3, 2026-12-25
 - `homeScenes.test.js` 23, three new: every business finishes its story, switching mid-chat by keyboard leaves nothing behind, new content is on the page. All pass.
 - Regression, all pass: marketingBrand 9, seoAeo 9, blogSite + designSystemPhase1 + instagramPlansUI 42, marketingBannersGroup5 6, googleLogin 10, partnerConnectUI 8. `accessibility` 9 of 11: only the known admin Health table.
