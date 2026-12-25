@@ -17,7 +17,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0407 | Text with WhatsApp formatting *bold* _italic_ ~strike~ and Tamil. | Sent as typed, formatting rendered by WhatsApp. | Survives | metaClient.js:439-452 | - |
 | TC-0408 | Text step saved with an empty body. | Blocked before go live. | Fails | flowValidation.js:194-317 (no send_text check); Meta rejects, flowEngine.js:594-599 stalls | Add empty-body check |
 | TC-0409 | Text body of 4,500 characters (Meta max 4096). | Blocked before go live. | Fails | flowValidation.js (no length check); stalls at send | Length check 4096 in validation + editor |
-| TC-0410 | Text step reached 25 h after the customer's last message (after a delay). | Not sent, team told. | Fails | messagingService.js:182-187 throws; flowEngine.js:594-599 stalls with no handover flag | Set ai_handover_reason on stall / 24h path check |
+| TC-0410 | Text step reached 25 h after the customer's last message (after a delay). | Not sent, team told. | Survives (fixed B3) | messagingService.js:182-187 throws; flowEngine.js:594-599 stalls with no handover flag | Set ai_handover_reason on stall / 24h path check |
 | TC-0411 | Meta returns a transient 5xx on the text send. | Retry, and later steps wait for it. | Fails | messagingService.js:413-415 queues and returns; flowEngine.js:366 continues to next step, so messages arrive out of order | Pass retryTransient:false from flows, or stall/retry the run |
 | TC-0412 | Text sent to a contact who replied STOP earlier in the same flow. | Flow stops messaging. | Survives (fixed A1) | metaWebhook.js:391-402 records opt-out only; messagingService.js:182 has no consent check for text | End active run on STOP |
 | TC-0413 | Text sent when the account is past its plan limit. | Not sent, reason logged. | Survives | messagingService.js:133-145, flowEngine.js:594-599 | - |
@@ -100,7 +100,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0478 | Caption 1,025 chars. | Blocked. | Survives | flowSteps.js:18 | - |
 | TC-0479 | Same brochure to 500 contacts. | Uploaded once. | Survives | messagingService.js:324 (uploadOnce cache) | - |
 | TC-0480 | Voice note / audio file. | Supported or clearly refused. | Fails | flowSteps.js:8 image/video/document only | Add audio |
-| TC-0481 | Media step outside 24h. | Not sent, team told. | Fails | messagingService.js:182; stall without handover flag | Flag on stall |
+| TC-0481 | Media step outside 24h. | Not sent, team told. | Survives (fixed B3) | messagingService.js:182; stall without handover flag | Flag on stall |
 ### Send form (send_form)
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
@@ -197,7 +197,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0551 | Notify where email sending fails. | Note kept, run continues. | Survives | flowEngine.js:346-353 | - |
 | TC-0552 | Notify message with "<script>" in it. | Escaped in email. | Survives | flowEngine.js:328, 349 | - |
 | TC-0553 | Notify text "{{customer_phone}} wants a call". | Phone filled. | Survives (fixed A4) | flowEngine.js:338 renderBody name only | Shared renderer |
-| TC-0554 | Any send step stalls (window closed, template paused). | Chat flagged for a person. | Fails | flowEngine.js:594-599 records event only | Set ai_handover_reason on stall |
+| TC-0554 | Any send step stalls (window closed, template paused). | Chat flagged for a person. | Survives (fixed B3) | flowEngine.js:594-599 records event only | Set ai_handover_reason on stall |
 ### Call a web address (http_request)
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|

@@ -52,7 +52,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0619 | Message in retry queue while window closes (~70 min). | Fails cleanly. | Survives | MRR:31-57 | - |
 | TC-0620 | Sequence step after window. | Template only, sent. | Survives | SR:72-101 | - |
 | TC-0621 | Customer replies while flowRunner holds the run ('processing') on a Wait. | Recorded, not lost. | Survives | CFS:16-22, FE:175-187 | - |
-| TC-0622 | Any window stall. | Visible in inbox. | Fails | FE:594-599 (flow_events only) | Set ai_handover_reason on stall. |
+| TC-0622 | Any window stall. | Visible in inbox. | Survives (fixed B3) | FE:594-599 (flow_events only) | Set ai_handover_reason on stall. |
 
 ### B. Meta errors on send
 
@@ -242,7 +242,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0764 | Hub API text send while flow waits. | Sent. | Survives | MS:174 | - |
 | TC-0765 | Hub API template quick reply tapped mid-flow. | Routed to sender. | Unclear | FE:145-151 | Route by context id. |
 | TC-0766 | Partner CRM needs flow's outbound text. | Forwarded. | Fails | WE:1 (no message.sent) | Add message.sent event. |
-| TC-0767 | Partner needs to know a run stalled. | Event or API. | Fails | WE:1 | Add flow event. |
+| TC-0767 | Partner needs to know a run stalled. | Event or API. | Survives (fixed B3) | WE:1 | Add flow event. |
 | TC-0768 | Forward target down. | Backoff; flow fine. | Survives | FWR:60-75 | - |
 | TC-0769 | Customer reply to flow forwarded with ids. | Yes. | Survives | MW:552-560 | - |
 | TC-0770 | Hub API archives flow mid-run. | People finish. | Survives | design doc "Paused" | - |

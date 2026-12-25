@@ -2149,3 +2149,8 @@ Four files failed on master. No app code changed; three tests were stale.
 - Test first: against the old code 5 fail; the no-regression test passes either way.
 - `publicApiDocs` needs `contact_blocked` on the developers page (added).
 - A4 follow-up found by the regression on the rebased commit (fixed in A4 before its push): rule text replies read contact fields only when the reply has `{{` (mc4RuleTriggers stub db), and the go-live variable check reads the field list only for names that are not built in (mc1FlowTagsFields). A4 on 818cc81: 613 tests (automation*, automationRunSafety, instagramSafety, flowEngine*, flowValidation, mc1-7, igAutomation, broadcast*, sequence*, metaWebhook*, consent*, webhookForwarding, aiFlowBuilder, campaignVariableCheck, echo, lastAgentReply, humanActivity), 612 pass; the one failure is the chatsLastAgentReplyAt source scan (contactMerge.js, since 1528e94).
+
+## fix(automation-no-silent-stall) B3, 2026-12-25
+- `automationNoSilentStall.test.js` 4/4 (own embedded Postgres): TC-0410/0481/0554/0622 a text step after the 24h window (real `sendChatMessage`) stalls and the chat gets "Flow stopped: ..."; TC-0554 go to a missing flow; TC-0767 the stall reason is on the event and the flag; TC-0069 an archived flow writes `rule_skipped`, nothing sent.
+- Test first: all 4 fail on the old code.
+- Fixed before push (found by the deploy agent's run): a failed `rule_skipped` write no longer turns "nothing engaged" into handled (`flowEngineOutcome` O11, `mc4RuleTriggers`); on Instagram the stall keeps a reason set a moment earlier in the same pass (igFlowSteps' "Bot flow stopped: ...", `mc6InstagramFlows` AC5). Migration renumbered 166 -> 167 (Instagram phase 1 took 166).

@@ -8,6 +8,7 @@ const automationRulesRepo = require('../repositories/automationRulesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const chatsRepo = require('../repositories/chatsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
+const flowEventsRepo = require('../repositories/flowEventsRepo');
 const messagingService = require('../services/messagingService');
 const intentMatch = require('./intentMatch');
 const { isHumanActive } = require('./humanActivity');
@@ -105,7 +106,8 @@ async function runRule(db, clientId, chat, contact, rule, release) {
       const flowEngine = require('./flowEngine');
       const flow = await automationFlowsRepo.findById(db, clientId, rule.flow_id);
       // An Instagram flow (mc-6) never runs from a WhatsApp rule.
-      if (flow && flow.status === 'active' && (flow.channel || 'whatsapp') === 'whatsapp') {
+      const runnable = flow && flow.status === 'active' && (flow.channel || 'whatsapp') === 'whatsapp';
+      if (runnable) {
         const started = await flowEngine.startFlow(db, clientId, contact, chat, flow);
         // 'already_active' means a concurrent trigger's flow already owns
         // this contact's conversation: still a flow handling it. A draft
@@ -114,6 +116,18 @@ async function runRule(db, clientId, chat, contact, rule, release) {
         if (started && (started.started || ['already_active', 'first_message_failed'].includes(started.reason))) {
           return { handled: true, how: 'rule_started_flow' };
         }
+      }
+      // Matched, but its flow did not run: say so in the flow's history
+      // (automation-fix-plan.md B3, TC-0069). A failed history write never
+      // changes the outcome: nothing engaged, so `*` and the AI may answer.
+      if (flow && contact?.id) {
+        const reason = flow.status !== 'active' ? `The flow "${flow.name}" is ${flow.status}, so the rule did not start it.`
+          : !runnable ? `The flow "${flow.name}" is for Instagram, so a WhatsApp rule cannot start it.`
+            : `The flow "${flow.name}" has no first step.`;
+        await flowEventsRepo.record(db, {
+          clientId, contactId: contact.id, flowId: flow.id, nodeId: null,
+          eventType: 'rule_skipped', detail: { ruleId: rule.id, ruleTitle: rule.title, reason },
+        }).catch((err) => console.error(`automation rule "${rule.title}": could not record rule_skipped:`, err.message));
       }
       // Rule matched but there was no active flow to run (missing,
       // inactive or empty): nothing was done for the customer.

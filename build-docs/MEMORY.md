@@ -62,6 +62,9 @@
 - A5: `sendChatMessage` refuses `contact_blocked` when `contacts.whatsapp_blocked_at` is set (one rule for every
   sender; broadcasts skip, sequences stop, Hub API 409). Blocking from the inbox ends the run (`endForChat`,
   reason `contact_blocked`). Only Wasi's own block sets that column; a block made in the phone app is not seen.
+- B3: every stall goes through `flowEngine.recordStall` (event + `ai_handover_reason` "Flow stopped: <reason>",
+  WhatsApp chat or Instagram conversation); flowRunner's crash catch still stalls without a flag. `rule_skipped`
+  (migration 167) when a matched rule's flow did not run. Rebuilding the event-type check must keep every value.
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

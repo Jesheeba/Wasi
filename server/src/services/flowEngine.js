@@ -142,6 +142,28 @@ function subjectOf(contact, chat) {
   return isInstagram(chat) ? { contactId: null, igConversationId: chat.conversation.id } : { contactId: contact.id };
 }
 
+// Every stall records why and flags the chat for a person ("needs a person"),
+// so the inbox alert fires instead of the customer waiting on nothing
+// (automation-fix-plan.md B3). A failed flag never changes the stall.
+// state: the run ({ flowId, id }).
+async function recordStall(db, clientId, contact, chat, state, nodeId, detail) {
+  await flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId, eventType: 'stalled', detail });
+  const reason = `Flow stopped: ${detail.error}`.slice(0, 500);
+  try {
+    if (isInstagram(chat)) {
+      // Keeps a reason Instagram set a moment ago in this pass (igFlowSteps).
+      await db.query(`update ig_conversations set ai_handover_reason = $3, ai_handover_at = now()
+        where client_id = $1 and id = $2 and (ai_handover_reason is null or ai_handover_at < now() - interval '1 minute')`,
+        [clientId, chat.conversation.id, reason]);
+    } else if (chat?.id) {
+      await chatsRepo.update(db, clientId, chat.id, { ai_handover_reason: reason, ai_handover_at: new Date() });
+    }
+  } catch (err) {
+    console.error('flowEngine: could not flag a stalled flow for a person:', err.message);
+  }
+  return { nodeId, status: 'stalled' };
+}
+
 function isEdgeTypeLegalForNode(nodeType, conditionType) {
   return (LEGAL_EDGE_TYPES_BY_NODE_TYPE[nodeType] || new Set()).has(conditionType);
 }
@@ -573,20 +595,15 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     const pausedForDm = wasFirst && node?.type === 'send_text';
     state.skip = null;
     if (node && ++steps > MAX_STEPS_PER_RUN) {
-      await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
-        eventType: 'stalled',
-        detail: { error: `Stopped after ${MAX_STEPS_PER_RUN} steps without waiting for the customer - the flow probably loops back on itself.` },
-      });
-      return { nodeId: node.id, status: 'stalled' };
+      return recordStall(db, clientId, contact, chat, state, node.id,
+        { error: `Stopped after ${MAX_STEPS_PER_RUN} steps without waiting for the customer - the flow probably loops back on itself.` });
     }
     if (node?.type === 'condition') {
       let outcome;
       try {
         outcome = evaluateCondition(node.config, await loadConditionFacts(db, clientId, contact, node.config, chat));
       } catch (err) {
-        await flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'stalled', detail: { error: err.message } });
-        return { nodeId: node.id, status: 'stalled' };
+        return recordStall(db, clientId, contact, chat, state, node.id, { error: err.message });
       }
       await flowEventsRepo.record(db, {
         clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
@@ -629,13 +646,11 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       const sameChannel = target && (target.channel || 'whatsapp') === (isInstagram(chat) ? 'instagram' : 'whatsapp');
       const entry = sameChannel && target.status === 'active' && target.entry_node_id ? await flowNodesRepo.findById(db, clientId, target.entry_node_id) : null;
       if (!entry) {
-        await flowEventsRepo.record(db, {
-          clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'stalled',
-          detail: { error: !target ? 'The flow this step goes to no longer exists.'
+        return recordStall(db, clientId, contact, chat, state, node.id, {
+          error: !target ? 'The flow this step goes to no longer exists.'
             : !sameChannel ? `The flow "${target.name}" is for another channel.`
-              : `The flow "${target.name}" is not active, or has no first step.` },
+              : `The flow "${target.name}" is not active, or has no first step.`,
         });
-        return { nodeId: node.id, status: 'stalled' };
       }
       await flowEventsRepo.record(db, {
         clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
@@ -648,12 +663,8 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       continue;
     }
     if (!node) {
-      await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: lastRealNodeId,
-        eventType: 'stalled',
-        detail: { error: 'The next node in this flow no longer exists - it was likely deleted while this contact was mid-flow.' },
-      });
-      return { nodeId: lastRealNodeId, status: 'stalled' };
+      return recordStall(db, clientId, contact, chat, state, lastRealNodeId,
+        { error: 'The next node in this flow no longer exists - it was likely deleted while this contact was mid-flow.' });
     }
 
     let result;
@@ -677,11 +688,7 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
         return { nodeId: node.id, status: 'cancelled' };
       }
       state.error = err.message;
-      await flowEventsRepo.record(db, {
-        clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
-        eventType: 'stalled', detail: { error: err.message, code: err.code },
-      });
-      return { nodeId: node.id, status: 'stalled' };
+      return recordStall(db, clientId, contact, chat, state, node.id, { error: err.message, code: err.code });
     }
 
     await flowEventsRepo.record(db, {
@@ -861,11 +868,8 @@ async function advanceDueNode(db, clientId, contact, chat, flowState) {
     // node with a timeout_minutes config always needs a 'timeout' edge),
     // but this row was already claimed into 'processing' and must be
     // resolved one way or another, not left to be reclaimed forever.
-    await flowEventsRepo.record(db, {
-      clientId, ...subjectOf(contact, chat), runId: flowState.id, flowId: flowState.flow_id, nodeId: node.id,
-      eventType: 'stalled', detail: { error: `no ${dueEdgeType(node.type)} edge configured on this node` },
-    });
-    return { nodeId: node.id, status: 'stalled' };
+    return recordStall(db, clientId, contact, chat, { flowId: flowState.flow_id, id: flowState.id }, node.id,
+      { error: `no ${dueEdgeType(node.type)} edge configured on this node` });
   }
 
   await flowEventsRepo.record(db, {

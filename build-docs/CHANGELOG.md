@@ -1,3 +1,7 @@
+## fix(automation-no-silent-stall): a stopped flow tells your team (2026-12-25)
+- When a flow stops on its own (the 24-hour window closed, a step or flow was deleted, a send failed), the chat is marked "needs a person" with the reason, so the inbox alert fires.
+- A rule whose flow is archived, a draft, for Instagram or empty now leaves a `rule_skipped` entry in the flow history. Migration 167.
+
 ## feat(quality-alerts): clients are told when Meta lowers their number's quality (2026-12-25)
 - A notice on every page for medium and low quality, with what to do. The rating is now refreshed every 4 hours and when Meta reports a change; before, it stayed as it was on the day of connecting. No migration.
 - Admins no longer get a quality alert for numbers Meta has not rated.

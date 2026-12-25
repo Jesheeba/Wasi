@@ -96,7 +96,7 @@ File shorthand: AE = `server/src/services/automationEngine.js`, FE = `services/f
 |---|---|---|---|---|---|
 | TC-0067 | Rule starts an active WhatsApp flow. | Flow starts. | Survives | AE:107-113 | - |
 | TC-0068 | Rule points at a draft flow. | Nothing sent by the rule; claim released. | Survives | AE:116-119 release + handled:false | - |
-| TC-0069 | Rule points at an archived flow. | Skipped, and the skip is visible somewhere (log/flag). | Fails | AE:116-119 silent, no record | Record a skipped-rule event the Automation page can show |
+| TC-0069 | Rule points at an archived flow. | Skipped, and the skip is visible somewhere (log/flag). | Survives (fixed B3) | AE:116-119 silent, no record | Record a skipped-rule event the Automation page can show |
 | TC-0070 | Flow deleted while a rule starts it. | Rule deleted with the flow. | Survives | automationFlowsRepo.js:44, existing | - |
 | TC-0071 | Save a WhatsApp rule pointing at an Instagram flow. | 400 with reason. | Survives | AR:58 | - |
 | TC-0072 | Rule points at an active flow with no entry node. | Nothing runs, claim released. | Survives | FE:672, AE:112-119 | - |
