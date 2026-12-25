@@ -69,6 +69,10 @@
   runSteps sends it via executeSendTemplate and completes the run (event detail `windowFallback`). Go-live check
   follows a delay/timeout over 1380 min through non-sending steps; single waits only, not the sum of shorter ones.
   The visual editor has no field for it yet. lastInboundAt = greatest(inbound messages, chats.last_inbound_at).
+- B6: flow sends pass `retryTransient: false` (formSender takes it too); a transient error (`isTransientMetaError`)
+  rests the run held at that step (context {at started:false, held, tries}, same path as Instagram limits) for
+  1/2/4 min, then recordStall. Each failed try leaves its own failed message row. The AI step still uses the queue.
+- B5 dropped: one `wabas` row per account (upsertForClient updates in place); no `chats.waba_id`.
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

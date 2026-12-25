@@ -2162,3 +2162,10 @@ Four files failed on master. No app code changed; three tests were stale.
 - Meta rules checked in the docs (pricing and calling pricing pages): a message or a call opens the window, answered or missed; reactions are not named, so they still do not count (TC-0616).
 - `automationNoSilentStall` TC-0410 now also ages `chats.last_inbound_at`, since the window reads it.
 - `mc6bInstagramContactLink` AC3 changed on purpose: a WhatsApp flow with a 3-day wait then a text used to go live; under the approved B4 rule it is refused with `window_closed_after_wait` (never the Instagram delay error). 10/10.
+
+## fix(automation-send-retry) B6, 2026-12-25
+- `automationSendRetry.test.js` 4/4 (own embedded Postgres, nothing reaches Meta): TC-0411 a step Meta could not take holds the run, the next step waits, all three go out in order after the retry; TC-0328 every flow send passes `retryTransient: false`; retries after 1, 2 and 4 minutes, then the run stalls and the chat is flagged; a permanent error (code 100) stalls at once with no retry.
+- Test first: 3 of 4 fail on the old code (the permanent-error case already stalled at once).
+- B5 not built: production has no account with more than one `wabas` row (read-only check, 2026-12-25), and connecting a number updates the one row, so TC-0794-0796 cannot happen.
+- Tests changed on purpose: `mc3FlowSteps` send_media/send_list now expect `retryTransient: false` in the send. `whatsappFlowsPhase3` "send outside 24h" also ages `chats.last_inbound_at`: it had failed since B4 (the window reads that column too), found in this regression run.
+- Regression (file by file, embedded Postgres or crm_dev): automation* (8 files), flowEngine* (5), mc1-mc7a (9), whatsappFlows, whatsappFlowsPhase3, instagramSafety, inboxMediaAndUnsupported, partnerApiFixes: all pass. `automationSafeDisplay` TC-0942 needs app.js, not in that server-only export; it passed on the full export.

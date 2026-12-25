@@ -144,7 +144,7 @@ test('AC1 send_media sends through the media path with the caption filled in', a
   const nodes = { m: { id: 'm', type: 'send_media', config: { media_type: 'document', media_url: 'https://cdn.example.com/fees.pdf', caption: 'Hi {{customer_name}}, our fees', filename: 'fees.pdf' } } };
   const { sends } = graph(t, nodes, []);
   assert.equal((await run('m')).status, 'completed');
-  assert.deepEqual(sends, [{ type: 'document', mediaUrl: 'https://cdn.example.com/fees.pdf', caption: 'Hi Priya, our fees', filename: 'fees.pdf' }]);
+  assert.deepEqual(sends, [{ type: 'document', mediaUrl: 'https://cdn.example.com/fees.pdf', caption: 'Hi Priya, our fees', filename: 'fees.pdf', retryTransient: false }]);
 });
 
 test('edge: a media send refused outside the 24h window stalls with the reason', async (t) => {
@@ -166,6 +166,7 @@ test('AC1 send_list sends one section and waits; a row tap routes like a button'
   assert.deepEqual(sends[0], {
     type: 'interactive', body: 'Pick a batch', button: 'See batches',
     sections: [{ title: 'Batches', rows: [{ id: 'r1', title: 'Morning', description: '7 am' }, { id: 'r2', title: 'Evening' }] }],
+    retryTransient: false, // flows retry in the run (fix plan B6)
   });
   const event = flowEngine.normalizeInboundEvent({ interactive: { list_reply: { id: 'r2', title: 'Evening' } } }, 'Evening');
   assert.deepEqual(event, { kind: 'button_click', buttonId: 'r2', buttonTitle: 'Evening', text: 'Evening' });
