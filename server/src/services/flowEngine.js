@@ -57,6 +57,7 @@ const { flowIdFromToken } = require('../utils/whatsappFlowTemplates');
 const { resolveParamValues, buildTemplateComponents, unmappedParams } = require('../utils/templateParamMapping');
 const { contactVariables, renderVariables } = require('../utils/renderVariables');
 const { validateContactAttributeValue } = require('../utils/validate');
+const { isTransientMetaError } = require('../utils/metaSendThrottle');
 
 // Node types that don't wait for a reply - after executing, the engine
 // follows the node's single 'always' edge automatically, in the same pass
@@ -120,6 +121,10 @@ const LEGAL_EDGE_TYPES_BY_NODE_TYPE = {
 const REPEATABLE_TYPES = new Set(['condition', 'randomizer', 'go_to_flow', 'delay', 'end', 'ai_step', 'action']);
 // An Instagram message held back by the hourly/daily limit is tried again this often.
 const HOLD_MS = 5 * 60_000;
+// A WhatsApp send Meta could not take for a moment (network, 5xx, rate limit) is
+// tried again at this step after these waits, then the run stalls. Flow sends skip
+// the background retry queue, so later steps never overtake it (automation-fix-plan.md B6).
+const SEND_RETRY_MINUTES = [1, 2, 4];
 // Several short messages in a row are one answer: an answer an Instagram automation did not
 // understand is dealt with only after this much silence (flowRunner).
 const SETTLE_MS = 4000;
@@ -411,12 +416,12 @@ async function executeNode(db, clientId, contact, chat, node) {
     // capture_reply's send side is identical to send_text - it's the SAME
     // prompt-then-wait shape, the only difference is what happens to the
     // reply once it arrives (see captureReply() below, called from evaluate()).
-    await messagingService.sendChatMessage(db, clientId, chat, { type: 'text', body: renderBody(node.config.body, contact) });
+    await messagingService.sendChatMessage(db, clientId, chat, { type: 'text', body: renderBody(node.config.body, contact), retryTransient: false });
   } else if (node.type === 'send_interactive_buttons') {
     return messagingService.sendChatMessage(db, clientId, chat, {
       type: 'interactive',
       body: renderBody(node.config.body, contact),
-      buttons: node.config.buttons,
+      buttons: node.config.buttons, retryTransient: false,
     });
   } else if (node.type === 'send_form') {
     // Same rules as the chat's Send form button (24h window, else the
@@ -424,7 +429,7 @@ async function executeNode(db, clientId, contact, chat, node) {
     const form = node.config?.form_id ? await whatsappFlowsRepo.findById(db, clientId, node.config.form_id) : null;
     await formSender.sendForm(db, clientId, chat, form, {
       body: renderBody(node.config?.body, contact) || 'Please fill in this form.',
-      cta: node.config?.cta || 'Open form',
+      cta: node.config?.cta || 'Open form', retryTransient: false,
     });
   } else if (node.type === 'send_template') {
     await executeSendTemplate(db, clientId, contact, chat, node);
@@ -434,12 +439,12 @@ async function executeNode(db, clientId, contact, chat, node) {
     const c = node.config || {};
     await messagingService.sendChatMessage(db, clientId, chat, {
       type: c.media_type, mediaUrl: (await flowFiles.mediaForSend(clientId, c)).url,
-      caption: renderBody(c.caption, contact) || undefined, filename: c.filename || undefined,
+      caption: renderBody(c.caption, contact) || undefined, filename: c.filename || undefined, retryTransient: false,
     });
   } else if (node.type === 'send_list') {
     return messagingService.sendChatMessage(db, clientId, chat, {
       type: 'interactive', body: renderBody(node.config.body, contact),
-      button: node.config.button, sections: listSections(node.config),
+      button: node.config.button, sections: listSections(node.config), retryTransient: false,
     });
   } else if (node.type === 'notify_team') {
     await notifyTeam(db, clientId, contact, chat, node);
@@ -494,6 +499,7 @@ async function executeSendTemplate(db, clientId, contact, chat, node) {
     templateLanguage: template.language,
     templateComponents,
     headerMediaAssetId: node.config.headerMediaAssetId,
+    retryTransient: false,
   });
 }
 
@@ -686,6 +692,18 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       if (err.code === 'ig_opted_out') {
         await contactFlowStateRepo.endActive(db, clientId, subjectOf(contact, chat), 'opted_out');
         return { nodeId: node.id, status: 'cancelled' };
+      }
+      if (!isInstagram(chat) && !interrupted && isTransientMetaError(err)) {
+        const tries = (state.tries || 0) + 1;
+        if (tries > SEND_RETRY_MINUTES.length) {
+          return recordStall(db, clientId, contact, chat, state, node.id,
+            { error: `WhatsApp could not take this message after ${tries} tries: ${err.message}`, code: err.code });
+        }
+        await flowEventsRepo.record(db, {
+          clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'entered',
+          detail: { retrying: err.message, attempt: tries },
+        });
+        return { nodeId: node.id, status: 'active', dueAt: new Date(Date.now() + SEND_RETRY_MINUTES[tries - 1] * 60_000).toISOString(), context: { at: { ...at, started: false }, held: true, tries } };
       }
       state.error = err.message;
       // Outside the 24-hour window a free-form step sends its fallback
@@ -903,7 +921,7 @@ async function advanceDueNode(db, clientId, contact, chat, flowState) {
 // off (restart). A step that had not begun is executed now; one that had begun
 // is not sent again, the run goes on from there.
 async function resumeRun(db, clientId, contact, chat, flowState) {
-  const { at, held } = flowState.context;
+  const { at, held, tries } = flowState.context;
   const flowId = at.flowId || flowState.flow_id;
   const step = await flowNodesRepo.findById(db, clientId, at.nodeId);
   if (isInstagram(chat)) chat.left = at.left;
@@ -920,7 +938,7 @@ async function resumeRun(db, clientId, contact, chat, flowState) {
   const node = at.started ? step : null;
   const rest = node?.type === 'ai_step'
     ? await runAiStep(db, clientId, contact, chat, { ...flowState, flow_id: flowId, current_node_id: node.id }, node, await flowEdgesRepo.listForNode(db, clientId, node.id), INTERRUPTED)
-    : await runToRest(db, clientId, contact, chat, flowId, at.nodeId, flowState.current_node_id, { id: flowState.id, version: flowState.version, held, skip: at.started ? at : null });
+    : await runToRest(db, clientId, contact, chat, flowId, at.nodeId, flowState.current_node_id, { id: flowState.id, version: flowState.version, held, tries, skip: at.started ? at : null });
   const refused = Boolean(chat?.left) && rest.status === 'stalled' && Boolean(await contactFlowStateRepo.finalizeProcessing(db, { // before the other run is active again
     clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version, flowId, ...rest,
   }));

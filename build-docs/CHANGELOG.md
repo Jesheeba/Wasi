@@ -29,6 +29,9 @@
 - "Start Free Trial" is now "Get started" on the landing page and pricing cards (Wasi has no general free trial).
 - Fixed: the top menu disappeared after the first screen; the headline re-wrapped while its font loaded and pushed the page down.
 
+## fix(automation-send-retry): a flow message WhatsApp could not take is tried again, in order (2026-12-25)
+- If WhatsApp could not take a flow message for a moment, the flow waits at that step and tries again after 1, 2 and 4 minutes; later messages wait for it, so they never arrive out of order. After that the flow stops and your team is told. No migration.
+
 ## fix(automation-24h-window): flows after a long wait send a template instead of failing (2026-12-25)
 - A text, buttons, list, media, question or form step can name a template to send when the customer's 24-hour window has closed; the flow then ends and their reply starts fresh. Without one, the flow stops and your team is told.
 - A flow with a wait of more than 23 hours before such a step cannot go live until it has that template or a shorter wait.

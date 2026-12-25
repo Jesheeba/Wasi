@@ -175,7 +175,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0325 | A deploy restarts the server during the webhook's `continueFlow`, after its sends. | The customer's next reply must not re-run the branch. | Unclear | FE:704-709 | An idempotency key per inbound message. |
 | TC-0326 | finalizeProcessing finds the row is no longer `processing`. | Returns null and overwrites nothing. | Survives | CFS:207 | - |
 | TC-0327 | The runner throws while loading the contact (DB hiccup). | The run is stalled, not left in processing. | Survives | FR:66-76 | Stalled is final; a retry would be kinder. |
-| TC-0328 | Meta returns a temporary 5xx on a send after a delay. | Retried later. | Fails | FE:589-598 (stalls at once; flows never retry) | Retry temporary errors, as sequences do. |
+| TC-0328 | Meta returns a temporary 5xx on a send after a delay. | Retried later. | Survives (fixed B6) | FE:589-598 (stalls at once; flows never retry) | Retry temporary errors, as sequences do. |
 | TC-0329 | The DB connection is lost during the claim. | The tick logs it and the next tick retries. | Survives | FR:79-88 | - |
 | TC-0330 | An Instagram run whose conversation was deleted. | Cancelled. | Survives | FR:36-39 | - |
 | TC-0331 | flowRunner is not started on one of two instances. | The other instance processes everything. | Survives | FR:91-94 | - |

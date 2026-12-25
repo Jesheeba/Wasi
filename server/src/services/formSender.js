@@ -9,7 +9,7 @@ const flowTemplates = require('../utils/whatsappFlowTemplates');
 
 const { MessagingError } = messagingService;
 
-async function sendForm(db, clientId, chat, flow, { body, cta }, connectionHooks = {}) {
+async function sendForm(db, clientId, chat, flow, { body, cta, retryTransient = true }, connectionHooks = {}) {
   if (!flow) throw new MessagingError('Form not found', 'form_not_found');
   if (!flow.meta_flow_id || !['draft', 'published'].includes(flow.status)) {
     throw new MessagingError("This form can't be sent: WhatsApp never accepted it, or it has been retired.", 'form_not_sendable');
@@ -27,6 +27,7 @@ async function sendForm(db, clientId, chat, flow, { body, cta }, connectionHooks
         action: kind.endpoint ? 'data_exchange' : 'navigate',
         cta, screen: kind.screen, mode: flow.status === 'draft' ? 'draft' : 'published',
       },
+      retryTransient,
     }, connectionHooks);
   }
   if (!flow.template_name) {
@@ -40,6 +41,7 @@ async function sendForm(db, clientId, chat, flow, { body, cta }, connectionHooks
   return messagingService.sendChatMessage(db, clientId, chat, {
     type: 'template', templateName: template.name, templateLanguage: template.language,
     templateComponents: [{ type: 'button', sub_type: 'flow', index: '0', parameters: [{ type: 'action', action: { flow_token: flowToken } }] }],
+    retryTransient,
   }, connectionHooks);
 }
 

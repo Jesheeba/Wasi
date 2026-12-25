@@ -284,9 +284,9 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
 | TC-0793 | Call rings while flow waits. | Logged, flow untouched. | Survives | MW:875-925 | - |
-| TC-0794 | Client with two WABAs; chat via A, flow replies. | From A. | Fails | WR:14-16, MS:38-43 | Send from chat's WABA. |
-| TC-0795 | Template approved only on A, flow sends. | Uses A. | Fails | WR:14-16 | Same. |
-| TC-0796 | Webhook from older WABA A. | Replies from A. | Fails | WR:14-16 | Same. |
+| TC-0794 | Client with two WABAs; chat via A, flow replies. | From A. | Cannot happen (one number per account, B5) | WR:14-16, MS:38-43 | Send from chat's WABA. |
+| TC-0795 | Template approved only on A, flow sends. | Uses A. | Cannot happen (one number per account, B5) | WR:14-16 | Same. |
+| TC-0796 | Webhook from older WABA A. | Replies from A. | Cannot happen (one number per account, B5) | WR:14-16 | Same. |
 | TC-0797 | Check step on time of day. | Client time zone. | Survives | utils/flowCondition.js:11 | - |
 | TC-0798 | Wait crossing midnight. | Exact minutes. | Survives | FE:640-643 | - |
 | TC-0799 | Server restart during a Wait. | Resumes. | Survives | CFS:67-80 | - |

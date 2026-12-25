@@ -116,6 +116,8 @@ test('template: created on Meta with a FLOW button; live forms open with data_ex
 test('send outside 24h: needs an approved template, then goes out as that template with our token', async () => {
   const send = () => api(`/api/chats/${chatId}/forms`, { method: 'POST', body: JSON.stringify({ flowId, body: 'Form', cta: 'Open form' }) });
   await pool.query("update messages set sent_at = now() - interval '2 days' where chat_id = $1", [chatId]);
+  // The window also reads chats.last_inbound_at since fix plan B4 (a call opens it).
+  await pool.query("update chats set last_inbound_at = now() - interval '2 days' where id = $1", [chatId]);
   const pending = await send();
   assert.equal(pending.status, 409);
   assert.equal((await pending.json()).code, 'template_not_approved');

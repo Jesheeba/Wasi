@@ -1,6 +1,6 @@
 # Automation fix plan: closing every hole from the 1,000 test cases
 
-Status: **approved 2026-12-23** (owner: go with the recommendations, D1-D5 below). Release A (A1-A5) done. B3 and B4 done (2026-12-25).
+Status: **approved 2026-12-23** (owner: go with the recommendations, D1-D5 below). Release A (A1-A5) done. B3, B4 and B6 done (2026-12-25). B5 not needed (see its row).
 Source: `unified-flow-builder/root-causes.md` (272 Fails, 82 Unclear), the five `unified-flow-builder/test-cases-*.md` files, and the 66 "Not built" rows. Automation only; AI assistant, AI step and intent rules are out of scope and must not change (`docs/ai-agent/SPEC.md` gates, `flowEngine.agentMayAnswer` allow-list).
 
 ## 1. Rules for every fix
@@ -42,7 +42,7 @@ Possible migration: widen `contact_flow_state.status` and `flow_events.event_typ
 | B2 `automation-no-double-send` | R5 + own | 0102, 0310, 0320, 0321, 0325, 0333, 0334, 0336, 0337, 0654, 0655, 0667, 0668, 0670, 0676, 0707, 0718 | Claim the run (`processing` CAS) before executing, in both the webhook path and `startFlow`. Record the sent step on the run so a reclaimed lease does not resend. Heartbeat for long steps. Buffer status updates that arrive before the meta id is stored |
 | B3 `automation-no-silent-stall` | R10 + own | 0069, 0410, 0481, 0554, 0622, 0767 | Every stall sets the needs-person flag ("Flow stopped: reason"), so the existing alert fires. Skipped rules write an event |
 | B4 `automation-24h-window` | R8 + own | 0298, 0313, 0458, 0510, 0601, 0602, 0606-0609, 0615, 0616, 0618, 0800 | Optional fallback template per free-form step, sent when the window has closed. A go-live check blocks a wait of more than 23 h followed by a free-form step with no fallback. Meta's rules for calls and reactions reopening the window are confirmed against the docs first |
-| B5 `automation-right-number` | R14 | 0794-0796 | Migration: `chats.waba_id`, set on inbound. `getSendableWaba(clientId, chat)` prefers it |
+| B5 `automation-right-number` | R14 | 0794-0796 | **Not needed (checked 2026-12-25).** An account has one `wabas` row: connecting another number updates it in place (`wabasRepo.upsertForClient`), and production has no account with two rows. A webhook for a number no longer stored finds no account (`findByWabaId`). The wrong-number cases cannot happen today; revisit if accounts ever get several numbers |
 | B6 `automation-send-retry` | R15 | 0328, 0411 | Flow sends use `retryTransient:false`. The step is retried in the run (1, 2, 4 min), then stalls with the flag |
 | B7 `automation-number-health` | R19 | 0357, 0642-0644 | Hold runs (not stall) on connection, restriction or quality errors. Resume on reconnect |
 | B8 `automation-merge-and-payloads` | R19 | 0342, 0343, 0121, 0665, 0669, 0685, 0305, 0315, 0570 | `contactMerge` moves runs and enrolments. Multi-contact payloads and unknown statuses are handled. `due_at` comes from the DB clock. Runner batch size. HTTP steps run off the webhook path |
