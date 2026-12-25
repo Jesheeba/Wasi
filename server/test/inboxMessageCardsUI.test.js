@@ -169,3 +169,37 @@ test('AC8: Settings > WhatsApp shows the phone number', async () => {
   await shot('settings');
   assert.deepEqual(errors, []);
 });
+
+test('message-paragraphs: Shift+Enter starts a line, Enter sends, and the chat shows the spacing', async () => {
+  const text = 'Thanks for your enquiry.\n\nIt takes 4 minutes to read.';
+  let posted;
+  await page.route('**/api/chats/*/messages', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posted = route.request().postDataJSON();
+    await add('paragraphs', posted.body);
+    return route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => { location.hash = '#chat'; });
+  await page.click(`[data-chat-id="${chatId}"]`);
+  const box = page.locator('#chat-message-input');
+  await box.waitFor();
+  const oneLine = (await box.boundingBox()).height;
+  assert.ok(oneLine < 45, "the empty box is one line");
+  await box.click();
+  await page.keyboard.type('Thanks for your enquiry.');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('It takes 4 minutes to read.');
+  assert.equal(await box.inputValue(), text);
+  assert.ok((await box.boundingBox()).height > oneLine + 30);
+  await shot('compose');
+  await page.keyboard.press('Enter');
+  await bubble('oldPhoto').waitFor({ state: 'attached' });
+  await page.waitForFunction(() => document.getElementById('chat-message-input').value === '');
+  await page.locator('.msg-text', { hasText: 'Thanks for your enquiry.' }).waitFor();
+  assert.equal(posted.body, text);
+  assert.equal(await page.locator('.msg-text', { hasText: 'Thanks for your enquiry.' }).innerText(), text);
+  assert.equal((await box.boundingBox()).height, oneLine);
+  await shot('paragraphs');
+});

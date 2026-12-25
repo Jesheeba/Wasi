@@ -90,12 +90,13 @@ function MediaFileField({ cfg, onConfigChange }) {
 // Every text, number and time box. It keeps its own copy while it has the
 // focus, so a save, a refresh or a trimmed value never changes the text under
 // the cursor; App.jsx (editNode) decides when to save.
-function TextField({ as: Tag = 'input', value, onCommit, ...props }) {
+function TextField({ as: Tag = 'input', value, onCommit, className = '', ...props }) {
   const saved = value ?? '';
   const [local, setLocal] = useState(saved);
   const el = useRef(null);
   useEffect(() => { if (document.activeElement !== el.current) setLocal(saved); }, [saved]);
-  return <Tag {...props} ref={el} value={local} onBlur={() => setLocal(saved)}
+  // nowheel: the mouse wheel scrolls a long text instead of zooming the canvas
+  return <Tag {...props} className={Tag === 'textarea' ? `${className} nowheel` : className} ref={el} value={local} onBlur={() => setLocal(saved)}
     onChange={(e) => { setLocal(e.target.value); onCommit(e.target.value); }} />;
 }
 const numberOrNone = (v) => (v ? Number(v) : undefined);
@@ -259,7 +260,7 @@ export default function FlowNodeCard({ id, data, selected }) {
       {node.type === 'ask_whatsapp_number' && (
         <div className="wf-field nodrag">
           <div className="wf-field-label">If the reply isn't a number, ask again with</div>
-          <TextField className="wf-input" maxLength={900} value={cfg.retry_body || ''} placeholder="Default: please send it with your country code"
+          <TextField as="textarea" className="wf-textarea" rows={3} maxLength={900} value={cfg.retry_body || ''} placeholder="Default: please send it with your country code"
             onCommit={(v) => onConfigChange({ ...cfg, retry_body: v || undefined })} />
           <div className="wf-field-static">A new number creates a WhatsApp contact and links this chat to it. A number that already belongs to a contact is offered in the Instagram inbox for someone to link.</div>
         </div>
@@ -423,7 +424,7 @@ export default function FlowNodeCard({ id, data, selected }) {
         <div className="wf-field nodrag">
           <MediaFileField cfg={cfg} onConfigChange={onConfigChange} />
           <div className="wf-field-label">Caption (optional)</div>
-          <TextField className="wf-input" aria-label="Caption" maxLength={1024} value={cfg.caption} onCommit={(v) => onConfigChange({ ...cfg, caption: v })} />
+          <TextField as="textarea" className="wf-textarea" rows={3} aria-label="Caption" maxLength={1024} value={cfg.caption} onCommit={(v) => onConfigChange({ ...cfg, caption: v })} />
           {cfg.media_type === 'document' && (
             <>
               <div className="wf-field-label">File name shown (optional)</div>
@@ -459,7 +460,7 @@ export default function FlowNodeCard({ id, data, selected }) {
       {node.type === 'notify_team' && (
         <div className="wf-field nodrag">
           <div className="wf-field-label">Message for your team</div>
-          <TextField className="wf-input" aria-label="Message for your team" maxLength={1000} value={cfg.message} placeholder="{{customer_name}} wants a call back"
+          <TextField as="textarea" className="wf-textarea" rows={3} aria-label="Message for your team" maxLength={1000} value={cfg.message} placeholder="{{customer_name}} wants a call back"
             onCommit={(v) => onConfigChange({ ...cfg, message: v })} />
           <div className="wf-field-label">Notify</div>
           <select className="wf-select" aria-label="Who to notify" value={cfg.team_member_id || ''}

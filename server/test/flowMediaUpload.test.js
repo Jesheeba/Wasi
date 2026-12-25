@@ -109,7 +109,7 @@ test('AC2: wrong, fake, empty, too large or missing files are refused with a rea
 
 test('AC3: an uploaded file is sent with a fresh private link, name and caption', async () => {
   const file = (await upload(a, PDF, 'guide.pdf')).body;
-  const { flow, activate } = await mediaFlow(a, 'Sends upload', { media_type: 'document', file_id: file.id, file_name: file.name, filename: 'NUSI guide.pdf', caption: 'Hi {{customer_name}}' });
+  const { flow, activate } = await mediaFlow(a, 'Sends upload', { media_type: 'document', file_id: file.id, file_name: file.name, filename: 'NUSI guide.pdf', caption: 'Hi {{customer_name}}\n\nSecond paragraph.' });
   const active = await activate();
   assert.equal(active.status, 200, JSON.stringify(active.body));
   const contact = (await call(a, '/api/contacts', { name: 'Priya', phone: `9197${String(stamp).slice(-8)}` })).body;
@@ -117,7 +117,7 @@ test('AC3: an uploaded file is sent with a fresh private link, name and caption'
   await flowEngine.startFlow(pool, a.id, contact, chat, active.body);
   assert.equal(sent.length, 1);
   assert.match(sent[0].mediaUrl, /^https:\/\/storage\.example\.test\/storage\/v1\/object\/sign\/.*\.pdf\?token=t$/);
-  assert.deepEqual({ ...sent[0], mediaUrl: null }, { type: 'document', mediaUrl: null, caption: 'Hi Priya', filename: 'NUSI guide.pdf' });
+  assert.deepEqual({ ...sent[0], mediaUrl: null }, { type: 'document', mediaUrl: null, caption: 'Hi Priya\n\nSecond paragraph.', filename: 'NUSI guide.pdf' });
   assert.ok(flow.id);
 });
 
@@ -177,6 +177,33 @@ test('AC6: Visual Editor uploads, replaces and removes a file, and shows why one
   await frame.locator('input[aria-label="File link"]').waitFor();
   await page.waitForTimeout(900);
   assert.equal((await config()).file_id, undefined);
+  await page.context().close();
+});
+
+test('AC8: message boxes keep paragraphs, also when pasted, and grow with the text', async () => {
+  const text = 'Thanks for your enquiry.\n\nI have attached a short guide.\n\nThe last page has a button to book a free demo at a time that suits you, and on the call I will show you how it would work for your own clients.';
+  const { flow, node } = await mediaFlow(a, 'Paragraphs', { media_type: 'document', media_url: 'https://cdn.example.com/a.pdf' });
+  await call(a, `/api/automation-flows/${flow.id}/nodes`, { type: 'notify_team', config: {} });
+  const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
+  await openFlow(page, flow.id);
+  await page.click('[data-flow-view="canvas"]');
+  const frame = page.frameLocator('#bot-flow-editor-iframe');
+  const caption = frame.getByLabel('Caption');
+  await caption.click();
+  const card = frame.locator('.wf-card', { has: caption });
+  const width = (await card.boundingBox()).width;
+  const before = (await caption.boundingBox()).height;
+  await caption.evaluate((el, t) => { el.focus(); document.execCommand('insertText', false, t); }, text);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Bye');
+  await frame.getByLabel('Message for your team').fill('Call back\nToday');
+  assert.ok((await caption.boundingBox()).height > before);
+  assert.ok((await card.boundingBox()).width <= width + 2, 'a long line wraps, the card does not stretch');
+  await page.waitForTimeout(900);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-text.png` });
+  const { nodes } = (await call(a, `/api/automation-flows/${flow.id}`, undefined, 'GET')).body;
+  assert.equal(nodes.find((n) => n.id === node.id).config.caption, `${text}\nBye`);
+  assert.equal(nodes.find((n) => n.type === 'notify_team').config.message, 'Call back\nToday');
   await page.context().close();
 });
 

@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261225e" />
+  <link rel="stylesheet" href="index.css?v=20261225f" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -638,7 +638,7 @@
                          no backend support at all (no media message type exists
                          server-side). Re-enable once real media send is built. -->
                     <button type="button" class="btn-secondary chat-attach-btn" id="chat-attachment-btn" disabled title="Media messages - coming soon" aria-label="Attach media (coming soon)"><i data-lucide="paperclip"></i></button>
-                    <input type="text" id="chat-message-input" class="chat-input" placeholder="Type a message or '/' for templates..." aria-label="Message" autocomplete="off" />
+                    <textarea id="chat-message-input" class="chat-input" rows="1" placeholder="Type a message or '/' for templates..." aria-label="Message" title="Enter sends, Shift + Enter starts a new line" autocomplete="off"></textarea>
                     <button type="button" class="btn-primary chat-send-btn" id="send-msg-btn" aria-label="Send message"><i data-lucide="send"></i></button>
                   </div>
                 </div>
@@ -4322,7 +4322,7 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261225e"></script>
+  <script src="app.js?v=20261225f"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

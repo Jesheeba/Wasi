@@ -1,5 +1,9 @@
 # Testing
 
+## message-paragraphs, 2026-12-25
+- `flowMediaUpload` AC3 + AC8, `inboxMessageCardsUI` last test. All pass.
+- Regression, all pass: mc3FlowSteps (+UI), automationVariables, whatsappQuickWinsUI, instagramBuilderRepairsUI, oneSystem. Test changed: `mc3FlowStepsUI` finds the team message as a textarea.
+
 ## flow-media-upload, 2026-12-25
 - `flowMediaUpload.test.js` (7, AC1-AC7), storage and sends faked. All pass.
 - Regression, all pass: mc3FlowSteps (+UI), mc1FlowTagsFieldsUI, flowValidation, mc6InstagramFlows, instagramFiles, automationOptOut, automationHumanTakeover, automationBlockedAccount, hubApiMediaMessages. Also instagramSafety, automationRunSafety, automationVariables after merging.

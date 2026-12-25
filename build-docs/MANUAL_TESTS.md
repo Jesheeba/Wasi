@@ -18,6 +18,10 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 95. Paragraphs (after deploy, no migration)
+1. Flow > Send Media: paste a text with blank lines in Caption. The box shows them. Send the keyword from 9092766740: the caption arrives with the same spacing.
+2. Chat: type a line, Shift + Enter twice, another line, Enter. The phone and Wasi both show the blank line.
+
 ## 94. Upload a file in a flow (after deploy, no migration)
 1. Automation > Flows > a flow > Visual Editor > Send Media > Upload file: pick a PDF. Its name shows and the red message goes away.
 2. Connect it after a Send Text step, set a keyword, activate.

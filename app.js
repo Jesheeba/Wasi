@@ -1741,7 +1741,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderMessageBubble(m, showMeta) {
     const bodyHtml = isUnsupported(m) ? `<span class="msg-unavailable">${escapeHtml(unsupportedText(m))}</span>`
-      : m.media ? mediaHtml(m) : m.shared ? sharedHtml(m.shared) : m.body.replace(/</g, '&lt;');
+      : m.media ? mediaHtml(m) : m.shared ? sharedHtml(m.shared) : `<div class="msg-text">${m.body.replace(/</g, '&lt;')}</div>`;
     const isEcho = m.source === 'whatsapp_app';
     const sentViaAppHtml = m.sent_via_app
       ? `<span class="msg-api-label" title="Sent by your own app/integration using a Wasi API key">🔌 via ${escapeHtml(m.sent_via_app)}</span>`
@@ -2996,7 +2996,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   sendMsgBtn?.addEventListener('click', sendCurrentMessage);
   chatMessageInput?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (isSlashPickerOpen()) { selectHighlightedSlashItem(); return; }
       sendCurrentMessage();
@@ -5461,7 +5461,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <button type="button" class="delete-flow-node-btn link-btn link-danger fs-label" data-node-id="${node.id}"><i class="icon-14" data-lucide="trash-2"></i></button>
             </div>
           </div>
-          <div class="fs-label text-muted my-2">${nodeConfigSummary(node)}</div>
+          <div class="fs-label text-muted my-2 pre-line">${nodeConfigSummary(node)}</div>
           ${issueRows}
           ${edgeRows}
           ${canAddEdge ? `<button type="button" class="add-flow-edge-btn btn-secondary btn-auto btn-xs mt-2" data-node-id="${node.id}"><i class="icon-12" data-lucide="plus"></i> Add Branch</button>` : ''}

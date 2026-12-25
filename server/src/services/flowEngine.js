@@ -364,7 +364,7 @@ async function notifyTeam(db, clientId, contact, chat, node) {
   try {
     await emailService.sendEmail({
       to, subject: `Wasi: ${who} needs your attention`,
-      html: `<p>${escapeHtml(message)}</p><p>Customer: ${escapeHtml(who)}</p>${link}`,
+      html: `<p>${escapeHtml(message).replace(/\n/g, '<br>')}</p><p>Customer: ${escapeHtml(who)}</p>${link}`,
     });
   } catch (err) {
     console.warn('flowEngine: notify_team email failed:', err.message);

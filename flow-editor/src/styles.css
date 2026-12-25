@@ -157,6 +157,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--wf-accent-dark)
   width: 100%; border: 1px solid var(--wf-border); border-radius: 8px; padding: 6px 8px;
   font-size: 12px; font-family: inherit; resize: vertical; background: var(--wf-surface); color: var(--wf-text);
 }
+/* Message boxes grow with their text, so paragraphs stay visible. */
+.wf-textarea { field-sizing: content; width: 0; min-width: 100%; min-height: 60px; max-height: 260px; white-space: pre-wrap; }
 .wf-textarea:focus, .wf-input:focus, .wf-select:focus { outline: none; border-color: var(--wf-accent); box-shadow: var(--wf-focus-ring); }
 
 .wf-input-sm, .wf-select-sm { border: 1px solid var(--wf-border); border-radius: 6px; padding: 3px 6px; font-size: 11px; background: var(--wf-surface); color: var(--wf-text); }

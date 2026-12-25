@@ -1,3 +1,7 @@
+## fix(message-paragraphs): line breaks are kept in captions, replies and chat bubbles (2026-12-25)
+- Send Media caption, Notify team and "ask again" texts, and the inbox reply box are multi-line (Shift + Enter in the inbox).
+- Wasi shows the line breaks in chat, captions, flow list and campaign preview.
+
 ## fix(automation-safe-display): blocked contacts get nothing; flow step values shown safely (2026-12-25)
 - A contact you blocked on WhatsApp no longer gets any message from Wasi: inbox, flows, rules, follow-ups (stopped), campaigns (skipped) and the Hub API (409 `contact_blocked`). Blocking a contact also ends their running flow.
 - The flow List view shows a step's wait time and path weights as plain text, never as page code. No migration.

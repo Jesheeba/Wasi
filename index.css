@@ -3927,3 +3927,9 @@ a.ig-file { text-decoration: none; }
 .ig-ready-card:hover { border-color: var(--brand-dark); background: var(--brand-soft); }
 .ig-ready-card:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
 input[type="file"].form-input { padding-top: 6px; }
+/* Message text keeps its line breaks and blank lines (message-paragraphs.md). */
+.msg-text, .msg-caption { white-space: pre-wrap; overflow-wrap: anywhere; }
+.campaign-review-row dd > div:empty::before { content: "\00a0"; }
+.chat-input-bar { align-items: flex-end; }
+.chat-input { height: auto; min-height: 42px; max-height: 160px; padding: 10px 16px; border-radius: 21px; resize: none; line-height: 20px; font-family: inherit; field-sizing: content; }
+.chat-input::placeholder { white-space: nowrap; }
