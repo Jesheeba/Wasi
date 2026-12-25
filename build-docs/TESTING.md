@@ -1,5 +1,11 @@
 # Testing
 
+## campaign-follow-up, 2026-12-25
+- `campaignFollowUp.test.js` (5, AC1-AC5, browser at 1280 and 375 px). All pass; nothing sent.
+- Bug found by screenshot and fixed: the outcome bar added running totals (12 people drawn as 27). AC4 now checks its percentages.
+- Regression, all pass: broadcastDetail, broadcastPacing, campaignRecipientReview (+UI), campaignVariableCheck, contactLists, homeDashboard, oneSystem.
+- Tests changed: chatUiPass, firstTimeGuidance and homeDashboard waited for a redirect the invite page no longer does (since 99a5698).
+
 ## excel-import, 2026-12-25
 - `excelImport.test.js` (7, AC1-AC5; the fixture was written by openpyxl) and `csvImportMapping` "UI Excel" (AC6). All pass, embedded Postgres.
 - Regression, all pass: contactsCsvImport, csvContacts, contactLists, phoneDuplicates, csvImportMapping, contactsSearchImportNotes, firstTimeGuidance, chatUiPass.

@@ -2150,6 +2150,15 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
   flex-wrap: wrap;
 }
 
+.broadcast-follow-up[hidden] { display: none; }
+.broadcast-follow-up {
+  margin-bottom: 1.1rem;
+}
+
+.broadcast-follow-up .broadcast-detail-toolbar {
+  margin-bottom: 0.35rem;
+}
+
 .broadcast-detail-status-filter {
   width: auto;
   min-width: 150px;

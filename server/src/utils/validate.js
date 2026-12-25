@@ -295,6 +295,8 @@ const broadcastCreateSchema = z.object({
 });
 
 // The Review step's recipient list: same audience fields as a broadcast.
+const broadcastFollowUpSchema = z.object({ outcome: z.enum(['read_no_reply', 'not_seen', 'replied', 'tapped', 'failed']) });
+
 const broadcastAudiencePreviewSchema = z.object({
   tag_id: uuid.optional(),
   contact_list_id: uuid.optional(),
@@ -1105,6 +1107,7 @@ module.exports = {
   businessProfileUpdateSchema,
   broadcastCreateSchema,
   broadcastAudiencePreviewSchema,
+  broadcastFollowUpSchema,
   contactListCreateSchema,
   automationRuleCreateSchema,
   automationRuleUpdateSchema,

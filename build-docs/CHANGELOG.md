@@ -1,3 +1,7 @@
+## feat(campaign-follow-up): follow up with people who read, replied, tapped or were missed (2026-12-25)
+- In a campaign's View window: choose a group, "Create follow-up campaign" opens New Campaign with those people chosen. No migration.
+- Fixed: the coloured outcome bar in the same window double-counted people, so its percentages were wrong.
+
 ## feat(excel-import): upload an Excel file wherever a contact CSV is taken (2026-12-25)
 - Contacts > Import contacts, and the list upload in New Campaign, take `.xlsx` as well as CSV. No migration, no new dependency.
 

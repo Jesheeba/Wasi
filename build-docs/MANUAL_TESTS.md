@@ -18,6 +18,10 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 97. Campaign follow-up (after deploy, no migration)
+1. Demo account, Campaigns > View on an old campaign: "Follow up with people who" lists groups with numbers.
+2. Choose one, Create follow-up campaign: New Campaign opens with the list chosen. In Review, check the names. Close without launching, or launch only if the list is 9092766740 alone.
+
 ## 96. Excel upload (after deploy, no migration)
 1. Demo account, Contacts > Import contacts: choose an Excel file (.xlsx) with Name and Phone columns. The window lists the columns with examples. Import, and check the names and numbers.
 2. Campaigns > New Campaign > contact list: upload the same file. Close without launching.

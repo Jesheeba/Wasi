@@ -4359,11 +4359,55 @@ document.addEventListener('DOMContentLoaded', () => {
       ]);
       broadcastDetailState = { id: broadcastId, meta, recipients };
       renderBroadcastDetail();
+      loadFollowUp(broadcastId);
     } catch (err) {
       modal.classList.remove('open');
       reportError(err);
     }
   }
+
+  // Follow-up groups (campaign-follow-up.md). The server makes a contact list
+  // of the chosen group; New Campaign opens with it selected.
+  const FOLLOW_UP_GROUPS = [
+    ['read_no_reply', 'Read it, no reply'], ['not_seen', 'Delivered, not seen'], ['replied', 'Replied'],
+    ['tapped', 'Tapped a button'], ['failed', 'Not reached'],
+  ];
+
+  async function loadFollowUp(broadcastId) {
+    const row = document.getElementById('broadcast-follow-up');
+    row.hidden = true;
+    try {
+      const { counts, hasButtons } = await authFetch(`/api/broadcasts/${broadcastId}/follow-up`);
+      if (broadcastDetailState?.id !== broadcastId) return; // another campaign was opened meanwhile
+      const groups = FOLLOW_UP_GROUPS.filter(([key]) => key !== 'tapped' || hasButtons);
+      const select = document.getElementById('broadcast-follow-up-group');
+      select.innerHTML = groups.map(([key, label]) => `<option value="${key}"${counts[key] ? '' : ' disabled'}>${label} (${counts[key].toLocaleString('en-IN')})</option>`).join('');
+      const first = groups.find(([key]) => counts[key]);
+      if (first) select.value = first[0];
+      row.hidden = !first; // nobody to follow up with yet
+    } catch (err) {
+      reportError(err);
+    }
+  }
+
+  document.getElementById('broadcast-follow-up-btn')?.addEventListener('click', async (e) => {
+    if (!broadcastDetailState) return;
+    const btn = e.currentTarget;
+    const { id, meta } = broadcastDetailState;
+    btn.disabled = true;
+    try {
+      const { list } = await authFetch(`/api/broadcasts/${id}/follow-up`, {
+        method: 'POST', body: JSON.stringify({ outcome: document.getElementById('broadcast-follow-up-group').value }),
+      });
+      document.getElementById('modal-broadcast-detail').classList.remove('open');
+      broadcastDetailState = null;
+      await openNewCampaign({ listId: list.id, name: `Follow-up: ${meta.title}` });
+    } catch (err) {
+      reportError(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   function renderBroadcastDetail() {
     if (!broadcastDetailState) return;
@@ -8041,7 +8085,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  document.getElementById('open-create-broadcast-modal')?.addEventListener('click', async () => {
+  document.getElementById('open-create-broadcast-modal')?.addEventListener('click', () => openNewCampaign());
+
+  // followUp: { listId, name } starts the campaign with that contact list chosen.
+  async function openNewCampaign(followUp = null) {
+    document.getElementById('new-campaign-name').value = followUp?.name || '';
     populateTagSelect(document.getElementById('new-campaign-tag'));
     populateCampaignTemplateSelect();
     setCampaignStep(1);
@@ -8053,7 +8101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('campaign-list-import-status').textContent = '';
     document.getElementById('new-campaign-pace').value = '';
     document.getElementById('new-campaign-smart-sending').value = '';
-    document.getElementById('campaign-audience-mode-tag').checked = true;
+    document.getElementById(followUp ? 'campaign-audience-mode-list' : 'campaign-audience-mode-tag').checked = true;
     document.getElementById('segment-builder').style.display = 'none';
     document.getElementById('segment-conditions-list').innerHTML = '';
     document.getElementById('segment-preview-status').textContent = '';
@@ -8072,6 +8120,7 @@ document.addEventListener('DOMContentLoaded', () => {
       campaignContactLists = [];
     }
     populateContactListSelect(document.getElementById('new-campaign-contact-list'));
+    if (followUp) document.getElementById('new-campaign-contact-list').value = followUp.listId;
 
     try {
       campaignSegments = await authFetch('/api/contact-segments');
@@ -8079,7 +8128,7 @@ document.addEventListener('DOMContentLoaded', () => {
       campaignSegments = [];
     }
     populateSegmentSelect(document.getElementById('new-campaign-segment'));
-  });
+  }
 
   document.getElementById('campaign-audience-mode-tag')?.addEventListener('change', updateCampaignAudienceModeUI);
   document.getElementById('campaign-audience-mode-list')?.addEventListener('change', updateCampaignAudienceModeUI);
