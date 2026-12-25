@@ -32,6 +32,7 @@ const { pool } = require('../db/pool');
 // alertRunner) use the privileged `pool` directly, never this function -
 // deliberately untouched, a separate decision.
 const DEFAULT_STATEMENT_TIMEOUT_MS = 15000;
+const ABANDONED_REQUEST_MS = 60000;
 
 // The 4 statements below used to run as 4 separate awaited round trips -
 // real added latency on every single tenant request, paid again for each
@@ -75,7 +76,7 @@ async function withTenantContext(req, res, next) {
   req.db = client;
 
   let settled = false;
-  async function finalize(commit) {
+  async function finalize(commit, destroy) {
     if (settled) return;
     settled = true;
     try {
@@ -83,7 +84,7 @@ async function withTenantContext(req, res, next) {
     } catch (err) {
       console.error('tenantContext: commit/rollback failed:', err.message);
     } finally {
-      client.release();
+      client.release(destroy);
     }
   }
 
@@ -120,9 +121,15 @@ async function withTenantContext(req, res, next) {
     return res;
   };
 
-  // A client disconnecting before any response method runs (rare) must still
-  // release the connection back to the pool instead of leaking it.
-  res.on('close', () => finalize(false));
+  // The browser is gone. Before an answer, the handler is still running: it finishes and
+  // commits or rolls back as one (res.json above). Releasing the connection under it saved
+  // the rest of its statements one by one, outside the transaction and the wasi_app role. A
+  // handler that never answers loses the connection for good, so nothing of it can run later.
+  // With an answer already sent (a stream, a bare end), only the connection is left to free.
+  res.on('close', () => {
+    if (res.headersSent) finalize(false);
+    else if (!settled) setTimeout(() => finalize(false, true), ABANDONED_REQUEST_MS).unref();
+  });
 
   next();
 }

@@ -7,11 +7,15 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { requireRole } = require('../middleware/requireRole');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const drafts = require('../services/igAutomationDrafts');
+const igPastComments = require('../services/igPastComments');
 
 const router = express.Router();
 const anyRole = requireRole('Admin', 'Manager', 'Agent');
 const managers = requireRole('Admin', 'Manager');
 const versionSchema = z.object({ version: z.number().int().min(0) });
+const commentIds = z.array(z.string().uuid()).max(igPastComments.MAX_PEOPLE);
+const publishSchema = versionSchema.extend({ sendToPast: z.object({ commentIds: commentIds.min(1) }).nullish(), ruleVersion: z.string().max(40).nullish() });
+const pastSchema = versionSchema.extend({ commentIds: commentIds.min(1) });
 const pauseSchema = z.object({ stopInside: z.boolean().default(false) });
 
 // A refusal is an answer, not a failure: the tenant transaction commits on a 4xx, so what was
@@ -26,6 +30,7 @@ const handle = (fn) => asyncHandler(async (req, res) => {
   }
 });
 const send = async (req, res, id, more = {}) => res.json({ ...(await drafts.view(req.db, req.clientId, id)), ...more });
+const isAgent = (req) => req.actorType === 'team_member' && !['Admin', 'Manager'].includes(req.actorRole);
 const audit = (req, action, detail) => auditLogRepo.record({ actor_type: 'client', actor_id: req.clientId, action, target: `${req.clientId}: ${detail}`, actor_ip: req.ip });
 
 // Asks storage whether the files are really there, without holding a database connection.
@@ -40,9 +45,23 @@ router.get('/', anyRole, handle(async (req, res) => {
   res.json(await drafts.list(req.db, req.clientId));
 }));
 
+router.get('/matching', anyRole, handle(async (req, res) => {
+  res.json(await drafts.matching(req.db, req.clientId, { agent: isAgent(req) }));
+}));
+
 router.get('/:id', anyRole, handle(async (req, res) => {
-  const agent = req.actorType === 'team_member' && !['Admin', 'Manager'].includes(req.actorRole);
-  res.json(await drafts.view(req.db, req.clientId, req.params.id, { agent }));
+  res.json(await drafts.view(req.db, req.clientId, req.params.id, { agent: isAgent(req) }));
+}));
+
+// A plain rule opened here, and the draft that takes its place when it goes live.
+router.get('/rule/:ruleId', anyRole, handle(async (req, res) => {
+  res.json(await drafts.viewRule(req.db, req.clientId, req.params.ruleId, { agent: isAgent(req) }));
+}));
+
+router.post('/rule/:ruleId/convert', managers, handle(async (req, res) => {
+  const id = await drafts.convertRule(req.db, req.clientId, req.params.ruleId, req.body?.doc);
+  res.status(201);
+  await send(req, res, id);
 }));
 
 router.post('/', managers, handle(async (req, res) => {
@@ -58,10 +77,28 @@ router.put('/:id', managers, handle(async (req, res) => {
 }));
 
 router.post('/:id/publish', managers, handle(async (req, res) => {
-  const { version } = versionSchema.parse(req.body);
-  await drafts.publish(req.db, req.clientId, req.params.id, version, await lostFiles(req, version));
+  const { version, sendToPast, ruleVersion } = publishSchema.parse(req.body);
+  const past = await drafts.publish(req.db, req.clientId, req.params.id, version, await lostFiles(req, version), {
+    ruleSeen: ruleVersion, sendToPast: sendToPast && { ...sendToPast, by: req.actorId || null },
+  });
   await audit(req, 'instagram_automation_published', req.params.id);
-  await send(req, res, req.params.id);
+  if (past?.runId) await auditPast(req, past);
+  await send(req, res, req.params.id, past ? { past } : {});
+}));
+
+// People who already commented. The list talks to Instagram, so its connection is freed first.
+const auditPast = (req, past) => audit(req, 'ig_past_run_started', `Instagram automation ${req.params.id} to ${past.queued} past comment(s), run ${past.runId}`);
+router.get('/:id/past-comments', managers, handle(async (req, res) => {
+  const { rule, preview, version } = await drafts.pastList(req.db, req.clientId, req.params.id);
+  await req.commitAndRelease();
+  res.json({ ...(await igPastComments.overview(req.clientId, rule, { refresh: req.query.refresh === '1', preview })), version });
+}));
+
+router.post('/:id/past-comments', managers, handle(async (req, res) => {
+  const { version, commentIds: ids } = pastSchema.parse(req.body);
+  const past = await drafts.sendToPast(req.db, req.clientId, req.params.id, version, { commentIds: ids, by: req.actorId || null });
+  if (past.runId) await auditPast(req, past);
+  await send(req, res, req.params.id, { past });
 }));
 
 router.post('/:id/pause', managers, handle(async (req, res) => {

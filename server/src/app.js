@@ -314,6 +314,7 @@ function createApp() {
   app.get('/design-system.css', (req, res) => res.sendFile(path.join(REPO_ROOT, 'design-system.css')));
   app.get('/app.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'app.js')));
   app.get('/charts.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'charts.js')));
+  app.get('/ig-automations.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'ig-automations.js')));
   app.get('/help-content.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'help-content.js')));
   app.get('/embeddedSignup.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'embeddedSignup.js')));
   app.use('/img', express.static(path.join(REPO_ROOT, 'img')));
@@ -329,6 +330,10 @@ function createApp() {
   // consent hardening Phase 2's shared opt-in confirmation wording (see
   // consentStatement.js's own module comment).
   app.get('/consentStatement.js', (req, res) => res.sendFile(path.join(__dirname, 'utils', 'consentStatement.js')));
+  // The Instagram automation Test: the server's own matching (utils/igMatch.js), which needs
+  // optOutKeywords.js loaded first.
+  app.get('/optOutKeywords.js', (req, res) => res.sendFile(path.join(__dirname, 'utils', 'optOutKeywords.js')));
+  app.get('/igMatch.js', (req, res) => res.sendFile(path.join(__dirname, 'utils', 'igMatch.js')));
   // Same static-asset pattern again - the "why can't my client send" banner
   // (root CRM app) and admin's client-detail view both need the exact same
   // plain-English mapping of a Meta sendability error code, not two

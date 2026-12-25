@@ -13364,10 +13364,12 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       });
     }));
-    // Rules + Settings are for Owner/Admin/Manager; Agents get the inbox only.
-    document.getElementById('ig-page-tabs').hidden = !canManage;
-    if (canManage) { layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox'); } else { layout.removeAttribute('role'); layout.removeAttribute('aria-labelledby'); }
-    setIgTab(canManage ? igView.tab : 'inbox');
+    // Rules + Settings are for Owner/Admin/Manager; Agents get the inbox and a look at the automations.
+    document.getElementById('ig-page-tabs').hidden = false;
+    ['rules', 'settings'].forEach((t) => { document.getElementById(`ig-tab-${t}`).hidden = !canManage; });
+    layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox');
+    igView.accounts = active;
+    setIgTab(igView.tab);
   }
 
   async function loadIgList({ append }) {
@@ -13722,10 +13724,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function hideIgPanels() {
     ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+    igAutomations.hide();
   }
 
   function setIgTab(tab) {
-    igView.tab = ['rules', 'settings'].includes(tab) ? tab : 'inbox';
+    igView.tab = (state.actorRole === 'Agent' ? ['automations'] : ['automations', 'rules', 'settings']).includes(tab) ? tab : 'inbox';
     document.querySelectorAll('.ig-page-tab').forEach((b) => {
       const on = b.dataset.igTab === igView.tab;
       b.classList.toggle('active', on);
@@ -13735,18 +13738,45 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
     document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
     document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
+    if (igView.tab === 'automations') igAutomations.show(igView.accounts); else igAutomations.hide();
     if (igView.tab === 'rules') loadIgRules();
     else if (igView.tab === 'settings') loadIgSettings();
-    else loadIgList({ append: false });
+    else if (igView.tab === 'inbox') loadIgList({ append: false });
   }
   document.querySelectorAll('.ig-page-tab').forEach((b) => b.addEventListener('click', () => setIgTab(b.dataset.igTab)));
   document.getElementById('ig-page-tabs')?.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const tabs = [...document.querySelectorAll('.ig-page-tab')];
+    const tabs = [...document.querySelectorAll('.ig-page-tab:not([hidden])')];
     const i = tabs.indexOf(document.activeElement);
     const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
     next.focus();
     setIgTab(next.dataset.igTab);
+  });
+
+  // The Automations tab (ig-automations.js) works with this page's own helpers.
+  const { igAutomations } = window;
+  igAutomations.init({
+    authFetch, esc, showToast, reportError, showConfirm, connectInstagram,
+    isAgent: () => state.actorRole === 'Agent',
+    openFile: openIgFile,
+    openTab: setIgTab,
+    // A rule the new page cannot show opens in its own form.
+    openRule: async (id, why) => {
+      try {
+        const { rules } = await authFetch('/api/instagram/rules');
+        const rule = rules.find((r) => r.id === id);
+        if (!rule) { showToast('This rule was deleted.', 'error'); return; }
+        setIgTab('rules');
+        openIgRuleForm(rule);
+        if (why) showToast(why, 'info');
+      } catch (err) { reportError(err); }
+    },
+    openFlow: async (id, onClose) => {
+      try { await openFlowEditor(id); } catch (err) { reportError(err); return; }
+      const modal = document.getElementById('modal-bot-flow-editor');
+      const watch = new MutationObserver(() => { if (!modal.classList.contains('open')) { watch.disconnect(); onClose(); } });
+      watch.observe(modal, { attributes: true, attributeFilter: ['class'] });
+    },
   });
 
   async function loadIgRules() {
@@ -13771,7 +13801,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         await authFetch(`/api/instagram/rules/${encodeURIComponent(r.id)}`, { method: 'PUT', body: JSON.stringify({ ...r, fileId: r.file?.id || null, enabled: el.checked }) });
         r.enabled = el.checked;
-      } catch (err) { el.checked = !el.checked; reportError(err); }
+      } catch (err) { el.checked = !el.checked; reportError(err); if (err.body?.code === 'is_automation') loadIgRules(); }
     }));
     tbody.querySelectorAll('[data-ig-rule-edit]').forEach((el) => el.addEventListener('click', () => openIgRuleForm(ruleOf(el))));
     tbody.querySelectorAll('[data-ig-rule-delete]').forEach((el) => el.addEventListener('click', () => {
@@ -14328,7 +14358,10 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Rule saved', 'success');
       closeIgRuleForm();
       loadIgRules();
-    } catch (err) { reportError(err); }
+    } catch (err) {
+      reportError(err);
+      if (err.body?.code === 'is_automation') { closeIgRuleForm(); loadIgRules(); } // went live as an automation meanwhile
+    }
   });
   document.getElementById('ig-try-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();

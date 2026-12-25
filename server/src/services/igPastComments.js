@@ -48,8 +48,8 @@ function ruleVersion({ id, client_id, name, enabled, priority, reply_turn, creat
 // The rule's comments of the last 7 days, newest first, with what decides whether that
 // person may still get the rule. For one run item: its comment, whatever its age or
 // post, and the newer ones by the same person.
-async function loadComments(clientId, rule, item = null) {
-  const { rows } = await pool.query(
+async function loadComments(clientId, rule, item = null, db = pool) {
+  const { rows } = await db.query(
     `select e.id, e.kind, e.provider_id, e.text, e.media_id, e.raw->'media'->>'original_media_id' as original_media_id, e.conversation_id, e.account_id, e.occurred_at, e.created_at,
        coalesce(e.occurred_at, e.created_at) as at, coalesce(e.author_handle, c.handle) as handle,
        a.status as account_status, c.last_human_reply_at, c.pending_offer, c.remind_at, c.opted_out_at,
@@ -108,7 +108,7 @@ function leftOut(rule, settings, rules, c, comments) {
   if (c.answered) return 'This comment was already answered.';
   if (c.interrupted) return INTERRUPTED;
   const live = rule.enabled ? igAutomation.matchRule(rules, c) : null;
-  if (live && live.id !== rule.id) return `Rule "${live.name}" answers this comment.`;
+  if (live && live.id !== rule.id && !(rule.is_new && live.flow_id === rule.flow_id)) return `Rule "${live.name}" answers this comment.`;
   if (c.got_rule) return 'This person already got this rule.';
   const newer = comments.find((x) => x.conversation_id === c.conversation_id && x.id !== c.id && new Date(x.at) >= new Date(c.at)
     && (x.answered || x.interrupted) && igAutomation.onItsPost(rule, x) && matches(rule, x));
@@ -119,25 +119,26 @@ function leftOut(rule, settings, rules, c, comments) {
   return null;
 }
 
-// { people, skipped }, newest first, one comment per person. Comments the rule
-// does not match are not listed at all.
-async function eligible(clientId, rule, settings) {
+// { people, skipped, others }, newest first, one comment per person. Comments the rule
+// does not match are not listed, only counted (`others`: their Instagram ids). `rules`: the rules as they will be, for a preview.
+async function eligible(clientId, rule, settings, { db = pool, rules = null } = {}) {
   const people = [];
   const skipped = [];
+  const others = [];
   const seen = new Set();
-  const rules = await enabledRules(clientId);
-  const comments = await loadComments(clientId, rule);
+  const live = rules || await enabledRules(clientId, db);
+  const comments = await loadComments(clientId, rule, null, db);
   const settled = comments.filter((c) => c.answered || c.interrupted);
   for (const c of comments) {
-    if (!matches(rule, c)) continue;
-    let reason = leftOut(rule, settings, rules, c, settled);
+    if (!matches(rule, c)) { others.push(c.provider_id); continue; }
+    let reason = leftOut(rule, settings, live, c, settled);
     if (!reason && c.account_status !== 'active') reason = 'This Instagram account is disconnected.';
     if (!reason && seen.has(c.conversation_id)) reason = 'A newer comment by this person is used.';
-    if (reason) { skipped.push({ handle: c.handle, text: c.text, at: c.at, reason }); continue; }
+    if (reason) { skipped.push({ eventId: c.id, handle: c.handle, text: c.text, at: c.at, reason }); continue; }
     seen.add(c.conversation_id);
     people.push({ eventId: c.id, handle: c.handle, text: c.text, at: c.at, expiresAt: new Date(new Date(c.at).getTime() + WINDOW_MS) });
   }
-  return { people, skipped };
+  return { people, skipped, others };
 }
 
 // Steps that send nothing: a comment's flow may pass through them before its first text.
@@ -147,8 +148,8 @@ const STEP_NAMES = { send_interactive_buttons: 'buttons', send_media: 'a media s
 
 // A comment's first message is its one private reply: text only, at once. Every
 // path from the first step must therefore come to a text step before anything else.
-async function flowProblem(clientId, flowId) {
-  const flow = await automationFlowsRepo.findById(pool, clientId, flowId);
+async function flowProblem(clientId, flowId, db) {
+  const flow = await automationFlowsRepo.findById(db, clientId, flowId);
   if (!flow) return 'The flow this rule starts no longer exists.';
   if (flow.channel !== 'instagram') return `"${flow.name}" is not an Instagram flow.`;
   if (flow.status !== 'active') return `The flow "${flow.name}" is not active.`;
@@ -160,28 +161,28 @@ async function flowProblem(clientId, flowId) {
     const id = todo.pop();
     if (seen.has(id)) continue;
     seen.add(id);
-    const node = await flowNodesRepo.findById(pool, clientId, id);
+    const node = await flowNodesRepo.findById(db, clientId, id);
     if (!node || node.type === 'end') continue;
     if (FIRST_TEXT.has(node.type) || (flow.published_at && node.type === 'send_interactive_buttons')) { sends = true; continue; }
     if (!PASS_THROUGH.has(node.type)) {
       return `"${flow.name}" begins with ${STEP_NAMES[node.type] || `a "${node.type}" step`}, but a comment's private reply can only be text. Start the flow with Send Text or Ask Question.`;
     }
     if (node.type === 'go_to_flow') {
-      const next = node.config?.flow_id && await automationFlowsRepo.findById(pool, clientId, node.config.flow_id);
+      const next = node.config?.flow_id && await automationFlowsRepo.findById(db, clientId, node.config.flow_id);
       if (!next || next.channel !== 'instagram' || next.status !== 'active' || !next.entry_node_id) return `"${flow.name}" goes to a flow that is not active.`;
       todo.push(next.entry_node_id);
     } else {
-      todo.push(...(await flowEdgesRepo.listForNode(pool, clientId, id)).map((e) => e.to_node_id));
+      todo.push(...(await flowEdgesRepo.listForNode(db, clientId, id)).map((e) => e.to_node_id));
     }
   }
   return sends ? null : `The flow "${flow.name}" has no message to send.`;
 }
 
 // Why this rule can't be sent to past comments at all, or null. A running run stops on it.
-async function blockedReason(clientId, rule) {
+async function blockedReason(clientId, rule, db = pool) {
   if (rule.applies_to !== 'comment') return 'Only comment rules can be sent to past comments.';
   if (!rule.enabled) return 'This rule is off. Turn it on first.';
-  return rule.action === 'start_flow' ? flowProblem(clientId, rule.flow_id) : null;
+  return rule.action === 'start_flow' ? flowProblem(clientId, rule.flow_id, db) : null;
 }
 
 const capTooLow = (rule, settings) => (Math.min(settings.hourly_cap, settings.daily_cap) < sendsPerPerson(rule)
@@ -225,21 +226,24 @@ function estimateFor(people, { perHour, perDay, sendsPerPerson: per, leftHour = 
   return { hours, willExpire };
 }
 
-async function overview(clientId, rule, { refresh = false } = {}) {
-  const { imported, importError, onInstagram = null } = refresh ? await importComments(clientId, rule) : { imported: 0, importError: null };
+// `preview`: { rules, name } for an automation that is not live yet; `rule` is then its start as
+// it would go live, and what stops it from going live is told elsewhere.
+async function overview(clientId, rule, { refresh = false, preview = null } = {}) {
+  const { imported, importError, onInstagram = null, others: unstored = [] } = refresh ? await importComments(clientId, rule) : { imported: 0, importError: null };
   const settings = await igAutomation.getSettings(clientId);
-  const { people: all, skipped } = await eligible(clientId, rule, settings);
+  const { people: all, skipped, others } = await eligible(clientId, rule, settings, { rules: preview?.rules });
   const people = all.slice(0, MAX_PEOPLE);
   const { hourly, daily } = await usage(clientId, rule, settings);
   const pace = { perHour: hourly.share, perDay: daily.share, sendsPerPerson: sendsPerPerson(rule), leftHour: hourly.left, leftDay: daily.left };
   return {
     rule: { id: rule.id, name: rule.name, action: rule.action, matchesAny: rule.keywords.some((k) => k.trim() === '*'), version: ruleVersion(rule) },
-    blocked: (await blockedReason(clientId, rule)) || capTooLow(rule, settings),
+    blocked: (!preview && await blockedReason(clientId, rule)) || capTooLow(rule, settings),
     waiting: await waitReason(clientId, rule, settings),
     imported, importError,
     onInstagram, // { counted, shared } comments and replies on the rule's one post, or null when not known
     people, skipped: skipped.slice(0, MAX_SKIPPED),
-    message: await messageOf(clientId, rule),
+    otherWords: new Set([...others, ...unstored]).size, // comments of the last 7 days without the rule's words
+    message: preview ? { publicReply: rule.reply_text, dm: null, flowName: preview.name } : await messageOf(clientId, rule),
     pace, estimate: estimateFor(people, pace),
     running: (await listRuns(clientId, { running: true }))[0] || null,
   };
@@ -276,13 +280,14 @@ async function storeComments(account, rule, mediaId, fromMeta) {
       });
     }
   }
+  const others = comments.filter((c) => c?.id && !fits(c) && !isOwn(c.from, c.username) && age(c) < WINDOW_MS).map((c) => String(c.id));
   const nameless = comments.filter((c) => c?.id && !c.from?.id && !isOwn(c.from, c.username) && fits(c) && age(c) < WINDOW_MS && age(c) >= LIVE_MS).map((c) => String(c.id));
   let unknown = 0;
   if (nameless.length) { // a webhook may have told us who wrote it
     const { rows: [n] } = await pool.query('select count(*)::int as n from ig_events where client_id = $1 and account_id = $2 and provider_id = any($3)', [account.client_id, account.id, nameless]);
     unknown = nameless.length - n.n;
   }
-  if (!rows.length) return { imported: 0, unknown };
+  if (!rows.length) return { imported: 0, unknown, others };
   const params = [account.client_id, account.id, JSON.stringify(rows)];
   const X = 'jsonb_to_recordset($3::jsonb) as x(id text, parent text, keep boolean, author text, handle text, text text, media text, at timestamptz, raw jsonb, own boolean)';
   // Every insert goes in a fixed order: two imports at once would otherwise deadlock.
@@ -312,16 +317,21 @@ async function storeComments(account, rule, mediaId, fromMeta) {
          or exists (select 1 from ig_events p where p.client_id = $1 and p.account_id = $2 and p.parent_id = x.parent)
       order by x.id
      on conflict (account_id, provider_id) do nothing returning parent_id`, params);
-  return { imported: added.filter((e) => !e.parent_id).length, unknown };
+  return { imported: added.filter((e) => !e.parent_id).length, unknown, others };
 }
 
-// How many comments and replies Instagram counts on the post, and how many it gave us. Only
-// for a post read to the end, or the two numbers would not be about the same thing.
-async function countOnPost(mediaId, token, comments) {
+// How many comments and replies Instagram counts on the post, and how many Wasi has: just read,
+// or stored before from a webhook. Only for a post read to the end, or the two numbers would
+// not be about the same thing.
+async function countOnPost(account, mediaId, token, comments) {
   try {
     const { comments_count: counted } = await instagram.igGraph(`/${mediaId}?fields=comments_count`, { accessToken: token });
     if (!Number.isInteger(counted)) return null;
-    return { counted, shared: comments.reduce((sum, c) => sum + 1 + (c.replies?.data || []).length, 0) };
+    const { rows } = await pool.query(
+      `select provider_id from ig_events where client_id = $1 and account_id = $2 and kind = 'comment'
+         and (media_id = $3 or raw->'media'->>'original_media_id' = $3)`, [account.client_id, account.id, mediaId]);
+    const ids = comments.flatMap((c) => [c, ...(c.replies?.data || [])]).map((c) => String(c.id));
+    return { counted, shared: new Set([...ids, ...rows.map((r) => r.provider_id)]).size };
   } catch { return null; } // nice to know, never worth an error
 }
 
@@ -333,6 +343,7 @@ async function importAccount(account, rule, deadline) {
   if (!mediaId) posts = (await socialMeta.graphAll(`/${account.ig_user_id}/media?fields=id,comments_count&limit=50`, token, 50, version)).filter((m) => m.comments_count !== 0);
   let imported = 0;
   let unknown = 0;
+  const others = [];
   let onInstagram = null;
   const importPost = async (post) => {
     if (Date.now() > deadline) throw new Error('Instagram took too long, so some older comments may be missing. Try again.');
@@ -348,7 +359,8 @@ async function importAccount(account, rule, deadline) {
     const stored = await storeComments(account, rule, post.id, comments);
     imported += stored.imported;
     unknown += stored.unknown;
-    if (mediaId && all && comments.length < MAX_PER_POST && !comments.some((c) => c.replies?.paging?.next)) onInstagram = await countOnPost(mediaId, token, comments);
+    others.push(...stored.others);
+    if (mediaId && all && comments.length < MAX_PER_POST && !comments.some((c) => c.replies?.paging?.next)) onInstagram = await countOnPost(account, mediaId, token, comments);
     if (Date.now() > deadline) throw new Error('Instagram took too long, so some older comments may be missing. Try again.');
   };
   let error = null;
@@ -362,7 +374,7 @@ async function importAccount(account, rule, deadline) {
       }
     }
   }));
-  return { imported, unknown, error, onInstagram };
+  return { imported, unknown, others, error, onInstagram };
 }
 
 // Stores comments only; no automation runs on them. An error never hides the stored list.
@@ -372,13 +384,15 @@ async function importComments(clientId, rule) {
   if (!accounts.length) return { imported: 0, importError: 'Instagram is disconnected. Reconnect it to load older comments.' };
   let imported = 0;
   let unknown = 0;
+  const others = [];
   let onInstagram = null;
   const errors = [];
   for (const account of accounts) {
     const r = await importAccount(account, rule, deadline)
-      .catch((err) => instagram.markIfTokenDead(account, err).then(() => ({ imported: 0, unknown: 0, error: err })));
+      .catch((err) => instagram.markIfTokenDead(account, err).then(() => ({ imported: 0, unknown: 0, others: [], error: err })));
     imported += r.imported;
     unknown += r.unknown;
+    others.push(...r.others);
     onInstagram = onInstagram || r.onInstagram || null;
     if (r.error) errors.push(r.error);
   }
@@ -389,7 +403,7 @@ async function importComments(clientId, rule) {
     failed && `Could not load all older comments from Instagram: ${errors[0].message}`.slice(0, 500),
     unknown && `Instagram did not say who wrote ${unknown === 1 ? '1 comment, so it is' : `${unknown} comments, so they are`} left out.`,
   ].filter(Boolean);
-  return { imported, importError: notes.join(' ') || null, onInstagram };
+  return { imported, importError: notes.join(' ') || null, onInstagram, others };
 }
 
 // --- Runs ---
@@ -403,14 +417,14 @@ async function runView(row) {
   }
   return {
     id: row.id, ruleId: row.rule_id, status: row.status, reason: row.reason, waiting,
-    total, sent, skipped, failed, pending, createdAt: row.created_at, finishedAt: row.finished_at,
+    total, sent, skipped, failed, pending, notSent: row.not_sent, createdAt: row.created_at, finishedAt: row.finished_at,
   };
 }
 
 // The latest run of each rule (not of deleted rules), or only the running one, or one run by id. "pending" includes the one being sent.
 async function listRuns(clientId, { running = false, id = null } = {}) {
   const { rows } = await pool.query(
-    `select r.*, n.* from (
+    `select r.*, n.*, m.* from (
        select distinct on (${id ? 'id' : 'rule_id'}) * from ig_past_runs
         where client_id = $1 and rule_id is not null and ($2::uuid is null or id = $2) and (not $3 or status = 'running')
         order by ${id ? 'id' : 'rule_id'}, created_at desc
@@ -419,37 +433,67 @@ async function listRuns(clientId, { running = false, id = null } = {}) {
          count(*) filter (where i.status = 'skipped')::int as skipped, count(*) filter (where i.status = 'failed')::int as failed,
          count(*) filter (where i.status in ('pending', 'sending'))::int as pending
        from ig_past_run_items i where i.run_id = r.id
-     ) n order by r.created_at desc`,
+     ) n cross join lateral (
+       select coalesce(json_agg(x), '[]') as not_sent from (
+         select coalesce(e.author_handle, c.handle) as handle, i.reason
+           from ig_past_run_items i left join ig_events e on e.id = i.event_id left join ig_conversations c on c.id = e.conversation_id
+          where i.run_id = r.id and i.status in ('skipped', 'failed') order by i.claimed_at, i.id limit 50) x
+     ) m order by r.created_at desc`,
     [clientId, id, running]
   );
   return Promise.all(rows.map(runView));
 }
 
-// { run } or { status, error }.
-async function startRun(clientId, rule, eventIds, version, createdBy = null) {
-  if (version !== ruleVersion(rule)) return { status: 409, error: 'This rule was changed after you opened the list. Check what goes out, then send again.' };
-  const settings = await igAutomation.getSettings(clientId);
-  const blocked = (await blockedReason(clientId, rule)) || capTooLow(rule, settings);
-  if (blocked) return { status: 409, error: blocked };
-  await pool.query(`update ig_past_runs set status = 'stopped', reason = $2, finished_at = now()
+// Why these chosen comments are not in the list any more: [{ eventId, handle, reason }].
+async function whyNot(db, clientId, rule, settings, ids, { skipped, rules }) {
+  const { rows } = await db.query(
+    `select e.*, coalesce(e.occurred_at, e.created_at) as at, coalesce(e.author_handle, c.handle) as handle
+       from ig_events e left join ig_conversations c on c.id = e.conversation_id
+      where e.client_id = $1 and e.kind = 'comment' and not e.is_own and e.id = any($2::uuid[])`, [clientId, ids]);
+  return ids.map((id) => {
+    const c = rows.find((r) => r.id === id);
+    const reason = skipped.find((s) => s.eventId === id)?.reason || (c && leftOut(rule, settings, rules, c, []));
+    return { eventId: id, handle: c?.handle || null, reason: reason || 'This comment is no longer in Wasi.' };
+  });
+}
+
+// Writes the chosen comments that may still be sent to as one run, in the caller's transaction
+// if there is one: { runId, queued, left }, runId null when nobody is left. Or { status, error, code }.
+async function queueRun(db, clientId, rule, eventIds, createdBy = null) {
+  const settings = await igAutomation.getSettings(clientId, db);
+  const blocked = (await blockedReason(clientId, rule, db)) || capTooLow(rule, settings);
+  if (blocked) return { status: 409, error: blocked, code: 'past_blocked' };
+  await db.query(`update ig_past_runs set status = 'stopped', reason = $2, finished_at = now()
     where client_id = $1 and status = 'running' and rule_id is null`, [clientId, RULE_GONE]);
-  const busy = { status: 409, error: 'Wasi is already sending to past comments. Wait for it to finish, or stop it first.' };
-  if ((await listRuns(clientId, { running: true })).length) return busy;
-  const wanted = new Set(eventIds.map((id) => id.toLowerCase()));
-  const ids = (await eligible(clientId, rule, settings)).people.map((p) => p.eventId).filter((id) => wanted.has(id));
-  if (!ids.length) return { status: 400, error: 'None of these people can be sent to any more. Open the list again.' };
+  const busy = { status: 409, error: 'Wasi is already sending to past comments. Wait for it to finish, or stop it first.', code: 'past_busy' };
+  if ((await db.query("select 1 from ig_past_runs where client_id = $1 and status = 'running'", [clientId])).rowCount) return busy;
+  const wanted = [...new Set(eventIds.map((id) => id.toLowerCase()))];
+  const rules = await enabledRules(clientId, db);
+  const { people, skipped } = await eligible(clientId, rule, settings, { db, rules });
+  const ids = people.map((p) => p.eventId).filter((id) => wanted.includes(id));
+  const left = await whyNot(db, clientId, rule, settings, wanted.filter((id) => !ids.includes(id)), { skipped, rules });
+  if (!ids.length) return { runId: null, queued: 0, left };
   try {
-    const { rows: [run] } = await pool.query(
+    const { rows: [run] } = await db.query(
       `with run as (insert into ig_past_runs (client_id, rule_id, created_by) values ($1, $2, $3) returning id),
             items as (insert into ig_past_run_items (client_id, run_id, event_id) select $1, run.id, e.id from run, unnest($4::uuid[]) as e(id))
        select id from run`,
       [clientId, rule.id, createdBy, ids]
     );
-    return { run: (await listRuns(clientId, { id: run.id }))[0] };
+    return { runId: run.id, queued: ids.length, left };
   } catch (err) {
     if (err.code === '23505') return busy; // someone pressed Send at the same moment
     throw err;
   }
+}
+
+// { run } or { status, error }.
+async function startRun(clientId, rule, eventIds, version, createdBy = null) {
+  if (version !== ruleVersion(rule)) return { status: 409, error: 'This rule was changed after you opened the list. Check what goes out, then send again.' };
+  const r = await queueRun(pool, clientId, rule, eventIds, createdBy);
+  if (r.error) return r;
+  if (!r.runId) return { status: 400, error: 'None of these people can be sent to any more. Open the list again.' };
+  return { run: (await listRuns(clientId, { id: r.runId }))[0] };
 }
 
 // Returns whether it was running. The item being sent right now still finishes.
@@ -648,5 +692,5 @@ function stop() {
 
 module.exports = {
   start, stop, tick, processNext, processItem, claimNext, settleInterrupted, findRule, ruleVersion, eligible, overview, importComments,
-  startRun, endRun, listRuns, waitReason, blockedReason, estimateFor, share, MAX_PEOPLE, ITEMS_PER_TICK, INTERRUPTED,
+  startRun, queueRun, endRun, listRuns, waitReason, blockedReason, estimateFor, share, MAX_PEOPLE, ITEMS_PER_TICK, INTERRUPTED,
 };

@@ -78,6 +78,7 @@ function parseCsvLine(line) {
 // reject on every send. Shared with the Hub API (routes/apiV1Messages.js,
 // apiV1Contacts.js) so both paths store numbers the same way.
 const { isUserId } = require('./waAddress');
+const { addIndiaCode } = require('./igMatch');
 
 function normalizePhone(raw) {
   // A hidden number's WhatsApp user ID ("IN.1349...") is an address too: keep its dot.
@@ -94,10 +95,7 @@ function normalizePhone(raw) {
 function withIndiaCode(raw) {
   const typed = String(raw ?? '').replace(/\p{Cf}/gu, '').trim();
   const digits = normalizePhone(typed);
-  if (/^(\+|00)/.test(typed)) return digits.replace(/^00/, '');
-  if (/^[6-9]\d{9}$/.test(digits)) return `91${digits}`;
-  if (/^0[6-9]\d{9}$/.test(digits)) return `91${digits.slice(1)}`;
-  return digits;
+  return addIndiaCode(typed, digits);
 }
 
 function isValidPhone(normalized) {

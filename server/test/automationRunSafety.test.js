@@ -165,7 +165,7 @@ test('B1: the flow runner itself runs the sweep', async () => {
 
 test('TC-0333 / TC-0670: a double tap on two connections at once runs the branch once', async () => {
   const phone = h.newPhone();
-  const flow = await h.buildFlow('double', { ask: buttonsNode('Pick one', 'yes'), a: text('Branch'), next: buttonsNode('Next?', 'yes') }, [['ask', 'a', 'button_id', 'yes'], ['a', 'next', 'always'], ['next', 'a', 'button_id', 'yes']]);
+  const flow = await h.buildFlow('double', { ask: buttonsNode('Pick one', 'yes'), a: text('Branch'), next: buttonsNode('Next?', 'more') }, [['ask', 'a', 'button_id', 'yes'], ['a', 'next', 'always'], ['next', 'a', 'button_id', 'more']]);
   await h.rule('double1', { flowId: flow.id });
   await h.inbound(phone, 'double1');
   slowSends(200);

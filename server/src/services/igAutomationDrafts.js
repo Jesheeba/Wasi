@@ -3,7 +3,8 @@
 // action 'start_flow'.
 //   { name, starts: [{ id?, kind, mediaId, words, publicReply: { on, texts }, enabled? }],
 //     entry, steps: [{ id, type, config, position? }], edges: [{ from, to, type, value?, priority? }] }
-// Saving a draft touches nothing that runs. Tenant connection (req.db, one transaction):
+// A draft made from a plain rule also keeps fromRule { id, version }: going live puts it in that
+// rule's place. Saving a draft touches nothing that runs. Tenant connection (req.db, one transaction):
 // a Refusal thrown after a write is rolled back by the caller.
 const crypto = require('crypto');
 const { z } = require('zod');
@@ -14,6 +15,8 @@ const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
 const flowEdgesRepo = require('../repositories/flowEdgesRepo');
 const igAutomation = require('./igAutomation');
+const igPastComments = require('./igPastComments');
+const { startRule, matchesTrigger } = require('../utils/igMatch');
 const checks = require('./igAutomationChecks');
 const { validateFlow } = require('./flowValidation');
 
@@ -123,28 +126,50 @@ function statusOf(flow, hasStart, { paused, connected }) {
   return hasStart ? 'live' : 'nothing_starts';
 }
 
+// What a row of the list says it sends: the choices, else the file, else a message.
+function sendsOf(steps) {
+  const choices = steps.find((s) => s.type === 'send_interactive_buttons' && s.buttons > 1);
+  if (choices) return { kind: 'choices', count: choices.buttons };
+  const file = steps.find((s) => s.type === 'send_media');
+  if (file) return { kind: 'file', name: file.file_name };
+  return steps.length ? { kind: 'message' } : null;
+}
+const ruleSends = (r) => (r.file_id ? { kind: 'file', name: r.file_name } : { kind: r.applies_to === 'comment' && r.action === 'public_reply' ? 'public_reply' : 'message' });
+
 async function list(db, clientId) {
   const now = await sending(db, clientId);
   const { rows: flows } = await db.query(
     `select f.id, f.name, f.status, f.published_at, f.draft_version, f.created_at, f.updated_at, f.draft is not null as has_draft,
-       case when f.status = 'draft' then f.draft->>'name' end as draft_name, case when f.status = 'draft' then f.draft->'starts' end as draft_starts,
+       case when f.status = 'draft' then f.draft->>'name' end as draft_name, case when f.status = 'draft' then f.draft->'starts' end as draft_starts, f.draft->'fromRule'->>'id' as from_rule,
        (select count(*)::int from contact_flow_state s where s.client_id = $1 and s.flow_id = f.id and s.${INSIDE}) as inside
      from automation_flows f where f.client_id = $1 and f.channel = 'instagram'`, [clientId]);
-  const { rows: rules } = await db.query('select * from ig_rules where client_id = $1 order by created_at, id', [clientId]);
+  const { rows: steps } = await db.query(
+    `select s.flow_id, s.type, i.file_name, case when jsonb_typeof(s.config->'buttons') = 'array' then jsonb_array_length(s.config->'buttons') else 0 end as buttons
+     from (
+       select f.id as flow_id, x->>'type' as type, x->'config' as config from automation_flows f, jsonb_array_elements(f.draft->'steps') x
+        where f.client_id = $1 and f.channel = 'instagram' and f.status = 'draft'
+       union all
+       select f.id, n.type, n.config from automation_flows f join flow_nodes n on n.flow_id = f.id and n.removed_at is null
+        where f.client_id = $1 and f.channel = 'instagram' and (f.status <> 'draft' or f.draft is null)
+     ) s left join ig_files i on i.client_id = $1 and i.id::text = s.config->>'file_id'
+     where s.type in ('send_text', 'send_media', 'send_interactive_buttons', 'capture_reply', 'ask_whatsapp_number')`, [clientId]);
+  const { rows: rules } = await db.query(
+    'select r.*, i.file_name from ig_rules r left join ig_files i on i.client_id = $1 and i.id = r.file_id where r.client_id = $1 order by r.created_at, r.id', [clientId]);
+  const plain = new Set(rules.filter((r) => r.action !== 'start_flow').map((r) => r.id));
   const automations = [
     ...flows.map((f) => {
       const mine = rules.filter((r) => r.flow_id === f.id);
       return {
         kind: 'automation', id: f.id, name: f.draft_name || f.name, status: statusOf(f, mine.some((r) => r.enabled), now),
-        starts: f.draft_starts || mine.map((r) => startOf(r, true)), peopleInside: f.inside,
+        starts: f.draft_starts || mine.map((r) => startOf(r, true)), sends: sendsOf(steps.filter((s) => s.flow_id === f.id)), peopleInside: f.inside,
         hasUnpublishedChanges: f.has_draft && f.status !== 'draft', version: f.draft_version, publishedAt: f.published_at,
-        createdAt: f.created_at, updatedAt: f.updated_at,
+        createdAt: f.created_at, updatedAt: f.updated_at, fromRuleId: plain.has(f.from_rule) ? f.from_rule : null,
       };
     }),
-    ...rules.filter((r) => r.action !== 'start_flow').map((r) => ({
+    ...rules.filter((r) => plain.has(r.id)).map((r) => ({
       kind: 'rule', id: r.id, name: r.name, status: statusOf({ status: r.enabled ? 'active' : 'archived' }, true, now),
-      starts: [startOf(r, false)], peopleInside: 0, hasUnpublishedChanges: false, version: null, publishedAt: null,
-      createdAt: r.created_at, updatedAt: r.updated_at,
+      starts: [startOf(r, false)], sends: ruleSends(r), peopleInside: 0, hasUnpublishedChanges: false, version: null, publishedAt: null,
+      createdAt: r.created_at, updatedAt: r.updated_at, draftId: flows.find((f) => f.from_rule === r.id)?.id || null,
     })),
   ].sort((a, b) => b.createdAt - a.createdAt);
   return { automations, sending: now };
@@ -186,24 +211,125 @@ function stepForAgent(step, files) {
   return { ...step, config };
 }
 
+const shownDoc = (doc, files, agent) => ({
+  doc: { ...doc, steps: doc.steps.map(maskNode).map((s) => (agent ? stepForAgent(s, files) : s)) },
+  files: agent ? {} : Object.fromEntries([...files].map(([k, f]) => [k, { id: k, name: f.file_name, kind: f.kind, bytes: f.bytes }])),
+});
+
+// The rule to be replaced as it is now; sent back with Go live. Null when there is none any more.
+async function stateOf(db, clientId, fromRule) {
+  if (!fromRule) return null;
+  const { rows: [rule] } = await db.query("select * from ig_rules where client_id = $1 and id = $2 and action <> 'start_flow'", [clientId, fromRule.id]);
+  return rule ? checks.ruleState(rule) : null;
+}
+
 async function view(db, clientId, id, { agent = false } = {}) {
   const flow = await find(db, clientId, id);
-  const doc = await docOf(db, clientId, flow);
+  const { fromRule, ...doc } = await docOf(db, clientId, flow);
   const files = await filesOf(db, clientId, doc);
   const { rows: inside } = await db.query(
     `select current_node_id as id, count(*)::int as n from contact_flow_state where client_id = $1 and flow_id = $2 and ${INSIDE} group by 1`, [clientId, id]);
   const { rowCount: hasStart } = await db.query('select 1 from ig_rules where client_id = $1 and flow_id = $2 and enabled limit 1', [clientId, id]);
-  const steps = doc.steps.map(maskNode);
   return {
     id: flow.id, name: doc.name, status: statusOf(flow, hasStart > 0, await sending(db, clientId)),
     version: flow.draft_version, publishedAt: flow.published_at, hasUnpublishedChanges: Boolean(flow.draft) && flow.status !== 'draft',
-    doc: { ...doc, steps: agent ? steps.map((s) => stepForAgent(s, files)) : steps },
-    files: agent ? {} : Object.fromEntries([...files].map(([k, f]) => [k, { id: k, name: f.file_name, kind: f.kind, bytes: f.bytes }])),
+    fromRuleId: fromRule?.id || null, fromRuleVersion: await stateOf(db, clientId, fromRule),
+    ...shownDoc(doc, files, agent),
     peopleInside: inside.reduce((sum, r) => sum + r.n, 0),
     peopleByStep: Object.fromEntries(inside.map((r) => [r.id, r.n])),
     usedBy: await usedBy(db, clientId, id),
-    ...(await checks.check(db, clientId, { flowId: flow.id, doc, files })),
+    ...(await checks.check(db, clientId, { flowId: flow.id, doc: { ...doc, fromRule }, files })),
   };
+}
+
+// What the "Test" of an automation needs besides its draft: everything that listens for words
+// now, in the order they answer (utils/igMatch.js matchRule), and the blocked words. An Agent
+// gets neither the blocked words nor the names of rules, as elsewhere.
+async function matching(db, clientId, { agent = false } = {}) {
+  const rules = await igAutomation.enabledRules(clientId, db);
+  return {
+    blocklist: agent ? [] : (await igAutomation.getSettings(clientId, db)).blocklist,
+    rules: rules.map(({ id, flow_id, name, enabled, applies_to, media_id, keywords, priority, created_at, is_new }) => (
+      { id, flow_id, name: agent ? null : name, enabled, applies_to, media_id, keywords, priority, created_at, is_new })),
+  };
+}
+
+// --- A plain rule as a document ---
+
+const FOLLOW_TEXT = 'Follow us for more like this.';
+
+async function findRule(db, clientId, id, { lock = false } = {}) {
+  const { rows: [rule] } = uuid.safeParse(id).success ? await db.query(
+    `select * from ig_rules where client_id = $1 and id = $2 ${lock ? 'for no key update' : ''}`, [clientId, id]) : { rows: [] };
+  if (!rule) throw new Refusal(404, 'not_found', 'Rule not found.');
+  if (rule.action === 'start_flow') throw new Refusal(409, 'is_automation', 'This rule starts an automation. Open the automation.', { automationId: rule.flow_id });
+  return rule;
+}
+
+// The parts of a rule that no step can do yet: such a rule keeps its own form.
+function cannotConvert(r, usernames) {
+  const comment = r.applies_to === 'comment';
+  if (r.action === 'public_reply') return 'It only replies under the comment. An automation always sends a private message.';
+  if (r.cards?.length) return 'It sends picture cards.';
+  if (r.quick_replies?.length) return 'It sends quick reply buttons.';
+  if (r.dm_variants?.length || (!comment && r.reply_variants?.length)) return 'It takes turns with several private messages.';
+  if (r.ask_whatsapp) return 'It asks for a WhatsApp number before the file.';
+  if (r.reminder_hours) return 'It sends a reminder.';
+  if (r.invite_follow && usernames.length !== 1) return 'It invites people to follow, and that needs exactly one connected account.';
+  if (r.applies_to !== 'story_mention' && !comment && r.keywords.includes('*') && r.keywords.length > 1) return 'It listens for certain words and for everything else.';
+  return null;
+}
+
+// Reply = step 1, file = step 2, then the invitation to follow. A comment's first message is
+// text only and any answer brings the file, so it says how to ask for it, as the rule does.
+async function ruleDoc(db, clientId, rule) {
+  const comment = rule.applies_to === 'comment';
+  const { rows: accounts } = await db.query("select username from ig_accounts where client_id = $1 and status = 'active' and username is not null", [clientId]);
+  const { rows: [file] } = await db.query('select id, kind from ig_files where client_id = $1 and id = $2', [clientId, rule.file_id]);
+  let body = (comment ? rule.dm_text : rule.reply_text) || '';
+  if (comment && file && body) {
+    const { word } = igAutomation.fileOffer(rule.id, file.kind, body);
+    if (!matchesTrigger(word, body)) body += `\n\nReply "${word}" to get it.`;
+  }
+  const steps = [
+    body && { type: 'send_text', config: { body } },
+    file && { type: 'send_media', config: { file_id: file.id, media_type: MEDIA_TYPES[file.kind] } },
+    comment && file && rule.invite_follow && { type: 'send_text', config: { body: `${rule.invite_text || FOLLOW_TEXT}\n\nhttps://www.instagram.com/${accounts[0]?.username || ''}/`, skip_followers: true } },
+  ].filter(Boolean).map((s) => ({ id: crypto.randomUUID(), ...s }));
+  const why = cannotConvert(rule, accounts);
+  return {
+    why: why && `${why} Automations cannot do that yet, so this rule keeps its own form.`,
+    doc: docSchema.parse({
+      name: rule.name, starts: [{ ...startOf(rule, false), ...(comment && rule.keywords.includes('*') && { words: ['*'] }) }], entry: steps[0]?.id, steps,
+      edges: steps.slice(1).map((s, i) => ({ from: steps[i].id, to: s.id, type: 'always' })),
+    }),
+  };
+}
+
+const draftOfRule = async (db, clientId, ruleId) => (await db.query(
+  "select id from automation_flows where client_id = $1 and channel = 'instagram' and draft->'fromRule'->>'id' = $2::text", [clientId, ruleId])).rows[0]?.id || null;
+
+async function viewRule(db, clientId, id, { agent = false } = {}) {
+  const rule = await findRule(db, clientId, id);
+  const { doc, why } = await ruleDoc(db, clientId, rule);
+  const files = await filesOf(db, clientId, doc);
+  const fromRule = { id: rule.id, version: checks.ruleState(rule) };
+  return {
+    kind: 'rule', id: rule.id, name: rule.name, status: statusOf({ status: rule.enabled ? 'active' : 'archived' }, true, await sending(db, clientId)),
+    convertible: !why, why, draftId: await draftOfRule(db, clientId, rule.id),
+    ...shownDoc(doc, files, agent),
+    ...(await checks.check(db, clientId, { flowId: crypto.randomUUID(), doc: { ...doc, fromRule }, files })),
+  };
+}
+
+// The draft that takes the rule's place when it goes live. Until then the rule runs unchanged.
+async function convertRule(db, clientId, id, body) {
+  const rule = await findRule(db, clientId, id, { lock: true });
+  const { doc, why } = await ruleDoc(db, clientId, rule);
+  if (why) throw new Refusal(409, 'not_convertible', why);
+  const draftId = await draftOfRule(db, clientId, rule.id);
+  if (draftId) throw new Refusal(409, 'already_a_draft', 'There is already a draft for this rule. Open that one.', { automationId: draftId });
+  return create(db, clientId, body ?? doc, { id: rule.id, version: checks.ruleState(rule) });
 }
 
 // --- Drafts ---
@@ -223,8 +349,8 @@ async function storeDraft(db, clientId, id, version, raw) {
   return r.draft_version;
 }
 
-async function create(db, clientId, body) {
-  const doc = keepSecrets(docSchema.parse(body), null);
+async function create(db, clientId, body, fromRule) {
+  const doc = { ...keepSecrets(docSchema.parse(body), null), fromRule };
   const flow = await automationFlowsRepo.create(db, clientId, { name: doc.name, channel: 'instagram' });
   await storeDraft(db, clientId, flow.id, flow.draft_version, doc);
   return flow.id;
@@ -234,7 +360,7 @@ async function save(db, clientId, id, version, body) {
   const doc = docSchema.parse(body);
   const flow = await find(db, clientId, id);
   if (flow.draft_version !== version) throw conflict(flow.draft_version);
-  await storeDraft(db, clientId, id, version, keepSecrets(doc, await docOf(db, clientId, flow)));
+  await storeDraft(db, clientId, id, version, { ...keepSecrets(doc, await docOf(db, clientId, flow)), fromRule: flow.draft?.fromRule });
 }
 
 async function discard(db, clientId, id, version) {
@@ -304,9 +430,35 @@ async function writeSteps(db, clientId, flowId, doc) {
     [clientId, flowId, JSON.stringify(doc.edges)]);
 }
 
+// The plain rule this automation came from becomes its start, in place and in one statement:
+// no moment with both or neither answering, and what the rule sent before still counts. Refused
+// when the rule is not as the draft, or the person going live (`seen`), last saw it.
+async function lockRule(db, clientId, fromRule, seen) {
+  const { rows: [rule] } = fromRule ? await db.query(
+    "select * from ig_rules where client_id = $1 and id = $2 and action <> 'start_flow' for no key update", [clientId, fromRule.id]) : { rows: [] };
+  const state = rule && checks.ruleState(rule);
+  if (rule && ![fromRule.version, seen].includes(state)) throw new Refusal(409, 'rule_changed', checks.ruleChangedText(rule), { ruleVersion: state });
+}
+const takeOverRule = (db, clientId, flowId, fromRule) => fromRule && db.query(
+  "update ig_rules set action = 'start_flow', flow_id = $3 where client_id = $1 and id = $2 and action <> 'start_flow'", [clientId, fromRule.id, flowId]);
+
+// A new start takes the row of a start that is gone when people may still need that row: the
+// plain rule it came from (its history), or one whose file button they hold.
+function withRows(starts, rows, fromRule) {
+  const free = rows.filter((r) => (r.file_id || r.id === fromRule?.id) && !starts.some((s) => s.id === r.id));
+  const out = starts.map((s) => (s.id && !rows.some((r) => r.id === s.id) ? { ...s, id: undefined } : s));
+  for (const row of free) {
+    const at = [out.findIndex((s) => !s.id && s.kind === row.applies_to), out.findIndex((s) => !s.id)].find((n) => n >= 0);
+    if (at !== undefined) out[at] = { ...out[at], id: row.id };
+  }
+  return out;
+}
+
+// Returns the ids of the starts, in the order of the document.
 async function writeStarts(db, clientId, flowId, doc) {
+  const { rows: now } = await db.query('select id, applies_to, file_id from ig_rules where client_id = $1 and flow_id = $2 order by created_at, id', [clientId, flowId]);
   const kept = [];
-  for (const s of doc.starts) {
+  for (const s of withRows(doc.starts, now, doc.fromRule)) {
     const [first = null, ...more] = s.publicReply.on ? s.publicReply.texts : [];
     const values = [clientId, flowId, doc.name.slice(0, 80), s.kind, s.mediaId, s.words, first, more.length ? more : null, s.enabled !== false];
     const { rows: [old] } = s.id && !kept.includes(s.id) ? await db.query(
@@ -321,10 +473,13 @@ async function writeStarts(db, clientId, flowId, doc) {
   await db.query('delete from ig_rules where client_id = $1 and flow_id = $2 and id <> all($3::uuid[])', [clientId, flowId, kept]);
   const { rows: [{ n }] } = await db.query('select count(*)::int as n from ig_rules where client_id = $1', [clientId]);
   if (n > MAX_RULES) throw new Refusal(409, 'too_many_rules', `You can have up to ${MAX_RULES} Instagram rules and starts.`);
+  return kept;
 }
 
 // "Go live". One lock on the flow, so of two publishes at once one wins and the other is told.
-async function publish(db, clientId, id, version, lost) {
+// `sendToPast` { commentIds, by }: these past comments are queued in the same transaction.
+// `ruleSeen`: the state of the replaced rule that this person was shown (view.fromRuleVersion).
+async function publish(db, clientId, id, version, lost, { sendToPast = null, ruleSeen = null } = {}) {
   const flow = await find(db, clientId, id, { lock: true });
   if (flow.draft_version !== version) throw conflict(flow.draft_version);
   let doc = checks.tidy(await docOf(db, clientId, flow));
@@ -333,11 +488,58 @@ async function publish(db, clientId, id, version, lost) {
   for (const fileId of lost) files.delete(fileId);
   const found = await checks.check(db, clientId, { flowId: id, doc, files });
   if (found.problems.length) throw new Refusal(400, 'not_ready', `${found.problems.length === 1 ? '1 thing' : `${found.problems.length} things`} to fix before going live.`, found);
+  await lockRule(db, clientId, doc.fromRule, ruleSeen);
   await writeSteps(db, clientId, id, doc);
-  await writeStarts(db, clientId, id, doc);
+  await takeOverRule(db, clientId, id, doc.fromRule);
+  const starts = await writeStarts(db, clientId, id, doc);
   await db.query(
     `update automation_flows set name = $3, entry_node_id = $4, status = 'active', draft = null, draft_version = draft_version + 1, published_at = now(), updated_at = now()
       where client_id = $1 and id = $2`, [clientId, id, doc.name, doc.entry]);
+  return sendToPast && queuePast(db, clientId, starts[doc.starts.indexOf(pastStart(doc))], sendToPast);
+}
+
+// --- People who already commented (services/igPastComments.js) ---
+
+// The start that past comments are for: comments on one post.
+function pastStart(doc) {
+  const start = doc.starts.find((s) => s.kind === 'comment' && s.mediaId && s.enabled !== false);
+  if (!start) throw new Refusal(409, 'no_single_post', 'Only an automation for comments on one post can be sent to people who already commented.');
+  return start;
+}
+
+async function queuePast(db, clientId, ruleId, { commentIds, by }) {
+  const r = await igPastComments.queueRun(db, clientId, await igAutomation.findRule(clientId, ruleId, db), commentIds, by);
+  if (r.error) throw new Refusal(r.status, r.code, r.error);
+  return { queued: r.queued, skipped: r.left.length, reasons: r.left.map(({ eventId, ...x }) => ({ commentId: eventId, ...x })), runId: r.runId };
+}
+
+// "Send to past comments" of one that is live. What the list showed is what goes out: not with
+// changes that are not published, and not after somebody else changed it.
+async function sendToPast(db, clientId, id, version, past) {
+  const flow = await find(db, clientId, id, { lock: true });
+  if (flow.draft_version !== version) throw conflict(flow.draft_version);
+  if (flow.draft) throw new Refusal(409, 'has_unpublished_changes', 'This automation has changes that are not published yet. Publish them first, or throw them away.');
+  if (flow.status !== 'active') throw new Refusal(409, 'not_live', 'This automation is not live.');
+  return queuePast(db, clientId, pastStart(await liveDoc(db, clientId, flow)).id, past);
+}
+
+// What igPastComments.overview needs for the list: { rule, preview, version }. With a draft (or
+// paused) the starts count as they are in the document, in the place of the live ones.
+async function pastList(db, clientId, id) {
+  const flow = await find(db, clientId, id);
+  const doc = await docOf(db, clientId, flow);
+  const start = pastStart(doc);
+  const version = flow.draft_version;
+  if (!flow.draft && flow.status === 'active') return { rule: await igAutomation.findRule(clientId, start.id, db), preview: null, version };
+  const { rows } = await db.query('select * from ig_rules where client_id = $1 and (flow_id = $2 or id = $3) order by created_at, id', [clientId, id, doc.fromRule?.id || null]);
+  const withIds = withRows(doc.starts, rows, doc.fromRule); // as going live will do
+  const mine = new Map(doc.starts.map((s, i) => {
+    const row = rows.find((r) => r.id === withIds[i].id) || { id: null, client_id: clientId, created_at: new Date() };
+    return [s, startRule(s, { ...row, name: doc.name, flow_id: id })];
+  }));
+  const others = (await igAutomation.enabledRules(clientId, db)).filter((r) => !rows.some((x) => x.id === r.id));
+  const rules = [...others, ...mine.values()].sort((a, b) => b.priority - a.priority || a.created_at - b.created_at);
+  return { rule: mine.get(start), preview: { rules, name: doc.name }, version };
 }
 
 // Nobody new starts (igAutomation.enabledRules leaves out a paused automation's starts, so
@@ -384,4 +586,4 @@ async function remove(db, clientId, id) {
   return users;
 }
 
-module.exports = { Refusal, docSchema, list, view, create, save, discard, duplicate, filesToCheck, lostFiles, liveDoc, startOf, publish, pause, resume, remove, usedBy };
+module.exports = { Refusal, docSchema, list, view, matching, viewRule, convertRule, sendToPast, pastList, create, save, discard, duplicate, filesToCheck, lostFiles, liveDoc, startOf, publish, pause, resume, remove, usedBy };

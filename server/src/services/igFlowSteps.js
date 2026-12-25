@@ -20,7 +20,7 @@ const igAutomation = require('./igAutomation');
 const flowEngine = require('./flowEngine');
 const flowFiles = require('./flowFiles');
 const contactsRepo = require('../repositories/contactsRepo');
-const { withIndiaCode } = require('../utils/csvContacts');
+const { parseWhatsappNumber } = require('../utils/igMatch');
 const { cleanParam } = require('../utils/renderVariables');
 
 const MEDIA_KIND = { image: 'image', video: 'video', document: 'file' };
@@ -42,18 +42,6 @@ async function contactFor(clientId, conversation) {
     [clientId, conversation.id]
   );
   return linked || igContact(conversation);
-}
-
-// "Ask for WhatsApp number" (mc-6b). A full number with country code, from a
-// reply like "98765 43210" or "my number is +65 9123 4567": an Indian 10-digit
-// mobile gets 91 (the phone-duplicates rule). With "+" or "00" typed, 10-15
-// digits (Singapore is 65 + 8); without, the result must be 11-15 digits, so a
-// bare 10-digit number that isn't an Indian mobile is not guessed at.
-function parseWhatsappNumber(text) {
-  const m = String(text || '').replace(/\p{Cf}/gu, '').match(/(?:\+|00)?\d[\d\s\-().]{7,22}\d/);
-  if (!m) return null;
-  const phone = withIndiaCode(m[0]);
-  return (/^(\+|00)/.test(m[0]) ? /^\d{10,15}$/ : /^\d{11,15}$/).test(phone) ? phone : null;
 }
 
 async function findContactByNumber(db, clientId, phone) {
