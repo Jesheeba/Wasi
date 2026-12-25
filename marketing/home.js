@@ -1,6 +1,6 @@
-// Homepage scenes (build-docs/features/website-redesign.md). Plain DOM APIs, no
+// Homepage behaviour (build-docs/features/website-redesign.md). Plain DOM APIs, no
 // library. Without html.motion (reduced motion, old browser) the page is already
-// in its finished state; only the tap-to-try demo still runs, without animation.
+// in its finished state; the tap-to-try demo and the campaign buttons still work.
 (function () {
   window.wasiHome = true;
   const root = document.documentElement;
@@ -8,77 +8,33 @@
   const moving = () => root.classList.contains('motion');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (reduced.addEventListener) reduced.addEventListener('change', () => { if (reduced.matches) root.classList.remove('motion'); });
+  if (!$('open-gl')) return;
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const between = (x, a, b) => clamp((x - a) / (b - a));
+  const vh = () => window.innerHeight;
 
-  // ---- Hero: loose messages settle into the inbox (once, about 3 seconds) ----
-  const scene = $('hx-scene');
-  const fly = $('hx-fly');
-  if (!scene || !fly) return;
-  const loose = [...fly.children];
-  function finish() {
-    root.classList.add('hx-done', 'hx-settled');
-    fly.hidden = true;
+  // ---- 3D messages: opening and ending. Skipped on data saver and very small phones. ----
+  const net = navigator.connection || {};
+  const phoneSize = window.matchMedia('(max-width: 720px)').matches;
+  let first = null; let last = null;
+  if (window.wasiBubbles && !net.saveData && !(navigator.deviceMemory < 2)) {
+    const size = { count: phoneSize ? 190 : 420, ratio: phoneSize ? 1.5 : 2, still: !moving() };
+    first = window.wasiBubbles($('open-gl'), size);
+    if (first) {
+      root.classList.add('gl');
+      if (!moving()) $('motion-btn').hidden = true;
+      new IntersectionObserver(([en], watch) => { // the ending is built when it comes near
+        if (!en.isIntersecting) return;
+        watch.disconnect(); last = window.wasiBubbles($('end-gl'), { ...size, count: phoneSize ? 150 : 360, order: moving() ? 0 : 1, up: phoneSize ? 1.6 : 2.3, size: phoneSize ? 1 : 0.84 });
+        if (last) { last.pause($('motion-btn').getAttribute('aria-pressed') === 'true'); onScroll(); }
+      }, { rootMargin: '100% 0px' }).observe($('end'));
+    }
   }
-  function settle() {
-    if (!moving()) return finish();
-    // Measure where everything ends up with the window flat, then let it tilt back.
-    const winEl = scene.querySelector('.win');
-    winEl.style.transition = 'none'; winEl.style.transform = 'none';
-    const origin = fly.getBoundingClientRect();
-    const flights = loose.filter((b) => b.offsetWidth).map((b) => {
-      const ig = b.dataset.to === 'ig';
-      const target = ig ? $('hx-ig') : scene.querySelector(`[data-row="${b.dataset.to}"]`);
-      const to = target.getBoundingClientRect();
-      // Rows: line up with the left edge, where the name appears. Menu item: its count.
-      const x = ig ? to.right - 24 : to.left + 16 + (b.offsetWidth * 0.62) / 2;
-      return {
-        b, ig, target,
-        dx: x - (origin.left + b.offsetLeft + b.offsetWidth / 2),
-        dy: to.top + to.height / 2 - (origin.top + b.offsetTop + b.offsetHeight / 2),
-      };
-    });
-    winEl.style.transform = ''; void winEl.offsetWidth; winEl.style.transition = '';
-    // Each row, and the Instagram count, waits for its own message.
-    const lands = [...scene.querySelectorAll('.land')];
-    lands.forEach((l) => { l.style.opacity = 0; });
-    root.classList.add('hx-done');
-    const count = scene.querySelector('.win-count');
-    let arrived = 0;
-    const runs = flights.map(({ b, ig, target, dx, dy }, i) => {
-      const run = b.animate([
-        { transform: getComputedStyle(b).transform === 'none' ? 'translate3d(0, 0, 0)' : `translateZ(${b.style.getPropertyValue('--z')}) rotateY(${b.style.getPropertyValue('--r')})`, opacity: 1 },
-        { opacity: 1, offset: 0.82 },
-        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${ig ? 0.2 : 0.62})`, opacity: 0 },
-      ], { duration: 1000, delay: i * 130, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' });
-      return run.finished.catch(() => {}).then(() => {
-        if (ig) { arrived += 1; count.textContent = arrived; }
-        target.querySelectorAll('.land').forEach((l) => { l.style.opacity = ''; });
-        if (!ig && moving()) target.animate([{ backgroundColor: getComputedStyle(root).getPropertyValue('--brand-soft') }, {}], { duration: 600 });
-      });
-    });
-    Promise.all(runs).then(() => { count.textContent = 2; lands.forEach((l) => { l.style.opacity = ''; }); finish(); });
-  }
-  if (moving()) {
-    if (window.scrollY > window.innerHeight) finish(); // reloaded further down the page
-    else setTimeout(settle, 1100);
-  } else finish();
-
-  // Desktop pointer: the window and the phone sit at different depths.
-  if (window.matchMedia('(hover: hover) and (min-width: 1181px)').matches) {
-    const stage = scene.parentElement;
-    let raf = 0; let tx = 0; let ty = 0; let cx = 0; let cy = 0;
-    const step = () => {
-      cx += (tx - cx) * 0.09; cy += (ty - cy) * 0.09;
-      scene.style.transform = `rotateX(${cy.toFixed(3)}deg) rotateY(${cx.toFixed(3)}deg)`;
-      raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.01 ? requestAnimationFrame(step) : 0;
-    };
-    const aim = (x, y) => { tx = x; ty = y; if (!raf) raf = requestAnimationFrame(step); };
-    stage.addEventListener('pointermove', (e) => {
-      if (!moving() || !fly.hidden) return;
-      const r = stage.getBoundingClientRect();
-      aim(((e.clientX - r.left) / r.width - 0.5) * 5, ((e.clientY - r.top) / r.height - 0.5) * -3);
-    });
-    stage.addEventListener('pointerleave', () => aim(0, 0));
-  }
+  $('motion-btn').addEventListener('click', (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    [first, last].forEach((x) => x && x.pause(on));
+  });
 
   // ---- Try it: a scripted chat. Nothing leaves the page. ----
   const phone = $('hx-ph-thread');
@@ -156,7 +112,6 @@
   };
   function start(name) {
     timers.forEach(clearTimeout); timers = [];
-    if (!fly.hidden) { loose.forEach((b) => b.getAnimations().forEach((a) => a.finish())); finish(); }
     phone.replaceChildren(...keep[0]); win.replaceChildren(...keep[1]);
     field.hidden = true; flag(''); status('');
     SCRIPTS[name]();
@@ -172,31 +127,52 @@
       window.scrollTo({ top: window.scrollY + tryBox.getBoundingClientRect().top - 84, behavior: moving() ? 'smooth' : 'instant' });
     }
   });
-  // ---- Flow story: scroll position picks the step; CSS does the drawing. ----
-  const flow = document.querySelector('.flow');
-  const pinned = window.matchMedia('(min-width: 1100px) and (min-height: 640px)');
-  const parts = [...flow.querySelectorAll('[data-at]')];
-  const items = [...flow.querySelectorAll('[data-step]')];
-  let current = 0;
-  function show(n) {
-    if (n === current) return;
-    current = n;
-    parts.forEach((p) => {
+  // ---- Scroll: one reader for every scene; CSS does the drawing. ----
+  const wideEnough = window.matchMedia('(min-width: 1100px) and (min-height: 640px)');
+  const pins = [...document.querySelectorAll('[data-pin]')].map((el) => ({
+    el, now: 0, steps: Number(el.dataset.pin), parts: [...el.querySelectorAll('[data-at]')], items: [...el.querySelectorAll('[data-step]')],
+  }));
+  function show(pin, n) {
+    if (n === pin.now) return;
+    pin.now = n; pin.el.dataset.now = n;
+    pin.parts.forEach((p) => {
       const on = Number(p.dataset.at) <= n;
       if (on && p.classList.contains('off') && p.closest('.ph')) p.classList.add('pop');
       p.classList.toggle('off', !on);
       p.classList.toggle('now', Number(p.dataset.at) === n && !p.classList.contains('n5'));
     });
-    items.forEach((li) => { const s = Number(li.dataset.step); li.classList.toggle('past', s < n); li.classList.toggle('now', s === n); });
-    const chat = flow.querySelector('.ph-thread');
-    chat.scrollTop = chat.scrollHeight;
-    $('flow-clock').textContent = n < 4 ? '11:40 pm' : '9:05 am';
+    pin.items.forEach((li) => { const s = Number(li.dataset.step); li.classList.toggle('past', s < n); li.classList.toggle('now', s === n); });
+    const chat = pin.el.querySelector('.ph-thread');
+    if (chat) { chat.scrollTop = chat.scrollHeight; $('flow-clock').textContent = n < 4 ? '11:40 pm' : '9:05 am'; }
   }
+  const opening = $('open'); const copy = $('open-copy'); const second = $('open-second'); const stage = $('hx-stage'); const box3d = $('hx-scene');
+  const words = [...document.querySelectorAll('.say span')];
+  const nav = document.querySelector('.site-nav'); const nights = [...document.querySelectorAll('.night, .site-footer')];
+  function fadeCopy(el, o, y) { el.style.opacity = o; el.style.transform = `translateY(${y}px)`; el.style.visibility = o > 0.01 ? '' : 'hidden'; }
   function onScroll() {
-    if (!moving() || !pinned.matches) return show(4);
-    const r = flow.getBoundingClientRect();
-    const p = -r.top / Math.max(1, r.height - window.innerHeight);
-    show(Math.min(4, Math.max(1, Math.floor(p * 4) + 1)));
+    const line = nav.offsetHeight / 2;
+    nav.classList.toggle('over', nights.some((s) => { const r = s.getBoundingClientRect(); return r.top <= line && r.bottom > line; }));
+    const live = moving();
+    pins.forEach((pin) => {
+      const r = pin.el.getBoundingClientRect();
+      const p = -r.top / Math.max(1, r.height - vh());
+      show(pin, live && wideEnough.matches ? Math.min(pin.steps, Math.max(1, Math.floor(p * pin.steps) + 1)) : pin.steps);
+    });
+    if (!live) return;
+    if (first) {
+      const r = opening.getBoundingClientRect();
+      if (r.bottom > 0) {
+        const p = clamp(-r.top / Math.max(1, r.height - vh()));
+        first.set({ order: between(p, 0.08, 0.46), exit: between(p, 0.6, 0.98) });
+        const out = between(p, 0.03, 0.17); fadeCopy(copy, 1 - out, -90 * out);
+        fadeCopy(second, between(p, 0.36, 0.46) * (1 - between(p, 0.6, 0.68)), 0);
+      }
+    }
+    const lift = between(stage.getBoundingClientRect().top + 130, vh() * 0.12, vh() * 0.95);
+    box3d.style.setProperty('--lift', lift.toFixed(3));
+    const w = $('say').getBoundingClientRect(); const lit = between(-w.top, -vh() * 0.62, w.height - vh() * 0.72) * words.length;
+    words.forEach((s, i) => s.classList.toggle('dim', i >= lit));
+    if (last) { const r = $('end').getBoundingClientRect(); last.set({ order: between(vh() - r.top, vh() * 0.25, vh() * 0.95) }); }
   }
   let queued = false;
   const queue = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; onScroll(); }); };
@@ -204,5 +180,73 @@
   window.addEventListener('resize', queue);
   onScroll();
   // Text can reflow when the web fonts arrive: keep the last message in view.
-  if (document.fonts) document.fonts.ready.then(() => { latest(); const c = flow.querySelector('.ph-thread'); c.scrollTop = c.scrollHeight; });
+  if (document.fonts) document.fonts.ready.then(() => { latest(); document.querySelectorAll('.ph-thread').forEach((c) => { c.scrollTop = c.scrollHeight; }); });
+
+  // Desktop pointer: the messages drift aside, and the product window leans.
+  if (window.matchMedia('(hover: hover) and (min-width: 1181px)').matches) {
+    window.addEventListener('pointermove', (e) => {
+      if (!moving()) return;
+      const x = e.clientX / window.innerWidth - 0.5; const y = e.clientY / vh() - 0.5;
+      [first, last].forEach((g) => g && g.running && g.set({ px: x * 2, py: -y * 2 }));
+      box3d.style.setProperty('--px', `${(x * 5).toFixed(2)}deg`); box3d.style.setProperty('--py', `${(y * -3).toFixed(2)}deg`);
+    }, { passive: true });
+  }
+
+  // ---- Things that appear as they come into view ----
+  const seen = new IntersectionObserver((list) => list.forEach((en) => {
+    if (!en.isIntersecting) return;
+    seen.unobserve(en.target); en.target.classList.add('in');
+    if (en.target.id === 'tile-tpl') setTimeout(() => en.target.classList.remove('wrong'), 2600);
+  }), { threshold: 0.18 });
+  if (moving()) $('tile-tpl').classList.add('wrong');
+  document.querySelectorAll('.rv').forEach((el) => seen.observe(el));
+
+  // ---- Campaign: 600 ticks, one per person ----
+  const TOTAL = 600; const GROUPS = { seen: 408, got: 156, fail: 36 };
+  const canvas = $('camp-ticks'); const g = canvas.getContext('2d'); const keys = $('camp-keys');
+  const WHY = {
+    seen: 'These people opened the message. Good ones to follow up with.',
+    got: 'It is on their phone, but WhatsApp has not told us they opened it. Some people turn that off.',
+    fail: 'One reason you will see: this number is not on WhatsApp, or has an outdated app. Wasi lists the reason beside each person.',
+  };
+  const people = Array.from({ length: TOTAL }, (_, i) => (i < GROUPS.seen ? 'seen' : i < GROUPS.seen + GROUPS.got ? 'got' : 'fail'));
+  for (let i = TOTAL - 1, seed = 11; i > 0; i--) { seed = (seed * 16807) % 2147483647; const j = seed % (i + 1); [people[i], people[j]] = [people[j], people[i]]; }
+  let pick = ''; let clock = moving() ? 0 : 9;
+  function ticks() {
+    const W = canvas.clientWidth; const H = canvas.clientHeight; if (!W) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = W * dpr; canvas.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const css = getComputedStyle(root); const ink = (n) => css.getPropertyValue(`--tick-${n}`).trim();
+    const colour = { sent: ink('sent'), got: ink('got'), seen: ink('seen'), fail: ink('fail') };
+    let cols = 10; while (cols < TOTAL && (W / cols) * 0.8 * Math.ceil(TOTAL / cols) > H) cols++;
+    const cw = W / cols; const ch = H / Math.ceil(TOTAL / cols); const u = Math.min(cw / 30, ch / 24);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    people.forEach((kind, i) => {
+      const c = i % cols; const x = c * cw + cw / 2; const y = Math.floor(i / cols) * ch + ch / 2;
+      const t = clock - (c / cols) * 1.5 - ((i * 37) % 50) / 80; if (t < 0) return;
+      const arrived = t > 0.5 && kind !== 'fail'; const now = kind === 'fail' ? (t > 0.9 ? 'fail' : 'sent') : t > 1.3 && kind === 'seen' ? 'seen' : arrived ? 'got' : 'sent';
+      const k = u * (1 + 0.5 * Math.max(0, 1 - Math.abs(t - 1.35) * 5) * (kind === 'seen' ? 1 : 0)) * (pick === kind ? 1.18 : 1);
+      g.globalAlpha = pick && pick !== kind ? 0.13 : 1; g.strokeStyle = colour[now]; g.lineWidth = 2.5 * k; g.beginPath();
+      if (now === 'fail') { g.moveTo(x - 5 * k, y - 5 * k); g.lineTo(x + 5 * k, y + 5 * k); g.moveTo(x + 5 * k, y - 5 * k); g.lineTo(x - 5 * k, y + 5 * k); } else {
+        g.moveTo(x - 10 * k, y + 0.5 * k); g.lineTo(x - 5 * k, y + 5.5 * k); g.lineTo(x + 5 * k, y - 5.5 * k);
+        if (arrived) { g.moveTo(x - 0.5 * k, y + 4.5 * k); g.lineTo(x + 0.5 * k, y + 5.5 * k); g.lineTo(x + 10.5 * k, y - 5.5 * k); }
+      }
+      g.stroke();
+    });
+  }
+  function count(share) { keys.querySelectorAll('b').forEach((b) => { b.textContent = Math.round(b.dataset.n * share); }); }
+  function run(start) {
+    clock = (performance.now() - start) / 1000;
+    count(clamp((clock - 1) / 2.6)); ticks();
+    if (clock < 4.2 && moving()) requestAnimationFrame(() => run(start)); else { clock = 9; count(1); ticks(); }
+  }
+  ticks();
+  if (moving()) { count(0); new IntersectionObserver(([en], watch) => { if (en.isIntersecting) { watch.disconnect(); run(performance.now()); } }, { threshold: 0.35 }).observe(canvas); }
+  window.addEventListener('resize', ticks);
+  keys.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    pick = pick === b.dataset.key ? '' : b.dataset.key;
+    keys.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.key === pick)));
+    $('camp-why').textContent = pick ? WHY[pick] : 'Sample campaign. Tap a number to find those people.';
+    ticks();
+  });
 })();

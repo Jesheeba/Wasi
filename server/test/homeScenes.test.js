@@ -1,4 +1,4 @@
-// Website redesign step 1: hero and flow story (build-docs/features/website-redesign.md).
+// Website redesign: the homepage (build-docs/features/website-redesign.md).
 // Test names carry the acceptance criterion (AC) or edge case they cover.
 // No database needed: the page is static.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -19,7 +19,8 @@ before(async () => {
   server = createApp().listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;
-  browser = await chromium.launch();
+  // SwiftShader: real WebGL without a graphics card.
+  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 });
 after(async () => {
   if (browser) await browser.close();
@@ -35,13 +36,16 @@ async function open({ width = 1440, height = 900, theme = 'light', ...opts } = {
   await page.goto(`${base}/marketing/index.html`, { waitUntil: 'load' });
   return { ctx, page, errors };
 }
-const settled = (page) => page.waitForSelector('html.hx-settled', { state: 'attached', timeout: 8000 });
-const toStep = (page, share) => page.evaluate((k) => {
-  const f = document.querySelector('.flow');
-  window.scrollTo({ top: f.offsetTop + (f.offsetHeight - window.innerHeight) * k, behavior: 'instant' });
-}, share);
+// Playwright's own scroll-into-view fights the pinned scenes; go there first.
+const settled = (page) => toStep(page, 0, '#hx-stage').then(() => page.waitForTimeout(300));
+const toStep = (page, share, selector = '.flow') => page.evaluate(([k, sel]) => {
+  const r = document.querySelector(sel).getBoundingClientRect();
+  window.scrollTo({ top: window.scrollY + r.top + (r.height - window.innerHeight) * k - (sel === '#hx-stage' ? 90 : 0), behavior: 'instant' });
+}, [share, selector]);
 const running = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
 async function axe(page, selectors) {
+  // Finished states only: a message half way through its fade has no fair contrast.
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect.getComputedTiming().endTime === Infinity));
   await page.evaluate(AXE);
   return page.evaluate((include) => window.axe.run({ include: include.map((s) => [s]) }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })
     .then((r) => r.violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target}`))), selectors);
@@ -51,9 +55,10 @@ test('AC1: no free trial or no-card claim on the landing page or its pricing car
   for (const f of ['marketing/index.html', 'marketing/plans.js']) assert.doesNotMatch(read(f), /free trial|no credit card/i, f);
 });
 
-test('AC2: scene code stays small (home.js and home.css under 10 KB gzipped together)', () => {
-  const size = ['marketing/home.js', 'marketing/home.css'].reduce((n, f) => n + zlib.gzipSync(read(f)).length, 0);
-  assert.ok(size < 10240, `${size} bytes`);
+test('AC2: homepage code stays small (home.js, home.css and bubbles.js under 26 KB gzipped together, no 3D library)', () => {
+  const size = ['marketing/home.js', 'marketing/home.css', 'marketing/bubbles.js'].reduce((n, f) => n + zlib.gzipSync(read(f)).length, 0);
+  assert.ok(size < 26 * 1024, `${size} bytes`);
+  assert.doesNotMatch(read('marketing/index.html'), /three(\.module)?(\.min)?\.js|gsap|unpkg/);
 });
 
 test('AC3: without JavaScript the finished page shows, and no dead controls', async () => {
@@ -61,7 +66,9 @@ test('AC3: without JavaScript the finished page shows, and no dead controls', as
   assert.ok(await page.locator('[data-row="3"] b').isVisible());
   assert.ok(await page.locator('.flow-map .n4').isVisible());
   assert.equal(await page.locator('#hx-try').isVisible(), false);
-  assert.equal(await page.locator('#hx-fly').isVisible(), false);
+  assert.ok(await page.locator('.open-still').isVisible(), 'still background');
+  assert.equal(await page.locator('#motion-btn').isVisible(), false);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.rv')].every((e) => getComputedStyle(e).opacity === '1')), true);
   await ctx.close();
 });
 
@@ -69,7 +76,9 @@ test('AC3: reduced motion moves nothing, shows everything, and the demo still an
   const { ctx, page, errors } = await open({ reducedMotion: 'reduce' });
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('motion')), false);
   assert.equal(await running(page), 0);
-  assert.equal(await page.locator('.flow .off').count(), 0);
+  assert.equal(await page.locator('.flow .off, .ig .off, .say .dim').count(), 0);
+  assert.equal(await page.locator('#motion-btn').isVisible(), false);
+  await toStep(page, 0, '#hx-stage');
   await page.click('[data-say="fees"]');
   await page.click('#hx-ph-thread button:has-text("Weekend")');
   await page.waitForSelector('#hx-field:has-text("Preferred batch: Weekend")');
@@ -78,15 +87,82 @@ test('AC3: reduced motion moves nothing, shows everything, and the demo still an
   await ctx.close();
 });
 
-test('AC4: the opening settles within 5 seconds, then the page is still', async () => {
+test('AC4: motion that keeps going has a pause button, and pausing really stops it', async () => {
   const { ctx, page, errors } = await open();
-  await page.waitForTimeout(5000);
-  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('hx-settled')));
+  await page.waitForSelector('html.gl', { state: 'attached' });
+  await page.waitForTimeout(3500); // opening finished
+  const frames = () => page.evaluate(() => new Promise((done) => {
+    const c = document.getElementById('open-gl'); const shot = () => { const x = document.createElement('canvas'); x.width = 96; x.height = 60; x.getContext('2d').drawImage(c, 0, 0, 96, 60); return x.toDataURL(); };
+    requestAnimationFrame(() => { const a = shot(); setTimeout(() => requestAnimationFrame(() => done(a === shot())), 700); });
+  }));
+  await page.click('#motion-btn');
+  assert.equal(await page.getAttribute('#motion-btn', 'aria-pressed'), 'true');
+  await page.waitForTimeout(400);
+  assert.equal(await frames(), true, 'still after pause');
   assert.equal(await running(page), 0);
-  assert.equal(await page.locator('#hx-fly').isVisible(), false);
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.land')].every((l) => getComputedStyle(l).opacity === '1')), true);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('Opening: scrolling clears the headline, builds the mark, and scrolling back returns it', async () => {
+  const { ctx, page } = await open();
+  await page.waitForSelector('html.gl', { state: 'attached' });
+  await toStep(page, 0.5, '#open');
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('open-copy')).visibility === 'hidden' && Number(document.getElementById('open-second').style.opacity) > 0.9);
+  await toStep(page, 0, '#open');
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('open-copy')).visibility === 'visible' && Number(document.getElementById('open-second').style.opacity) === 0);
+  assert.ok(await page.locator('.open-copy a[href="/marketing/signup.html"]').isVisible());
+  await ctx.close();
+});
+
+test('Edge: without WebGL, or with data saver on, a still background shows and the page is not stretched', async () => {
+  for (const mode of ['no webgl', 'data saver']) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript((m) => {
+      if (m === 'data saver') Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+      else { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function f(t, ...a) { return t === 'webgl2' ? null : get.call(this, t, ...a); }; }
+    }, mode);
+    const page = await ctx.newPage();
+    const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}/marketing/index.html`);
+    await page.waitForTimeout(1500);
+    assert.ok(await page.locator('.open-still').isVisible(), mode);
+    assert.ok(await page.locator('.open-copy h1').isVisible(), mode);
+    assert.ok(await page.evaluate(() => document.getElementById('open').offsetHeight <= window.innerHeight + 1), mode);
+    assert.deepEqual(errors, [], mode);
+    await ctx.close();
+  }
+});
+
+test('Campaign: numbers add up, and tapping one explains those people', async () => {
+  const { ctx, page } = await open();
+  await toStep(page, 0.5, '#campaigns');
+  await page.waitForFunction(() => document.querySelector('[data-key="seen"] b').textContent === '408');
+  const n = await page.locator('.camp-keys b').allTextContents();
+  assert.equal(n.reduce((a, b) => a + Number(b), 0), 600);
+  await page.click('[data-key="fail"]');
+  assert.match(await page.locator('#camp-why').textContent(), /not on WhatsApp/);
+  assert.equal(await page.getAttribute('[data-key="fail"]', 'aria-pressed'), 'true');
+  await page.click('[data-key="fail"]');
+  assert.match(await page.locator('#camp-why').textContent(), /Sample campaign/);
+  await ctx.close();
+});
+
+test('Instagram: comment, public reply, text-only DM, and buttons only after they answer', async () => {
+  const { ctx, page } = await open();
+  const shown = () => page.evaluate(() => ({ reply: !document.querySelector('.post .re').classList.contains('off'), dm: !document.querySelector('.dm').classList.contains('off'), buttons: !document.querySelector('.dm-btns').classList.contains('off') }));
+  for (const [share, want] of [[0.1, [false, false, false]], [0.4, [true, false, false]], [0.6, [true, true, false]], [0.95, [true, true, true]]]) {
+    await toStep(page, share, '#instagram');
+    await page.waitForTimeout(200);
+    assert.deepEqual(Object.values(await shown()), want, String(share));
+  }
+  await ctx.close();
+});
+
+test('AC1: claims the product does not support are gone from the homepage, its data and llms.txt', () => {
+  for (const f of ['marketing/index.html', 'marketing/seo/llms.txt']) {
+    assert.doesNotMatch(read(f), /schedule (and|your)|chat history.*carry|per-conversation|no human|2 minutes|two minutes|any time from account settings|right agent|flow completion|"Web, Android"/i, f);
+  }
 });
 
 test('AC4: the flow story follows the scroll both ways, and is never pinned on phones or short screens', async () => {
@@ -100,7 +176,7 @@ test('AC4: the flow story follows the scroll both ways, and is never pinned on p
   await ctx.close();
   for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 560 }]) {
     const small = await open(size);
-    assert.equal(await small.page.evaluate(() => getComputedStyle(document.querySelector('.flow-pin')).position), 'static');
+    assert.deepEqual(await small.page.evaluate(() => ['.flow-pin', '.ig-pin'].map((q) => getComputedStyle(document.querySelector(q)).position)), ['static', 'static']);
     assert.equal(await small.page.locator('.flow .ph .off').count(), 0);
     await small.ctx.close();
   }
@@ -113,22 +189,26 @@ test('AC4: the header stays in view all the way down the page', async () => {
   await ctx.close();
 });
 
-test('AC5: axe finds nothing in the scenes, light and dark, while moving and after', async () => {
+test('AC5: axe finds nothing on the whole page, light and dark, at the top and with every scene played', async () => {
   await Promise.all(['light', 'dark'].map(async (theme) => {
     const { ctx, page } = await open({ theme });
-    assert.deepEqual(await axe(page, ['.hx']), [], `${theme} opening`);
+    assert.deepEqual(await axe(page, ['body']), [], `${theme} opening`);
     await settled(page);
     await page.click('[data-say="person"]');
     await page.waitForSelector('.row .flag');
     await page.waitForTimeout(500);
-    assert.deepEqual(await axe(page, ['.hx', '.facts']), [], `${theme} needs a person`);
+    assert.deepEqual(await axe(page, ['.hx']), [], `${theme} needs a person`);
     await page.click('[data-say="stop"]');
     await page.waitForSelector('.row .flag.stop');
     await page.waitForTimeout(500);
     assert.deepEqual(await axe(page, ['.hx']), [], `${theme} opted out`);
-    await toStep(page, 0.95);
-    await page.waitForTimeout(1200);
-    assert.deepEqual(await axe(page, ['.flow']), [], `${theme} flow`);
+    for (const sel of ['.say', '.flow', '#instagram', '#campaigns', '#features', '#explainer', '#developers', '#how-it-works', '#pricing', '#faq', '#end']) {
+      await toStep(page, sel === '.flow' || sel === '#instagram' ? 0.95 : 0.5, sel); await page.waitForTimeout(250);
+    }
+    await page.waitForTimeout(2200);
+    // Measure finished sections, not ones still fading in on a busy computer.
+    await page.waitForFunction(() => [...document.querySelectorAll('.rv.in')].every((el) => getComputedStyle(el).opacity === '1'));
+    assert.deepEqual(await axe(page, ['body']), [], `${theme} all played`);
     await ctx.close();
   }));
 });
@@ -140,8 +220,8 @@ test('AC6: nothing is cut off sideways at 320, 390, 768, 1024, 1366 and 1920', a
     await settled(page);
     const cut = await page.evaluate(() => {
       const w = document.documentElement.clientWidth;
-      return [...document.querySelectorAll('.hx *, .facts *, .flow *')].filter((el) => {
-        if (el.closest('.hx-bg')) return false;
+      return [...document.querySelectorAll('main *, footer *')].filter((el) => {
+        if (el.closest('.open-still, .post-art, .term pre, .open-copy, .flow-map')) return false; // cropped or scrollable on purpose
         const r = el.getBoundingClientRect();
         return r.width > 0 && (r.right > w + 1 || r.left < -1) && el.checkVisibility();
       }).map((el) => el.className || el.tagName).slice(0, 4);
@@ -189,39 +269,6 @@ test('Try it: on a phone and a short laptop, the reply is on screen after a tap'
   }
 });
 
-test('Opening: every message lands inside its own row or menu item', async () => {
-  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
-    const ctx = await browser.newContext({ viewport: size });
-    // Hold every flying message the moment it starts, however busy the machine is.
-    await ctx.addInitScript(() => {
-      window.flights = [];
-      const { animate } = Element.prototype;
-      Element.prototype.animate = function held(...args) {
-        const run = animate.apply(this, args);
-        if (this.parentNode.id === 'hx-fly') { run.pause(); window.flights.push({ b: this, run }); }
-        return run;
-      };
-    });
-    const page = await ctx.newPage();
-    await page.goto(`${base}/marketing/index.html`);
-    await page.waitForFunction(() => window.flights.length > 0);
-    await page.waitForTimeout(900); // the window has finished flattening
-    const { count, misses } = await page.evaluate(() => {
-      const out = [];
-      window.flights.forEach(({ b, run }) => {
-        run.currentTime = run.effect.getComputedTiming().endTime - 0.01;
-        const r = b.getBoundingClientRect(); const x = r.left + r.width / 2; const y = r.top + r.height / 2;
-        const t = (b.dataset.to === 'ig' ? document.getElementById('hx-ig') : document.querySelector(`[data-row="${b.dataset.to}"]`)).getBoundingClientRect();
-        if (x < t.left || x > t.right || Math.abs(y - (t.top + t.height / 2)) > 4) out.push(`${b.textContent} ${Math.round(x)},${Math.round(y)}`);
-      });
-      return { count: window.flights.length, misses: out };
-    });
-    assert.ok(count >= 4, `${size.width}: ${count} messages flew`);
-    assert.deepEqual(misses, [], `${size.width}`);
-    await ctx.close();
-  }
-});
-
 test('AC2: loading shifts the layout by no more than 0.02, even when home.js is slow or missing', async () => {
   const sizes = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
   await Promise.all(sizes.flatMap((size) => ['normal', 'slow', 'missing'].map(async (mode) => {
@@ -233,11 +280,11 @@ test('AC2: loading shifts the layout by no more than 0.02, even when home.js is 
     const page = await ctx.newPage();
     await page.route('**/home.js*', async (r) => { if (mode === 'missing') return r.abort(); if (mode === 'slow') await new Promise((x) => setTimeout(x, 1200)); return r.continue(); });
     await page.goto(`${base}/marketing/index.html`, { waitUntil: 'load' });
-    await page.waitForSelector(mode === 'missing' ? 'html.js-missing' : 'html.hx-settled', { state: 'attached' });
-    await page.waitForTimeout(600);
+    await page.waitForSelector(mode === 'missing' ? 'html.js-missing' : 'html.gl', { state: 'attached' });
+    await page.waitForTimeout(2600);
     const cls = await page.evaluate(() => window.cls);
     assert.ok(cls <= 0.02, `${size.width} ${mode}: ${cls}`);
-    assert.equal(await page.locator('#hx-fly').isVisible(), false, `${size.width} ${mode}: page ends complete`);
+    assert.ok(await page.locator('.open-copy h1').isVisible(), `${size.width} ${mode}`);
     assert.ok(await page.locator('[data-row="2"] b').isVisible());
     await ctx.close();
   })));
@@ -260,14 +307,12 @@ test('Try it: switching quickly never mixes two chats, and a choice can be made 
   await ctx.close();
 });
 
-test('Try it: works from the keyboard before the opening has finished', async () => {
+test('Try it: works from the keyboard', async () => {
   const { ctx, page, errors } = await open();
   await page.focus('[data-say="fees"]');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#hx-ph-thread button');
   await page.waitForTimeout(1500);
-  assert.equal(await page.locator('#hx-fly').isVisible(), false);
-  assert.equal(await page.locator('#hx-row').getAttribute('style'), null);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

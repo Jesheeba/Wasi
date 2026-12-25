@@ -7,7 +7,7 @@
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wasi - WhatsApp CRM & Automation for Growing Businesses</title>
-  <meta name="description" content="Connect your WhatsApp Business number in minutes and run chat, contacts, campaigns and automation from one CRM. Self-serve setup, no BSP paperwork." />
+  <meta name="description" content="One team inbox for WhatsApp and Instagram, with bot flows you draw yourself, campaigns that show who saw them, templates and contacts. Built on Meta's official Cloud API." />
   <link rel="canonical" href="https://wasi.sirahagents.com/" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#143518" />
@@ -65,7 +65,7 @@
       "alternateName": "Wasi WhatsApp CRM",
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "WhatsApp CRM",
-      "operatingSystem": "Web, Android",
+      "operatingSystem": "Web",
       "url": "https://wasi.sirahagents.com/",
       "image": "https://wasi.sirahagents.com/img/og-wasi.png",
       "publisher": {
@@ -138,7 +138,15 @@
           "name": "What do I need to connect WhatsApp?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A Facebook Business Manager account and a phone number that isn't already active on the regular WhatsApp Business App. During setup, Meta may ask you to verify your business (name, address, website) before your account can send templated messages at scale - this is Meta's requirement, not ours, and typically takes anywhere from a few minutes to a couple of days."
+            "text": "A Facebook account that manages your business on Meta, and a phone number. You can use the number already on your WhatsApp Business app, or a new one. Meta may ask you to verify your business before you can message many people. That is Meta's requirement and can take a few days."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I keep using the WhatsApp Business app on my phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Connect the same number to Wasi and the app keeps working. Replies you send from the app do not show in Wasi, so ask your team to reply from Wasi."
           }
         },
         {
@@ -146,23 +154,23 @@
           "name": "Who pays for the WhatsApp messages themselves?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Meta charges per-conversation fees directly, separate from your Wasi subscription. Your Wasi plan pays for the CRM software (inbox, automation, campaigns, analytics); Meta's conversation pricing passes through at cost based on your usage."
+            "text": "You pay Meta directly. Meta charges per message, and the rate depends on the type of message and the country. Wasi adds nothing on top. Your Wasi plan pays for the software."
           }
         },
         {
           "@type": "Question",
-          "name": "Who owns my contacts and conversation data?",
+          "name": "What can Wasi do on Instagram?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "You do. Your contacts, chat history and templates belong to your business and are scoped to your account only. You can export your data or close your account at any time."
+            "text": "When someone comments a word you choose, Wasi can reply under the comment and send them a DM. It can also answer DMs, story replies and story mentions. Your team sees those chats in Wasi."
           }
         },
         {
           "@type": "Question",
-          "name": "How is this different from a manual BSP setup?",
+          "name": "Who owns my contacts and conversations?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Traditional WhatsApp Business Solution Providers often require you to email business documents and wait days for a human to configure your number. Wasi uses Meta's official Embedded Signup flow to do that configuration automatically the moment you connect - no back-and-forth required."
+            "text": "You do. They are kept in your account only. You can export your contacts as a CSV file, and ask us to delete your account at any time."
           }
         },
         {
@@ -170,7 +178,7 @@
           "name": "Can I change plans later?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. You can upgrade or downgrade your plan at any time from account settings; changes apply from your next billing cycle."
+            "text": "Yes, in Settings. The new plan starts when you pay for it, and days you have already paid for are kept."
           }
         }
       ]
@@ -241,7 +249,7 @@
   <link rel="stylesheet" href="/breakpoints.css" />
   <link rel="stylesheet" href="/marketing/marketing.css?v=20261223a" />
   <link rel="stylesheet" href="/design-system.css" />
-  <link rel="stylesheet" href="/marketing/home.css?v=20261225b" />
+  <link rel="stylesheet" href="/marketing/home.css?v=20261225f" />
   <script>
     /* Scenes start from their finished state unless this class is set, so no
        JavaScript or reduced motion means a complete, still page. */
@@ -252,7 +260,6 @@
       r.classList.add('motion');
     })(document.documentElement);
   </script>
-  <script src="https://unpkg.com/lucide@1.49.0/dist/umd/lucide.min.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -265,12 +272,12 @@
         <span>Wasi</span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a href="#features">Features</a>
+        <a href="#inbox">Inbox</a>
         <a href="#automation">Automation</a>
-        <a href="#how-it-works">How it works</a>
+        <a href="#instagram">Instagram</a>
+        <a href="#campaigns">Campaigns</a>
         <a href="#pricing">Pricing</a>
-        <a href="#explainer">WhatsApp API</a>
-        <a href="#faq">FAQ</a>
+        <a href="/developers">Developers</a>
         <a href="/blog">Blog</a>
         <a href="/app" class="nav-login-mobile">Log in</a>
       </nav>
@@ -288,23 +295,30 @@
   </header>
   <main id="main" tabindex="-1">
 
-  <!-- ================= HERO (scenes: home.css + home.js) ================= -->
-  <section class="hx">
-    <div class="container hx-head hero-copy">
-      <h1>WhatsApp and Instagram, <span>answered in one place.</span></h1>
-      <div class="hx-side">
-        <p class="lede">One team inbox for WhatsApp, with Instagram comments and DMs beside it. Common questions get an instant answer from flows you draw yourself.</p>
+  <!-- ================= OPENING: 3D messages (bubbles.js) ================= -->
+  <section class="open night" id="open">
+    <div class="open-pin">
+      <svg class="open-still" viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg>
+      <canvas class="open-gl" id="open-gl" aria-hidden="true"></canvas>
+      <div class="open-copy hero-copy" id="open-copy">
+        <h1><span class="ln"><span>WhatsApp and Instagram,</span></span> <span class="ln"><span>answered in one place.</span></span></h1>
+        <p>One team inbox for WhatsApp, with Instagram comments and DMs beside it. Common questions get an instant answer from flows you draw yourself.</p>
         <div class="hero-cta-row">
           <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a>
-          <a href="#pricing" class="btn btn-secondary btn-lg">See pricing</a>
+          <a href="#inbox" class="btn btn-ghost btn-lg">Try it live</a>
         </div>
       </div>
+      <p class="open-second" id="open-second" aria-hidden="true">All of it, in Wasi.</p>
+      <button type="button" class="motion-btn" id="motion-btn" aria-pressed="false">Pause motion</button>
     </div>
+  </section>
 
-    <div class="hx-stage">
-      <div class="hx-bg" aria-hidden="true"><svg viewBox="0 0 40 28"><path class="a" d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path class="b" d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg></div>
+  <!-- ================= THE PRODUCT, WORKING ================= -->
+  <section class="hx night" id="inbox" aria-labelledby="inbox-title">
+    <div class="hx-stage" id="hx-stage">
+      <h2 class="big" id="inbox-title">Go on, <em>be the customer.</em></h2>
       <div class="hx-try" id="hx-try" role="group" aria-labelledby="hx-try-label">
-        <p id="hx-try-label">Try it. Send a message as Meera, a customer:</p>
+        <p id="hx-try-label">Send a message as Meera, a customer:</p>
         <button type="button" class="hx-chip" data-say="fees" aria-pressed="false">What are the fees?</button>
         <button type="button" class="hx-chip" data-say="person" aria-pressed="false">Can I talk to someone?</button>
         <button type="button" class="hx-chip" data-say="stop" aria-pressed="false">STOP</button>
@@ -315,7 +329,7 @@
           <div class="win-side">
             <div class="win-brand"><svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>Wasi</div>
             <div class="win-nav on">Chat</div>
-            <div class="win-nav" id="hx-ig">Instagram<span class="win-count land">2</span></div>
+            <div class="win-nav" id="hx-ig">Instagram<span class="win-count">2</span></div>
             <div class="win-nav more">Contacts</div>
             <div class="win-nav more">Campaigns</div>
             <div class="win-nav more">Templates</div>
@@ -325,10 +339,10 @@
           <div class="win-list">
             <div class="win-title">Conversations</div>
             <div class="win-tabs"><span>Unassigned</span><span>Mine</span><span class="on">All</span><span id="hx-needs">Needs a person</span><span>Resolved</span></div>
-            <div class="row on" id="hx-row" data-row="0"><span class="av land">MK</span><div class="land"><b>Meera K.</b><small>Hi, I want to know more</small></div></div>
-            <div class="row" data-row="1"><span class="av land">AR</span><div class="land"><b>Arjun R.</b><small>Weekend batch இருக்கா?</small></div></div>
-            <div class="row" data-row="2"><span class="av land">FN</span><div class="land"><b>Fathima N.</b><small>Admission open hai kya?</small></div></div>
-            <div class="row" data-row="3"><span class="av land">KV</span><div class="land"><b>Karthik V.</b><small>Can you send the timetable?</small></div></div>
+            <div class="row on" id="hx-row" data-row="0"><span class="av">MK</span><div><b>Meera K.</b><small>Hi, I want to know more</small></div></div>
+            <div class="row" data-row="1"><span class="av">AR</span><div><b>Arjun R.</b><small>Weekend batch இருக்கா?</small></div></div>
+            <div class="row" data-row="2"><span class="av">FN</span><div><b>Fathima N.</b><small>Admission open hai kya?</small></div></div>
+            <div class="row" data-row="3"><span class="av">KV</span><div><b>Karthik V.</b><small>Can you send the timetable?</small></div></div>
             <div class="row" data-row="4"><span class="av">SD</span><div><b>Sana D.</b><small>Thanks, see you Saturday.</small></div></div>
             <div class="row" data-row="5"><span class="av">RP</span><div><b>Ravi P.</b><small>Okay, paid just now.</small></div></div>
             <div class="row"><span class="av">LS</span><div><b>Latha S.</b><small>Can I pay by UPI?</small></div></div>
@@ -361,29 +375,20 @@
           </div>
         </div>
       </div>
-      <div class="fly" id="hx-fly" aria-hidden="true">
-        <div data-to="0" style="--mx:2%;--my:-6%;--x:3%;--y:2%;--z:40px;--r:9deg"><small>WhatsApp</small>Hi, I want to know more</div>
-        <div data-to="1" style="--mx:30%;--my:14%;--x:27%;--y:-9%;--z:150px;--r:-7deg"><small>WhatsApp</small>Weekend batch இருக்கா?</div>
-        <div class="ig" data-to="ig" style="--mx:6%;--my:38%;--x:54%;--y:4%;--z:60px;--r:-12deg"><small>Instagram comment</small>Price please</div>
-        <div data-to="2" style="--mx:36%;--my:60%;--x:10%;--y:30%;--z:200px;--r:6deg"><small>WhatsApp</small>Admission open hai kya?</div>
-        <div data-to="3" style="--mx:4%;--my:82%;--x:42%;--y:33%;--z:90px;--r:-9deg"><small>WhatsApp</small>Can you send the timetable?</div>
-        <div class="ig" data-to="ig" style="--x:66%;--y:-14%;--z:-40px;--r:-14deg"><small>Instagram message</small>Is there a demo class?</div>
-      </div>
       <p class="mock-caption">Sample data. Nothing you tap here is sent to anyone.</p>
     </div>
-  </section>
-
-  <!-- ================= FACTS (no numbers claimed) ================= -->
-  <section class="facts" aria-label="Good to know">
-    <div class="container">
+    <div class="facts" role="group" aria-label="Good to know">
       <p><b>Meta's official Cloud API</b>Wasi runs on the WhatsApp platform Meta provides for businesses.</p>
-      <p><b>Keep your WhatsApp Business app</b>Connect the number you already use. Replies you send from the app do not show in Wasi.</p>
+      <p><b>Keep your WhatsApp Business app</b>Connect the number you already use.</p>
       <p><b>No markup on messages</b>Meta bills you for WhatsApp messages directly. Wasi adds nothing.</p>
     </div>
   </section>
 
+  <!-- ================= STATEMENT ================= -->
+  <section class="say" id="say"><p><span>Customers</span> <span>write</span> <span>late</span> <span>at</span> <span>night.</span> <span>On</span> <span>Sundays.</span> <span>In</span> <span>Tamil,</span> <span>in</span> <span>Hindi,</span> <span>in</span> <span>a</span> <span>comment</span> <span>under</span> <span>your</span> <span>reel.</span> <span>Wasi</span> <span>puts</span> <span>every</span> <span>one</span> <span>of</span> <span>them</span> <span>in</span> <span>front</span> <span>of</span> <span>your</span> <span>team,</span> <span>and</span> <span>answers</span> <span>the</span> <span>simple</span> <span>ones</span> <span>by</span> <span>itself.</span></p></section>
+
   <!-- ================= FLOW STORY ================= -->
-  <section class="flow" id="automation" aria-labelledby="flow-title">
+  <section class="flow pin" id="automation" data-pin="4" aria-labelledby="flow-title">
     <div class="flow-pin">
       <h2 id="flow-title">Draw the conversation once. <span>It replies day and night.</span></h2>
       <div class="flow-board">
@@ -429,200 +434,195 @@
     </div>
   </section>
 
-  <!-- ================= FEATURE GRID ================= -->
-  <section id="features">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Everything in one place</span>
-        <h2>One CRM for every WhatsApp conversation</h2>
-        <p>Every screen your team needs to sell, support and market on WhatsApp - no separate tools to stitch together.</p>
+  <!-- ================= INSTAGRAM ================= -->
+  <section class="ig pin" id="instagram" data-pin="4" aria-labelledby="ig-title">
+    <div class="ig-pin">
+      <div class="ig-text">
+        <h2 class="big" id="ig-title">They comment. <em>You are already in their DMs.</em></h2>
+        <ol class="ig-steps">
+          <li data-step="1"><h3>Someone comments a word</h3><p>You choose the word and the post. Here it is “price”.</p></li>
+          <li data-step="2"><h3>Wasi answers under the post</h3><p>Everyone reading the comments sees that you reply.</p></li>
+          <li data-step="3"><h3>And sends a DM</h3><p>One private message, with the details they asked for.</p></li>
+          <li data-step="4"><h3>They reply, and it carries on</h3><p>Buttons, questions, or a person from your team.</p></li>
+        </ol>
+        <p class="ig-note">Sample data</p>
       </div>
-      <div class="feature-grid">
-        <div class="feature-card">
-          <div class="icon-tile"><i data-lucide="message-square"></i></div>
-          <h3>Shared chat inbox</h3>
-          <p>One inbox for every agent, with tags, contact details and quick replies - never lose track of a conversation.</p>
+      <div class="ig-stage" role="img" aria-label="An Instagram post by Brightline Coaching. Nithya comments price. Brightline replies under the post and sends Nithya a DM. Nithya answers and gets two buttons.">
+        <div class="post">
+          <div class="post-head"><span class="av">B</span><b>brightline.coaching</b></div>
+          <div class="post-art"><svg viewBox="0 0 40 28"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><p>Class 10<br>starts<br>Monday</p></div>
+          <div class="post-talk">
+            <p><b>arun_k</b> My sister studied here</p>
+            <p class="hot" data-at="1"><b>nithya.s</b> Price?</p>
+            <p class="re" data-at="2"><b>brightline.coaching</b> Hi Nithya, we have sent you the details in a DM.</p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="icon-tile"><i data-lucide="users"></i></div>
-          <h3>Contacts &amp; CRM</h3>
-          <p>Searchable contact database with tags, custom attributes and consent status - the single source of truth for every customer.</p>
+        <div class="dm" data-at="3">
+          <div class="dm-head"><span class="av">B</span><b>brightline.coaching</b></div>
+          <div class="dm-talk">
+            <p class="in">Hi Nithya! Class 10 is ₹1,800 a month, three evenings a week. Shall I share the timings?</p>
+            <p class="out" data-at="4">Yes please</p>
+            <p class="in" data-at="4">Which batch suits you?</p>
+            <p class="dm-btns" data-at="4"><span>Weekday</span><span>Weekend</span></p>
+          </div>
         </div>
-        <div class="feature-card">
-          <div class="icon-tile"><i data-lucide="send"></i></div>
-          <h3>Broadcast campaigns</h3>
-          <p>Send templated broadcasts to segmented, tagged audiences and track delivered and read rates.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-tile"><i data-lucide="workflow"></i></div>
-          <h3>Automation flows</h3>
-          <p>Keyword rules and branching flows reply instantly to common questions and route conversations to the right agent.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-tile"><i data-lucide="layout-template"></i></div>
-          <h3>Message templates</h3>
-          <p>Build, submit and manage Meta-approved templates with variable placeholders, right from the dashboard.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-tile"><i data-lucide="bar-chart-3"></i></div>
-          <h3>Analytics &amp; reporting</h3>
-          <p>Campaign performance, tag breakdowns and flow completion in one dashboard.</p>
-        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CAMPAIGNS ================= -->
+  <section class="camp night" id="campaigns" aria-labelledby="camp-title">
+    <div class="wide">
+      <h2 class="big" id="camp-title">600 messages sent. <em>Know what happened to each one.</em></h2>
+      <canvas class="camp-ticks" id="camp-ticks" role="img" aria-label="600 message ticks from a sample campaign. 408 people saw it, 156 were delivered but not seen yet, and 36 did not reach."></canvas>
+      <div class="camp-keys" id="camp-keys">
+        <button type="button" data-key="seen" aria-pressed="false"><b data-n="408">408</b><span>Saw it</span></button>
+        <button type="button" data-key="got" aria-pressed="false"><b data-n="156">156</b><span>Delivered, not seen yet</span></button>
+        <button type="button" data-key="fail" aria-pressed="false"><b data-n="36">36</b><span>Did not reach</span></button>
+        <p id="camp-why" role="status">Sample campaign. Tap a number to find those people.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section class="kit" id="features" aria-labelledby="kit-title">
+    <div class="wide">
+      <h2 class="big rv" id="kit-title">The rest of the job, <em>also done here.</em></h2>
+      <div class="kit-grid">
+        <article class="tile t-tpl rv" id="tile-tpl">
+          <div><h3>Templates, checked as you type</h3><p>Wasi points out common reasons Meta rejects a template before you send it for approval.</p></div>
+          <div class="demo" aria-hidden="true">
+            <div class="tpl-field"><span class="bad">Hi {{1}}, your order is ready.</span><span class="good">Hi {{customer_name}}, your order is ready.</span></div>
+            <p class="tpl-tip"><span class="bad">Give the variable a name, like {{customer_name}}</span><span class="good">Ready to send to Meta</span></p>
+            <div class="msg-out">Hi Priya, your order is ready.</div>
+          </div>
+        </article>
+        <article class="tile t-form rv">
+          <div><h3>Forms inside WhatsApp</h3><p>Leads, bookings and feedback, filled in without leaving the chat.</p></div>
+          <div class="demo sheet" aria-hidden="true"><b>Book a visit</b><span class="fld">Saturday</span><div class="slots"><span>10:00</span><span class="on">11:30</span><span>4:00</span></div><span class="go">Submit</span></div>
+        </article>
+        <article class="tile t-seq rv">
+          <div><h3>Sequences that know when to stop</h3><p>A welcome on day 1, tips on day 3, an offer on day 7. If someone sends STOP, the rest never go.</p></div>
+          <ol class="demo seq" aria-hidden="true"><li><b>Day 1</b>Welcome</li><li><b>Day 3</b>Tips</li><li class="no"><b>Day 7</b>Offer</li></ol>
+        </article>
+        <article class="tile t-csv rv">
+          <div><h3>Bring your contacts as they are</h3><p>Import a spreadsheet and choose what each column means. Tag people, group them, message the right ones.</p></div>
+          <div class="demo csv" aria-hidden="true"><span>cust name</span><i></i><b>Name</b><span>mob no.</span><i></i><b>Phone</b><span>area</span><i></i><b>Tag</b></div>
+        </article>
+        <article class="tile t-team rv">
+          <div><h3>Notes only your team sees</h3><p>Mention a teammate, assign the chat, close it when it is done.</p></div>
+          <div class="demo memo" aria-hidden="true"><b>Internal note</b><p><mark>@Divya</mark> she asked for a sibling discount. Can you check?</p></div>
+        </article>
+        <article class="tile t-ana rv">
+          <div><h3>Numbers for the owner</h3><p>Messages, tags, campaigns, team replies, WhatsApp cost and template performance.</p></div>
+          <div class="demo bars" aria-hidden="true"><i style="--h:38%"></i><i style="--h:54%"></i><i style="--h:46%"></i><i style="--h:70%"></i><i style="--h:62%"></i><i style="--h:88%"></i><i style="--h:76%"></i></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= KEEP YOUR APP ================= -->
+  <section class="keep" id="explainer" aria-labelledby="keep-title">
+    <div class="wide">
+      <div class="rv">
+        <h2 class="big" id="keep-title">Keep the app. <em>Add the team.</em></h2>
+        <p class="lead">The WhatsApp Business app is made for one owner and a phone. Meta's Cloud API lets a whole team, flows and campaigns work on the same number. With Wasi you can have both.</p>
+        <p class="lead small">One thing to know: replies you send from the app do not show in Wasi, so let the team reply from Wasi.</p>
+      </div>
+      <div class="link rv" aria-hidden="true">
+        <div class="link-app"><p><i></i><i></i><i></i></p><b>Your phone</b><span>WhatsApp Business app</span></div>
+        <div class="link-num">Same number</div>
+        <div class="link-wasi"><b>Your team</b><span>Wasi</span><p><i>D</i><i>R</i><i>S</i><i>+</i></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DEVELOPERS ================= -->
+  <section class="dev night" id="developers" aria-labelledby="dev-title">
+    <div class="wide">
+      <div class="rv">
+        <h2 class="big" id="dev-title">One request. <em>One message on a phone.</em></h2>
+        <p class="lead">Send from your own software, and get delivered, read and reply events back at your address. There is a node for n8n and a server for AI assistants too.</p>
+        <a class="btn btn-ghost btn-lg" href="/developers">Read the API docs</a>
+      </div>
+      <div class="term rv">
+<pre tabindex="0" aria-label="Example API request"><code><span class="k">POST</span> /api/v1/messages
+{
+  <span class="s">"to"</span>: "919876543210",
+  <span class="s">"type"</span>: "template",
+  <span class="s">"template"</span>: "order_confirmation",
+  <span class="s">"params"</span>: {
+    <span class="s">"customer_name"</span>: "Priya",
+    <span class="s">"order_id"</span>: "4821"
+  }
+}</code></pre>
+        <p class="term-ok"><span>201</span> Accepted by Meta</p>
+        <div class="term-msg" aria-hidden="true">Hi Priya, order 4821 is confirmed.</div>
       </div>
     </div>
   </section>
 
   <!-- ================= HOW IT WORKS ================= -->
-  <section id="how-it-works" class="section-white">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">The automated onboarding difference</span>
-        <h2>Go live in minutes, not weeks</h2>
-        <p>Traditional WhatsApp Business Solution Providers make you email documents back and forth. Wasi automates the connection through Meta's official Embedded Signup flow.</p>
-      </div>
-      <div class="steps-grid">
-        <div class="step-card">
-          <div class="step-num">1</div>
-          <h3>Create your account</h3>
-          <p>Business name, email and password - takes under a minute, no sales call required.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-num">2</div>
-          <h3>Start your plan</h3>
-          <p>Growth is &#8377;2,999 a month for WhatsApp with 3,000 conversations, campaigns, templates and analytics. Instagram is &#8377;800 a month + GST, alone or added to Growth.</p>
-        </div>
-        <div class="step-card highlight">
-          <div class="step-num">3</div>
-          <h3>Connect WhatsApp in ~2 minutes</h3>
-          <p>Meta's Embedded Signup opens right inside Wasi - pick or create a WABA and we configure webhooks, number registration and defaults. No BSP paperwork.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-num">4</div>
-          <h3>Start chatting</h3>
-          <p>Land straight in your inbox, import contacts and send your first campaign the same day.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SWITCHING PROVIDERS (ported from landing.html) ================= -->
-  <section id="switching">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Already on WhatsApp somewhere else?</span>
-        <h2>Switching providers doesn't mean losing your number</h2>
-        <p>If your number is already active with another provider, we move it to Wasi and handle the release with them - so your chat history, contacts and templates carry over cleanly.</p>
-      </div>
-      <div class="steps-grid steps-grid--3col">
-        <div class="step-card">
-          <div class="step-num">1</div>
-          <h3>Tell us who you're with</h3>
-          <p>We confirm what needs to be released on their side before anything moves.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-num">2</div>
-          <h3>We handle the release</h3>
-          <p>The coordination with your current provider is on us, not you.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-num">3</div>
-          <h3>Your number reconnects on Wasi</h3>
-          <p>Same number, same customers - now running on the Cloud API through Wasi.</p>
-        </div>
-      </div>
+  <section class="how" id="how-it-works" aria-labelledby="how-title">
+    <div class="wide">
+      <h2 class="big rv" id="how-title">From signing up <em>to first reply.</em></h2>
+      <ol class="how-list">
+        <li class="rv"><h3>Create your account</h3><p>Business name, email and password, or continue with Google.</p></li>
+        <li class="rv"><h3>Choose a plan</h3><p>Growth is &#8377;2,999 a month for WhatsApp. Instagram is &#8377;800 a month + GST, alone or added to Growth.</p></li>
+        <li class="rv"><h3>Connect your number</h3><p>Meta's own window opens inside Wasi. Pick your business, confirm the number, done.</p></li>
+        <li class="rv"><h3>Start replying</h3><p>Your inbox is open. Bring in your contacts and draw your first flow.</p></li>
+      </ol>
     </div>
   </section>
 
   <!-- ================= PRICING (rendered by plans.js - single source) ================= -->
-  <section id="pricing" class="section-white">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Simple, transparent pricing</span>
-        <h2>WhatsApp, Instagram or both</h2>
-        <p>All prices in INR per month. WhatsApp conversation charges from Meta are billed separately and pass through at cost.</p>
-      </div>
+  <section class="price" id="pricing" aria-labelledby="price-title">
+    <div class="wide">
+      <h2 class="big rv" id="price-title">WhatsApp, Instagram, <em>or both.</em></h2>
       <div class="pricing-grid" id="pricing-grid"></div>
-      <p class="fine-print">*Meta's per-conversation pricing passes through at cost and is billed separately from your Wasi subscription.</p>
-    </div>
-  </section>
-
-  <!-- ================= API EXPLAINER ================= -->
-  <section id="explainer">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Know what you're signing up for</span>
-        <h2>WhatsApp Cloud API vs. the WhatsApp Business App</h2>
-        <p>These are two different products from Meta - knowing the difference explains why Wasi (and every real CRM) needs the Embedded Signup step during onboarding.</p>
-      </div>
-      <div class="explainer-grid">
-        <div class="explainer-card recommended">
-          <span class="tag">What Wasi uses</span>
-          <h3>WhatsApp Cloud API</h3>
-          <p>Meta's official, cloud-hosted business API. A CRM like Wasi connects to your number through a verified Meta app, so multiple people can work from one shared inbox with automation, templates and analytics.</p>
-          <ul>
-            <li>Multiple team members, one shared inbox</li>
-            <li>Automation, broadcast campaigns, template messages</li>
-            <li>Requires a Meta Business Manager + WhatsApp Business Account (WABA)</li>
-            <li>Per-conversation pricing billed by Meta, passed through at cost</li>
-          </ul>
-        </div>
-        <div class="explainer-card legacy">
-          <span class="tag">Not this</span>
-          <h3>WhatsApp Business App</h3>
-          <p>The free mobile app for small businesses. It's a single-device, single-user experience - great for a solo shopkeeper, but it can't power a CRM, automation, or a multi-agent inbox.</p>
-          <ul>
-            <li>One phone, one person logged in at a time</li>
-            <li>No API access - can't connect to a CRM</li>
-            <li>No automation, campaigns, or reporting</li>
-            <li>Free, but doesn't scale past one person</li>
-          </ul>
-        </div>
-      </div>
+      <p class="fine-print">Prices are in rupees, per month. Meta bills WhatsApp messages to you directly, per message.</p>
     </div>
   </section>
 
   <!-- ================= FAQ ================= -->
-  <section id="faq" class="section-white">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Questions</span>
-        <h2>Frequently asked questions</h2>
-      </div>
+  <section class="ask" id="faq" aria-labelledby="faq-title">
+    <div class="wide">
+      <h2 class="big rv" id="faq-title">Good questions.</h2>
       <div class="faq-list">
         <details class="faq-item">
-          <summary>What do I need to connect WhatsApp?<span class="chev"><i data-lucide="chevron-down"></i></span></summary>
-          <p>A Facebook Business Manager account and a phone number that isn't already active on the regular WhatsApp Business App. During setup, Meta may ask you to verify your business (name, address, website) before your account can send templated messages at scale - this is Meta's requirement, not ours, and typically takes anywhere from a few minutes to a couple of days.</p>
+          <summary>What do I need to connect WhatsApp?<span class="chev"></span></summary>
+          <p>A Facebook account that manages your business on Meta, and a phone number. You can use the number already on your WhatsApp Business app, or a new one. Meta may ask you to verify your business before you can message many people. That is Meta's requirement and can take a few days.</p>
         </details>
         <details class="faq-item">
-          <summary>Who pays for the WhatsApp messages themselves?<span class="chev"><i data-lucide="chevron-down"></i></span></summary>
-          <p>Meta charges per-conversation fees directly, separate from your Wasi subscription. Your Wasi plan pays for the CRM software (inbox, automation, campaigns, analytics); Meta's conversation pricing passes through at cost based on your usage.</p>
+          <summary>Can I keep using the WhatsApp Business app on my phone?<span class="chev"></span></summary>
+          <p>Yes. Connect the same number to Wasi and the app keeps working. Replies you send from the app do not show in Wasi, so ask your team to reply from Wasi.</p>
         </details>
         <details class="faq-item">
-          <summary>Who owns my contacts and conversation data?<span class="chev"><i data-lucide="chevron-down"></i></span></summary>
-          <p>You do. Your contacts, chat history and templates belong to your business and are scoped to your account only. You can export your data or close your account at any time.</p>
+          <summary>Who pays for the WhatsApp messages themselves?<span class="chev"></span></summary>
+          <p>You pay Meta directly. Meta charges per message, and the rate depends on the type of message and the country. Wasi adds nothing on top. Your Wasi plan pays for the software.</p>
         </details>
         <details class="faq-item">
-          <summary>How is this different from a manual BSP setup?<span class="chev"><i data-lucide="chevron-down"></i></span></summary>
-          <p>Traditional WhatsApp Business Solution Providers often require you to email business documents and wait days for a human to configure your number. Wasi uses Meta's official Embedded Signup flow to do that configuration automatically the moment you connect - no back-and-forth required.</p>
+          <summary>What can Wasi do on Instagram?<span class="chev"></span></summary>
+          <p>When someone comments a word you choose, Wasi can reply under the comment and send them a DM. It can also answer DMs, story replies and story mentions. Your team sees those chats in Wasi.</p>
         </details>
         <details class="faq-item">
-          <summary>Can I change plans later?<span class="chev"><i data-lucide="chevron-down"></i></span></summary>
-          <p>Yes. You can upgrade or downgrade your plan at any time from account settings; changes apply from your next billing cycle.</p>
+          <summary>Who owns my contacts and conversations?<span class="chev"></span></summary>
+          <p>You do. They are kept in your account only. You can export your contacts as a CSV file, and ask us to delete your account at any time.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I change plans later?<span class="chev"></span></summary>
+          <p>Yes, in Settings. The new plan starts when you pay for it, and days you have already paid for are kept.</p>
         </details>
       </div>
     </div>
   </section>
 
-  <!-- ================= FINAL CTA ================= -->
-  <section class="section-tight">
-    <div class="container">
-      <div class="cta-band">
-        <h2>Ready to move your customer conversations onto WhatsApp?</h2>
-        <p>Set up your account and connect WhatsApp in the same sitting - no sales call required.</p>
-        <div class="hero-cta-row">
-          <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a>
-        </div>
-      </div>
+  <!-- ================= ENDING ================= -->
+  <section class="end night" id="end" aria-labelledby="end-title">
+    <canvas class="end-gl" id="end-gl" aria-hidden="true"></canvas>
+    <div class="wide">
+      <h2 class="big" id="end-title">Someone is typing <em>to you right now.</em></h2>
+      <a href="/marketing/signup.html" class="btn btn-primary btn-lg">Get started</a>
     </div>
   </section>
 
@@ -644,7 +644,7 @@
           <ul>
             <li><a href="#features">Features</a></li>
             <li><a href="#pricing">Pricing</a></li>
-            <li><a href="#explainer">WhatsApp API</a></li>
+            <li><a href="#instagram">Instagram</a></li>
             <li><a href="/developers">API docs</a></li>
             <li><a href="/blog">Blog</a></li>
             <li><a href="/whatsapp-templates">Template library</a></li>
@@ -677,6 +677,7 @@
 
   <script src="/marketing/plans.js?v=20261223a"></script>
   <script src="/marketing/marketing.js"></script>
-  <script src="/marketing/home.js?v=20261225b"></script>
+  <script src="/marketing/bubbles.js?v=20261225f"></script>
+  <script src="/marketing/home.js?v=20261225f"></script>
 </body>
 </html>

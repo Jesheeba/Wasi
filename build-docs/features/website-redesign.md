@@ -1,4 +1,4 @@
-# Public website redesign (approved 2026-12-25; step 1 built, look awaiting approval)
+# Public website redesign (approved 2026-12-25; whole homepage built, look awaiting approval)
 
 Research: `build-docs/website-redesign/{product,competitor,motion}-report.md`.
 Third-party code stays outside this repo: `Desktop/wasi-website-research/`.
@@ -8,6 +8,16 @@ The site is static: 0 animations, one layout repeated (heading + cards), one dra
 inbox, no Instagram section, and about 20 claims the product does not support.
 Goal: premium feel by showing the real product working, on Indian phones over 4G.
 Out of scope: CRM/admin screens, signup logic, API, database, Wasi's brand colours.
+
+## Version 2 of the homepage (2026-12-25, after "only 30% of my expectations")
+Replaces the first hero and the "no live WebGL" rule below. Everything else still holds.
+- Opening: hundreds of real-looking customer messages in 7 languages fly in real 3D (`marketing/bubbles.js`, hand-written WebGL2, no library), gather into the Wasi mark as you scroll, then the camera flies through into the product.
+- The same 3D returns once, at the end. No other WebGL on the page.
+- Whole homepage rebuilt: product demo, statement, flow story with a moving camera, Instagram, 600-tick campaign, feature tiles, keep the app, developers, steps, pricing, FAQ, ending.
+- Motion keeps going, so there is a "Pause motion" button (replaces "stops within 5 s" in AC4). The opening is sticky on phones too; flow and Instagram stay unpinned there.
+- No WebGL, data saver, low memory, reduced motion or no JS: a still background and the complete page. A slow device drops quality, then stops the motion.
+- Page code: home.css + home.js + bubbles.js under 26 KB gzipped (was 10 KB for step 1).
+- The "Switching providers" section is off the page until D4 is answered.
 
 ## What we include (ranked)
 | # | Item | Where | 3D? |

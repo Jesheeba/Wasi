@@ -1,5 +1,12 @@
 # Testing
 
+## website-redesign homepage v2, 2026-12-25
+- `homeScenes.test.js` rewritten for the new page (20). All pass. AC4 now tests the pause button instead of "stops within 5 s" (design changed); the accessibility check waits for fades to finish.
+- Regression, all pass: marketingBrand 9, seoAeo 9, blogSite 16, instagramPlansUI 7, designSystemPhase1 19, marketingBannersGroup5 6, googleLogin 10, partnerConnectUI 8. `accessibility` 9 of 11: only the known admin Health table (light and dark).
+- Login suites need the `npm test` preload (`--require ./test/helpers/activateRegisteredClients.js`), or existing-account tests time out.
+- Found and fixed: menu button off screen at 320px, phone off-centre, dark note card contrast, headline shade resizing with the font (layout shift 0.024), 3D not finishing on time at low frame rates.
+- Looked at: 1440 light, 1366x680 dark, 820 and 390 light. Not tested: a real phone, Safari, Firefox, a screen reader, 4G load time, real graphics speed (tests use software rendering).
+
 ## website-redesign step 1, 2026-12-25
 - `homeScenes.test.js` (16: AC1-AC7, opening, try-it). All pass.
 - Regression, all pass: marketingBrand, seoAeo, blogSite, instagramPlansUI, designSystemPhase1, marketingBannersGroup5, googleLogin. The last two, partnerConnectUI and accessibility ran on a private embedded Postgres (googleLogin, accessibility and marketingBannersGroup5 as temporary copies on other ports).

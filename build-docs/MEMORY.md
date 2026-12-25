@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-25 - Website redesign: real 3D for the opening
+- Owner: first version "very basic, only 30%". Decision: one hand-written WebGL scene (`marketing/bubbles.js`), used at the start and the end only. Replaces "CSS only, no WebGL" below. Still no libraries.
+- The 3D must mean something: the bubbles are customers' messages and they form the Wasi mark.
+
 ## 2026-12-25 - Website redesign: approach approved by the owner
 - Same stack (static HTML, CSS, small vanilla JS); 3D is CSS only, no WebGL or animation library. Limited 3D by the owner's request.
 - Third-party research code stays outside this repo (`Desktop/wasi-website-research/`), owner's instruction.

@@ -1,3 +1,9 @@
+## feat(website-redesign): whole homepage rebuilt around a 3D opening (2026-12-25, branch only)
+- Customer messages in seven languages fly in 3D, form the Wasi mark on scroll, then open into the product. Pause button; still picture where 3D cannot run.
+- New sections: Instagram story, 600-message campaign you can filter, feature tiles, keep the app, developers. FAQ, structured data and llms.txt corrected to what Wasi does.
+- Removed until confirmed: "Switching providers".
+- Fixed: menu button cut off on 320px screens, unreadable note card in dark mode.
+
 ## feat(website-redesign): step 1, new homepage opening and flow story (2026-12-25, branch only)
 - Hero: WhatsApp and Instagram messages fly into a Wasi inbox; visitors can send three sample messages and see the phone and inbox react.
 - Flow story: a bot flow draws itself as you scroll (laptops); a plain list on phones.

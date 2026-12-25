@@ -1117,8 +1117,9 @@ Account support@sirahdigital.in, your phone 9092766740.
 3. Until Meta approves, a send of that template still delivers the old text.
 4. `DELETE /api/v1/templates/{id}`: 204; it is gone from WhatsApp Manager and from Wasi's Templates page.
 
-## 93. Website redesign, look preview (branch only, before step 2)
-1. Open the preview on a laptop: six messages fly in; four land in the chat list and Instagram shows 2.
-2. Tap "What are the fees?", then "Weekend": phone, chat and contact field all react. Try the other two buttons.
-3. Scroll down: the flow draws itself step by step, and backwards when you scroll up.
-4. Repeat 1-3 in dark mode and on a real phone (the flow is a plain list there).
+## 93. Website redesign, look preview (branch only)
+1. Laptop: messages fly around the headline. Scroll slowly: they form the Wasi mark, then you fly through into the product. Scroll back: it reverses.
+2. "Pause motion" stops it; press again and it continues.
+3. Tap "What are the fees?", "Can I talk to someone?" and "STOP": phone and inbox react.
+4. Keep scrolling: the flow, the Instagram story, and the 600 ticks (tap 408, 156, 36).
+5. Repeat in dark mode and on a real phone. Note any stutter or heat.
