@@ -58,11 +58,8 @@ const { resolveParamValues, buildTemplateComponents, unmappedParams } = require(
 const { contactVariables, renderVariables } = require('../utils/renderVariables');
 const { validateContactAttributeValue } = require('../utils/validate');
 const { isTransientMetaError } = require('../utils/metaSendThrottle');
-<<<<<<< HEAD
 const { MESSAGE_ERROR_MESSAGES } = require('../utils/metaMessageErrorMessages');
-=======
 const { choiceOf } = require('../utils/igMatch');
->>>>>>> 2d042e4 (wip phase 2)
 
 // Node types that don't wait for a reply - after executing, the engine
 // follows the node's single 'always' edge automatically, in the same pass
