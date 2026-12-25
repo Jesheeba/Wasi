@@ -4,6 +4,12 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## In progress - Small gaps against other WhatsApp platforms (approved 2026-12-25)
+1. [excel-import](features/excel-import.md): built.
+2. [campaign-follow-up](features/campaign-follow-up.md): follow up with people who read, replied, tapped or were missed.
+3. [quality-alerts](features/quality-alerts.md): tell the client when Meta lowers their number's quality.
+- After these, each with its own plan and approval. Medium: share new chats out automatically, Google Sheets, HubSpot/Zoho. Large: Shopify orders, several numbers per account.
+
 ## In progress - Instagram flow builder (approved 2026-12-25)
 - Step 1, safety and reliability, built 2026-12-25: [instagram-safety](features/instagram-safety.md). Next: engine, quick setup, builder, history.
 - Step 2, drafts, "Go live" and the engine, built 2026-12-25: [instagram-automation-engine](features/instagram-automation-engine.md). Next: list, quick setup, preview.

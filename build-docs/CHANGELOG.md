@@ -1,3 +1,6 @@
+## feat(excel-import): upload an Excel file wherever a contact CSV is taken (2026-12-25)
+- Contacts > Import contacts, and the list upload in New Campaign, take `.xlsx` as well as CSV. No migration, no new dependency.
+
 ## feat(instagram-automation-engine): drafts and "Go live" for Instagram automations (2026-12-25)
 - API and engine for the coming automation screens: a draft next to the live version, checks before going live, pause, turn on again, copy. Migration 166.
 - New automations: up to 13 choices, one more try when an answer is not understood and then the team, files in a step, public reply after the private message, once a day per person and post.

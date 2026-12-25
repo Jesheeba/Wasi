@@ -717,8 +717,8 @@
               <p class="page-subtitle">Manage your customer database, tags and consent</p>
             </div>
             <div class="contacts-actions">
-              <input type="file" id="import-contacts-csv-file" accept=".csv" style="display:none;" />
-              <button class="btn-secondary" id="import-contacts-csv-btn"><i data-lucide="upload"></i> Import CSV</button>
+              <input type="file" id="import-contacts-csv-file" accept=".csv,.xlsx" style="display:none;" />
+              <button class="btn-secondary" id="import-contacts-csv-btn"><i data-lucide="upload"></i> Import contacts</button>
               <button class="btn-secondary" id="export-contacts-csv-btn"><i data-lucide="download"></i> Export CSV</button>
               <button class="btn-primary btn-auto" id="open-add-contact-modal">
                 <i data-lucide="user-plus"></i> Add Contact
@@ -2503,7 +2503,7 @@
             <ul>
               <li>Adding a contact doesn't message them.</li>
               <li>Marketing templates need the contact's opt-in. You can record it from their profile.</li>
-              <li>Adding many people? Use <strong>Import CSV</strong> on the Contacts page.</li>
+              <li>Adding many people? Use <strong>Import contacts</strong> (Excel or CSV) on the Contacts page.</li>
             </ul>
           </div>
         </div>
@@ -2705,10 +2705,10 @@
             <select id="new-campaign-tag" class="form-input" aria-label="Audience tag"></select>
             <div id="campaign-audience-list-section" style="display:none;">
               <select id="new-campaign-contact-list" class="form-input campaign-gap-bottom" aria-label="Contact list"></select>
-              <div class="form-hint campaign-gap-bottom-sm">Or import a new list from CSV (columns: name, phone):</div>
+              <div class="form-hint campaign-gap-bottom-sm">Or import a new list from an Excel or CSV file (columns: name, phone):</div>
               <div class="campaign-import-row">
                 <input type="text" class="form-input" id="new-campaign-list-name" placeholder="List name" aria-label="New list name" />
-                <input type="file" class="form-input" id="new-campaign-list-file" accept=".csv" aria-label="CSV file" />
+                <input type="file" class="form-input" id="new-campaign-list-file" accept=".csv,.xlsx" aria-label="Excel or CSV file" />
                 <button type="button" class="btn-secondary btn-sm" id="import-campaign-list-btn">Import</button>
               </div>
               <div id="campaign-list-import-status" class="form-hint" role="status" aria-live="polite"></div>

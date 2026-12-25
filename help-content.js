@@ -38,7 +38,7 @@
       title: 'Contacts',
       intro: 'The people you talk to on WhatsApp. Everyone who messages you is added automatically.',
       steps: [
-        'Add one person with Add contact, or many at once with Import CSV.',
+        'Add one person with Add contact, or many at once with Import contacts (an Excel or CSV file).',
         'Tag contacts (for example "VIP" or "Lead") so you can send a campaign to just that group.',
         'Select several contacts to tag them or mark them as opted in, all at once.',
       ],

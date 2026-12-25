@@ -254,3 +254,20 @@ test('UI AC10: unreadable "????" names are listed in the popup, not counted as r
   await page.close();
   fs.unlinkSync(file);
 });
+
+test('UI Excel: an .xlsx opens the same window with its columns and imports (excel-import.md AC6)', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(`${BASE}/app`);
+  await page.evaluate((t) => { localStorage.setItem('client_token', t); localStorage.setItem('actor_type', 'owner'); }, owner.token);
+  await page.goto(`${BASE}/app#contacts`);
+  await page.reload();
+  await page.waitForSelector('#contacts-select-all');
+  assert.equal(await page.getAttribute('#import-contacts-csv-file', 'accept'), '.csv,.xlsx');
+  await page.setInputFiles('#import-contacts-csv-file', path.join(__dirname, 'fixtures', 'contacts.xlsx'));
+  await page.waitForSelector('#modal-import-contacts-csv.open');
+  assert.match(await page.locator('#import-csv-map-body').innerText(), /Birthday[\s\S]*1990-05-14/);
+  await page.click('#import-csv-confirm-btn');
+  await page.locator('#import-contacts-csv-status').filter({ hasText: 'Imported 2 contacts' }).waitFor();
+  await page.close();
+});

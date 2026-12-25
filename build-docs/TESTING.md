@@ -1,5 +1,9 @@
 # Testing
 
+## excel-import, 2026-12-25
+- `excelImport.test.js` (7, AC1-AC5; the fixture was written by openpyxl) and `csvImportMapping` "UI Excel" (AC6). All pass, embedded Postgres.
+- Regression, all pass: contactsCsvImport, csvContacts, contactLists, phoneDuplicates, csvImportMapping, contactsSearchImportNotes, firstTimeGuidance, chatUiPass.
+
 ## instagram-automation-engine, 2026-12-25
 - `igFlowEngine` (75), `igAutomationDrafts` (29). Embedded Postgres, Meta faked.
 - Independent QA: 12 findings in round 1, fixed with a test each; round 2 found one more (an automation paused while its people were being moved to another one came back), fixed with a test.

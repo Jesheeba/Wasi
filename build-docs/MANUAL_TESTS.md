@@ -18,6 +18,10 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 96. Excel upload (after deploy, no migration)
+1. Demo account, Contacts > Import contacts: choose an Excel file (.xlsx) with Name and Phone columns. The window lists the columns with examples. Import, and check the names and numbers.
+2. Campaigns > New Campaign > contact list: upload the same file. Close without launching.
+
 ## 96. Instagram engine under the new automations (migration 166 first, then deploy)
 1. An Instagram rule and an older Instagram flow you already use: comment the word from another account. The answer is the same as before.
 2. Instagram > Settings: your hourly and daily limits are the ones you had (30 and 200 if you never changed them).

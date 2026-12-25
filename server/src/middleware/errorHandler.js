@@ -1,5 +1,6 @@
 const { ZodError } = require('zod');
 const multer = require('multer');
+const { UploadFileError } = require('../utils/spreadsheetText');
 
 function notFoundHandler(req, res) {
   res.status(404).json({ error: 'Not found' });
@@ -39,6 +40,9 @@ function errorHandler(err, req, res, next) {
     }
     return res.status(400).json({ error: `Upload error: ${err.message}` });
   }
+
+  // A contact file that can't be read (utils/spreadsheetText.js): the message says what to do.
+  if (err instanceof UploadFileError) return res.status(400).json({ error: err.message });
 
   if (err instanceof ZodError) {
     return res.status(400).json({ error: 'Validation failed', details: formatZodIssues(err) });

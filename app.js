@@ -3764,11 +3764,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="empty-state">
           <i data-lucide="users" class="empty-icon"></i>
           <div class="empty-title">No contacts yet</div>
-          <div>Add a contact, import a CSV, or wait for someone to message your connected WhatsApp number.</div>
+          <div>Add a contact, import an Excel or CSV file, or wait for someone to message your connected WhatsApp number.</div>
           <div class="empty-why">Contacts are who your campaigns go to, so this is the first list to fill.</div>
           <div class="contacts-empty-actions">
             <button type="button" class="btn-primary" id="contacts-empty-add">Add contact</button>
-            <button type="button" class="btn-secondary" id="contacts-empty-import">Import CSV</button>
+            <button type="button" class="btn-secondary" id="contacts-empty-import">Import contacts</button>
           </div>
         </div>`);
       refreshIcons();
@@ -8306,7 +8306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const name = nameInput.value.trim();
     const file = fileInput.files[0];
     if (!name) { status.textContent = 'Give the list a name first.'; setTone(status, 'danger'); return; }
-    if (!file) { status.textContent = 'Choose a CSV file first.'; setTone(status, 'danger'); return; }
+    if (!file) { status.textContent = 'Choose an Excel or CSV file first.'; setTone(status, 'danger'); return; }
 
     status.textContent = 'Importing…';
     setTone(status, 'muted');
