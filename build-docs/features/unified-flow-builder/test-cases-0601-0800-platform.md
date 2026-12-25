@@ -171,7 +171,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0713 | Notify team step can't email. | Run continues. | Survives | FE:334-356 | - |
 | TC-0714 | Agent retries a failed flow text. | Allowed in window. | Survives | MS:461-530 | - |
 | TC-0715 | Flow deleted while contacts are mid-run. | Runs removed, no crash. | Survives | db/migrations/023_automation_flows.js:97 (cascade) | - |
-| TC-0716 | Agent blocks contact mid-flow. | Run ends. | Unclear | CHR:350-360 | End run on block. |
+| TC-0716 | Agent blocks contact mid-flow. | Run ends. | Survives (fixed A5) | CHR:350-360 | End run on block. |
 | TC-0717 | Contact deleted mid-flow. | Run cancelled. | Survives | FR:55-61 | - |
 | TC-0718 | Contact deleted during webhook processing. | No crash. | Unclear | MW:228-354 | - |
 | TC-0719 | Keyword rule's text reply fails (WABA disconnected). | Ingestion and forwarding continue. | Survives | AE:126-131 | - |
@@ -194,7 +194,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0731 | STOP write fails twice. | Durable + alert. | Survives | CR recordOptOutDurable | - |
 | TC-0732 | Opt-out via Meta user_preferences mid-flow. | Recorded. | Fails | MW (no handler) | Build user_preferences handler. |
 | TC-0733 | Campaign hits opted-out contact in a flow. | Skipped. | Survives | BR:191 | - |
-| TC-0734 | Business-blocked contact reached by flow/sequence/campaign. | Skipped. | Fails | only CHR:356 reads whatsapp_blocked_at | Check block in send path. |
+| TC-0734 | Business-blocked contact reached by flow/sequence/campaign. | Skipped. | Survives (fixed A5) | only CHR:356 reads whatsapp_blocked_at | Check block in send path. |
 | TC-0735 | "yes"/"cancel" typed mid-flow. | No consent change. | Survives | utils/optOutKeywords.js | - |
 | TC-0736 | Tamil STOP word mid-flow. | Run ends. | Survives (fixed A1) | as 0720 | As 0720. |
 | TC-0737 | Hub API send with optIn during a flow. | Recorded. | Survives | services/hubApiConsent.js | - |

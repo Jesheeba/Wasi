@@ -1,3 +1,7 @@
+## fix(automation-safe-display): blocked contacts get nothing; flow step values shown safely (2026-12-25)
+- A contact you blocked on WhatsApp no longer gets any message from Wasi: inbox, flows, rules, follow-ups (stopped), campaigns (skipped) and the Hub API (409 `contact_blocked`). Blocking a contact also ends their running flow.
+- The flow List view shows a step's wait time and path weights as plain text, never as page code. No migration.
+
 ## feat(flow-media-upload): upload a PDF, photo or video in the Send Media step (2026-12-25)
 - "Upload file" in both flow editors, next to the link. No database change.
 - Fixed: empty blue bar and stale messages at the top of the Visual Editor.

@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const chatsRepo = require('../repositories/chatsRepo');
+const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const undeliveredCodesRepo = require('../repositories/undeliveredCodesRepo');
 const contactsRepo = require('../repositories/contactsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
@@ -382,6 +383,8 @@ async function blockOrUnblock(req, res, unblock) {
       'update contacts set whatsapp_blocked_at = $3 where client_id = $1 and id = $2',
       [req.clientId, chat.contact_id, unblock ? null : new Date().toISOString()]
     );
+    // A blocked contact's running flow ends (A5).
+    if (!unblock) await contactFlowStateRepo.endForChat(req.db, req.clientId, chat.id, 'contact_blocked');
   }
   res.json({ blocked: !unblock });
 }

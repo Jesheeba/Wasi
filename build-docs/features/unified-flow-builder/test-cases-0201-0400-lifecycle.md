@@ -201,7 +201,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0341 | The contact is deleted during a 1-day delay. | The run is removed and nothing is sent. | Survives | M023:97 cascade; FR:56-61 | - |
 | TC-0342 | Two contacts are merged, and the dropped duplicate held the active run. | The run moves to the kept contact, or ends with a record. | Fails | CM:40-48 (contact_flow_state not moved) -> cascade delete, no event | Move it, or cancel it with an event. |
 | TC-0343 | Two contacts are merged, and the dropped duplicate was in a follow-up sequence. | The enrolment moves to the kept contact. | Fails | CM:40-48; M136:50 cascade | Move enrolments (skip clashes). |
-| TC-0344 | The contact is blocked during a delay, and then the delay ends. | The run is cancelled with no send attempt. | Unclear | FE:589 (no blocked check; Meta's response unknown) | Check whatsapp_blocked_at and cancel. |
+| TC-0344 | The contact is blocked during a delay, and then the delay ends. | The run is cancelled with no send attempt. | Survives (fixed A5) | FE:589 (no blocked check; Meta's response unknown) | Check whatsapp_blocked_at and cancel. |
 | TC-0345 | The contact sends STOP during a 2-hour delay that leads to a text. | No further messages. | Survives (fixed A1) | MS:184-192 (opt-out only checked for templates); no run cancel | Cancel runs on opt-out; block free-form flow sends to opted-out contacts. |
 | TC-0346 | An opted-out contact reaches a Marketing send_template step. | Refused; the run stalls with a reason. | Survives | MS:112-121 | - |
 | TC-0347 | A set_opt_in (opted in) step runs on an opted-out contact. | It stalls and the opt-out is kept. | Survives | FE:251-268 | - |

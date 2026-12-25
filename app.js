@@ -5272,7 +5272,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (node.type === 'send_text') return escapeHtml(c.body || '');
     if (node.type === 'send_interactive_buttons') return `${escapeHtml(c.body || '')} - buttons: ${(c.buttons || []).map(b => escapeHtml(b.title)).join(', ')}`;
     if (node.type === 'send_template') return `Template: ${escapeHtml(c.templateName || '')}`;
-    if (node.type === 'delay') return `${c.duration_minutes ?? '?'} minute(s)`;
+    if (node.type === 'delay') return `${escapeHtml(String(c.duration_minutes ?? '?'))} minute(s)`;
     if (node.type === 'action') {
       const tagName = escapeHtml(state.tagsById[c.tag_id]?.name || c.tag_id || '');
       const fieldName = escapeHtml(state.contactAttributes.find(a => a.id === c.attribute_id)?.name || 'a field');
@@ -5294,7 +5294,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (node.type === 'send_media') return `${escapeHtml(c.media_type || '')}: ${escapeHtml(c.file_id ? c.file_name || 'uploaded file' : c.media_url || '')}${c.caption ? ` - ${escapeHtml(c.caption)}` : ''}`;
     if (node.type === 'send_list') return `${escapeHtml(c.body || '')} - options: ${(c.rows || []).map(r => escapeHtml(r.title)).join(', ')}`;
-    if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${p.weight}%`).join(' / ');
+    if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${escapeHtml(String(p.weight))}%`).join(' / ');
     if (node.type === 'go_to_flow') return `Go to: ${escapeHtml((state.flows || []).find(f => f.id === c.flow_id)?.name || 'a deleted flow')}`;
     if (node.type === 'http_request') {
       let host = '';

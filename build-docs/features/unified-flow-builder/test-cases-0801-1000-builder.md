@@ -181,8 +181,8 @@ File shorthand: `AF` = `server/src/routes/automationFlows.js`, `AR` = `server/sr
 | TC-0939 | Template body with `<script>`. | Text in bubble. | Survives | CRM:2876 escapeHtml | waPreview must escape before formatting. |
 | TC-0940 | Button title with `"><svg onload>`. | Text. | Survives | CRM:4910 escapeHtml | - |
 | TC-0941 | Rule trigger with HTML. | Text. | Survives | CRM:4610 esc | - |
-| TC-0942 | Delay node `duration_minutes:"<img onerror>"` sent via API (config is any). | Escaped in list summary. | Fails | CRM:4912 `${c.duration_minutes ?? '?'}` unescaped; VAL:420 config any | escapeHtml; validate number. |
-| TC-0943 | Randomizer path weight as HTML string. | Escaped. | Fails | CRM:4934 `${p.weight}` unescaped | escapeHtml / number check. |
+| TC-0942 | Delay node `duration_minutes:"<img onerror>"` sent via API (config is any). | Escaped in list summary. | Survives (fixed A5) | CRM:4912 `${c.duration_minutes ?? '?'}` unescaped; VAL:420 config any | escapeHtml; validate number. |
+| TC-0943 | Randomizer path weight as HTML string. | Escaped. | Survives (fixed A5) | CRM:4934 `${p.weight}` unescaped | escapeHtml / number check. |
 | TC-0944 | Unknown node type label fallback. | Escaped. | Survives | CRM:5084 type from enum VAL:413 | - |
 | TC-0945 | Issue message containing node text. | Escaped. | Survives | CRM:5044 escapeHtml | - |
 | TC-0946 | Contact field name with HTML in condition summary. | Escaped. | Survives | CRM:4930 escapeHtml(joined) | - |

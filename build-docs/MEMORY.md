@@ -48,6 +48,9 @@
   button params are mapped as `button_<position>`; `unmappedParams` refuses a send with any parameter missing
   (flows only; broadcasts unchanged). The visual editor has no mapping UI yet: its templates with variables are
   blocked until the step is added again from the List view (no step editing there either).
+- A5: `sendChatMessage` refuses `contact_blocked` when `contacts.whatsapp_blocked_at` is set (one rule for every
+  sender; broadcasts skip, sequences stop, Hub API 409). Blocking from the inbox ends the run (`endForChat`,
+  reason `contact_blocked`). Only Wasi's own block sets that column; a block made in the phone app is not seen.
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making
