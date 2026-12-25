@@ -108,7 +108,7 @@ async function checkQualityRating() {
   const { rows } = await pool.query(`
     select w.id as waba_row_id, w.waba_id, w.quality_rating, c.name as client_name
     from wabas w join clients c on c.id = w.client_id
-    where w.status = 'connected' and w.quality_rating is not null and upper(w.quality_rating) != 'GREEN'
+    where w.status = 'connected' and upper(w.quality_rating) in ('YELLOW', 'RED') -- UNKNOWN means Meta has not rated it, not a problem
   `);
   return rows.map((r) => ({
     dedupKey: r.waba_row_id,

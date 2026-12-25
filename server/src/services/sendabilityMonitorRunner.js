@@ -80,6 +80,9 @@ async function checkRegistrationAndHealth(waba, accessToken, db, meta, audit) {
     const rawPlatformType = typeof details?.platform_type === 'string' ? details.platform_type : null;
     const rawPhoneStatus = typeof details?.status === 'string' ? details.status : null;
     const rawHealthStatus = details?.health_status && typeof details.health_status === 'object' ? details.health_status : null;
+    // Kept current here (quality-alerts.md): before this it was only written on
+    // connect, so the rating shown to clients went stale.
+    const rawQuality = typeof details?.quality_rating === 'string' ? details.quality_rating : null;
     const now = new Date().toISOString();
 
     await db.query(
@@ -90,9 +93,10 @@ async function checkRegistrationAndHealth(waba, accessToken, db, meta, audit) {
          registration_phone_status = coalesce($4, registration_phone_status),
          registration_checked_at = $5,
          health_status = coalesce($6, health_status),
-         health_status_checked_at = $5
+         health_status_checked_at = $5,
+         quality_rating = coalesce($8, quality_rating)
        where id = $7`,
-      [rawIsOnBizApp, rawCodeVerificationStatus, rawPlatformType, rawPhoneStatus, now, rawHealthStatus ? JSON.stringify(rawHealthStatus) : null, waba.id]
+      [rawIsOnBizApp, rawCodeVerificationStatus, rawPlatformType, rawPhoneStatus, now, rawHealthStatus ? JSON.stringify(rawHealthStatus) : null, waba.id, rawQuality]
     );
 
     // Every check leaves a trace, not just the outcome - this is the

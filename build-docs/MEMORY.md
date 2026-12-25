@@ -1,4 +1,9 @@
 # Project memory
+## 2026-12-25 - Small gaps (Excel, follow-up, quality)
+- Follow-up goes through a contact list and the normal New Campaign wizard on purpose: one send path, so consent, limits and review always apply.
+- Quality ratings seen in Wasi before this change can be months old. Do not use them for any past conclusion.
+- `phone_number_quality_update` is only a "check now" signal until a live payload confirms its shape.
+
 ## 2026-12-25 - Instagram automations: one stored truth
 - The live rows (`flow_nodes`, `flow_edges`, `ig_rules`) are what runs; the draft is one JSON document beside them. No second engine.
 - "New" means `automation_flows.published_at` is set. New behaviour hangs on that, so older flows never change by themselves.

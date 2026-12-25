@@ -26,6 +26,7 @@ const contactAttributeValuesRepo = require('../repositories/contactAttributeValu
 const { validateContactAttributeValue } = require('../utils/validate');
 const flowEngine = require('../services/flowEngine');
 const aiAgentRunner = require('../services/aiAgentRunner');
+const sendabilityMonitorRunner = require('../services/sendabilityMonitorRunner');
 const partnerPlan = require('../services/partnerPlan');
 const handoverOffer = require('../services/aiAgent/handoverOffer');
 const forwardRunner = require('../services/forwardRunner');
@@ -980,7 +981,12 @@ const WABA_SCOPED_FIELD_HANDLERS = {
   template_category_update: handleTemplateCategoryUpdate,
   account_update: handleAccountUpdate,
   message_template_quality_update: (waba, value) => handleUnmappedWabaEvent('message_template_quality_update', waba.waba_id, value),
-  phone_number_quality_update: (waba, value) => handleUnmappedWabaEvent('phone_number_quality_update', waba.waba_id, value),
+  // The payload's shape is still unconfirmed, so it only says "check now": the
+  // rating itself is read from Meta, after this webhook is answered.
+  phone_number_quality_update: (waba, value) => {
+    sendabilityMonitorRunner.refreshOne(waba).catch((err) => console.error('metaWebhook: quality refresh failed:', err.message));
+    return handleUnmappedWabaEvent('phone_number_quality_update', waba.waba_id, value);
+  },
   phone_number_name_update: handlePhoneNumberNameUpdate,
 };
 

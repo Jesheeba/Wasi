@@ -1,3 +1,8 @@
+## feat(quality-alerts): clients are told when Meta lowers their number's quality (2026-12-25)
+- A notice on every page for medium and low quality, with what to do. The rating is now refreshed every 4 hours and when Meta reports a change; before, it stayed as it was on the day of connecting. No migration.
+- Admins no longer get a quality alert for numbers Meta has not rated.
+- Fixed: the notice left an empty strip below it, and long text ran off the side of the screen.
+
 ## feat(campaign-follow-up): follow up with people who read, replied, tapped or were missed (2026-12-25)
 - In a campaign's View window: choose a group, "Create follow-up campaign" opens New Campaign with those people chosen. No migration.
 - Fixed: the coloured outcome bar in the same window double-counted people, so its percentages were wrong.

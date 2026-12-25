@@ -273,6 +273,15 @@ html.booting #app-shell { visibility: hidden; }
 .sendability-banner.visible {
   display: flex;
 }
+/* Pinned: #app-shell already leaves --sendability-banner-h for it. In the
+   normal flow it took that space twice (an empty strip below the banner). */
+#sendability-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 24;
+}
 .sendability-banner-headline {
   font-weight: 600;
 }
@@ -284,7 +293,6 @@ html.booting #app-shell { visibility: hidden; }
 .sendability-banner-action {
   margin-left: auto;
   font-weight: 600;
-  white-space: nowrap;
 }
 .sendability-banner-close {
   margin-left: 0.25rem;
@@ -319,10 +327,16 @@ html.booting #app-shell { visibility: hidden; }
        shifted further by --sendability-banner-h above) - same reasoning as
        .chat-list-header's fix for the identical class of overlap. */
     padding-left: 3.25rem;
+    padding-right: 2.5rem;
   }
   .sendability-banner-action {
     margin-left: 0;
     flex-basis: 100%;
+  }
+  .sendability-banner-close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
   }
 }
 

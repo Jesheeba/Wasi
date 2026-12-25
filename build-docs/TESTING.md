@@ -1,5 +1,11 @@
 # Testing
 
+## quality-alerts, 2026-12-25
+- `qualityAlerts.test.js` (5, AC1-AC5, Meta faked, browser at 1280 and 375 px). All pass.
+- Found by AC5 and fixed: the notice's advice text did not wrap and widened the page.
+- Regression, all pass (75): sendability suites (3), messagingTier, metaWebhookDispatch, metaWebhookEchoRouting. Also campaignFollowUp, oneSystem, apiV1TemplateMediaAndMessagingLimit (26), accessibility (CRM and site pages).
+- Open, not from this work: accessibility reports the admin Health page table cannot be scrolled with the keyboard (`#panel-health-monitor .table-scroll`).
+
 ## campaign-follow-up, 2026-12-25
 - `campaignFollowUp.test.js` (5, AC1-AC5, browser at 1280 and 375 px). All pass; nothing sent.
 - Bug found by screenshot and fixed: the outcome bar added running totals (12 people drawn as 27). AC4 now checks its percentages.
