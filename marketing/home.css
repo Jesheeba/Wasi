@@ -13,10 +13,11 @@
   --phone-body: #050B06; --phone-line: #33443A;
   --flow-idle: #55705B; --plan: #143518;
   --ig-bg: #FFFFFF; --ig-ink: #0C1014; --ig-mute: #5F6972; --ig-soft: #EFF0F2; --ig-line: #DBDFE3; --ig-link: #3F51E8; --ig-blue: #4A5DF9; --ig-violet: #7C3AED; --ig-white: #FFFFFF; --ig-r1: #F9CE34; --ig-r2: #EE2A7B; --ig-r3: #6228D7;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 20l19-8L3 4v6l11 2-11 2z'/%3E%3C/svg%3E");
   --silk-1: #7A1B3A; --silk-2: #0F5A41; --silk-3: #23376F; --zari: #EADFC4; --rail: #2A3B2E;
 }
 html { scroll-padding-top: var(--header-height); }
-html[data-theme="dark"] { --ig-bg: #0C1014; --ig-ink: #F3F5F7; --ig-mute: #A3ACB5; --ig-soft: #23292F; --ig-line: #323A42; --ig-link: #9AA6FF; --say-dim: #76837A; --tpl-bad: #FF9B8E; }
+html[data-theme="dark"] { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2306200B'%3E%3Cpath d='M3 20l19-8L3 4v6l11 2-11 2z'/%3E%3C/svg%3E"); --ig-bg: #0C1014; --ig-ink: #F3F5F7; --ig-mute: #A3ACB5; --ig-soft: #23292F; --ig-line: #323A42; --ig-link: #9AA6FF; --say-dim: #76837A; --tpl-bad: #FF9B8E; }
 
 /* Stand-in while Instrument Serif loads: Times at the same width, so the
    headline does not re-wrap and push the page. 83.4% = measured width ratio. */
@@ -98,10 +99,14 @@ html.motion .swap .win-chat { animation-delay: 60ms; } html.motion .swap .ph-scr
 @keyframes swap { from { opacity: 0; transform: translateY(14px); } }
 /* What the customer can send next: drafts at the foot of the phone. */
 html.js .hx-try { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; padding: 10px 11px 16px; background: var(--wa-bubble); }
-.hx-try p { width: 100%; font-size: 0.75rem; text-align: center; color: var(--wa-muted); } .hx-try p:empty { display: none; }
-.hx-try button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 20px 20px 5px 20px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; color: var(--wa-ink); background: var(--wa-bubble-out); transition: transform 200ms var(--ease-spring), opacity 200ms; }
+.hx-try p { width: 100%; font-size: 0.84rem; font-weight: 600; text-align: center; color: var(--wa-ink); } .hx-try p:empty { display: none; }
+/* Each one is a typed message with its send button, so it reads as something to tap. */
+.hx-try button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 5px 6px 5px 15px; border: 1px solid var(--brand); border-radius: 22px; font: inherit; font-size: 0.88rem; font-weight: 600; text-align: left; cursor: pointer; color: var(--wa-ink); background: var(--wa-bubble-out); transition: transform 200ms var(--ease-spring), opacity 200ms; }
+.hx-try button::after, .ph .ig-pop::after { content: ''; flex: none; width: 32px; height: 32px; border-radius: 99px; background: var(--brand-strong) var(--arrow) 55% / 17px no-repeat; }
+@keyframes ping { 70%, to { box-shadow: 0 0 0 13px transparent; } }
+html.motion .ph-thread:not(:has(.opts button:not([aria-disabled]))) + .go p + button::after, html.motion .ph .ig-pop::after, html.motion .ph .opts button:first-child:not([aria-disabled]) { --c: var(--brand); box-shadow: 0 0 0 0 var(--c); animation: ping 1.2s ease-out 4; }
 .hx-try button:hover { transform: translateY(-2px); } .hx-try button:active { transform: scale(0.97); }
-.hx-try button[data-say="again"] { width: 100%; background: none; color: var(--wa-muted); }
+.hx-try button[data-say="again"] { justify-content: center; border: 0; background: none; color: var(--wa-muted); } .hx-try [data-say="again"]::after { display: none; }
 .hx-try button[aria-disabled] { opacity: 0.35; cursor: default; transform: none; }
 .ig-type, .ph .ig-tools { display: none; }
 /* The phone looking like Instagram (no logo). */
@@ -116,8 +121,9 @@ html.js .hx-try { display: flex; flex-wrap: wrap; justify-content: flex-end; gap
 .ig-sheet { position: absolute; inset: auto 0 0; min-height: 68%; padding: 8px 12px; border-radius: 16px 16px 0 0; background: var(--ig-bg); box-shadow: 0 -200px 0 200px rgba(0, 0, 0, 0.45); } .ig-sheet h3 { margin: 0 -12px 10px; padding-bottom: 8px; border-bottom: 1px solid var(--ig-line); text-align: center; font-size: 0.84rem; color: inherit; }
 .ig-sheet h3::before { content: ''; display: block; width: 34px; height: 4px; margin: 0 auto 8px; border-radius: 4px; background: var(--ig-line); }
 .ig-row { display: flex; gap: 10px; margin-bottom: 12px; font-size: 0.8rem; line-height: 1.35; } .ig-row p { flex: 1; } .ig-row small { color: var(--ig-mute); } .ig-row p > small:last-child { display: block; font-weight: 600; } .ig-row .av { width: 30px; height: 30px; } .ig-row svg { width: 14px; margin-top: 6px; } .ig-row.re { margin-left: 34px; }
-.ph button.ig-pop { position: absolute; inset: 14px 14px auto; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 11px; border: 0; border-radius: 20px; font: inherit; font-size: 0.8rem; line-height: 1.35; text-align: left; cursor: pointer; background: var(--ig-soft); color: var(--ig-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35); }
-.insta .hx-try { padding-bottom: 8px; } .insta .hx-try button:not([data-say="again"]) { border-radius: 20px; background: var(--ig-blue); color: var(--ig-white); }
+.ph button.ig-pop { scroll-margin-top: 28px; position: absolute; inset: 14px 14px auto; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 11px; border: 0; border-radius: 20px; font: inherit; font-size: 0.8rem; line-height: 1.35; text-align: left; cursor: pointer; background: var(--ig-soft); color: var(--ig-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35); }
+.insta .hx-try button:not([data-say="again"]) { border-color: var(--ig-blue); background: var(--ig-bg); } .insta .hx-try:has(p + button:not([data-say="again"])) + .ig-type { display: none; }
+.ph.insta .hx-try button::after, .ph .ig-pop::after { --c: var(--ig-blue); content: 'Post'; width: auto; padding: 0 14px; font-size: 0.8rem; font-weight: 600; line-height: 32px; color: var(--ig-white); background: var(--ig-blue); } .ph.dm-view .hx-try button::after { content: 'Send'; } .ph .ig-pop::after { content: 'Open'; }
 .insta .msg, .dm-talk .in, .dm-talk .out { border: 0; border-radius: 18px; } .ph.insta .msg.c, .dm-talk .out { background: linear-gradient(120deg, var(--ig-violet), var(--ig-blue)); color: var(--ig-white); }
 .ph.insta .msg.b { position: relative; margin-left: 30px; background: var(--ig-soft); } .insta .msg.b::before { content: var(--av); position: absolute; left: -30px; bottom: 0; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 0.6rem; font-weight: 600; background: var(--ig-line); }
 .ph.insta .opts { display: flex; flex-wrap: wrap; width: auto; margin-left: 30px; gap: 6px; } .ph.insta .opts > * { padding: 0 14px; border: 1px solid var(--ig-line); border-radius: 999px; background: none; color: var(--ig-link); } .ph.insta .opts [aria-disabled] { color: var(--ig-mute); }

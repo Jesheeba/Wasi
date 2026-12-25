@@ -1,3 +1,6 @@
+## feat(website-redesign): demo messages look tappable (2026-12-25, branch only)
+- Each message on the phone is now a typed message with its own Send / Post / Open button, a "get a reply" line and a short pulse on the next tap.
+
 ## feat(website-redesign): Instagram demo looks like Instagram; payment hints removed (2026-12-25, branch only)
 - Post, comments panel, message pop-up and DM in Instagram's look. Sample chats no longer mention paying.
 

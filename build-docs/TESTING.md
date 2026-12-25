@@ -1,5 +1,10 @@
 # Testing
 
+## website-redesign tappable demo, 2026-12-25
+- `homeScenes.test.js` 25 (new: "what can be tapped looks like it, and says a reply will come"), seoAeo + marketingBrand 18: all pass.
+- Size limit raised from 28 to 29 KB: the send buttons add about 0.5 KB; cutting code comments was the only alternative.
+- Fixed: the DM pop-up could sit behind the site header on small phones.
+
 ## website-redesign Instagram look, 2026-12-25
 - `homeScenes.test.js` 24, seoAeo + marketingBrand 18: all pass. New checks: no payment wording on the page, comments and pop-up pass axe, Instagram story works by keyboard.
 - Fixed: comments panel out of place on small phones, keyboard focus lost when the DM opened, "Comments" title invisible in light mode.

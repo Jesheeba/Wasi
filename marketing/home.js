@@ -136,9 +136,9 @@
     if (here) (scene.querySelector('.ig-pop') || phone.querySelector('.opts button:not([aria-disabled])') || tryBox.querySelector('button')).focus({ preventScroll: true });
     latest();
   }
-  const rest = (label) => offer(label || (insta ? '' : 'Tap to send'), insta ? ['again'] : [...['fees', 'person', 'stop'].filter((n) => !used.includes(n)), 'again']);
+  const rest = (label) => offer(label || (insta ? '' : 'Tap one and get a reply'), insta ? ['again'] : [...['fees', 'person', 'stop'].filter((n) => !used.includes(n)), 'again']);
   // One thing at a time: nothing else can be sent until the reply is in.
-  const lock = () => scene.querySelectorAll('.ph button').forEach((b) => b.setAttribute('aria-disabled', 'true'));
+  const lock = () => { $('hx-try-label').textContent = 'Sending…'; scene.querySelectorAll('.ph button').forEach((b) => b.setAttribute('aria-disabled', 'true')); };
   function picked(name) {
     lock(); say('c', name);
     later(700, () => {
@@ -173,9 +173,10 @@
         const pop = make('button', 'ig-pop', `<span class="av">${biz.shop[0]}</span><span><b>${biz.at}</b> <small>now</small><br>${biz.dm}</span>`);
         pop.type = 'button'; pop.dataset.say = 'open';
         scene.querySelector('.ph-screen').appendChild(pop); offer('Tap the new message at the top', []);
+        pop.scrollIntoView({ block: 'nearest', behavior: moving() ? 'smooth' : 'auto' }); // never left behind the site header
       });
     },
-    open() { scene.querySelector('.ig-pop').remove(); top(biz.shop, biz.at, true); phone.replaceChildren(el('day', 'You commented on their post'), el('msg b', biz.dm)); offer('Tap to send', ['yes'], true); },
+    open() { scene.querySelector('.ig-pop').remove(); top(biz.shop, biz.at, true); phone.replaceChildren(el('day', 'You commented on their post'), el('msg b', biz.dm)); offer('Tap Send and get a reply', ['yes'], true); },
     yes() {
       say('c', biz.yes);
       later(700, () => { choices(biz.picks, picked, say('b', biz.q, 'Bot flow')); status('In Wasi: she replied, so a flow sent buttons.'); rest('Tap a button above'); });
@@ -220,8 +221,9 @@
     row.firstElementChild.textContent = biz.av; preview(insta ? 'No messages yet' : 'Hi, I want to know more');
     row.parentNode.querySelectorAll('.row').forEach((x, i) => { const b = x.querySelector('b'); b.dataset.name = b.dataset.name || b.textContent; const n = i ? b.dataset.name : biz.name; b.textContent = insta ? tag(n) : n; if (i) x.querySelector('small').textContent = biz.list[i - 1]; });
     scene.classList.remove('swap'); void scene.offsetWidth; scene.classList.add('swap');
-    if (insta) offer('Write a comment', ['comment']); else offer('Tap to send', ['fees', 'person', 'stop']);
+    if (insta) offer('Tap Post and get a reply', ['comment']); else offer('Tap one and get a reply', ['fees', 'person', 'stop']);
   }
+  new IntersectionObserver(([en]) => { if (en.isIntersecting) tryBox.classList.add('go'); }, { threshold: 1 }).observe(tryBox); // the first send button pulses a few times once it can be seen
   $('hx-biz').addEventListener('change', (e) => { biz = BIZ[e.target.value]; setup(); });
   $('hx-pick').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ch]');

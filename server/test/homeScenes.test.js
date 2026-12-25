@@ -57,9 +57,9 @@ test('AC1: no free trial or no-card claim on the landing page or its pricing car
   for (const f of ['marketing/index.html', 'marketing/plans.js']) assert.doesNotMatch(read(f), /free trial|no credit card/i, f);
 });
 
-test('AC2: homepage code stays small (home.js, home.css and bubbles.js under 28 KB gzipped together, no 3D library)', () => {
+test('AC2: homepage code stays small (home.js, home.css and bubbles.js under 29 KB gzipped together, no 3D library)', () => {
   const size = ['marketing/home.js', 'marketing/home.css', 'marketing/bubbles.js'].reduce((n, f) => n + zlib.gzipSync(read(f)).length, 0);
-  assert.ok(size < 28 * 1024, `${size} bytes`);
+  assert.ok(size < 29 * 1024, `${size} bytes`);
   assert.doesNotMatch(read('marketing/index.html'), /three(\.module)?(\.min)?\.js|gsap|unpkg/);
 });
 
@@ -340,6 +340,34 @@ test('Try it on Instagram: comment, public reply, text-only DM, answer, then but
   await page.click('[data-ch="wa"]');
   assert.match(await page.locator('#hx-ph-thread').textContent(), /Are you open on Monday/);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Try it: what can be tapped looks like it, and says a reply will come', async () => {
+  const { ctx, page } = await open({ width: 390, height: 844 });
+  await settled(page);
+  const looks = (sel) => page.locator(sel).evaluate((b) => { const a = getComputedStyle(b, '::after'); return { h: b.getBoundingClientRect().height, send: a.content, w: parseFloat(a.width), bg: a.backgroundColor, runs: a.animationName === 'none' ? 0 : Number(a.animationIterationCount) }; });
+  const label = () => page.locator('#hx-try-label').textContent();
+  assert.match(await label(), /get a reply/);
+  await page.locator('#hx-try').scrollIntoViewIfNeeded(); await page.waitForSelector('#hx-try.go');
+  for (const name of ['fees', 'person', 'stop']) { const x = await looks(`[data-say="${name}"]`); assert.ok(x.h >= 44 && x.w >= 30 && x.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(x)); }
+  assert.equal((await looks('[data-say="fees"]')).runs, 4, 'the hint pulses a few times, then stops');
+  await page.click('[data-say="fees"]');
+  assert.equal(await label(), 'Sending…');
+  await page.waitForSelector('#hx-ph-thread .opts button');
+  assert.equal((await looks('[data-say="person"]')).runs, 0, 'the pulse moves to the choice buttons');
+  await page.click('[data-ch="ig"]');
+  assert.match(await label(), /Tap Post and get a reply/);
+  assert.equal((await looks('[data-say="comment"]')).send, '"Post"');
+  await page.click('[data-say="comment"]'); await page.waitForSelector('.ig-pop');
+  assert.equal((await looks('.ig-pop')).send, '"Open"');
+  // The pop-up comes into view by itself when the phone's top is behind the header.
+  await page.click('[data-ch="wa"]'); await page.click('[data-ch="ig"]');
+  await page.evaluate(() => { const r = document.querySelector('.hx .ph').getBoundingClientRect(); scrollTo({ top: scrollY + r.top + 40, behavior: 'instant' }); });
+  await page.evaluate(() => document.querySelector('[data-say="comment"]').click()); await page.waitForSelector('.ig-pop');
+  await page.waitForFunction(() => document.querySelector('.ig-pop').getBoundingClientRect().top >= document.querySelector('.site-nav').getBoundingClientRect().bottom - 1, null, { timeout: 4000 });
+  await page.click('.ig-pop');
+  assert.equal((await looks('[data-say="yes"]')).send, '"Send"');
   await ctx.close();
 });
 
