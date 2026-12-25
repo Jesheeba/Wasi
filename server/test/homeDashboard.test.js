@@ -148,7 +148,8 @@ test('an Agent sees only their own work on Home - no business figures are even r
   await page.goto(`${BASE}/marketing/accept-team-invite.html?token=${invite}`);
   await page.fill('#new-password', PASSWORD);
   await page.click('#invite-submit');
-  await page.waitForURL(/index\.html/, { timeout: 8000 });
+  await page.click('#invite-success a'); // the page shows a success card instead of redirecting
+  await page.waitForURL(/\/app/, { timeout: 8000 });
   await page.waitForTimeout(1500);
   await page.evaluate(() => { location.hash = 'home'; });
   await page.waitForSelector('#home-attention > *');
