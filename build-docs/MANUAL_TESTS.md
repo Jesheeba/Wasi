@@ -1152,7 +1152,7 @@ Account support@sirahdigital.in, your phone 9092766740.
 3. Until Meta approves, a send of that template still delivers the old text.
 4. `DELETE /api/v1/templates/{id}`: 204; it is gone from WhatsApp Manager and from Wasi's Templates page.
 
-## 100. Website redesign (after deploy, no migration)
+## 100. Website redesign (live since 2026-12-25)
 1. Laptop: messages fly around the headline. Scroll slowly: they form the Wasi mark, then you fly through into the product. Scroll back: it reverses.
 2. "Pause motion" stops it; press again and it continues.
 3. Each message has its own Send button and the first one pulses. Tap "What are the fees?", "Can I talk to someone?" and "STOP": phone and inbox react.
