@@ -4,6 +4,9 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## In progress - Instagram flow builder (approved 2026-12-25)
+- Step 1, safety and reliability, built 2026-12-25: [instagram-safety](features/instagram-safety.md). Next: engine, quick setup, builder, history.
+
 ## Built 2026-12-25 - Partner API: connected Pages and past leads (approved 2026-12-25)
 - Design doc: [partner-lead-pages](features/partner-lead-pages.md).
 

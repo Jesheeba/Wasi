@@ -5167,6 +5167,12 @@ document.addEventListener('DOMContentLoaded', () => {
     state.flows = await authFetch('/api/automation-flows');
   }
 
+  // When an Instagram rule starts its flow, in a few words.
+  function igRuleStarts(r) {
+    const words = r.applies_to === 'story_mention' ? '' : `: ${r.keywords.includes('*') ? 'any text' : r.keywords.join(', ')}`;
+    return `${IG_APPLIES_LABEL[r.applies_to]}${words}${r.enabled ? '' : ' (off)'}`;
+  }
+
   const FLOW_STATUS_BADGE = { active: 'badge-success', draft: 'badge-neutral', archived: 'badge-warning' };
 
   function renderFlowsList() {
@@ -5190,8 +5196,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     body.innerHTML = state.flows.map((f) => {
       const triggers = state.automationRules.filter((r) => r.flow_id === f.id).map((r) => r.trigger).filter(Boolean);
-      const triggerCell = triggers.length
-        ? triggers.map((t) => `<span class="automation-trigger">${esc(t)}</span>`).join(' ')
+      const igRulesOfFlow = f.instagram_rules || [];
+      const triggerCell = triggers.length || igRulesOfFlow.length
+        ? [...triggers.map((t) => `<span class="automation-trigger">${esc(t)}</span>`),
+          ...igRulesOfFlow.map((r) => `<span class="automation-trigger" title="${esc(`Instagram rule: ${r.name}`)}">${esc(igRuleStarts(r))}</span>`)].join(' ')
         : '<span class="contacts-muted" title="No rule starts this flow">-</span>';
       const status = String(f.status || '');
       return `
@@ -5228,13 +5236,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // Shared by the flows-grid card delete button and the flow-editor modal's
   // own Delete Flow button - same confirm copy, same endpoint, same
   // "contacts currently in this flow exit it" warning either way.
-  function confirmAndDeleteFlow(flowId, onDeleted) {
+  async function confirmAndDeleteFlow(flowId, onDeleted) {
     const flow = state.flows.find(f => f.id === flowId) || (state.currentFlowGraph?.id === flowId ? state.currentFlowGraph : null);
     // The server deletes rules that start this flow along with it (a rule
-    // can't exist with neither a reply nor a flow), so name them here.
-    const rules = state.automationRules.filter((r) => r.flow_id === flowId);
+    // can't exist with neither a reply nor a flow), and its Instagram rules, so
+    // name them here, read now: a rule may be newer than the loaded lists.
+    let rules;
+    try {
+      const [graph, waRules] = await Promise.all([authFetch(`/api/automation-flows/${flowId}`), authFetch(`/api/automation-rules?flow_id=${flowId}`)]);
+      rules = [...waRules.map((r) => r.title), ...graph.instagram_rules.map((r) => `${r.name} (Instagram)`)];
+    } catch (err) { reportError(err); return; }
     const rulesNote = rules.length
-      ? ` <strong>${rules.length === 1 ? 'This rule starts it and will also be deleted' : `These ${rules.length} rules start it and will also be deleted`}:</strong> ${rules.map((r) => esc(r.title)).join(', ')}.`
+      ? ` <strong>${rules.length === 1 ? 'This rule starts it and will also be deleted' : `These ${rules.length} rules start it and will also be deleted`}:</strong> ${rules.map((name) => esc(name)).join(', ')}.`
       : '';
     showConfirm({
       title: `Delete "${flow?.name || 'this flow'}"?`,
@@ -5531,6 +5544,12 @@ document.addEventListener('DOMContentLoaded', () => {
       state.currentFlowGraph = null;
       showToast('Flow deleted');
       refreshFlows().then(renderFlowsList);
+    }
+    // The canvas trigger box of an Instagram flow: its rules live in Instagram > Rules.
+    if (e.data?.type === 'wasi-open-instagram-rules') {
+      document.getElementById('modal-bot-flow-editor')?.classList.remove('open');
+      igView.tab = 'rules';
+      switchView('instagram');
     }
   });
 
@@ -13385,6 +13404,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.aiPausedUntilPerson && !c.aiMuted ? '<span class="badge badge-neutral">AI paused until your team replies</span>' : ''}
           ${c.flow ? `<span class="badge badge-info">In bot flow: ${esc(c.flow.name)}</span>` : ''}
           <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
+          ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
         <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
@@ -13773,7 +13793,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const out = [['Public reply', m.publicReply], ['DM', m.dm], ['Starts bot flow', m.flowName]].filter(([, v]) => v);
     const later = m.dm ? igPastAfterAnswer(rule) : [];
     const lines = (rows) => `<dl class="ig-past-out">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+    const seen = d.onInstagram; // null when not known
+    const hidden = !d.blocked && seen?.counted > seen?.shared;
     body.innerHTML = [
+      hidden ? alert('info', `Instagram counts ${seen.counted} comment${seen.counted === 1 ? '' : 's and replies'} on this post, but shared only ${seen.shared} with Wasi. The others may be hidden: open the post in the Instagram app and look under "View hidden comments", then open this list again.`) : '',
       d.running ? alert('info', `${d.running.ruleId === rule.id ? 'This rule' : other ? `Another rule, "${other.name}",` : 'Another rule'} is already being sent to past comments (${igPastCounts(d.running)}). Wait until it finishes, or press Stop in the rules list.`) : '',
       !d.blocked && !d.running && d.waiting ? alert('info', `You can send now, but messages go out later. ${d.waiting}`) : '',
       d.blocked ? alert('warning', d.blocked) : '',

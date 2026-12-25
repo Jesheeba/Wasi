@@ -106,18 +106,28 @@ async function flag(conversationId, reason) {
   await pool.query('update ig_conversations set ai_handover_reason = $2, ai_handover_at = now() where id = $1', [conversationId, reason]);
 }
 
-// One message out, or throw why not.
+// One message out, or throw why not. flowEngine.runSteps sets chat.step while it
+// executes a step: a limit then throws 'ig_limit' and the run waits at that step
+// for room, without a person being called, unless Instagram's window has closed.
 async function send(chat, req) {
-  const { account, conversation } = chat;
+  const { account, conversation, step } = chat;
   const full = { ...req, conversation, source: 'flow' };
-  const why = await igAutomation.limitReason(account.client_id, await igAutomation.getSettings(account.client_id), conversation.id, { perAuthor: false });
-  if (why) {
+  // Which step the buttons belong to, so an old tap can't answer a later one.
+  if (step && full.quickReplies) full.quickReplies = full.quickReplies.map((q) => ({ ...q, payload: `wf:${step.nodeId}:${q.payload}` }));
+  // The second message of one step (a file's caption) goes with the first.
+  const stop = step?.sent ? null : await igAutomation.limitStop(account.client_id, await igAutomation.getSettings(account.client_id), conversation.id, { perAuthor: false });
+  if (stop?.reason === instagram.OPTED_OUT) throw Object.assign(new Error(stop.reason), { code: 'ig_opted_out' });
+  if (stop?.wait && step && !(await instagram.refusal(full))) throw Object.assign(new Error(stop.reason), { code: 'ig_limit' });
+  if (stop) {
+    const why = (stop.wait && await instagram.refusal(full)) || stop.reason;
     await instagram.record(account, full, 'skipped', { reason: why });
     await flag(conversation.id, `Bot flow stopped: ${why}`);
     throw new Error(why);
   }
   const row = await instagram.send(account, full);
+  if (row.reason === instagram.OPTED_OUT) throw Object.assign(new Error(row.reason), { code: 'ig_opted_out' });
   if (row.status !== 'sent') throw new Error(row.reason || 'Instagram did not accept the message.');
+  if (step) step.sent += 1;
   return row;
 }
 

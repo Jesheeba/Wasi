@@ -1,3 +1,9 @@
+## fix(instagram-safety): STOP, one next step, a waiting line and a steadier flow editor (2026-12-25)
+- Instagram DMs: STOP and START work, "talk to a person" goes to the team, answers over the sending limit wait in line. Migration 164.
+- Bot flows on both channels: a run nobody answers ends after 7 days, two messages at once give one next step, a restart never sends a step twice, an old button does not answer the current question.
+- Flow editor: typing keeps its place and saves in the background; Instagram flows show the rules that start them.
+- "Send to past comments" says when Instagram shares fewer comments than it counts.
+
 ## feat(inbox-message-cards): proper cards for photos, voice, files, locations and contacts (2026-12-25)
 - Photos show by themselves, voice notes have a player, files, locations and contacts have cards. Full-size photo and video viewer.
 - Settings > WhatsApp shows the phone number. No database change.

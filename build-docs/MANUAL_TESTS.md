@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 93. Instagram safety (migration 164 first, then deploy)
+Use a second Instagram account and a rule on a test keyword.
+1. DM the keyword: the answer comes. DM STOP: one confirmation. DM the keyword again: nothing. DM START, then the keyword: the answer comes.
+2. DM "talk to a person": no automatic answer, and the chat shows "needs a person" in Wasi.
+3. Start a flow with two button questions; answer the first, then scroll up and tap the first question's button again: the flow does not move.
+4. Automation > Flows, open an Instagram flow and type a long button name: every letter stays, and "All changes saved" shows.
+
 ## 92. Inbox cards (after deploy, no migration)
 1. Open the chat used for #91: the photo shows by itself, click it for full size, Save works.
 2. Play the voice note and send another message from the phone while it plays: it keeps playing.

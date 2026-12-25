@@ -45,6 +45,7 @@ function harness({ edges = {}, form = FORM, windowOpen = true, flowState = null 
     stub(messagingService, 'sendChatMessage', async (db, c, chat, msg) => { sends.push(msg); return { id: 'm1' }; }),
     stub(contactFlowStateRepo, 'findActive', async () => flowState),
     stub(contactFlowStateRepo, 'create', async () => ({ version: 1 })),
+    stub(contactFlowStateRepo, 'isRunning', async () => true), // checked before every step since automation-fix-plan A1
     stub(contactFlowStateRepo, 'advance', async (db, a) => { advanceCall = a; return { id: 'row' }; }),
     stub(automationEngine, 'evaluate', async () => ({ handled: false, how: null })),
   ];

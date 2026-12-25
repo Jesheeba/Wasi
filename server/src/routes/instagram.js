@@ -15,6 +15,7 @@ const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 const auditLogRepo = require('../repositories/auditLogRepo');
+const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const partnerPlan = require('../services/partnerPlan');
 
 const LIST_LIMIT = 50;
@@ -170,6 +171,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   res.json({
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
+    optedOut: Boolean(c.opted_out_at), // wrote STOP
     aiPausedUntilPerson: c.ai_cooldown_until === Infinity, // 'infinity' would arrive as null in JSON
     dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
     ...(await linkView(req, c)),
@@ -214,6 +216,20 @@ router.put('/conversations/:id/contact', anyRole, asyncHandler(async (req, res) 
     target: `${req.clientId}: Instagram @${c.handle || c.ig_user_id}${contact ? ` linked to contact ${contact.id}` : ' unlinked'}`,
   });
   res.json({ contact: contactView(contact) });
+}));
+
+// Take this person out of the flow they are in. Nothing is sent to them.
+router.post('/conversations/:id/flow/cancel', managers, asyncHandler(async (req, res) => {
+  const c = await ownConversation(req);
+  if (!c) return res.status(404).json({ error: 'Conversation not found' });
+  const ended = await contactFlowStateRepo.endActive(req.db, req.clientId, { igConversationId: c.id }, 'taken_out_by_team');
+  if (ended) {
+    await auditLogRepo.record({
+      actor_type: 'client', actor_id: req.clientId, action: 'ig_flow_run_cancelled',
+      target: `${req.clientId}: Instagram @${c.handle || c.ig_user_id} taken out of the flow`,
+    });
+  }
+  res.json({ ended: ended > 0 });
 }));
 
 router.patch('/conversations/:id', anyRole, asyncHandler(async (req, res) => {

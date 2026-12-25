@@ -217,7 +217,11 @@ test('AC4: buttons go as quick replies with the option list written out; a tap o
   await addRule({ name: 'Menu', appliesTo: 'dm', keywords: ['menu'], action: 'start_flow', flowId: flow.id });
   await webhook(dm('IGSID601', 'mid.601', 'menu'));
   assert.equal(posts[0].body.message.text, 'What do you need?\n\nFees / Batch timings');
-  assert.deepEqual(posts[0].body.message.quick_replies.map((q) => [q.title, q.payload]), [['Fees', 'fees'], ['Batch timings', 'times']]);
+  // wf:<step>:<button>, so a tap on an older step's button can't answer a later one (IGB-071).
+  const quick = posts[0].body.message.quick_replies.map((q) => [q.title, ...q.payload.split(':')]);
+  assert.deepEqual(quick.map(([title, tag, , id]) => [title, tag, id]), [['Fees', 'wf', 'fees'], ['Batch timings', 'wf', 'times']]);
+  assert.match(quick[0][2], /^[0-9a-f-]{36}$/);
+  // The payload buttons carried before that still works.
   await webhook(dm('IGSID601', 'mid.602', 'Batch timings', { quick_reply: { payload: 'times' } }));
   assert.equal(posts[1].body.message.text, 'Batches at 6 pm.');
   // Typed on a computer (no buttons there): the label still picks.

@@ -1,5 +1,12 @@
 # Testing
 
+## instagram-safety, 2026-12-25
+- `instagramSafety` (49), `automationRunSafety` (29, races on two connections, restarts, WhatsApp and Instagram), `instagramBuilderRepairs` (7), `instagramBuilderRepairsUI` (10). All pass, embedded Postgres, Meta faked.
+- Independent QA found six cases before release, fixed with a test each except the last: a STOP word used as a button label, a question that offers the word "agent", a restart in a team alert before the first text, a past comment held in the last moment, a lost STOP after a person replied, the last edit on closing the editor (code only).
+- Regression, all pass: every Instagram, flow, rule, sequence, AI-step, webhook, consent and Hub API automation suite, and their screens.
+- Tests changed: `mc6InstagramFlows` AC4 expects the new button payload and still taps the old one; `flowSendForm` and `templateLanguageHardcodeFixes` lacked a stand-in for a check added in automation-fix-plan A1 (failed before this change too).
+- Known, not from this change: `accessibility` admin Health (2), `themeAndVisualRefresh` AC4 (white play button on a photo, inbox cards).
+
 ## inbox-message-cards, 2026-12-25
 - `inboxMessageCardsUI.test.js` (8, AC1-AC8), looked at in light, dark and 375px. All pass.
 - `inboxMediaAndUnsupportedUI` AC7 rewritten: a photo now opens by itself, so there is no View button to click.

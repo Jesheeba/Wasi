@@ -24,20 +24,21 @@ async function create(db, clientId, flowId, { type, config, position }) {
   return rows[0];
 }
 
-async function update(db, clientId, id, { config, position }) {
+// Both writes take the flow too: a step of another flow is not found.
+async function update(db, clientId, flowId, id, { config, position }) {
   const { rows } = await db.query(
-    `update flow_nodes set config = coalesce($3, config), position = coalesce($4, position)
-     where client_id = $1 and id = $2
+    `update flow_nodes set config = coalesce($4, config), position = coalesce($5, position)
+     where client_id = $1 and flow_id = $2 and id = $3
      returning *`,
-    [clientId, id, config ? JSON.stringify(config) : null, position ? JSON.stringify(position) : null]
+    [clientId, flowId, id, config ? JSON.stringify(config) : null, position ? JSON.stringify(position) : null]
   );
   return rows[0] || null;
 }
 
-async function remove(db, clientId, id) {
+async function remove(db, clientId, flowId, id) {
   const { rowCount } = await db.query(
-    'delete from flow_nodes where client_id = $1 and id = $2',
-    [clientId, id]
+    'delete from flow_nodes where client_id = $1 and flow_id = $2 and id = $3',
+    [clientId, flowId, id]
   );
   return rowCount > 0;
 }

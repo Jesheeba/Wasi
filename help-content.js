@@ -188,7 +188,9 @@
       ],
       notes: [
         'Instagram allows one DM reply per comment, within 7 days of the comment, and DMs only within 24 hours of the person\'s last message.',
+        'Someone who sends STOP in a DM gets no more automatic messages until they send START. Your team can still reply.',
         'One automatic reply per person every 10 minutes, so nobody gets flooded.',
+        'Replies over your hourly or daily limit wait in line and go out when there is room.',
         'AI replies use your WhatsApp AI assistant\'s knowledge and monthly limit.',
       ],
     },

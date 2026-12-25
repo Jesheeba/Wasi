@@ -32,6 +32,32 @@ function IssuesBanner({ issues }) {
   );
 }
 
+// An Instagram flow is started by Instagram rules (Instagram > Rules), never by
+// a WhatsApp keyword rule, so this box lists them and leads there.
+const IG_STARTS = { comment: 'Comment', dm: 'DM', story: 'Story reply', story_mention: 'Story mention' };
+function InstagramTriggers({ rules }) {
+  const openRules = () => {
+    if (window.parent !== window) window.parent.postMessage({ type: 'wasi-open-instagram-rules' }, window.location.origin);
+    else window.location.href = '/app#instagram';
+  };
+  return (
+    <div className="wf-trigger-bar">
+      <b className="wf-trigger-title" id="wf-ig-triggers">Started by</b>
+      {rules.length ? (
+        <ul className="wf-trigger-rules" aria-labelledby="wf-ig-triggers">
+          {rules.map((r) => (
+            <li key={r.id}>
+              <b>{r.name}</b> <span className={`wf-status-badge ${r.enabled ? 'active' : ''}`}>{r.enabled ? 'On' : 'Off'}</span>{' '}
+              <span className="wf-trigger-hint">{IG_STARTS[r.applies_to]}{r.applies_to === 'story_mention' ? '' : `: ${r.keywords.includes('*') ? 'any text' : r.keywords.join(', ')}`}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <span className="wf-trigger-hint">No Instagram rule starts this flow yet. Add one that starts this bot flow.</span>}
+      <button type="button" className="wf-btn-secondary" onClick={openRules}>Open Instagram rules</button>
+    </div>
+  );
+}
+
 function FlowEditor() {
   const params = new URLSearchParams(window.location.search);
   const flowId = params.get('flow');
@@ -54,9 +80,80 @@ function FlowEditor() {
   const [pendingConnection, setPendingConnection] = useState(null); // {fromNodeId, fromHandle, screenX, screenY}
   const connectingRef = useRef(null);
 
-  const load = useCallback(() => {
+  const graphRef = useRef(null);
+  const changeGraph = useCallback((next) => { graphRef.current = next; setGraph(next); }, []);
+
+  // --- Saving. A step edit shows at once in the local graph and is sent after
+  // a short pause. unsaved holds, per step, what the server does not have yet:
+  // { patch: not sent, sending: on its way }. A refresh lays it over the
+  // server's copy, so nothing typed meanwhile is lost. ---
+  const unsaved = useRef(new Map());
+  const refreshSeq = useRef(0);
+  const [saveState, setSaveState] = useState(''); // '', 'saving', 'saved', or { failed: message }
+
+  // Fetches the flow again without unmounting the canvas.
+  const refresh = useCallback(async () => {
+    const seq = ++refreshSeq.current;
+    const g = await api.getFlow(flowId);
+    if (seq !== refreshSeq.current) return; // a newer refresh is on its way
+    for (const id of [...unsaved.current.keys()]) {
+      if (g.nodes.some((n) => n.id === id)) continue;
+      unsaved.current.delete(id); // the step was deleted
+      if (!unsaved.current.size) setSaveState('');
+    }
+    changeGraph({ ...g, nodes: g.nodes.map((n) => { const u = unsaved.current.get(n.id); return u ? { ...n, ...u.sending, ...u.patch } : n; }) });
+  }, [flowId, changeGraph]);
+
+  // Sends a step's changes, then any made while that save was on its way.
+  // Resolves false when they could not be saved; they stay for "Try again".
+  const flush = useCallback((nodeId) => {
+    const u = unsaved.current.get(nodeId);
+    if (!u) return Promise.resolve(true);
+    clearTimeout(u.timer);
+    if (u.running) return u.running;
+    u.running = (async () => {
+      while (u.patch) {
+        u.sending = u.patch; u.patch = null;
+        try { await api.patchNode(flowId, nodeId, u.sending); }
+        catch (err) {
+          if (unsaved.current.get(nodeId) !== u) return true; // the step was deleted meanwhile
+          u.patch = { ...u.sending, ...u.patch }; u.sending = null; u.running = null;
+          setSaveState({ failed: err.message });
+          if (err.status === 404) refresh().catch(() => {}); // deleted elsewhere: take it off the canvas
+          return false;
+        }
+        u.sending = null;
+      }
+      unsaved.current.delete(nodeId);
+      if (!unsaved.current.size) setSaveState('saved');
+      await refresh().catch((err) => setError(err.message)); // the checks may have changed
+      return true;
+    })();
+    return u.running;
+  }, [flowId, refresh]);
+  const flushAll = useCallback(async () => (await Promise.all([...unsaved.current.keys()].map(flush))).every(Boolean), [flush]);
+
+  const editNode = useCallback((nodeId, patch) => {
+    const u = unsaved.current.get(nodeId) || {};
+    unsaved.current.set(nodeId, u);
+    u.patch = { ...u.patch, ...patch };
+    changeGraph({ ...graphRef.current, nodes: graphRef.current.nodes.map((n) => (n.id === nodeId ? { ...n, ...patch } : n)) });
+    setSaveState('saving');
+    clearTimeout(u.timer);
+    u.timer = setTimeout(() => flush(nodeId), 500);
+  }, [changeGraph, flush]);
+
+  // Leaving the canvas saves at once; closing the page sends what is left,
+  // also a save on its way, which the browser may cancel.
+  useEffect(() => {
+    const onHide = () => unsaved.current.forEach((u, id) => { if (u.patch || u.sending) api.patchNode(flowId, id, { ...u.sending, ...u.patch }, { keepalive: true }).catch(() => {}); });
+    window.addEventListener('blur', flushAll);
+    window.addEventListener('pagehide', onHide);
+    return () => { window.removeEventListener('blur', flushAll); window.removeEventListener('pagehide', onHide); };
+  }, [flowId, flushAll]);
+
+  useEffect(() => {
     if (!flowId) { setStatus('error'); setError('No ?flow=<id> in the URL.'); return; }
-    setStatus('loading');
     Promise.all([api.getFlow(flowId), api.listTemplates(), api.listTags(), api.listRulesForFlow(flowId), api.listContactAttributes(), api.listForms().catch(() => []),
       api.listFlows().catch(() => []), api.listTeamMembers().catch(() => []), api.listSequences().catch(() => [])])
       .then(([g, t, tg, rules, attrs, fm, fl, tm, sq]) => {
@@ -64,7 +161,7 @@ function FlowEditor() {
         setForms(fm);
         setFlows(fl);
         setTeamMembers(tm);
-        setGraph(g);
+        changeGraph(g);
         setTemplates(t);
         setTags(tg);
         setAttributes(attrs);
@@ -74,45 +171,49 @@ function FlowEditor() {
         setStatus('ready');
       })
       .catch((err) => { setError(err.message); setStatus('error'); });
-  }, [flowId]);
+  }, [flowId, changeGraph]);
 
-  useEffect(() => { load(); }, [load]);
+  // --- Adding, deleting and connecting steps: one call, then a refresh. ---
 
-  // --- Mutations - every one reloads the whole graph afterward, same
-  // "one action, one round trip" shape the step-list editor already uses,
-  // so canvas and list never drift (both read the same REST endpoints). ---
-
-  const handleConfigChange = useCallback(async (nodeId, config) => {
-    try { await api.patchNode(flowId, nodeId, { config }); load(); }
-    catch (err) { setError(err.message); }
-  }, [flowId, load]);
+  // config may be a function of the step's current config, for a caller that
+  // had to wait (an upload) and holds an old copy.
+  const handleConfigChange = useCallback((nodeId, config) => {
+    const current = graphRef.current.nodes.find((n) => n.id === nodeId);
+    if (current) editNode(nodeId, { config: typeof config === 'function' ? config(current.config || {}) : config });
+  }, [editNode]);
 
   const handleDeleteNode = useCallback(async (nodeId) => {
-    try { await api.deleteNode(flowId, nodeId); load(); }
-    catch (err) {
+    try {
+      await api.deleteNode(flowId, nodeId);
+      await refresh();
+    } catch (err) {
       // The server's real FK guard (contact_flow_state.current_node_id) -
       // surfaced plainly rather than the raw "Invalid reference" text, per
       // the crash-fix work: a contact is genuinely standing on this node.
       setError(err.status === 400 ? 'Cannot delete - a contact is currently on this node.' : err.message);
     }
-  }, [flowId, load]);
+  }, [flowId, refresh]);
 
   const handleSetEntry = useCallback(async (nodeId) => {
-    try { await api.setEntry(flowId, nodeId); load(); }
+    try { await api.setEntry(flowId, nodeId); await refresh(); }
     catch (err) { setError(err.message); }
-  }, [flowId, load]);
+  }, [flowId, refresh]);
 
   const handleDeleteEdge = useCallback(async (edgeId) => {
-    try { await api.deleteEdge(flowId, edgeId); load(); }
+    try { await api.deleteEdge(flowId, edgeId); await refresh(); }
     catch (err) { setError(err.message); }
-  }, [flowId, load]);
+  }, [flowId, refresh]);
+
+  // Saves first: a branch can start from a button or path typed a moment ago.
+  const createEdge = useCallback(async (fromNodeId, toNodeId, conditionType, conditionValue) => {
+    if (!(await flushAll())) return;
+    await api.createEdge(flowId, { from_node_id: fromNodeId, to_node_id: toNodeId, condition_type: conditionType, ...(conditionValue ? { condition_value: conditionValue } : {}) });
+  }, [flowId, flushAll]);
 
   const handleAddBranch = useCallback(async (fromNodeId, conditionType, toNodeId, conditionValue) => {
-    try {
-      await api.createEdge(flowId, { from_node_id: fromNodeId, to_node_id: toNodeId, condition_type: conditionType, ...(conditionValue ? { condition_value: conditionValue } : {}) });
-      load();
-    } catch (err) { setError(err.message); }
-  }, [flowId, load]);
+    try { await createEdge(fromNodeId, toNodeId, conditionType, conditionValue); await refresh(); }
+    catch (err) { setError(err.message); }
+  }, [createEdge, refresh]);
 
   const handleSaveTrigger = useCallback(async () => {
     const value = triggerInput.trim();
@@ -129,14 +230,15 @@ function FlowEditor() {
   const toggleActive = useCallback(async () => {
     if (!graph) return;
     try {
+      if (!(await flushAll())) return; // the server checks the saved steps
       await api.patchFlow(flowId, { status: graph.status === 'active' ? 'archived' : 'active' });
-      load();
+      await refresh();
     } catch (err) {
       // 409 here is the validator's own block (routes/automationFlows.js)
       // - its message is already specific per-issue text, safe to show raw.
       setError(err.body?.error || err.message);
     }
-  }, [flowId, graph, load]);
+  }, [flowId, graph, flushAll, refresh]);
 
   // Deletes the whole flow (not just a node/edge - those already have their
   // own delete buttons on the card/branch itself). This page is normally
@@ -146,10 +248,17 @@ function FlowEditor() {
   // instead of navigating anywhere itself; opened standalone (window.parent
   // === window), it just shows a plain "deleted" state since there's no
   // flow list here to go back to.
-  const handleDeleteFlow = useCallback(() => {
+  const handleDeleteFlow = useCallback(async () => {
     if (!graph) return;
+    // The server deletes the rules that start this flow too: name them, read now.
+    let names;
+    try {
+      const [flow, waRules] = await Promise.all([api.getFlow(flowId), api.listRulesForFlow(flowId)]);
+      names = [...waRules.map((r) => r.title), ...flow.instagram_rules.map((r) => `${r.name} (Instagram)`)];
+    } catch (err) { setError(err.message); return; }
+    const rulesNote = !names.length ? '' : ` ${names.length === 1 ? 'This rule starts it and will also be deleted' : `These ${names.length} rules start it and will also be deleted`}: ${names.join(', ')}.`;
     const ok = window.confirm(
-      `Delete "${graph.name}"? This permanently deletes the flow and all its nodes and branches. Any contact currently in this flow will exit it. This cannot be undone.`
+      `Delete "${graph.name}"? This permanently deletes the flow and all its nodes and branches. Any contact currently in this flow will exit it.${rulesNote} This cannot be undone.`
     );
     if (!ok) return;
     api.deleteFlow(flowId)
@@ -172,10 +281,13 @@ function FlowEditor() {
     const edgesByFrom = {};
     graph.edges.forEach((e) => { (edgesByFrom[e.from_node_id] = edgesByFrom[e.from_node_id] || []).push(e); });
 
-    setNodes(graph.nodes.map((n, i) => ({
+    // Keep what React Flow knows about each card (size, selection): a card
+    // without its size is hidden for a moment, which takes the focus away.
+    setNodes((shown) => graph.nodes.map((n, i) => { const old = shown.find((x) => x.id === n.id); return {
+      ...old,
       id: n.id,
       type: 'flowCard',
-      position: n.position || fallbackPosition(i),
+      position: old?.dragging ? old.position : n.position || fallbackPosition(i),
       data: {
         node: n,
         isEntry: n.id === graph.entry_node_id,
@@ -196,9 +308,10 @@ function FlowEditor() {
         onAddBranch: (conditionType, toNodeId, conditionValue) => handleAddBranch(n.id, conditionType, toNodeId, conditionValue),
         onDeleteEdge: handleDeleteEdge,
       },
-    })));
+    }; }));
 
-    setEdges(graph.edges.map((e) => ({
+    setEdges((shown) => graph.edges.map((e) => ({
+      ...shown.find((x) => x.id === e.id),
       id: e.id,
       source: e.from_node_id,
       target: e.to_node_id,
@@ -222,10 +335,10 @@ function FlowEditor() {
       setError('This path already has a branch - delete it before adding a new one.'); return;
     }
     try {
-      await api.createEdge(flowId, { from_node_id: connection.source, to_node_id: connection.target, condition_type: conditionType, ...(conditionValue ? { condition_value: conditionValue } : {}) });
-      load();
+      await createEdge(connection.source, connection.target, conditionType, conditionValue);
+      await refresh();
     } catch (err) { setError(err.message); }
-  }, [flowId, graph, load]);
+  }, [graph, createEdge, refresh]);
 
   // --- Drag a connection to empty canvas -> prompt for a new node type
   // (n8n/AiSensy's "stretch a thread" pattern, confirmed in this session's
@@ -249,16 +362,11 @@ function FlowEditor() {
     try {
       const newNode = await api.createNode(flowId, { type: paletteItem.type, config: paletteItem.defaultConfig, position: flowPos });
       const branch = edgeFromHandle(pendingConnection.fromHandle);
-      await api.createEdge(flowId, {
-        from_node_id: pendingConnection.fromNodeId,
-        to_node_id: newNode.id,
-        condition_type: branch.condition_type,
-        ...(branch.condition_value ? { condition_value: branch.condition_value } : {}),
-      });
-      setPendingConnection(null);
-      load();
-    } catch (err) { setError(err.message); setPendingConnection(null); }
-  }, [pendingConnection, flowId, screenToFlowPosition, load]);
+      await createEdge(pendingConnection.fromNodeId, newNode.id, branch.condition_type, branch.condition_value);
+    } catch (err) { setError(err.message); }
+    setPendingConnection(null);
+    refresh().catch((err) => setError(err.message)); // also after a failed branch: the step itself was added
+  }, [pendingConnection, flowId, screenToFlowPosition, createEdge, refresh]);
 
   // --- Palette drag-and-drop onto the canvas. ---
   const onDragOver = useCallback((event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }, []);
@@ -268,14 +376,13 @@ function FlowEditor() {
     const item = PALETTE_ITEMS.find((p) => p.paletteId === paletteId);
     if (!item) return;
     const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    try { await api.createNode(flowId, { type: item.type, config: item.defaultConfig, position }); load(); }
+    try { await api.createNode(flowId, { type: item.type, config: item.defaultConfig, position }); await refresh(); }
     catch (err) { setError(err.message); }
-  }, [flowId, screenToFlowPosition, load]);
+  }, [flowId, screenToFlowPosition, refresh]);
 
-  const onNodeDragStop = useCallback(async (_event, node) => {
-    try { await api.patchNode(flowId, node.id, { position: { x: node.position.x, y: node.position.y } }); }
-    catch (err) { setError(err.message); }
-  }, [flowId]);
+  const onNodeDragStop = useCallback((_event, _node, moved) => {
+    moved.forEach((n) => editNode(n.id, { position: { x: n.position.x, y: n.position.y } }));
+  }, [editNode]);
 
   const onEdgesDelete = useCallback((deleted) => {
     deleted.forEach((e) => handleDeleteEdge(e.id));
@@ -305,9 +412,15 @@ function FlowEditor() {
         <button type="button" className="wf-btn-secondary wf-btn-danger" onClick={handleDeleteFlow} title="Delete this flow">
           Delete Flow
         </button>
-        {error && <span className="wf-error-toast">{error} <button onClick={() => setError(null)}>&times;</button></span>}
+        {saveState && !saveState.failed && <span className="wf-save-state" role="status">{saveState === 'saving' ? 'Saving…' : 'All changes saved'}</span>}
+        {saveState.failed && (
+          <span className="wf-error-toast" role="alert">
+            Not saved: {saveState.failed} Your changes are still here. <button type="button" onClick={() => { setSaveState('saving'); flushAll(); }}>Try again</button>
+          </span>
+        )}
+        {error && <span className="wf-error-toast" role="alert">{error} <button type="button" aria-label="Dismiss" onClick={() => setError(null)}>&times;</button></span>}
       </div>
-      <div className="wf-trigger-bar">
+      {graph.channel === 'instagram' ? <InstagramTriggers rules={graph.instagram_rules || []} /> : <div className="wf-trigger-bar">
         <label htmlFor="wf-trigger-input">Trigger keyword</label>
         <input
           id="wf-trigger-input"
@@ -325,7 +438,7 @@ function FlowEditor() {
           {rule ? 'Update Trigger' : 'Set Trigger'}
         </button>
         {rule && <span className="wf-trigger-hint">Starts this flow when a message contains "{rule.trigger}"</span>}
-      </div>
+      </div>}
       <IssuesBanner issues={graph.issues || []} />
       <div className="wf-body">
         <aside className="wf-palette">
@@ -363,6 +476,7 @@ function FlowEditor() {
           </ReactFlow>
           {pendingConnection && (
             <AddNodeMenu
+              channel={graph.channel}
               x={pendingConnection.screenX}
               y={pendingConnection.screenY}
               onPick={pickNodeForConnection}

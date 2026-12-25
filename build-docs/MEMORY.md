@@ -1,4 +1,10 @@
 # Project memory
+## 2026-12-25 - Instagram flow builder approved; step 1 is safety
+- Order: safety (this one), engine, list + quick setup + test + go live, builder, history, then the old Rules tab retires once every rule feature exists in the new screens.
+- Owner's settings: new accounts get 100 automatic replies an hour and 600 a day (existing accounts keep theirs); a silent person leaves after 7 days without any message or flag; an answer not understood is asked once more, then goes to the team (new automations only); Agents may look, not change.
+- The first message to a commenter is text only until buttons on it are tested live: Meta does not document them, and a refused message may use up the only reply.
+- STOP counts in DMs only, not in comments. It is remembered per Instagram conversation, separate from the WhatsApp opt-out.
+
 ## 2026-12-25 - Inbox cards
 - Photos load by themselves (owner wanted a good design); videos, voice and files still wait for a click. No real map tiles: privacy.
 - Owner confirmed live: photo, voice, PDF, location, contact and replies all work (MANUAL_TESTS #79, #80 steps for normal numbers, #91).

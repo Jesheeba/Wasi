@@ -188,6 +188,7 @@ test('flowEngine.js: executeSendTemplate (via startFlow) sends with the template
     stub(flowEdgesRepo, 'listForNode', async () => []), // no outgoing edge -> implicit end, right after this one node executes
     stub(flowEventsRepo, 'record', async () => {}),
     stub(contactFlowStateRepo, 'create', async () => ({ version: 0 })),
+    stub(contactFlowStateRepo, 'isRunning', async () => true),
     stub(contactFlowStateRepo, 'advance', async () => ({ id: 'x' })),
     stub(messageTemplatesRepo, 'findByNameAndClient', async () => ({ id: 'tpl-1', name: 'a_template', language: 'en', body: 'hi' })),
     stub(chatsRepo, 'findOrCreateByContact', async () => ({ id: 'chat-1' })),
@@ -220,6 +221,7 @@ test('flowEngine.js: a send_template node whose template has no local record thr
     stub(flowNodesRepo, 'findById', async () => NODE),
     stub(flowEventsRepo, 'record', async () => {}),
     stub(contactFlowStateRepo, 'create', async () => ({ version: 0 })),
+    stub(contactFlowStateRepo, 'isRunning', async () => true),
     stub(contactFlowStateRepo, 'advance', async (db, args) => { advanceCall = args; return { id: 'x' }; }),
     stub(messageTemplatesRepo, 'findByNameAndClient', async () => null),
     stub(messagingService, 'sendChatMessage', async () => { sendWasCalled = true; return { id: 'x' }; }),

@@ -48,18 +48,19 @@ async function create(db, clientId, flowId, { from_node_id, to_node_id, conditio
 // controls swap two edges' priority via two calls to this. Only priority is
 // updatable here; changing condition_type/condition_value/target is a
 // delete-and-recreate, same as today (this doesn't change that).
-async function update(db, clientId, id, { priority }) {
+// Both writes take the flow too: a branch of another flow is not found.
+async function update(db, clientId, flowId, id, { priority }) {
   const { rows } = await db.query(
-    `update flow_edges set priority = $3 where client_id = $1 and id = $2 returning *`,
-    [clientId, id, priority]
+    `update flow_edges set priority = $4 where client_id = $1 and flow_id = $2 and id = $3 returning *`,
+    [clientId, flowId, id, priority]
   );
   return rows[0] || null;
 }
 
-async function remove(db, clientId, id) {
+async function remove(db, clientId, flowId, id) {
   const { rowCount } = await db.query(
-    'delete from flow_edges where client_id = $1 and id = $2',
-    [clientId, id]
+    'delete from flow_edges where client_id = $1 and flow_id = $2 and id = $3',
+    [clientId, flowId, id]
   );
   return rowCount > 0;
 }

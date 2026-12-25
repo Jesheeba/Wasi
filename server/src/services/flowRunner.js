@@ -15,6 +15,8 @@ const partnerPlan = require('./partnerPlan');
 const TICK_MS = 5000;
 const BATCH_SIZE = 25;
 const ADVANCE_CONCURRENCY = 5;
+// Old runs nobody will answer any more, once a minute in batches (contactFlowStateRepo.expireOld).
+const SWEEP = { ms: 60_000, lastAt: 0 };
 
 async function runWithConcurrency(items, limit, worker) {
   let cursor = 0;
@@ -40,12 +42,27 @@ async function advanceInstagram(row, base) {
     return;
   }
   const contact = await igFlowSteps.contactFor(row.client_id, conversation);
-  const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, igFlowSteps.igChat(account, conversation), row);
+  const rest = await flowEngine.advanceDueNode(pool, row.client_id, contact, igFlowSteps.igChat(account, conversation, await commentOf(row)), row);
   await contactFlowStateRepo.finalizeProcessing(pool, { ...base, ...rest });
 }
 
-async function advanceOne(row) {
-  const base = { clientId: row.client_id, contactId: row.contact_id, igConversationId: row.ig_conversation_id || null, expectedNodeId: row.current_node_id };
+// The comment whose one private reply is still owed: the first message was held
+// back by a limit, or the pass stopped before sending it. A cut-off step that sends the
+// person nothing (NO_MESSAGE) has not used it up.
+const NO_MESSAGE = ['notify_team', 'http_request'];
+async function commentOf(row) {
+  const at = row.context?.at;
+  if (!at?.eventId) return null;
+  if (at.started) {
+    const { rows: [node] } = await pool.query('select type from flow_nodes where client_id = $1 and id = $2', [row.client_id, at.nodeId]);
+    if (!NO_MESSAGE.includes(node?.type)) return null;
+  }
+  return (await pool.query('select * from ig_events where id = $1 and client_id = $2', [at.eventId, row.client_id])).rows[0] || null;
+}
+
+const advanceOne = (row) => contactFlowStateRepo.withHeartbeat(pool, row, () => advanceClaimed(row));
+async function advanceClaimed(row) {
+  const base = { clientId: row.client_id, contactId: row.contact_id, igConversationId: row.ig_conversation_id || null, expectedNodeId: row.current_node_id, expectedVersion: row.version };
   if (row.ig_conversation_id) {
     try { await advanceInstagram(row, base); } catch (err) {
       console.error('flowRunner: advanceOne failed for Instagram conversation', row.ig_conversation_id, err.message);
@@ -86,6 +103,10 @@ async function advanceOne(row) {
 
 async function tick() {
   try {
+    if (Date.now() - SWEEP.lastAt >= SWEEP.ms) {
+      SWEEP.lastAt = Date.now();
+      await contactFlowStateRepo.expireOld(pool);
+    }
     const batch = await contactFlowStateRepo.claimDueBatch(pool, BATCH_SIZE);
     if (batch.length > 0) {
       await runWithConcurrency(batch, ADVANCE_CONCURRENCY, advanceOne);
@@ -105,4 +126,4 @@ function stop() {
   timer = null;
 }
 
-module.exports = { start, stop, tick, advanceOne };
+module.exports = { start, stop, tick, advanceOne, SWEEP };

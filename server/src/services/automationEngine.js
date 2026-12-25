@@ -110,7 +110,8 @@ async function runRule(db, clientId, chat, contact, rule, release) {
         // 'already_active' means a concurrent trigger's flow already owns
         // this contact's conversation: still a flow handling it. A draft
         // flow with no entry node ran nothing, so nothing engaged.
-        if (started && (started.started || started.reason === 'already_active')) {
+        // 'first_message_failed': the flow ran and is visible as stalled, as before.
+        if (started && (started.started || ['already_active', 'first_message_failed'].includes(started.reason))) {
           return { handled: true, how: 'rule_started_flow' };
         }
       }
