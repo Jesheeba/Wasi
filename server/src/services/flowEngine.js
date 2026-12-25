@@ -58,6 +58,7 @@ const { resolveParamValues, buildTemplateComponents, unmappedParams } = require(
 const { contactVariables, renderVariables } = require('../utils/renderVariables');
 const { validateContactAttributeValue } = require('../utils/validate');
 const { isTransientMetaError } = require('../utils/metaSendThrottle');
+const { MESSAGE_ERROR_MESSAGES } = require('../utils/metaMessageErrorMessages');
 
 // Node types that don't wait for a reply - after executing, the engine
 // follows the node's single 'always' edge automatically, in the same pass
@@ -125,6 +126,25 @@ const HOLD_MS = 5 * 60_000;
 // tried again at this step after these waits, then the run stalls. Flow sends skip
 // the background retry queue, so later steps never overtake it (automation-fix-plan.md B6).
 const SEND_RETRY_MINUTES = [1, 2, 4];
+// A send refused because of the WhatsApp number itself (not connected, expired
+// login, locked, payment, quality) waits at that step and is tried again after
+// these waits (the last repeats), so the run goes on once the number is fixed.
+// After NUMBER_HOLD_MAX_MS it stops (decision D2: 7 days). Fix plan B7.
+const NUMBER_HOLD_MINUTES = [15, 60, 180, 360];
+const NUMBER_HOLD_MAX_MS = 7 * 24 * 60 * 60_000;
+const NUMBER_PROBLEMS = {
+  190: 'The WhatsApp connection has expired. Connect WhatsApp again in Settings.',
+  368: 'Meta has temporarily restricted this WhatsApp account for a policy issue.',
+  131031: 'Meta has locked this WhatsApp Business account.',
+  131042: MESSAGE_ERROR_MESSAGES[131042],
+  131048: MESSAGE_ERROR_MESSAGES[131048],
+  131057: MESSAGE_ERROR_MESSAGES[131057],
+  133010: MESSAGE_ERROR_MESSAGES[133010],
+};
+function numberProblem(err) {
+  if (err.code === 'waba_not_connected') return 'No WhatsApp number is connected. Connect it in Settings.';
+  return NUMBER_PROBLEMS[Number(err.metaError?.code)] || null;
+}
 // Several short messages in a row are one answer: an answer an Instagram automation did not
 // understand is dealt with only after this much silence (flowRunner).
 const SETTLE_MS = 4000;
@@ -153,7 +173,13 @@ function subjectOf(contact, chat) {
 // state: the run ({ flowId, id }).
 async function recordStall(db, clientId, contact, chat, state, nodeId, detail) {
   await flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId, eventType: 'stalled', detail });
-  const reason = `Flow stopped: ${detail.error}`.slice(0, 500);
+  await flagChat(db, clientId, chat, `Flow stopped: ${detail.error}`);
+  return { nodeId, status: 'stalled' };
+}
+
+// Marks the chat "needs a person" with the reason, so the inbox alert fires.
+async function flagChat(db, clientId, chat, text) {
+  const reason = text.slice(0, 500);
   try {
     if (isInstagram(chat)) {
       // Keeps a reason Instagram set a moment ago in this pass (igFlowSteps).
@@ -166,7 +192,6 @@ async function recordStall(db, clientId, contact, chat, state, nodeId, detail) {
   } catch (err) {
     console.error('flowEngine: could not flag a stalled flow for a person:', err.message);
   }
-  return { nodeId, status: 'stalled' };
 }
 
 function isEdgeTypeLegalForNode(nodeType, conditionType) {
@@ -693,6 +718,23 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
         await contactFlowStateRepo.endActive(db, clientId, subjectOf(contact, chat), 'opted_out');
         return { nodeId: node.id, status: 'cancelled' };
       }
+      const problem = !isInstagram(chat) && !interrupted && numberProblem(err);
+      if (problem) {
+        const since = state.heldSince || new Date().toISOString();
+        if (Date.now() - Date.parse(since) >= NUMBER_HOLD_MAX_MS) {
+          return recordStall(db, clientId, contact, chat, state, node.id,
+            { error: `WhatsApp could not send for 7 days: ${problem}`, code: err.code, metaCode: err.metaError?.code });
+        }
+        const holds = (state.holds || 0) + 1;
+        if (!state.heldSince) {
+          await flowEventsRepo.record(db, {
+            clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id, eventType: 'entered', detail: { held: problem },
+          });
+          await flagChat(db, clientId, chat, `Flow paused: ${problem} It continues by itself once this is fixed.`);
+        }
+        const minutes = NUMBER_HOLD_MINUTES[Math.min(holds, NUMBER_HOLD_MINUTES.length) - 1];
+        return { nodeId: node.id, status: 'active', dueAt: new Date(Date.now() + minutes * 60_000).toISOString(), context: { at: { ...at, started: false }, held: true, heldSince: since, holds } };
+      }
       if (!isInstagram(chat) && !interrupted && isTransientMetaError(err)) {
         const tries = (state.tries || 0) + 1;
         if (tries > SEND_RETRY_MINUTES.length) {
@@ -921,7 +963,7 @@ async function advanceDueNode(db, clientId, contact, chat, flowState) {
 // off (restart). A step that had not begun is executed now; one that had begun
 // is not sent again, the run goes on from there.
 async function resumeRun(db, clientId, contact, chat, flowState) {
-  const { at, held, tries } = flowState.context;
+  const { at, held, tries, heldSince, holds } = flowState.context;
   const flowId = at.flowId || flowState.flow_id;
   const step = await flowNodesRepo.findById(db, clientId, at.nodeId);
   if (isInstagram(chat)) chat.left = at.left;
@@ -938,7 +980,7 @@ async function resumeRun(db, clientId, contact, chat, flowState) {
   const node = at.started ? step : null;
   const rest = node?.type === 'ai_step'
     ? await runAiStep(db, clientId, contact, chat, { ...flowState, flow_id: flowId, current_node_id: node.id }, node, await flowEdgesRepo.listForNode(db, clientId, node.id), INTERRUPTED)
-    : await runToRest(db, clientId, contact, chat, flowId, at.nodeId, flowState.current_node_id, { id: flowState.id, version: flowState.version, held, tries, skip: at.started ? at : null });
+    : await runToRest(db, clientId, contact, chat, flowId, at.nodeId, flowState.current_node_id, { id: flowState.id, version: flowState.version, held, tries, heldSince, holds, skip: at.started ? at : null });
   const refused = Boolean(chat?.left) && rest.status === 'stalled' && Boolean(await contactFlowStateRepo.finalizeProcessing(db, { // before the other run is active again
     clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version, flowId, ...rest,
   }));

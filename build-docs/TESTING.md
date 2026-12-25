@@ -2218,3 +2218,8 @@ Four files failed on master. No app code changed; three tests were stale.
 - B5 not built: production has no account with more than one `wabas` row (read-only check, 2026-12-25), and connecting a number updates the one row, so TC-0794-0796 cannot happen.
 - Tests changed on purpose: `mc3FlowSteps` send_media/send_list now expect `retryTransient: false` in the send. `whatsappFlowsPhase3` "send outside 24h" also ages `chats.last_inbound_at`: it had failed since B4 (the window reads that column too), found in this regression run.
 - Regression (file by file, embedded Postgres or crm_dev): automation* (8 files), flowEngine* (5), mc1-mc7a (9), whatsappFlows, whatsappFlowsPhase3, instagramSafety, inboxMediaAndUnsupported, partnerApiFixes: all pass. `automationSafeDisplay` TC-0942 needs app.js, not in that server-only export; it passed on the full export.
+
+## fix(automation-number-health) B7, 2026-12-25
+- `automationNumberHealth.test.js` 7/7 (own embedded Postgres, nothing reaches Meta): TC-0357 a disconnected number pauses the run, flags the chat once, waits 15 min then 1 h, and the run finishes in order after reconnecting; Meta 133010, 131031, 368, 131048 and 190 each pause with the reason and resume; TC-0642 after 7 days paused the run stops and the chat says so.
+- Test first: 7 of 7 fail on the B6 code (it stopped the run at once).
+- Test databases ran under `D:\wasi-work\tmp` (TMP/TEMP): drive C was full.

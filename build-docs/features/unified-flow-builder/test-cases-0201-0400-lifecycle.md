@@ -214,7 +214,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0354 | The contact's phone number is corrected (CSV) mid-run. | The run follows the contact. | Survives | FR:63 (chat found by contact) | - |
 | TC-0355 | An Instagram run's linked WhatsApp contact changes mid-run. | Later tag steps use the newly linked contact. | Survives | FR:40 (contactFor reloaded) | - |
 | TC-0356 | The client account is suspended (402) while runs are due. | Runs are held, not stalled for good. | Survives (fixed A2) | MS:192 assertWithinPlanLimit; FE stall | Hold runs while suspended. |
-| TC-0357 | The WhatsApp number is disconnected while runs are due. | Runs are held and resume after reconnecting. | Fails | FE:589-598 (stall; no resume) | Hold on connection errors. |
+| TC-0357 | The WhatsApp number is disconnected while runs are due. | Runs are held and resume after reconnecting. | Survives (fixed B7) | FE:589-598 (stall; no resume) | Hold on connection errors. |
 | TC-0358 | The contact's name changes mid-run, and the next text uses `{{customer_name}}`. | The new name is used. | Survives | FR:55 (fresh contact) | - |
 
 ### K. Sequences joined from flows

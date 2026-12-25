@@ -1,3 +1,6 @@
+## fix(automation-number-health): flows pause while the WhatsApp number has a problem (2026-12-25)
+- If WhatsApp refuses a flow message because of the number itself (not connected, connection expired, account locked or restricted, payment or quality problem), the flow now waits at that step instead of stopping, and carries on by itself once the number is fixed. The chat shows "Flow paused" with the reason. After 7 days the flow stops. No migration.
+
 ## feat(website-redesign): signup, API reference, blog, templates and legal pages in the new look (2026-12-25)
 - Same header, footer and dark opening band everywhere. Signup shows a side panel that follows the form.
 - Fixed: header too wide on 320 px phones; blog contents lists dropped underscores (`whatsappbusinessmanagement`); "Start Free Trial" gone from the API reference.

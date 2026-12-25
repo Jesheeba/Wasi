@@ -95,6 +95,10 @@
   rests the run held at that step (context {at started:false, held, tries}, same path as Instagram limits) for
   1/2/4 min, then recordStall. Each failed try leaves its own failed message row. The AI step still uses the queue.
 - B5 dropped: one `wabas` row per account (upsertForClient updates in place); no `chats.waba_id`.
+- B7: `numberProblem(err)` (waba_not_connected or Meta 190/368/131031/131042/131048/131057/133010) holds the run
+  at the step (context {at, held, heldSince, holds}), retries 15/60/180/360 min (last repeats), flags the chat once
+  (`flagChat`), stalls after 7 days. Checked before the transient retry. Each Meta-refused try leaves a failed
+  message row (about 30 over 7 days). No immediate resume on reconnect: the next retry picks it up (max 6 h).
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

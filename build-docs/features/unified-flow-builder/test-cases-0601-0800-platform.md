@@ -77,9 +77,9 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0639 | Error 100: bad media URL on Send media. | Stops with reason. | Survives (stall) | MS:247 | - |
 | TC-0640 | Token expired (190) mid-flow. | Stops; ops alerted. | Survives (stall) | alertRunner.js:25, 203 | - |
 | TC-0641 | WABA row disconnected mid-flow. | Stops cleanly. | Survives (stall) | MS:38-43 | - |
-| TC-0642 | Number deregistered (133010). | Stops; client sees why. | Unclear | FE:594-599 | Surface stall counts per flow. |
-| TC-0643 | Account restricted via account_update. | Flows pause. | Unclear | MW:777-823 (stored only) | Pause sends while restricted. |
-| TC-0644 | Quality flagged (phone_number_quality_update). | Considered. | Unclear | MW:942-943 (unmapped) | - |
+| TC-0642 | Number deregistered (133010). | Stops; client sees why. | Survives (fixed B7) | FE:594-599 | Surface stall counts per flow. |
+| TC-0643 | Account restricted via account_update. | Flows pause. | Survives (fixed B7) | MW:777-823 (stored only) | Pause sends while restricted. |
+| TC-0644 | Quality flagged (phone_number_quality_update). | Considered. | Survives (B7: a quality warning alone sends nothing; a quality block 131048 pauses) | MW:942-943 (unmapped) | - |
 | TC-0645 | Tier cap reached; template step to a new conversation. | Stops. | Survives (stall) | MS (no tier check) | - |
 | TC-0646 | Plan monthly limit reached mid-flow. | Stops with reason. | Survives (stall) | MS:133-146 | - |
 | TC-0647 | 131048 spam rate limit. | Stops. | Survives (stall) | MST:27 (not transient) | - |
