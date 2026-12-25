@@ -1,5 +1,9 @@
 # Testing
 
+## small-screens-and-dark, 2026-12-25
+- New `googleButtonFits.test.js` (2): login and signup at 320, 360, 390 and 1280. googleLogin, innerPages, themeAndVisualRefresh, inboxMessageCardsUI pass.
+- `accessibility.test.js`: all 11 pass, first time since the Health table problem appeared. Run in parts: the test browser crashed twice on a computer low on memory, and the crashed parts passed when run alone.
+
 ## website-redesign merged with master, 2026-12-25
 - All website, signup, partner, login, blog and API docs suites pass on the merged code (158 tests).
 - Failing on master already, not from this work: `accessibility` admin Health table (light, dark); `themeAndVisualRefresh` AC4, a literal white in `index.css` `.msg-photo.is-video .msg-round-btn`.

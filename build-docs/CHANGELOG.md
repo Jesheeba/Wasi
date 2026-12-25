@@ -1,3 +1,8 @@
+## fix(small-screens-and-dark): login width, video button, Health table (2026-12-25)
+- CRM login and signup: the Google button now fits the phone; before, it pushed the page past the edge.
+- Inbox: the video play button is no longer a white disc in dark mode.
+- Admin Health: the Monitor table can be scrolled with the keyboard.
+
 ## fix(automation-merge-and-payloads): merged contacts, unusual WhatsApp messages and big bursts (2026-12-25)
 - Merging two contacts that are both in a flow or the same follow-up sequence now ends the duplicate's one with a record instead of deleting it.
 - When WhatsApp sends several customers in one go, each keeps their own name. A message from your own number is ignored. A delivery status Wasi does not know no longer blocks the others.

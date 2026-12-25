@@ -1331,7 +1331,7 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
   padding: 12px; text-align: center; font-size: var(--fs-label); color: var(--text-muted);
 }
 .msg-photo.is-video { background: #1B231F; color: #FFFFFF; }
-.msg-photo.is-video .msg-round-btn { background: #FFFFFF; color: #1B231F; }
+.msg-photo.is-video .msg-round-btn { background: rgba(255, 255, 255, 0.18); color: inherit; }
 .msg-photo.is-empty svg { width: 26px; height: 26px; }
 .msg-photo[data-auto-photo], .msg-photo[aria-busy="true"], .msg-card[aria-busy="true"], .msg-round-btn[aria-busy="true"] { animation: msg-loading 1.2s ease-in-out infinite alternate; }
 @keyframes msg-loading { to { opacity: 0.5; } }

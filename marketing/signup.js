@@ -415,12 +415,12 @@
       el.innerHTML = '';
       google.accounts.id.renderButton(el, {
         theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large', text: 'continue_with', shape: 'pill', width: 320,
+        size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(320, el.parentElement.clientWidth || 320),
       });
     };
+    document.getElementById('google-signin').hidden = false; // before drawing: its width is measured
     drawGoogleButton();
     window.addEventListener('wasi-themechange', drawGoogleButton);
-    document.getElementById('google-signin').hidden = false;
   }
 
   // The CRM login page sends a Google sign-in here when that Google account

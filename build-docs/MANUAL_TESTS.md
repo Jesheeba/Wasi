@@ -18,6 +18,11 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 101. Small fixes (after deploy, no migration)
+1. Phone, logged out: open /app. The login card has the same space left and right.
+2. Dark mode: open a chat with a video. The play button is a soft grey circle, not white.
+3. Admin > Health > Monitor: press Tab until the table is outlined, then use the arrow keys to scroll.
+
 ## 99. Number quality alerts (after deploy, no migration)
 1. About 4 hours after the deploy, open admin > Clients > a connected client: the quality rating should match WhatsApp Manager for that number.
 2. Any client whose number is Medium or Low in WhatsApp Manager sees the notice at the top of the CRM.

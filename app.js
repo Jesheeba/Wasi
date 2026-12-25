@@ -1031,14 +1031,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const drawGoogleButton = () => {
       const el = document.getElementById('google-login-button');
       el.innerHTML = '';
+      const room = el.parentElement.clientWidth || 300; // 0 while the team login is shown
       google.accounts.id.renderButton(el, {
         theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large', text: 'continue_with', shape: 'pill', width: 300,
+        size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(300, room),
       });
     };
+    document.getElementById('google-login').hidden = false; // before drawing: its width is measured
     drawGoogleButton();
     window.addEventListener('wasi-themechange', drawGoogleButton);
-    document.getElementById('google-login').hidden = false;
   }
   initGoogleLogin();
 
