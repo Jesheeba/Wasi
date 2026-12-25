@@ -243,9 +243,14 @@ async function findMessageByIdForClient(db, clientId, messageId) {
 // The 24-hour customer service window: free-form text is only deliverable if
 // the contact messaged in within the last 24h. No inbound message ever ->
 // no window has ever been open -> template-only, same as an expired window.
+// A customer's call opens the window too, answered or missed (Meta's calling
+// pricing page); calls are not messages, so chats.last_inbound_at counts them.
 async function lastInboundAt(db, clientId, chatId) {
   const { rows } = await db.query(
-    `select max(sent_at) as last_in from messages where client_id = $1 and chat_id = $2 and direction = 'in'`,
+    `select greatest(
+       (select max(sent_at) from messages where client_id = $1 and chat_id = $2 and direction = 'in'),
+       (select last_inbound_at from chats where client_id = $1 and id = $2)
+     ) as last_in`,
     [clientId, chatId]
   );
   return rows[0]?.last_in || null;

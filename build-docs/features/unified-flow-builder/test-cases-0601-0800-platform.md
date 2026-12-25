@@ -31,24 +31,24 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
-| TC-0601 | Buttons -> Wait 25h -> Send text. | Template fallback, or end + flag team. | Fails | MS:182-186, FE:590-599 | Per-step fallback template; else end run + set needs-person. |
-| TC-0602 | Buttons step, 30h timeout branch sends text. | Same as 0601. | Fails | FE:728-757, MS:182 | Same; Checks warns on timeout > 24h with free-form next. |
+| TC-0601 | Buttons -> Wait 25h -> Send text. | Template fallback, or end + flag team. | Survives (fixed B4) | MS:182-186, FE:590-599 | Per-step fallback template; else end run + set needs-person. |
+| TC-0602 | Buttons step, 30h timeout branch sends text. | Same as 0601. | Survives (fixed B4) | FE:728-757, MS:182 | Same; Checks warns on timeout > 24h with free-form next. |
 | TC-0603 | Wait 23h59m then Send text. | Sent. | Survives | MS:46-50 | - |
 | TC-0604 | Wait 25h then approved utility template. | Sent. | Survives | MS:189-199 | - |
 | TC-0605 | Wait 25h then Send form with "send anytime" template. | Template version sent. | Survives | FS:22-37 | - |
-| TC-0606 | Wait 25h then Send form, no template on the form. | Clear stop, team told. | Fails | FS:32-33, FE:594-599 | Flag needs-person on stall; Checks warns at Go live. |
-| TC-0607 | Wait 25h then Send media. | Fallback or flag. | Fails | MS:182 | As 0601. |
-| TC-0608 | Wait 25h then Send list. | Fallback or flag. | Fails | MS:182 | As 0601. |
-| TC-0609 | Wait 25h then Ask a question (capture_reply). | Fallback or flag. | Fails | FE:362-366, MS:182 | As 0601. |
+| TC-0606 | Wait 25h then Send form, no template on the form. | Clear stop, team told. | Survives (fixed B4) | FS:32-33, FE:594-599 | Flag needs-person on stall; Checks warns at Go live. |
+| TC-0607 | Wait 25h then Send media. | Fallback or flag. | Survives (fixed B4) | MS:182 | As 0601. |
+| TC-0608 | Wait 25h then Send list. | Fallback or flag. | Survives (fixed B4) | MS:182 | As 0601. |
+| TC-0609 | Wait 25h then Ask a question (capture_reply). | Fallback or flag. | Survives (fixed B4) | FE:362-366, MS:182 | As 0601. |
 | TC-0610 | Run stalled on window; customer writes next day with a keyword. | Fresh run starts. | Survives | CFS:16-22 (stalled not active) | - |
 | TC-0611 | Customer replies at 23h59m55s; flow sends 10s later. | Window reopened, sent. | Survives | CH:398-400 | - |
 | TC-0612 | Our check passes, Meta says window closed (131047, clock skew). | Stops, reason kept. | Survives (stall) | MS:420-432 | - |
 | TC-0613 | Staff reply in inbox does not extend the window. | Window from customer only. | Survives | CH:398-400 | - |
 | TC-0614 | Owner echo from phone must not reopen the window. | Unchanged last_inbound_at. | Survives | CH:450-461 | - |
-| TC-0615 | Customer calls (missed); flow then sends free text. | Only if Meta counts calls as opening the window. | Unclear | CH:343-351 | Confirm Meta rule; else stop bumping last_inbound_at on calls. |
-| TC-0616 | Only a reaction after 23h, flow sends text at 25h. | Window per Meta rule for reactions. | Unclear | MW:245-248 (reaction skips insert) | Confirm Meta rule. |
+| TC-0615 | Customer calls (missed); flow then sends free text. | Only if Meta counts calls as opening the window. | Survives (fixed B4) | CH:343-351 | Confirm Meta rule; else stop bumping last_inbound_at on calls. |
+| TC-0616 | Only a reaction after 23h, flow sends text at 25h. | Window per Meta rule for reactions. | Survives (B4: Meta names only messages and calls) | MW:245-248 (reaction skips insert) | Confirm Meta rule. |
 | TC-0617 | New-chat trigger (request_welcome) then text step. | Sent (window open). | Survives | MW:272-273, CH:398 | - |
-| TC-0618 | Builder saves a path Wait 2 days -> text with no warning. | Warning before Go live. | Fails | flowValidation has no window check (design doc "24h-window path check" new) | Build flowChecks 24h path advice. |
+| TC-0618 | Builder saves a path Wait 2 days -> text with no warning. | Warning before Go live. | Survives (fixed B4) | flowValidation has no window check (design doc "24h-window path check" new) | Build flowChecks 24h path advice. |
 | TC-0619 | Message in retry queue while window closes (~70 min). | Fails cleanly. | Survives | MRR:31-57 | - |
 | TC-0620 | Sequence step after window. | Template only, sent. | Survives | SR:72-101 | - |
 | TC-0621 | Customer replies while flowRunner holds the run ('processing') on a Wait. | Recorded, not lost. | Survives | CFS:16-22, FE:175-187 | - |
@@ -290,7 +290,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0797 | Check step on time of day. | Client time zone. | Survives | utils/flowCondition.js:11 | - |
 | TC-0798 | Wait crossing midnight. | Exact minutes. | Survives | FE:640-643 | - |
 | TC-0799 | Server restart during a Wait. | Resumes. | Survives | CFS:67-80 | - |
-| TC-0800 | Customer calls back after a window stall. | Sensible restart. | Unclear | CH:343-351 | - |
+| TC-0800 | Customer calls back after a window stall. | Sensible restart. | Survives (fixed B4) | CH:343-351 | - |
 
 ## Summary
 

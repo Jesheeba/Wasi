@@ -2154,3 +2154,11 @@ Four files failed on master. No app code changed; three tests were stale.
 - `automationNoSilentStall.test.js` 4/4 (own embedded Postgres): TC-0410/0481/0554/0622 a text step after the 24h window (real `sendChatMessage`) stalls and the chat gets "Flow stopped: ..."; TC-0554 go to a missing flow; TC-0767 the stall reason is on the event and the flag; TC-0069 an archived flow writes `rule_skipped`, nothing sent.
 - Test first: all 4 fail on the old code.
 - Fixed before push (found by the deploy agent's run): a failed `rule_skipped` write no longer turns "nothing engaged" into handled (`flowEngineOutcome` O11, `mc4RuleTriggers`); on Instagram the stall keeps a reason set a moment earlier in the same pass (igFlowSteps' "Bot flow stopped: ...", `mc6InstagramFlows` AC5). Migration renumbered 166 -> 167 (Instagram phase 1 took 166).
+
+## fix(automation-24h-window) B4, 2026-12-25
+- `automationWindow.test.js` 10/10 (own embedded Postgres, the real window rule in the send stub): TC-0601/0607/0608/0609 text, media, list and question steps send the fallback and end the run; TC-0602 a 30 h timeout branch; TC-0601 no fallback stalls and flags; TC-0298/0313/0458/0510/0606/0618 go live refuses the long-wait paths (also through a condition), allows a fallback, a 23 h wait and a template step, and flags a missing or unapproved fallback; TC-0615/0800 a call reopens the window.
+- `automationWindowUI.test.js` 1/1: Add Node offers only approved templates without variables, saves `window_template`, shows it in the summary.
+- Test first: 8 of 10 fail on the old code (the 2 that pass were already true: B3's stall flag, and flows that need no fallback).
+- Meta rules checked in the docs (pricing and calling pricing pages): a message or a call opens the window, answered or missed; reactions are not named, so they still do not count (TC-0616).
+- `automationNoSilentStall` TC-0410 now also ages `chats.last_inbound_at`, since the window reads it.
+- `mc6bInstagramContactLink` AC3 changed on purpose: a WhatsApp flow with a 3-day wait then a text used to go live; under the approved B4 rule it is refused with `window_closed_after_wait` (never the Instagram delay error). 10/10.

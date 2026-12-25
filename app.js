@@ -5315,6 +5315,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function nodeConfigSummary(node) {
+    const fallback = node.config?.window_template?.templateName;
+    return stepSummary(node) + (fallback ? ` - after 24 h: template ${escapeHtml(fallback)}` : '');
+  }
+
+  function stepSummary(node) {
     const c = node.config || {};
     if (node.type === 'send_text') return escapeHtml(c.body || '');
     if (node.type === 'send_interactive_buttons') return `${escapeHtml(c.body || '')} - buttons: ${(c.buttons || []).map(b => escapeHtml(b.title)).join(', ')}`;
@@ -5641,6 +5646,22 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       submit.disabled = false;
     }
+  }
+
+  // B4 (automation-fix-plan.md): a WhatsApp free-form step can send an
+  // approved template instead once the 24-hour window has closed. Only
+  // templates without variables or a media header, so nothing needs mapping.
+  const WINDOW_FALLBACK_TYPES = new Set(['send_text', 'send_media', 'send_interactive_buttons', 'send_list', 'capture_reply', 'send_form']);
+  function renderNodeFields(type) {
+    renderNewNodeConfigFields(type);
+    if (!WINDOW_FALLBACK_TYPES.has(type) || state.currentFlowGraph?.channel === 'instagram') return;
+    const plain = state.templates.filter(t => t.status === 'approved' && !MEDIA_HEADER_TYPES.includes(t.header_type) && !`${t.body || ''} ${t.header_content || ''}`.includes('{{'));
+    const options = plain.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+    document.getElementById('new-bot-flow-node-config-fields').insertAdjacentHTML('beforeend', `
+      <div class="form-group"><label class="form-label" for="new-bot-flow-node-window-template">If the 24-hour window has closed, send this template instead (optional)</label>
+        <select id="new-bot-flow-node-window-template" class="form-input"><option value="">None: stop and tell your team</option>${options}</select>
+        <p class="form-hint">WhatsApp only allows free messages within 24 hours of the customer's last message. The flow ends after the template; their reply starts fresh.</p></div>
+    `);
   }
 
   function renderNewNodeConfigFields(type) {
@@ -11355,16 +11376,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const ig = state.currentFlowGraph?.channel === 'instagram';
     document.querySelectorAll('#new-bot-flow-node-type option').forEach((o) => { o.hidden = (ig ? IG_HIDDEN_NODE_TYPES : WA_HIDDEN_NODE_TYPES).has(o.value); o.disabled = o.hidden; });
     document.getElementById('new-bot-flow-node-type').value = 'send_text';
-    renderNewNodeConfigFields('send_text');
+    renderNodeFields('send_text');
     document.getElementById('modal-add-bot-flow-node')?.classList.add('open');
   });
 
-  document.getElementById('new-bot-flow-node-type')?.addEventListener('change', (e) => renderNewNodeConfigFields(e.target.value));
+  document.getElementById('new-bot-flow-node-type')?.addEventListener('change', (e) => renderNodeFields(e.target.value));
 
   document.getElementById('add-bot-flow-node-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const type = document.getElementById('new-bot-flow-node-type').value;
     const config = collectNewNodeConfig(type);
+    const windowTemplate = document.getElementById('new-bot-flow-node-window-template')?.value;
+    if (windowTemplate) config.window_template = { templateName: windowTemplate };
     const restoreSubmit = withSubmitLoading(e.target, 'Adding…');
     try {
       await authFetch(`/api/automation-flows/${state.currentFlowGraph.id}/nodes`, {

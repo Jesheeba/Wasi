@@ -688,6 +688,23 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
         return { nodeId: node.id, status: 'cancelled' };
       }
       state.error = err.message;
+      // Outside the 24-hour window a free-form step sends its fallback
+      // template instead, and the run ends there: the reply starts fresh
+      // (automation-fix-plan.md B4).
+      const fallback = node.config?.window_template;
+      if (err.code === 'session_window_closed' && !isInstagram(chat) && fallback?.templateName) {
+        try {
+          await executeSendTemplate(db, clientId, contact, chat, { id: node.id, config: fallback });
+        } catch (fallbackErr) {
+          return recordStall(db, clientId, contact, chat, state, node.id,
+            { error: `The 24-hour window had closed and the fallback template failed: ${fallbackErr.message}`, code: fallbackErr.code });
+        }
+        await flowEventsRepo.record(db, {
+          clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId: node.id,
+          eventType: 'completed', detail: { windowFallback: fallback.templateName },
+        });
+        return { nodeId: node.id, status: 'completed' };
+      }
       return recordStall(db, clientId, contact, chat, state, node.id, { error: err.message, code: err.code });
     }
 

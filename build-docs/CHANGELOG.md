@@ -1,3 +1,8 @@
+## fix(automation-24h-window): flows after a long wait send a template instead of failing (2026-12-25)
+- A text, buttons, list, media, question or form step can name a template to send when the customer's 24-hour window has closed; the flow then ends and their reply starts fresh. Without one, the flow stops and your team is told.
+- A flow with a wait of more than 23 hours before such a step cannot go live until it has that template or a shorter wait.
+- A customer's WhatsApp call now opens the 24-hour window, as Meta allows. No migration.
+
 ## fix(automation-no-silent-stall): a stopped flow tells your team (2026-12-25)
 - When a flow stops on its own (the 24-hour window closed, a step or flow was deleted, a send failed), the chat is marked "needs a person" with the reason, so the inbox alert fires.
 - A rule whose flow is archived, a draft, for Instagram or empty now leaves a `rule_skipped` entry in the flow history. Migration 167.

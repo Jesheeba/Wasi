@@ -71,7 +71,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0455 | Button unrouted, no default branch. | Warned. | Survives | flowValidation.js:208-210 (advice, still activates) | Make blocking or Checks |
 | TC-0456 | Timeout edge drawn, timeout_minutes blank. | Blocked. | Fails | flowEngine.js:644-648 treats as no timeout; contact parked; flowValidation.js no pairing check | Require both |
 | TC-0457 | No reply and no timeout: contact later types a keyword for another flow. | New flow starts or is explained. | Fails | flowEngine.js:680 already_active; contact stays parked on buttons forever | Cap waits / let keyword replace a waiting run |
-| TC-0458 | Timeout of 30 h then a text step. | Warned (window closed). | Fails | flowEngine.js:646-647; messagingService.js:182-187 stall | 24h path check |
+| TC-0458 | Timeout of 30 h then a text step. | Warned (window closed). | Survives (fixed B4) | flowEngine.js:646-647; messagingService.js:182-187 stall | 24h path check |
 | TC-0459 | Keyword edge "yes" and customer sends " YES ". | Routed. | Survives | flowEngine.js:153-155, 180 | - |
 | TC-0460 | Tap of a button from an older, different buttons message while at this node with a default edge. | Not misrouted. | Unclear | flowEngine.js:181-182 (default takes any input) | Ignore foreign button ids |
 ### Send list (send_list)
@@ -141,7 +141,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0507 | Wait 10 minutes. | Next step after 10 min (+5 s tick). | Survives | flowEngine.js:625-632 | - |
 | TC-0508 | Wait with blank duration. | Blocked. | Fails | flowEngine.js:629-630 → 0, fires at once; no validation | Require duration > 0 |
 | TC-0509 | Wait of -5 minutes via API. | Refused. | Fails | flowEngine.js:630 accepts | Validate range |
-| TC-0510 | Wait 2 days, then text. | Warned (24h). | Fails | flowValidation.js:88 IG only; WA stall | 24h path check |
+| TC-0510 | Wait 2 days, then text. | Warned (24h). | Survives (fixed B4) | flowValidation.js:88 IG only; WA stall | 24h path check |
 | TC-0511 | Wait 2 days, then template. | Sent. | Survives | messagingService.js:182 | - |
 | TC-0512 | Customer messages during the wait. | Run keeps waiting; rules may run. | Survives | flowEngine.js:921-935, 948 | - |
 | TC-0513 | Contact deleted during the wait. | Run cancelled. | Survives | flowRunner.js:55-61 | - |

@@ -65,6 +65,10 @@
 - B3: every stall goes through `flowEngine.recordStall` (event + `ai_handover_reason` "Flow stopped: <reason>",
   WhatsApp chat or Instagram conversation); flowRunner's crash catch still stalls without a flag. `rule_skipped`
   (migration 167) when a matched rule's flow did not run. Rebuilding the event-type check must keep every value.
+- B4: `config.window_template` {templateName, paramMappings} on WhatsApp free-form steps; on `session_window_closed`
+  runSteps sends it via executeSendTemplate and completes the run (event detail `windowFallback`). Go-live check
+  follows a delay/timeout over 1380 min through non-sending steps; single waits only, not the sum of shorter ones.
+  The visual editor has no field for it yet. lastInboundAt = greatest(inbound messages, chats.last_inbound_at).
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

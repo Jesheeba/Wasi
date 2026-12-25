@@ -272,35 +272,25 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
       });
     }
 
-    if (node.type === 'send_template') {
-      const templateName = node.config?.templateName;
-      if (!templateName) {
-        issues.push({ nodeId: node.id, edgeId: null, code: 'template_missing', message: 'No template selected for this node.' });
-      } else {
-        const template = await messageTemplatesRepo.findByNameAndClient(db, clientId, templateName);
-        if (!template) {
-          issues.push({ nodeId: node.id, edgeId: null, code: 'template_not_found', message: `Template "${templateName}" no longer exists.` });
-        } else if (template.status !== 'approved') {
-          issues.push({
-            nodeId: node.id, edgeId: null, code: 'template_not_approved',
-            message: `Template "${templateName}" is ${template.status}, not approved - Meta will reject sends using it.`,
-          });
-        }
-        if (template) {
-          // Also after the template is edited to add a variable (A4).
-          const missing = unmappedParams(template, node.config?.paramMappings);
-          if (missing.length) {
-            issues.push({ nodeId: node.id, edgeId: null, code: 'template_param_unmapped', message: `Choose a value for {{${missing.join('}}, {{')}}} in template "${templateName}".` });
-          }
-          const byField = Object.entries(node.config?.paramMappings || {}).filter(([, m]) => m?.source === 'contact_attribute' && m.attributeId);
-          const fieldIds = byField.length ? new Set((await attributeList()).map((a) => a.id)) : null;
-          const gone = byField.filter(([, m]) => !fieldIds.has(m.attributeId)).map(([n]) => n);
-          if (gone.length) {
-            issues.push({ nodeId: node.id, edgeId: null, code: 'template_param_field_missing', message: `The contact field used for {{${gone.join('}}, {{')}}} no longer exists.` });
-          }
-        }
-      }
-    }
+    // A template, and a free-form step's 24-hour fallback template (B4),
+    // get the same checks; the fallback's codes start with window_.
+    const templateChecks = async (config, prefix, label) => {
+      const templateName = config?.templateName;
+      const push = (code, message) => issues.push({ nodeId: node.id, edgeId: null, code: prefix + code, message });
+      if (!templateName) return push('template_missing', 'No template selected for this node.');
+      const template = await messageTemplatesRepo.findByNameAndClient(db, clientId, templateName);
+      if (!template) return push('template_not_found', `${label} "${templateName}" no longer exists.`);
+      if (template.status !== 'approved') push('template_not_approved', `${label} "${templateName}" is ${template.status}, not approved - Meta will reject sends using it.`);
+      // Also after the template is edited to add a variable (A4).
+      const missing = unmappedParams(template, config.paramMappings);
+      if (missing.length) push('template_param_unmapped', `Choose a value for {{${missing.join('}}, {{')}}} in template "${templateName}".`);
+      const byField = Object.entries(config.paramMappings || {}).filter(([, m]) => m?.source === 'contact_attribute' && m.attributeId);
+      const fieldIds = byField.length ? new Set((await attributeList()).map((a) => a.id)) : null;
+      const gone = byField.filter(([, m]) => !fieldIds.has(m.attributeId)).map(([n]) => n);
+      if (gone.length) push('template_param_field_missing', `The contact field used for {{${gone.join('}}, {{')}}} no longer exists.`);
+    };
+    if (node.type === 'send_template') await templateChecks(node.config, '', 'Template');
+    if (node.config?.window_template && channel !== 'instagram') await templateChecks(node.config.window_template, 'window_', 'The 24-hour fallback template');
 
     // capture_reply always needs somewhere to go - unlike
     // send_interactive_buttons, it has nothing structurally interesting to
@@ -382,6 +372,44 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
     }
   }
 
+  if (channel !== 'instagram') issues.push(...(await windowIssues(db, clientId, nodes, nodeById, edgesByFromNode)));
+  return issues;
+}
+
+// The 24-hour window (B4). A wait over 23 hours (a delay, or a reply step's
+// timeout branch) closes it, so the next free-form step on that path cannot
+// send unless it has a fallback template (a form: its own "Send anytime"
+// template). Steps that send nothing are walked through.
+const WINDOW_MINUTES = 23 * 60;
+const FREE_FORM = new Set(['send_text', 'send_media', 'send_interactive_buttons', 'send_list', 'capture_reply', 'send_form']);
+const PASS_THROUGH = new Set(['action', 'condition', 'randomizer', 'http_request', 'notify_team', 'delay']);
+async function windowIssues(db, clientId, nodes, nodeById, edgesByFromNode) {
+  const issues = [];
+  const flagged = new Set();
+  for (const wait of nodes) {
+    const branch = wait.type === 'delay' ? (Number(wait.config?.duration_minutes) > WINDOW_MINUTES && 'always')
+      : Number(wait.config?.timeout_minutes) > WINDOW_MINUTES && 'timeout';
+    if (!branch) continue;
+    const queue = (edgesByFromNode.get(wait.id) || []).filter((e) => e.condition_type === branch).map((e) => e.to_node_id);
+    const seen = new Set();
+    while (queue.length) {
+      const node = nodeById.get(queue.shift());
+      if (!node || seen.has(node.id)) continue;
+      seen.add(node.id);
+      if (FREE_FORM.has(node.type)) {
+        if (flagged.has(node.id) || node.config?.window_template?.templateName) continue;
+        const form = node.type === 'send_form' && node.config?.form_id ? await whatsappFlowsRepo.findById(db, clientId, node.config.form_id) : null;
+        if (form?.template_name) continue;
+        flagged.add(node.id);
+        issues.push({
+          nodeId: node.id, edgeId: null, code: 'window_closed_after_wait',
+          message: 'A wait of more than 23 hours comes before this step, so the 24-hour window will have closed and it cannot be sent. Choose a template to send instead, or shorten the wait.',
+        });
+      } else if (PASS_THROUGH.has(node.type) && node.config?.kind !== 'human_handoff') {
+        for (const e of edgesByFromNode.get(node.id) || []) queue.push(e.to_node_id);
+      }
+    }
+  }
   return issues;
 }
 

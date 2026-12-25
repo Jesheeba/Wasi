@@ -26,6 +26,7 @@ test('TC-0410 TC-0481 TC-0554 TC-0622: a text step after the 24h window stalls a
   const chat = await chatOf(phone);
   assert.equal(chat.ai_handover_reason, null, 'nothing flagged while the flow is fine');
   await h.pool.query("update messages set sent_at = now() - interval '25 hours' where chat_id = $1 and direction = 'in'", [chat.id]);
+  await h.pool.query("update chats set last_inbound_at = now() - interval '25 hours' where id = $1", [chat.id]);
   const stub = h.messagingService.sendChatMessage;
   h.messagingService.sendChatMessage = h.realSend;
   try { await h.makeDue(phone); } finally { h.messagingService.sendChatMessage = stub; }
