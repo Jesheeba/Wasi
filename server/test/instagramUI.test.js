@@ -416,7 +416,7 @@ test('UI: Settings tab: limits and blocked words save; AI explains why it is not
   const page = await openIg(tokenOwner);
   await page.waitForSelector('[data-ig-conv]');
   await page.click('#ig-tab-settings');
-  await page.waitForFunction(() => document.getElementById('ig-set-hourly').value === '30');
+  await page.waitForFunction(() => document.getElementById('ig-set-hourly').value === '100');
   assert.match(await page.locator('#ig-set-ai-hint').innerText(), /Not available for your account yet/);
   assert.equal(await page.isDisabled('#ig-set-ai'), true);
   await page.fill('#ig-set-hourly', '10');

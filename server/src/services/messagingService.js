@@ -187,6 +187,13 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   if (await accountBlockReason(db, clientId)) {
     throw new MessagingError('This account is not active (payment required or service suspended), so no message is sent.', 'account_blocked');
   }
+  // A contact the business blocked on WhatsApp gets nothing from any caller
+  // (automation-fix-plan.md A5); unblock it in the inbox first.
+  if (chat.contact_id) {
+    const { rows: [blocked] } = await db.query(
+      'select 1 from contacts where client_id = $1 and id = $2 and whatsapp_blocked_at is not null', [clientId, chat.contact_id]);
+    if (blocked) throw new MessagingError('You blocked this contact on WhatsApp, so no message is sent. Unblock it in the inbox first.', 'contact_blocked');
+  }
   if ((type === 'text' || type === 'interactive' || type === 'flow' || type === 'product' || type === 'call_permission_request' || MEDIA_MESSAGE_TYPES.has(type)) && !(await canSendFreeform(db, clientId, chat.id))) {
     throw new MessagingError(
       'This chat is outside the 24-hour customer service window - send a template message instead.',

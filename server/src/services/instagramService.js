@@ -262,6 +262,12 @@ async function upsertConversation(account, ev) {
 // automation steps; kept as a list so ingest does not depend on them.
 const NEW_EVENT_HOOKS = [];
 
+// A hook that goes on after the webhook returns BACKGROUND and calls finishEvent itself.
+const BACKGROUND = 'background';
+// Nothing more to do for this event (ig_events.auto_state, migration 164). One that was
+// put in the waiting line meanwhile stays there.
+const finishEvent = (eventId) => pool.query("update ig_events set auto_state = null where id = $1 and auto_state = 'handling'", [eventId]);
+
 // Webhook entry for object 'instagram'. Idempotent on (account, provider_id).
 async function handleInstagramEntry(entry) {
   const events = parseEntry(entry);
@@ -289,22 +295,26 @@ async function handleInstagramEntry(entry) {
     const conversation = isOwn ? null : await upsertConversation(account, ev);
     const inserted = await pool.query(
       `insert into ig_events (client_id, account_id, conversation_id, kind, provider_id, author_id, author_handle, text,
-         media_id, parent_id, is_own, occurred_at, raw, attachments)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         media_id, parent_id, is_own, occurred_at, raw, attachments, auto_state)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        on conflict (account_id, provider_id) do nothing returning *`,
       [account.client_id, account.id, conversation?.id || null, ev.kind, ev.providerId, ev.authorId, ev.authorHandle,
         ev.text, ev.mediaId, ev.parentId, Boolean(isOwn), ev.occurredAt, JSON.stringify(ev.raw ?? null),
-        ev.attachments ? JSON.stringify(ev.attachments) : null]
+        ev.attachments ? JSON.stringify(ev.attachments) : null, conversation ? 'new' : null]
     );
     const row = inserted.rows[0];
     if (!row || row.is_own) continue;
     inboundMedia.startCopy(row); // background: Meta's media links expire
+    // Taken once: if the process stops before this, igWaitingLine picks the event up.
+    if (conversation && !(await pool.query("update ig_events set auto_state = 'handling', auto_at = now() where id = $1 and auto_state = 'new'", [row.id])).rowCount) continue;
+    let background = false;
     for (const hook of NEW_EVENT_HOOKS) {
       // A failing automation must never lose the event or make Meta retry it.
-      try { await hook({ account, conversation, event: row }); } catch (err) {
+      try { if ((await hook({ account, conversation, event: row })) === BACKGROUND) background = true; } catch (err) {
         console.error('instagram: automation hook failed', { eventId: row.id, error: err.message });
       }
     }
+    if (!background) await finishEvent(row.id);
   }
 }
 
@@ -352,15 +362,25 @@ function richExtra(req) {
   return Object.keys(x).length ? x : null;
 }
 
+const OPTED_OUT = 'This person wrote STOP, so they get no automatic messages. Your team can still reply.';
+// Read fresh: a STOP counts from the moment it is stored, also for a reply already under way.
+async function optedOut(conversationId) {
+  if (!conversationId) return false;
+  const { rows: [c] } = await pool.query('select opted_out_at from ig_conversations where id = $1', [conversationId]);
+  return Boolean(c?.opted_out_at);
+}
+
 async function record(account, req, status, extra = {}) {
   const { channel, body, event, conversation, source, ruleId = null, sentBy = null, model = null, costPaise = null, file = null } = req;
   // noAnswer: Meta never replied (timeout, network), so the message may be out.
-  const rich = extra.noAnswer ? { ...richExtra(req), noAnswer: true } : richExtra(req);
+  // waiting: held back by a sending limit; igWaitingLine replaces this row by the outcome.
+  // code: the reason, for programs.
+  const rich = { ...richExtra(req), ...(extra.noAnswer ? { noAnswer: true } : {}), ...(extra.waiting ? { waiting: true } : {}), ...(extra.code ? { code: extra.code } : {}) };
   const { rows } = await pool.query(
     `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id, extra)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
     [account.client_id, account.id, conversation?.id || event?.conversation_id || null, event?.id || null, channel, String(body ?? ''),
-      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null, rich ? JSON.stringify(rich) : null]
+      source, ruleId, status, extra.reason || null, extra.providerId || null, sentBy, model, costPaise, file?.id || null, Object.keys(rich).length ? JSON.stringify(rich) : null]
   );
   return rows[0];
 }
@@ -395,7 +415,9 @@ async function send(account, original) {
   // instagramAllowed also refuses a blocked account (A2, TC-0746), whoever sends.
   const why = account.status !== 'active' ? 'This Instagram account is disconnected. Reconnect it in Wasi.'
     : !(await partnerPlan.instagramAllowed(account.client_id)) ? 'Instagram is off for this account, or the account is not active.'
-      : await refusal(req);
+      // Every automatic send, whoever makes it (rule, flow, AI, reminder, past comments).
+      : req.source !== 'human' && !req.stopNotice && await optedOut(req.conversation?.id || event?.conversation_id) ? OPTED_OUT
+        : await refusal(req);
   if (why) return record(account, req, 'skipped', { reason: why });
   const token = decrypt(account.access_token_encrypted);
   try {
@@ -577,6 +599,6 @@ async function ensurePage(account, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, optedOut, OPTED_OUT, finishEvent, BACKGROUND, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

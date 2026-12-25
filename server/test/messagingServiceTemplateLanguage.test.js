@@ -55,6 +55,10 @@ afterEach(() => {
   metaClient.sendTemplateMessage = originals.sendTemplateMessage;
 });
 
+// sendChatMessage reads the account status (A2) and whether the contact is
+// blocked (A5) through db; an active account with no blocked contact.
+const db = { query: async (sql) => ({ rows: /from clients/.test(sql) ? [{ status: 'active' }] : [] }) };
+
 function setUpCommonStubs() {
   wabasRepo.findByClientId = async () => ({
     status: 'connected',
@@ -78,7 +82,7 @@ test('sendChatMessage: the template\'s REAL local language wins over a stale/wro
     return 'wamid.X';
   };
 
-  await messagingService.sendChatMessage('db', 'client1', { id: 'chat1', phone: '919999900001' }, {
+  await messagingService.sendChatMessage(db, 'client1', { id: 'chat1', phone: '919999900001' }, {
     type: 'template',
     templateName: 'wasi_payment_reminder',
     templateLanguage: 'en_US', // deliberately wrong/stale - the real row says 'ta'
@@ -101,7 +105,7 @@ test('sendChatMessage: falls back to the caller-supplied templateLanguage only w
     return 'wamid.Y';
   };
 
-  await messagingService.sendChatMessage('db', 'client1', { id: 'chat1', phone: '919999900001', contact_id: 'contact1' }, {
+  await messagingService.sendChatMessage(db, 'client1', { id: 'chat1', phone: '919999900001', contact_id: 'contact1' }, {
     type: 'template',
     templateName: 'some_unsynced_template',
     templateLanguage: 'en',

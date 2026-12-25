@@ -1,4 +1,4 @@
-# Public website redesign (approved 2026-12-25; whole homepage built, look awaiting approval)
+# Public website redesign (approved 2026-12-25; whole homepage built, look approved, on master)
 
 Research: `build-docs/website-redesign/{product,competitor,motion}-report.md`.
 Third-party code stays outside this repo: `Desktop/wasi-website-research/`.

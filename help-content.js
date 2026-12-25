@@ -38,7 +38,7 @@
       title: 'Contacts',
       intro: 'The people you talk to on WhatsApp. Everyone who messages you is added automatically.',
       steps: [
-        'Add one person with Add contact, or many at once with Import CSV.',
+        'Add one person with Add contact, or many at once with Import contacts (an Excel or CSV file).',
         'Tag contacts (for example "VIP" or "Lead") so you can send a campaign to just that group.',
         'Select several contacts to tag them or mark them as opted in, all at once.',
       ],
@@ -188,7 +188,9 @@
       ],
       notes: [
         'Instagram allows one DM reply per comment, within 7 days of the comment, and DMs only within 24 hours of the person\'s last message.',
+        'Someone who sends STOP in a DM gets no more automatic messages until they send START. Your team can still reply.',
         'One automatic reply per person every 10 minutes, so nobody gets flooded.',
+        'Replies over your hourly or daily limit wait in line and go out when there is room.',
         'AI replies use your WhatsApp AI assistant\'s knowledge and monthly limit.',
       ],
     },

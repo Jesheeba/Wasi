@@ -6,6 +6,8 @@ const { uuid, automationRuleCreateSchema, automationRuleUpdateSchema, ruleTrigge
 const { requireRole } = require('../middleware/requireRole');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('../services/aiAgent/config');
+const contactAttributesRepo = require('../repositories/contactAttributesRepo');
+const { unknownVariables } = require('../utils/renderVariables');
 
 const router = Router();
 
@@ -51,7 +53,12 @@ async function intentNotReady(req) {
 // source trigger (only one would ever run), more than 10 intent rules and an
 // enabled intent rule the AI gate would never let run. `type` / `status` are
 // the rule's values after the save. Returns an error body or null.
-async function checkRule(req, { flow_id, trigger, type, status }, ruleId) {
+async function checkRule(req, { flow_id, trigger, type, status, action }, ruleId) {
+  // A reply's {{variables}} must be contact fields (fix plan A4).
+  if (action && action.includes('{{')) {
+    const unknown = unknownVariables(action, (await contactAttributesRepo.list(req.db, req.clientId)).map((a) => a.name));
+    if (unknown.length) return { status: 400, error: `{{${unknown.join('}}, {{')}}} is not a contact field. Use {{customer_name}}, {{customer_phone}} or the name of a contact field.` };
+  }
   if (flow_id) {
     const flow = await automationFlowsRepo.findById(req.db, req.clientId, flow_id);
     if (!flow) return { status: 400, error: 'Flow not found' };
@@ -116,7 +123,7 @@ router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) 
     ad_id: data.ad_id, qr_code_id: data.qr_code_id, intent_examples: data.intent_examples,
   });
   const status = data.status || 'Enabled';
-  const refused = await checkRule(req, { flow_id: data.flow_id, trigger, type: trigger.trigger_type, status });
+  const refused = await checkRule(req, { flow_id: data.flow_id, trigger, type: trigger.trigger_type, status, action: data.action });
   if (refused) return res.status(refused.status).json({ error: refused.error });
   try {
     const rule = await automationRulesRepo.create(req.db, req.clientId, { ...data, ...trigger, status });
@@ -152,6 +159,7 @@ router.patch('/:id', requireRole('Admin', 'Manager'), asyncHandler(async (req, r
     flow_id: data.flow_id, trigger,
     type: trigger ? trigger.trigger_type : existing?.trigger_type,
     status: data.status || existing?.status,
+    action: data.action,
   }, req.params.id);
   if (refused) return res.status(refused.status).json({ error: refused.error });
   let rule;

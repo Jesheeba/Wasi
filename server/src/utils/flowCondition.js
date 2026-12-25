@@ -8,7 +8,8 @@
 //                        ref: <contact attribute id>, value: <text> }
 //   { subject: 'opt_in', op: 'is' | 'is_not', value: 'opted_in' | 'opted_out' | 'unknown' }
 //   { subject: 'time',   op: 'inside' | 'outside', days: [0-6, 0 = Sunday], start: 'HH:MM', end: 'HH:MM' }
-// Time is read in Asia/Kolkata unless config.timezone is set.
+//   { subject: 'has_whatsapp_number', op: 'is_set' | 'is_empty' }
+// "Shop open now" is a time rule. Time is read in Asia/Kolkata unless config.timezone is set.
 const { withinStaffHours } = require('../services/aiAgent/gates');
 
 const OPS = {
@@ -16,6 +17,7 @@ const OPS = {
   field: ['is', 'is_not', 'contains', 'gt', 'lt', 'is_set', 'is_empty'],
   opt_in: ['is', 'is_not'],
   time: ['inside', 'outside'],
+  has_whatsapp_number: ['is_set', 'is_empty'],
 };
 const OPT_IN = ['opted_in', 'opted_out', 'unknown'];
 const NEEDS_VALUE = new Set(['is', 'is_not', 'contains', 'gt', 'lt']);
@@ -73,7 +75,7 @@ function compareField(r, actual, type) {
   return r.op === 'is' ? norm(actual) === norm(r.value) : norm(actual) !== norm(r.value);
 }
 
-// facts: { tagIds: Set, fields: Map attributeId -> value, attributes: Map id -> {name, type}, optIn }
+// facts: { tagIds: Set, fields: Map attributeId -> value, attributes: Map id -> {name, type}, optIn, hasWhatsappNumber }
 // Returns { result, checks } - checks is stored on the flow event for debugging.
 function evaluateCondition(config, facts, now = new Date()) {
   const checks = (config?.rules || []).map((r) => {
@@ -90,6 +92,9 @@ function evaluateCondition(config, facts, now = new Date()) {
     } else if (r.subject === 'time') {
       actual = withinStaffHours([{ days: r.days, start: r.start, end: r.end }], config.timezone || 'Asia/Kolkata', now);
       pass = r.op === 'inside' ? actual : !actual;
+    } else if (r.subject === 'has_whatsapp_number') {
+      actual = Boolean(facts.hasWhatsappNumber);
+      pass = r.op === 'is_set' ? actual : !actual;
     }
     return { subject: r.subject, op: r.op, ref: r.ref ?? null, value: r.value ?? null, actual, pass: Boolean(pass) };
   });

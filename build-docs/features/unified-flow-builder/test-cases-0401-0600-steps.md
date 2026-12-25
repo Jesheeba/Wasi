@@ -10,14 +10,14 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 |---|---|---|---|---|---|
 | TC-0401 | Text "Hi {{customer_name}}" for a contact named Priya. | "Hi Priya" sent. | Survives | flowEngine.js:164-166, 366 | - |
 | TC-0402 | Text "Hi {{ customer_name }}" with spaces inside the braces. | Name substituted. | Survives | flowEngine.js:165 (`\s*`) | - |
-| TC-0403 | Text "Hi {{Customer_Name}}" (capitals). | Name substituted or flagged before go live. | Fails | flowEngine.js:165 (case-sensitive) | Case-insensitive token or Checks warning |
-| TC-0404 | Text "Your order {{order_id}} is ready" (any token other than customer_name). | Filled from a contact field, or blocked before go live. | Fails | flowEngine.js:164-166 (bug 3) | Shared renderer for fields + flowChecks warning |
-| TC-0405 | Contact saved by Meta with no profile name (name = phone): "Hi {{customer_name}}". | Sensible fallback, not "Hi 9198...". | Unclear | flowEngine.js:161-165 | Fallback text option on the token |
-| TC-0406 | Contact name contains "$&" or "$`" (e.g. "A$`B"). | Name printed literally. | Fails | flowEngine.js:165 (string replacement interprets `$` patterns; flowHttp.js:34 uses a function) | Use a replacer function |
+| TC-0403 | Text "Hi {{Customer_Name}}" (capitals). | Name substituted or flagged before go live. | Survives (fixed A4) | flowEngine.js:165 (case-sensitive) | Case-insensitive token or Checks warning |
+| TC-0404 | Text "Your order {{order_id}} is ready" (any token other than customer_name). | Filled from a contact field, or blocked before go live. | Survives (fixed A4) | flowEngine.js:164-166 (bug 3) | Shared renderer for fields + flowChecks warning |
+| TC-0405 | Contact saved by Meta with no profile name (name = phone): "Hi {{customer_name}}". | Sensible fallback, not "Hi 9198...". | Survives (fixed A4) | flowEngine.js:161-165 | Fallback text option on the token |
+| TC-0406 | Contact name contains "$&" or "$`" (e.g. "A$`B"). | Name printed literally. | Survives (fixed A4) | flowEngine.js:165 (string replacement interprets `$` patterns; flowHttp.js:34 uses a function) | Use a replacer function |
 | TC-0407 | Text with WhatsApp formatting *bold* _italic_ ~strike~ and Tamil. | Sent as typed, formatting rendered by WhatsApp. | Survives | metaClient.js:439-452 | - |
 | TC-0408 | Text step saved with an empty body. | Blocked before go live. | Fails | flowValidation.js:194-317 (no send_text check); Meta rejects, flowEngine.js:594-599 stalls | Add empty-body check |
 | TC-0409 | Text body of 4,500 characters (Meta max 4096). | Blocked before go live. | Fails | flowValidation.js (no length check); stalls at send | Length check 4096 in validation + editor |
-| TC-0410 | Text step reached 25 h after the customer's last message (after a delay). | Not sent, team told. | Fails | messagingService.js:182-187 throws; flowEngine.js:594-599 stalls with no handover flag | Set ai_handover_reason on stall / 24h path check |
+| TC-0410 | Text step reached 25 h after the customer's last message (after a delay). | Not sent, team told. | Survives (fixed B3) | messagingService.js:182-187 throws; flowEngine.js:594-599 stalls with no handover flag | Set ai_handover_reason on stall / 24h path check |
 | TC-0411 | Meta returns a transient 5xx on the text send. | Retry, and later steps wait for it. | Fails | messagingService.js:413-415 queues and returns; flowEngine.js:366 continues to next step, so messages arrive out of order | Pass retryTransient:false from flows, or stall/retry the run |
 | TC-0412 | Text sent to a contact who replied STOP earlier in the same flow. | Flow stops messaging. | Survives (fixed A1) | metaWebhook.js:391-402 records opt-out only; messagingService.js:182 has no consent check for text | End active run on STOP |
 | TC-0413 | Text sent when the account is past its plan limit. | Not sent, reason logged. | Survives | messagingService.js:133-145, flowEngine.js:594-599 | - |
@@ -27,15 +27,15 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 |---|---|---|---|---|---|
 | TC-0415 | Template {{name}} mapped to contact name (List view). | Real name sent. | Survives | app.js:5467, templateParamMapping.js:31-32 | - |
 | TC-0416 | Template {{phone}} mapped to contact phone. | Phone sent. | Survives | templateParamMapping.js:31-32 | - |
-| TC-0417 | Template {{city}} mapped to a custom contact field (contact_attribute). | Contact's city sent. | Fails | flowEngine.js:440 never passes attribute values; templateParamMapping.js:24-34 (bug 1) | Load values and pass to resolveParamValues |
+| TC-0417 | Template {{city}} mapped to a custom contact field (contact_attribute). | Contact's city sent. | Survives (fixed A4) | flowEngine.js:440 never passes attribute values; templateParamMapping.js:24-34 (bug 1) | Load values and pass to resolveParamValues |
 | TC-0418 | Template {{offer}} mapped to a fixed value "20% off". | Fixed text sent. | Survives | templateParamMapping.js:35-36 | - |
-| TC-0419 | Template with {{name}} built in the visual editor (no mapping UI). | Blocked or mapped. | Fails | FlowNodeCard.jsx:320 (template select only); flowValidation.js:224-239 no mapping check (bug 2) | TemplateParamsField + unmapped check |
-| TC-0420 | Template with 2 vars, only 1 mapped. | Blocked before go live. | Fails | templateParamMapping.js:46-63 drops the missing param; Meta 131008, stall | Coverage check via requiredParamNames |
-| TC-0421 | contact_field mapping to "email" that the contact row lacks. | Blocked or fallback. | Fails | templateParamMapping.js:32 sends '' | Restrict field list + fallback value |
+| TC-0419 | Template with {{name}} built in the visual editor (no mapping UI). | Blocked or mapped. | Survives (fixed A4) | FlowNodeCard.jsx:320 (template select only); flowValidation.js:224-239 no mapping check (bug 2) | TemplateParamsField + unmapped check |
+| TC-0420 | Template with 2 vars, only 1 mapped. | Blocked before go live. | Survives (fixed A4) | templateParamMapping.js:46-63 drops the missing param; Meta 131008, stall | Coverage check via requiredParamNames |
+| TC-0421 | contact_field mapping to "email" that the contact row lacks. | Blocked or fallback. | Survives (fixed A4) | templateParamMapping.js:32 sends '' | Restrict field list + fallback value |
 | TC-0422 | Template paused by Meta after the flow went live. | Not sent, team told. | Survives | messagingService.js:82-102 refuses; flowEngine.js:594-599 stalls | Flag chat on stall |
 | TC-0423 | Template deleted after go live. | Clear stop reason. | Survives | flowEngine.js:430-439 | - |
 | TC-0424 | Approved template edited; Meta re-reviewing. | Old approved version still sends. | Survives | messagingService.js:65-71 | - |
-| TC-0425 | Template edited to add a new {{var}} while the node's mapping is old. | Warned, mapping prompted. | Fails | no re-check on edit; flowValidation.js only at activation (automationFlows.js:188-193) | flowChecks: unmapped var on live flows |
+| TC-0425 | Template edited to add a new {{var}} while the node's mapping is old. | Warned, mapping prompted. | Survives (fixed A4) | no re-check on edit; flowValidation.js only at activation (automationFlows.js:188-193) | flowChecks: unmapped var on live flows |
 | TC-0426 | Rejected template chosen, then flow activated. | Blocked. | Survives | flowValidation.js:232-237 | - |
 | TC-0427 | Same template name approved in en_US and ta. | Author picks the language. | Fails | messageTemplatesRepo.js:25-32 picks newest approved; flowEngine.js:444 ignores config.templateLanguage | Store and use language |
 | TC-0428 | Marketing template to an "unknown" consent contact, no attestation. | Not sent, reason logged. | Survives | messagingService.js:112-129 | - |
@@ -45,12 +45,12 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0432 | Template with IMAGE header and a default asset uploaded. | Sent with image. | Survives | messagingService.js:239-253 | - |
 | TC-0433 | Template with IMAGE header and no default asset. | Blocked before go live. | Fails | flowValidation.js:224-239 no header check; media_resolution_failed stall | Check header asset in validation |
 | TC-0434 | Template with TEXT header {{title}} mapped. | Header param sent. | Survives | templateParamMapping.js:48-50 | - |
-| TC-0435 | Template with a dynamic URL button (https://x/{{1}}). | Button param sent. | Fails | templateParamMapping.js:59-62 builds only header/body | Map button params |
+| TC-0435 | Template with a dynamic URL button (https://x/{{1}}). | Button param sent. | Survives (fixed A4) | templateParamMapping.js:59-62 builds only header/body | Map button params |
 | TC-0436 | Customer taps a template QUICK_REPLY button. | Flow branches on it. | Fails | flowEngine.js:55-67 (template auto-advances, no button routing) | Template button branches |
 | TC-0437 | Authentication (OTP) template in a flow. | Blocked (no code source). | Fails | flowValidation.js:224-239 allows it; messagingService.js:219-227 auth_code_required stall | Refuse Authentication in flows |
 | TC-0438 | Limited-time-offer template with expiry in a flow. | Blocked or expiry asked. | Fails | messagingService.js:288-294 throws; flows never pass expiry | Validation check or expiry field |
 | TC-0439 | Carousel template in a flow. | Sent with card media. | Unclear | messagingService.js:261-279 | Test with cached card media |
-| TC-0440 | Mapping value contains a newline or 5 spaces (Meta refuses). | Cleaned or blocked. | Unclear | templateParamMapping.js:35 no cleaning | Trim/collapse in resolveParamValues |
+| TC-0440 | Mapping value contains a newline or 5 spaces (Meta refuses). | Cleaned or blocked. | Survives (fixed A4) | templateParamMapping.js:35 no cleaning | Trim/collapse in resolveParamValues |
 | TC-0441 | WhatsApp number disconnected mid-run. | Stop with reason. | Survives | messagingService.js:38-44 | - |
 | TC-0442 | Template has no variables. | Sent with no components. | Survives | metaClient.js:587-589 | - |
 ### Send buttons (send_interactive_buttons)
@@ -71,7 +71,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0455 | Button unrouted, no default branch. | Warned. | Survives | flowValidation.js:208-210 (advice, still activates) | Make blocking or Checks |
 | TC-0456 | Timeout edge drawn, timeout_minutes blank. | Blocked. | Fails | flowEngine.js:644-648 treats as no timeout; contact parked; flowValidation.js no pairing check | Require both |
 | TC-0457 | No reply and no timeout: contact later types a keyword for another flow. | New flow starts or is explained. | Fails | flowEngine.js:680 already_active; contact stays parked on buttons forever | Cap waits / let keyword replace a waiting run |
-| TC-0458 | Timeout of 30 h then a text step. | Warned (window closed). | Fails | flowEngine.js:646-647; messagingService.js:182-187 stall | 24h path check |
+| TC-0458 | Timeout of 30 h then a text step. | Warned (window closed). | Survives (fixed B4) | flowEngine.js:646-647; messagingService.js:182-187 stall | 24h path check |
 | TC-0459 | Keyword edge "yes" and customer sends " YES ". | Routed. | Survives | flowEngine.js:153-155, 180 | - |
 | TC-0460 | Tap of a button from an older, different buttons message while at this node with a default edge. | Not misrouted. | Unclear | flowEngine.js:181-182 (default takes any input) | Ignore foreign button ids |
 ### Send list (send_list)
@@ -100,7 +100,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0478 | Caption 1,025 chars. | Blocked. | Survives | flowSteps.js:18 | - |
 | TC-0479 | Same brochure to 500 contacts. | Uploaded once. | Survives | messagingService.js:324 (uploadOnce cache) | - |
 | TC-0480 | Voice note / audio file. | Supported or clearly refused. | Fails | flowSteps.js:8 image/video/document only | Add audio |
-| TC-0481 | Media step outside 24h. | Not sent, team told. | Fails | messagingService.js:182; stall without handover flag | Flag on stall |
+| TC-0481 | Media step outside 24h. | Not sent, team told. | Survives (fixed B3) | messagingService.js:182; stall without handover flag | Flag on stall |
 ### Send form (send_form)
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0507 | Wait 10 minutes. | Next step after 10 min (+5 s tick). | Survives | flowEngine.js:625-632 | - |
 | TC-0508 | Wait with blank duration. | Blocked. | Fails | flowEngine.js:629-630 → 0, fires at once; no validation | Require duration > 0 |
 | TC-0509 | Wait of -5 minutes via API. | Refused. | Fails | flowEngine.js:630 accepts | Validate range |
-| TC-0510 | Wait 2 days, then text. | Warned (24h). | Fails | flowValidation.js:88 IG only; WA stall | 24h path check |
+| TC-0510 | Wait 2 days, then text. | Warned (24h). | Survives (fixed B4) | flowValidation.js:88 IG only; WA stall | 24h path check |
 | TC-0511 | Wait 2 days, then template. | Sent. | Survives | messagingService.js:182 | - |
 | TC-0512 | Customer messages during the wait. | Run keeps waiting; rules may run. | Survives | flowEngine.js:921-935, 948 | - |
 | TC-0513 | Contact deleted during the wait. | Run cancelled. | Survives | flowRunner.js:55-61 | - |
@@ -177,8 +177,8 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0534 | Remove tag the contact doesn't have. | No error. | Survives | flowEngine.js:228 | - |
 | TC-0535 | Tag deleted after go live. | Skip and continue. | Fails | flowEngine.js:227 throws; customer's run stops | Skip + log |
 | TC-0536 | Set field "City" to "Chennai". | Saved. | Survives | flowEngine.js:238-243 | - |
-| TC-0537 | Set number field to "{{customer_name}}". | Blocked before go live. | Fails | flowValidation.js:54 skips `{{` values; flowEngine.js:240-242 stalls | Type-aware token check |
-| TC-0538 | Set field to "{{city_from_form}}". | Filled or blocked. | Fails | flowEngine.js:238 renderBody customer_name only; literal saved | Shared renderer |
+| TC-0537 | Set number field to "{{customer_name}}". | Blocked before go live. | Survives (fixed A4) | flowValidation.js:54 skips `{{` values; flowEngine.js:240-242 stalls | Type-aware token check |
+| TC-0538 | Set field to "{{city_from_form}}". | Filled or blocked. | Survives (fixed A4) | flowEngine.js:238 renderBody customer_name only; literal saved | Shared renderer |
 | TC-0539 | Field deleted after go live. | Skip and continue. | Fails | flowEngine.js:233 throws | Skip + log |
 | TC-0540 | Clear field. | Value removed. | Survives | flowEngine.js:234-237 | - |
 | TC-0541 | Set opted_in on an opted-out contact. | Refused, reason logged. | Survives | flowEngine.js:257-268 | - |
@@ -196,8 +196,8 @@ Legend: **Survives** = the code handles it correctly (or stops safely with a log
 | TC-0550 | Notify a team member who was later deleted. | Fall back to owner, run continues. | Fails | flowEngine.js:337 throws, run stops | Fall back to owner |
 | TC-0551 | Notify where email sending fails. | Note kept, run continues. | Survives | flowEngine.js:346-353 | - |
 | TC-0552 | Notify message with "<script>" in it. | Escaped in email. | Survives | flowEngine.js:328, 349 | - |
-| TC-0553 | Notify text "{{customer_phone}} wants a call". | Phone filled. | Fails | flowEngine.js:338 renderBody name only | Shared renderer |
-| TC-0554 | Any send step stalls (window closed, template paused). | Chat flagged for a person. | Fails | flowEngine.js:594-599 records event only | Set ai_handover_reason on stall |
+| TC-0553 | Notify text "{{customer_phone}} wants a call". | Phone filled. | Survives (fixed A4) | flowEngine.js:338 renderBody name only | Shared renderer |
+| TC-0554 | Any send step stalls (window closed, template paused). | Chat flagged for a person. | Survives (fixed B3) | flowEngine.js:594-599 records event only | Set ai_handover_reason on stall |
 ### Call a web address (http_request)
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|

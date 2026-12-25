@@ -887,6 +887,7 @@ http_response_code(200);</code></pre>
               <tr><td>409</td><td><code>consent_required</code></td><td>Marketing template to a contact with no recorded opt-in. Record the opt-in, or confirm consent collection in Settings &gt; Marketing consent.</td></tr>
               <tr><td>409</td><td><code>statement_outdated</code></td><td>The marketing consent wording changed. Show the current text from <code>GET /api/v1/account</code> and ask again.</td></tr>
               <tr><td>409</td><td><code>contact_opted_out</code></td><td>The contact opted out. Do not retry.</td></tr>
+              <tr><td>409</td><td><code>contact_blocked</code></td><td>You blocked this contact on WhatsApp. Unblock it in the inbox before sending.</td></tr>
               <tr><td>409</td><td><code>auth_code_invalid</code>, <code>auth_code_required</code></td><td>Authentication template: pass exactly one code of at most 15 characters.</td></tr>
               <tr><td>409</td><td><code>phone_number_hidden</code></td><td>One-time codes need a real phone number, and this customer hides theirs. Ask them for it.</td></tr>
               <tr><td>409</td><td><code>limited_time_offer_expiration_required</code></td><td>Send <code>limitedTimeOfferExpirationMs</code> for this offer template.</td></tr>

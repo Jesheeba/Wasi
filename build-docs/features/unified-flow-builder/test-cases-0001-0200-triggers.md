@@ -96,13 +96,13 @@ File shorthand: AE = `server/src/services/automationEngine.js`, FE = `services/f
 |---|---|---|---|---|---|
 | TC-0067 | Rule starts an active WhatsApp flow. | Flow starts. | Survives | AE:107-113 | - |
 | TC-0068 | Rule points at a draft flow. | Nothing sent by the rule; claim released. | Survives | AE:116-119 release + handled:false | - |
-| TC-0069 | Rule points at an archived flow. | Skipped, and the skip is visible somewhere (log/flag). | Fails | AE:116-119 silent, no record | Record a skipped-rule event the Automation page can show |
+| TC-0069 | Rule points at an archived flow. | Skipped, and the skip is visible somewhere (log/flag). | Survives (fixed B3) | AE:116-119 silent, no record | Record a skipped-rule event the Automation page can show |
 | TC-0070 | Flow deleted while a rule starts it. | Rule deleted with the flow. | Survives | automationFlowsRepo.js:44, existing | - |
 | TC-0071 | Save a WhatsApp rule pointing at an Instagram flow. | 400 with reason. | Survives | AR:58 | - |
 | TC-0072 | Rule points at an active flow with no entry node. | Nothing runs, claim released. | Survives | FE:672, AE:112-119 | - |
 | TC-0073 | Text rule "Our fees are ₹500". | Sends that text. | Survives | AE:124 | - |
 | TC-0074 | Text rule send throws (WABA disconnected). | Logged; counted as handled; no crash. | Survives | AE:126-131 | - |
-| TC-0075 | Text rule "Hi {{customer_name}}, welcome". | Name filled in, like flow text steps. | Fails | AE:124 sends `rule.action` raw (FE:164 renderBody unused) | Run renderBody on rule.action |
+| TC-0075 | Text rule "Hi {{customer_name}}, welcome". | Name filled in, like flow text steps. | Survives (fixed A4) | AE:124 sends `rule.action` raw (FE:164 renderBody unused) | Run renderBody on rule.action |
 | TC-0076 | Text rule action of 5,000 chars. | Refused at save (WhatsApp cap 4,096). | Fails | validate.js:353 no max | `.max(4096)` on action |
 | TC-0077 | Rule with another client's flow_id. | 400. | Survives | AR:56-57, existing AC6 | - |
 | TC-0078 | Switch a rule from text to flow. | action cleared, flow set. | Survives | ARR update case, existing AC5 | - |

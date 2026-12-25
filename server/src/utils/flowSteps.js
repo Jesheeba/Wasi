@@ -11,12 +11,13 @@ const len = (v) => String(v ?? '').trim().length;
 
 function checkMediaConfig(c = {}) {
   const problems = [];
+  if (len(c.caption) > 1024) problems.push('The caption is longer than 1024 characters.');
+  if (len(c.filename) > 240) problems.push('The file name is longer than 240 characters.');
+  if (c.file_id) return problems; // an uploaded file: flowFiles.fileProblem / igAutomationChecks
   if (!MEDIA_TYPES.includes(c.media_type)) problems.push('Choose image, video or document.');
   let url = null;
   try { url = new URL(String(c.media_url || '').trim()); } catch { /* reported below */ }
-  if (!url || url.protocol !== 'https:') problems.push('Enter the file link, starting with https://');
-  if (len(c.caption) > 1024) problems.push('The caption is longer than 1024 characters.');
-  if (len(c.filename) > 240) problems.push('The file name is longer than 240 characters.');
+  if (url?.protocol !== 'https:') problems.push('Upload a file, or enter a file link starting with https://');
   return problems;
 }
 

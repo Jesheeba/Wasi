@@ -89,6 +89,8 @@ function findWorstHealthEntity(healthStatus) {
 //                  The account genuinely cannot send right now.
 //   - 'limited'  - a health_status entity is LIMITED (and nothing is
 //                  BLOCKED). Degraded, not broken.
+//                  Also used for a medium quality rating; a low rating
+//                  uses the 'blocked' colour although sending still works.
 //   - 'capped'   - messaging_tier is TIER_250, the tier Meta caps an
 //                  unverified/unapproved display name to. Sending still
 //                  works; this is a softer, informational notice, shown
@@ -117,6 +119,20 @@ function describeSendability(waba) {
     };
   }
 
+  // Meta's quality rating of the number (quality-alerts.md). Low is said
+  // before "limited" because it is what the client can act on.
+  const quality = String(waba.quality_rating || '').toUpperCase();
+  if (quality === 'RED') {
+    return {
+      severity: 'blocked',
+      headline: "Meta rates your WhatsApp number's quality as low. Too many people blocked or reported your messages.",
+      action: 'Pause Marketing campaigns, and message only people who reply to you.',
+      actionKey: 'improve_quality',
+      code: null,
+      rawReason: null,
+    };
+  }
+
   if (worstHealth?.severity === 'limited') {
     const code = worstHealth.entity?.errors?.[0]?.error_code ?? null;
     return {
@@ -126,6 +142,17 @@ function describeSendability(waba) {
       actionKey: 'contact_support',
       code,
       rawReason: worstHealth.entity?.errors?.[0]?.error_description || null,
+    };
+  }
+
+  if (quality === 'YELLOW') {
+    return {
+      severity: 'limited',
+      headline: "Meta lowered your WhatsApp number's quality to medium.",
+      action: 'Send Marketing only to people who asked for it or replied recently.',
+      actionKey: 'improve_quality',
+      code: null,
+      rawReason: null,
     };
   }
 

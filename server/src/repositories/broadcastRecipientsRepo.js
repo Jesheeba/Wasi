@@ -331,7 +331,54 @@ async function listByBroadcast(db, clientId, broadcastId, { status, search } = {
   return rows;
 }
 
+// Follow-up audiences (campaign-follow-up.md): who did what after this
+// campaign. One row per contact, so the counts and the list built from them
+// can never disagree. Opted-out and blocked contacts are left out everywhere.
+// `replied` and `tapped` can both be true; the rest are exclusive.
+const FOLLOW_UP_OUTCOMES = ['read_no_reply', 'not_seen', 'replied', 'tapped', 'failed'];
+const FOLLOW_UP_SQL = `
+  select c.id as contact_id,
+    (r.replied is not true and br.status = 'sent' and m.status = 'read') as read_no_reply,
+    (r.replied is not true and br.status = 'sent' and m.status = 'delivered') as not_seen,
+    coalesce(r.replied, false) as replied,
+    coalesce(r.tapped, false) as tapped,
+    (br.status = 'failed' or (br.status = 'sent' and m.status = 'failed')) as failed
+  from broadcast_recipients br
+  join contacts c on c.id = br.contact_id
+  left join messages m on m.id = br.message_id
+  left join lateral (
+    select true as replied,
+           bool_or(i.reply_to_message_id = m.id and lower(trim(i.body)) = any($3::text[])) as tapped
+    from messages i
+    where i.chat_id = m.chat_id and i.direction = 'in' and i.sent_at >= m.sent_at
+    having count(*) > 0
+  ) r on true
+  where br.broadcast_id = $1 and br.client_id = $2
+    and c.opt_in_status is distinct from 'opted_out' and c.whatsapp_blocked_at is null`;
+const lowerAll = (texts) => texts.map((t) => t.trim().toLowerCase());
+
+async function followUpCounts(db, clientId, broadcastId, buttonTexts) {
+  const { rows } = await db.query(
+    `select ${FOLLOW_UP_OUTCOMES.map((o) => `count(*) filter (where ${o})::int as ${o}`).join(', ')} from (${FOLLOW_UP_SQL}) f`,
+    [broadcastId, clientId, lowerAll(buttonTexts)]
+  );
+  return rows[0];
+}
+
+// Copies one outcome's contacts into a contact list. Returns how many.
+async function addFollowUpToList(db, clientId, broadcastId, buttonTexts, outcome, contactListId) {
+  if (!FOLLOW_UP_OUTCOMES.includes(outcome)) throw new Error(`Unknown follow-up outcome: ${outcome}`);
+  const { rowCount } = await db.query(
+    `insert into contact_list_members (contact_list_id, contact_id)
+     select $4, contact_id from (${FOLLOW_UP_SQL}) f where ${outcome}
+     on conflict do nothing`,
+    [broadcastId, clientId, lowerAll(buttonTexts), contactListId]
+  );
+  return rowCount;
+}
+
 module.exports = {
+  FOLLOW_UP_OUTCOMES, followUpCounts, addFollowUpToList,
   audienceCondition, createForAudience, previewAudience, claimBatch, markSent, markFailed, markSkipped,
   markFailedAttempt, BACKOFF_SECONDS, MAX_SEND_ATTEMPTS, hasPending, hasRecentSend, listByBroadcast,
 };

@@ -96,7 +96,8 @@ test('2. accept-team-invite.html sets a password, auto-logs in, and lands on the
   await agentPage.click('#invite-submit');
   // Real redirect (setTimeout(...,1200) in the page's own script), not an
   // instant navigation - wait for it rather than racing it.
-  await agentPage.waitForURL(/index\.html/, { timeout: 5000 });
+  await agentPage.click('#invite-success a'); // the page shows a success card instead of redirecting
+  await agentPage.waitForURL(/\/app/, { timeout: 5000 });
   await agentPage.waitForTimeout(1500);
 
   const loggedIn = await agentPage.evaluate(() => getComputedStyle(document.getElementById('app-shell')).display !== 'none');

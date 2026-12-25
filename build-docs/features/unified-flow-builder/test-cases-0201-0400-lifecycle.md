@@ -140,7 +140,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 |---|---|---|---|---|---|
 | TC-0296 | A delay of 0 minutes. | The next step within about 5 s. | Survives | FE:625-631; FR:14 | - |
 | TC-0297 | A delay of 1 minute. | The next step within 60-65 s. | Survives | FE:627; FR (5 s tick) | - |
-| TC-0298 | A 30-day delay followed by send_text. | Activation warns that free text can't be sent after 24 h. | Fails | FV:215-221 (no duration check); MS:184-187 window -> stall | Flag a delay over 23 h before a free-form step. |
+| TC-0298 | A 30-day delay followed by send_text. | Activation warns that free text can't be sent after 24 h. | Survives (fixed B4) | FV:215-221 (no duration check); MS:184-187 window -> stall | Flag a delay over 23 h before a free-form step. |
 | TC-0299 | A 30-day delay followed by send_template. | The template is sent after 30 days. | Survives | MS:189-191 | - |
 | TC-0300 | A delay of -10 minutes. | Refused when saved. | Fails | VAL:420 (config is any); FE:627 (fires at once) | Validate 0..max minutes. |
 | TC-0301 | A delay of "abc". | Refused when saved. | Fails | FE:627 (NaN silently becomes 0) | Validate that it is a number. |
@@ -155,7 +155,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0310 | The customer replies 1 s after the timeout fired and moved them on. | The reply is handled at the new step or explained. | Unclear | FE:877-935 | - |
 | TC-0311 | A capture_reply step with a timeout; no reply. | The timeout branch runs. | Survives | FE:91; FE:646 | - |
 | TC-0312 | A send_form step with a timeout; the form is submitted after the timeout fired. | The run has already moved on; the submission is still saved as a response. | Survives | FE:916-922; MW:358-372 | - |
-| TC-0313 | A delay then a buttons step, landing 24 h after the customer's last message. | Validation warns. | Fails | FV (no check) | Same as TC-0298. |
+| TC-0313 | A delay then a buttons step, landing 24 h after the customer's last message. | Validation warns. | Survives (fixed B4) | FV (no check) | Same as TC-0298. |
 | TC-0314 | The customer replies during a delay. | The flow ignores it (rules may answer) and continues on time. | Survives | FE:931-935 (a delay has no reply branches) | - |
 | TC-0315 | 10,000 runs become due in the same minute (started by one campaign). | Drained at 25 per 5 s, with the lag known. | Unclear | FR:15-16 (25 per tick, ~300/min) | Monitor the lag; raise the batch size. |
 | TC-0316 | Two delays back to back (5 min, then 5 min). | The second delay is set when the first ends; total ~10 min. | Survives | FE:625-631 on the runner path; FR:65 (finalize stores the new due_at) | - |
@@ -201,7 +201,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0341 | The contact is deleted during a 1-day delay. | The run is removed and nothing is sent. | Survives | M023:97 cascade; FR:56-61 | - |
 | TC-0342 | Two contacts are merged, and the dropped duplicate held the active run. | The run moves to the kept contact, or ends with a record. | Fails | CM:40-48 (contact_flow_state not moved) -> cascade delete, no event | Move it, or cancel it with an event. |
 | TC-0343 | Two contacts are merged, and the dropped duplicate was in a follow-up sequence. | The enrolment moves to the kept contact. | Fails | CM:40-48; M136:50 cascade | Move enrolments (skip clashes). |
-| TC-0344 | The contact is blocked during a delay, and then the delay ends. | The run is cancelled with no send attempt. | Unclear | FE:589 (no blocked check; Meta's response unknown) | Check whatsapp_blocked_at and cancel. |
+| TC-0344 | The contact is blocked during a delay, and then the delay ends. | The run is cancelled with no send attempt. | Survives (fixed A5) | FE:589 (no blocked check; Meta's response unknown) | Check whatsapp_blocked_at and cancel. |
 | TC-0345 | The contact sends STOP during a 2-hour delay that leads to a text. | No further messages. | Survives (fixed A1) | MS:184-192 (opt-out only checked for templates); no run cancel | Cancel runs on opt-out; block free-form flow sends to opted-out contacts. |
 | TC-0346 | An opted-out contact reaches a Marketing send_template step. | Refused; the run stalls with a reason. | Survives | MS:112-121 | - |
 | TC-0347 | A set_opt_in (opted in) step runs on an opted-out contact. | It stalls and the opt-out is kept. | Survives | FE:251-268 | - |
@@ -265,7 +265,7 @@ Judged by reading the code only (2026-12-23). Nothing was run.
 | TC-0390 | Activating with a retired form. | Refused. | Survives | FV:259-261 | - |
 | TC-0391 | Activating with a send_media step that has no file URL. | Refused. | Survives | FV:100 (send_media_invalid) | - |
 | TC-0392 | Activating with steps that can't be reached from the first step. | Advice shown (not blocking). | Fails | FV:174-322 (no reachability check) | Add reachability advice. |
-| TC-0393 | Activating with a template step whose `{{params}}` have no mapping. | Refused. | Fails | FV:224-237 (name and status only); FE:412-416 | Check that every parameter is mapped. |
+| TC-0393 | Activating with a template step whose `{{params}}` have no mapping. | Refused. | Survives (fixed A4) | FV:224-237 (name and status only); FE:412-416 | Check that every parameter is mapped. |
 | TC-0394 | Activating a flow that nothing starts (no rule points at it). | Advice: "nothing starts this". | Fails | backend map item 14; AF:188-200 | Add an advice issue. |
 | TC-0395 | Activating with a buttons step that has no outgoing edges and no timeout. | Warned: "people will wait here forever". | Fails | FV:196-211 (only fires when buttons exist unrouted) | Flag a waiting step with no exit. |
 | TC-0396 | Activating a cycle of automatic steps (a send_text loop). | Refused. | Fails | FV (no cycle check) | See TC-0277. |

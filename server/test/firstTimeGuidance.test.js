@@ -127,7 +127,8 @@ test('AC1: an Agent gets no checklist and the server refuses them the setup stat
   await page.goto(`${BASE}/marketing/accept-team-invite.html?token=${invite}`);
   await page.fill('#new-password', PASSWORD);
   await page.click('#invite-submit');
-  await page.waitForURL(/index\.html/, { timeout: 8000 });
+  await page.click('#invite-success a'); // the page shows a success card instead of redirecting
+  await page.waitForURL(/\/app/, { timeout: 8000 });
   await page.waitForTimeout(1500);
   await page.evaluate(() => { location.hash = 'home'; });
   await page.waitForSelector('#home-attention > *');

@@ -18,6 +18,7 @@ const {
 } = require('../utils/validate');
 const { requireRole } = require('../middleware/requireRole');
 const { parseContactsCsv, withIndiaCode, previewCsv } = require('../utils/csvContacts');
+const { uploadToCsvText } = require('../utils/spreadsheetText');
 
 // Typed numbers get the 91 WhatsApp sends (build-docs/features/phone-duplicates.md).
 // Only "digits only" is enforced here, as before this feature; a 10-15 digit
@@ -111,9 +112,9 @@ router.post('/', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (r
 // field). Saves nothing.
 router.post('/import/preview', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.single('file'), asyncHandler(async (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV.' });
+    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV or Excel (.xlsx) file.' });
   }
-  const preview = previewCsv(req.file.buffer.toString('utf8'));
+  const preview = previewCsv(uploadToCsvText(req.file.buffer));
   if (!preview.columns.length) return res.status(400).json({ error: 'The file is empty.' });
   const attributes = await contactAttributesRepo.list(req.db, req.clientId);
   const byName = new Map(attributes.map((a) => [a.name.toLowerCase(), a]));
@@ -126,7 +127,7 @@ router.post('/import/preview', requireRole('Admin', 'Manager', 'Agent'), uploadC
 
 router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.single('file'), asyncHandler(async (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV.' });
+    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV or Excel (.xlsx) file.' });
   }
 
   const optInConfirmed = req.body.optInConfirmed === 'true';
@@ -185,7 +186,7 @@ router.post('/import', requireRole('Admin', 'Manager', 'Agent'), uploadCsv.singl
     }
   }
 
-  const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'), { includeTags: true, includeOptIn, mapping });
+  const { validRows, errors, codeAdded } = parseContactsCsv(uploadToCsvText(req.file.buffer), { includeTags: true, includeOptIn, mapping });
   const imported = await contactsRepo.importFromRows(req.db, req.clientId, validRows, { replaceNames: updateExisting });
 
   const contactIdByPhone = Object.fromEntries(imported.map((c) => [c.phone, c.id]));

@@ -10,6 +10,7 @@ const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
 const { validateContactAttributeValue } = require('../utils/validate');
 const { checkConditionConfig } = require('../utils/flowCondition');
+const flowFiles = require('./flowFiles');
 const { checkMediaConfig, checkListConfig, checkRandomizerConfig, checkNotifyConfig } = require('../utils/flowSteps');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
@@ -17,6 +18,51 @@ const sequencesRepo = require('../repositories/sequencesRepo');
 const { checkHttpConfig } = require('../utils/flowHttp');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
+const { unknownVariables, variablesIn, keyOf, BUILT_IN } = require('../utils/renderVariables');
+const { unmappedParams } = require('../utils/templateParamMapping');
+
+// Every text a step sends or saves that can hold {{variables}} (fix plan A4). Button names
+// and the text for asking again are filled in on Instagram only; WhatsApp sends them as typed.
+function variableTexts(node, channel) {
+  const c = node.config || {};
+  if (node.type === 'notify_team') return [c.message];
+  if (node.type === 'send_media') return [c.caption];
+  if (node.type === 'action') return c.kind === 'set_field' ? [c.value] : [];
+  if (channel !== 'instagram') return [c.body];
+  const titles = node.type === 'send_interactive_buttons' && Array.isArray(c.buttons) ? c.buttons.map((b) => b?.title) : [];
+  return [c.body, c.retry_body, ...titles];
+}
+
+// null, or the message about {{names}} that are neither built in nor a contact field.
+function unknownVariableProblem(texts, fieldNames) {
+  const unknown = [...new Set(texts.flatMap((text) => unknownVariables(text, fieldNames)))];
+  return unknown.length ? `{{${unknown.join('}}, {{')}}} is not a contact field. Use {{customer_name}}, {{customer_phone}} or the name of a contact field.` : null;
+}
+
+// {{names}} that are not built in and not a contact field; and a variable
+// saved into a number / yes-no / date field that isn't a field of that type.
+// The field list is read only when a name isn't built in.
+async function variableIssues(db, clientId, node, texts, attributeList) {
+  const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
+  const out = [];
+  const keys = texts.flatMap(variablesIn);
+  const custom = keys.some((k) => !BUILT_IN.includes(k));
+  const attributes = custom ? await attributeList() : [];
+  const unknown = unknownVariableProblem(texts, attributes.map((a) => a.name));
+  if (unknown) out.push(issue('unknown_variable', unknown));
+  const c = node.config || {};
+  if (node.type === 'action' && c.kind === 'set_field' && variablesIn(c.value).length && c.attribute_id) {
+    const target = await contactAttributesRepo.findById(db, clientId, c.attribute_id);
+    if (target && target.type !== 'text') {
+      const byKey = new Map(attributes.map((a) => [keyOf(a.name), a]));
+      const only = String(c.value).trim().match(/^\{\{[^{}]*\}\}$/) ? byKey.get(variablesIn(c.value)[0]) : null;
+      if (!only || only.type !== target.type) {
+        out.push(issue('action_value_variable_type', `"${target.name}" holds a ${target.type}; fill it only from another ${target.type} field.`));
+      }
+    }
+  }
+  return out;
+}
 
 // Deliberately NOT flagged: send_text/send_template/action nodes with zero
 // outgoing edges. flowEngine.js's runToRest treats that as a legitimate,
@@ -97,7 +143,10 @@ async function moreStepIssues(db, clientId, node, outgoing, flowId, channel = 'w
   const c = node.config || {};
   const issue = (code, message) => ({ nodeId: node.id, edgeId: null, code, message });
   const all = (code, problems) => problems.map((m) => issue(code, m));
-  if (node.type === 'send_media') return all('send_media_invalid', checkMediaConfig(c));
+  if (node.type === 'send_media') {
+    const problem = c.file_id ? await flowFiles.fileProblem(db, clientId, c) : null;
+    return all('send_media_invalid', [...checkMediaConfig(c), ...(problem ? [problem] : [])]);
+  }
   if (node.type === 'send_list') return all('send_list_invalid', checkListConfig(c));
   if (node.type === 'notify_team') {
     const out = all('notify_team_invalid', checkNotifyConfig(c));
@@ -174,6 +223,8 @@ async function aiStepIssues(db, clientId, node, outgoing) {
 async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
   const issues = [];
   let lookups = null; // tags + contact fields, loaded once if a condition needs them
+  let attributes = null;
+  const attributeList = async () => (attributes ??= await contactAttributesRepo.list(db, clientId));
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
   const edgesByFromNode = new Map();
   for (const edge of edges) {
@@ -221,22 +272,25 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
       });
     }
 
-    if (node.type === 'send_template') {
-      const templateName = node.config?.templateName;
-      if (!templateName) {
-        issues.push({ nodeId: node.id, edgeId: null, code: 'template_missing', message: 'No template selected for this node.' });
-      } else {
-        const template = await messageTemplatesRepo.findByNameAndClient(db, clientId, templateName);
-        if (!template) {
-          issues.push({ nodeId: node.id, edgeId: null, code: 'template_not_found', message: `Template "${templateName}" no longer exists.` });
-        } else if (template.status !== 'approved') {
-          issues.push({
-            nodeId: node.id, edgeId: null, code: 'template_not_approved',
-            message: `Template "${templateName}" is ${template.status}, not approved - Meta will reject sends using it.`,
-          });
-        }
-      }
-    }
+    // A template, and a free-form step's 24-hour fallback template (B4),
+    // get the same checks; the fallback's codes start with window_.
+    const templateChecks = async (config, prefix, label) => {
+      const templateName = config?.templateName;
+      const push = (code, message) => issues.push({ nodeId: node.id, edgeId: null, code: prefix + code, message });
+      if (!templateName) return push('template_missing', 'No template selected for this node.');
+      const template = await messageTemplatesRepo.findByNameAndClient(db, clientId, templateName);
+      if (!template) return push('template_not_found', `${label} "${templateName}" no longer exists.`);
+      if (template.status !== 'approved') push('template_not_approved', `${label} "${templateName}" is ${template.status}, not approved - Meta will reject sends using it.`);
+      // Also after the template is edited to add a variable (A4).
+      const missing = unmappedParams(template, config.paramMappings);
+      if (missing.length) push('template_param_unmapped', `Choose a value for {{${missing.join('}}, {{')}}} in template "${templateName}".`);
+      const byField = Object.entries(config.paramMappings || {}).filter(([, m]) => m?.source === 'contact_attribute' && m.attributeId);
+      const fieldIds = byField.length ? new Set((await attributeList()).map((a) => a.id)) : null;
+      const gone = byField.filter(([, m]) => !fieldIds.has(m.attributeId)).map(([n]) => n);
+      if (gone.length) push('template_param_field_missing', `The contact field used for {{${gone.join('}}, {{')}}} no longer exists.`);
+    };
+    if (node.type === 'send_template') await templateChecks(node.config, '', 'Template');
+    if (node.config?.window_template && channel !== 'instagram') await templateChecks(node.config.window_template, 'window_', 'The 24-hour fallback template');
 
     // capture_reply always needs somewhere to go - unlike
     // send_interactive_buttons, it has nothing structurally interesting to
@@ -262,6 +316,8 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
     }
 
     if (node.type === 'action') issues.push(...(await actionIssues(db, clientId, node)));
+    const texts = variableTexts(node, channel);
+    if (texts.some((text) => variablesIn(text).length)) issues.push(...(await variableIssues(db, clientId, node, texts, attributeList)));
     if (node.type === 'ai_step' && channel !== 'instagram') issues.push(...(await aiStepIssues(db, clientId, node, outgoing)));
     issues.push(...(await moreStepIssues(db, clientId, node, outgoing, node.flow_id, channel)));
     issues.push(...channelIssues(node, channel));
@@ -316,7 +372,45 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
     }
   }
 
+  if (channel !== 'instagram') issues.push(...(await windowIssues(db, clientId, nodes, nodeById, edgesByFromNode)));
   return issues;
 }
 
-module.exports = { validateFlow, NOT_ON_INSTAGRAM };
+// The 24-hour window (B4). A wait over 23 hours (a delay, or a reply step's
+// timeout branch) closes it, so the next free-form step on that path cannot
+// send unless it has a fallback template (a form: its own "Send anytime"
+// template). Steps that send nothing are walked through.
+const WINDOW_MINUTES = 23 * 60;
+const FREE_FORM = new Set(['send_text', 'send_media', 'send_interactive_buttons', 'send_list', 'capture_reply', 'send_form']);
+const PASS_THROUGH = new Set(['action', 'condition', 'randomizer', 'http_request', 'notify_team', 'delay']);
+async function windowIssues(db, clientId, nodes, nodeById, edgesByFromNode) {
+  const issues = [];
+  const flagged = new Set();
+  for (const wait of nodes) {
+    const branch = wait.type === 'delay' ? (Number(wait.config?.duration_minutes) > WINDOW_MINUTES && 'always')
+      : Number(wait.config?.timeout_minutes) > WINDOW_MINUTES && 'timeout';
+    if (!branch) continue;
+    const queue = (edgesByFromNode.get(wait.id) || []).filter((e) => e.condition_type === branch).map((e) => e.to_node_id);
+    const seen = new Set();
+    while (queue.length) {
+      const node = nodeById.get(queue.shift());
+      if (!node || seen.has(node.id)) continue;
+      seen.add(node.id);
+      if (FREE_FORM.has(node.type)) {
+        if (flagged.has(node.id) || node.config?.window_template?.templateName) continue;
+        const form = node.type === 'send_form' && node.config?.form_id ? await whatsappFlowsRepo.findById(db, clientId, node.config.form_id) : null;
+        if (form?.template_name) continue;
+        flagged.add(node.id);
+        issues.push({
+          nodeId: node.id, edgeId: null, code: 'window_closed_after_wait',
+          message: 'A wait of more than 23 hours comes before this step, so the 24-hour window will have closed and it cannot be sent. Choose a template to send instead, or shorten the wait.',
+        });
+      } else if (PASS_THROUGH.has(node.type) && node.config?.kind !== 'human_handoff') {
+        for (const e of edgesByFromNode.get(node.id) || []) queue.push(e.to_node_id);
+      }
+    }
+  }
+  return issues;
+}
+
+module.exports = { validateFlow, unknownVariableProblem, NOT_ON_INSTAGRAM };

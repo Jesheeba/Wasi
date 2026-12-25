@@ -3,9 +3,10 @@ const broadcastsRepo = require('../repositories/broadcastsRepo');
 const broadcastRecipientsRepo = require('../repositories/broadcastRecipientsRepo');
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const contactSegmentsRepo = require('../repositories/contactSegmentsRepo');
+const contactListsRepo = require('../repositories/contactListsRepo');
 const marketingConsentRepo = require('../repositories/marketingConsentRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { uuid, broadcastCreateSchema, broadcastAudiencePreviewSchema } = require('../utils/validate');
+const { uuid, broadcastCreateSchema, broadcastAudiencePreviewSchema, broadcastFollowUpSchema } = require('../utils/validate');
 const { recipientRisk } = require('../utils/recipientRisk');
 const { requiredParamNames } = require('../utils/templateParamMapping');
 const { requireRole } = require('../middleware/requireRole');
@@ -329,6 +330,38 @@ router.get('/:id/recipients/export', requireRole('Admin', 'Manager'), asyncHandl
 // 'pending' forever would be worse). Matches the reference spec's own
 // described mechanism (§10.1: "the worker checks the campaign status flag
 // ... before executing each contact batch").
+// Follow-up (campaign-follow-up.md): how many people read it without
+// replying, replied, tapped a button, and so on - and a contact list of any
+// one group. The list then goes through the normal New Campaign wizard, so
+// recipient review, consent, limits and pacing all apply; nothing is sent here.
+const FOLLOW_UP_LABELS = {
+  read_no_reply: 'read, no reply', not_seen: 'not seen', replied: 'replied', tapped: 'tapped a button', failed: 'not reached',
+};
+async function quickReplyTexts(req, broadcast) {
+  const template = await messageTemplatesRepo.findByNameAndClient(req.db, req.clientId, broadcast.template_name);
+  return (template?.buttons || []).filter((b) => b.type === 'QUICK_REPLY' && b.text).map((b) => b.text);
+}
+
+router.get('/:id/follow-up', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
+  const broadcast = await broadcastsRepo.findById(req.db, req.clientId, uuid.parse(req.params.id));
+  if (!broadcast) return res.status(404).json({ error: 'Not found' });
+  const buttons = await quickReplyTexts(req, broadcast);
+  res.json({ counts: await broadcastRecipientsRepo.followUpCounts(req.db, req.clientId, broadcast.id, buttons), hasButtons: buttons.length > 0 });
+}));
+
+router.post('/:id/follow-up', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
+  const { outcome } = broadcastFollowUpSchema.parse(req.body);
+  const broadcast = await broadcastsRepo.findById(req.db, req.clientId, uuid.parse(req.params.id));
+  if (!broadcast) return res.status(404).json({ error: 'Not found' });
+  const buttons = await quickReplyTexts(req, broadcast);
+  const counts = await broadcastRecipientsRepo.followUpCounts(req.db, req.clientId, broadcast.id, buttons);
+  if (!counts[outcome]) return res.status(400).json({ error: 'Nobody is in this group now, so there is no one to follow up with.' });
+  const at = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const list = await contactListsRepo.create(req.db, req.clientId, { name: `${broadcast.title} - ${FOLLOW_UP_LABELS[outcome]} (${at})`, source: 'manual' });
+  const count = await broadcastRecipientsRepo.addFollowUpToList(req.db, req.clientId, broadcast.id, buttons, outcome, list.id);
+  res.status(201).json({ list, count });
+}));
+
 router.post('/:id/pause', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const broadcast = await broadcastsRepo.findById(req.db, req.clientId, req.params.id);

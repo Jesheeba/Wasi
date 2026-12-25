@@ -4,10 +4,22 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
-## In progress 2026-12-25 - Public website redesign (approved 2026-12-25)
-- Design doc: [website-redesign](features/website-redesign.md). Branch `feat/website-redesign`, not on master, not deployed.
-- Step 1 was shown and rejected as too basic ("30%"). The whole homepage was rebuilt with a real-time 3D opening. **Other pages wait for the owner's approval of the look.**
-- Version 3 (content for shop owners, ideas from 12 providers) is built and tested; waiting for the owner's approval of the look.
+## Built 2026-12-25 - Public website redesign (approved, on master, not deployed)
+- Design doc: [website-redesign](features/website-redesign.md). Homepage, signup, API reference, blog, templates, legal and account pages.
+- Before going live: the owner answers D1-D4 and the "Ask us" number.
+
+## In progress - Small gaps against other WhatsApp platforms (approved 2026-12-25)
+1. [excel-import](features/excel-import.md): built.
+2. [campaign-follow-up](features/campaign-follow-up.md): built. Follow up with people who read, replied, tapped or were missed.
+3. [quality-alerts](features/quality-alerts.md): built. Tell the client when Meta lowers their number's quality.
+- All three live since 2026-12-25 (a633ca6).
+- [share-new-chats](features/share-new-chats.md): plan written, waiting for the owner. No client has two agents yet, so Google Sheets first is recommended.
+- [google-sheets](features/google-sheets.md): plan written, waiting for the owner. New enquiries, leads and form answers become rows in a sheet Wasi creates.
+- After these, each with its own plan and approval. Medium: share new chats out automatically, Google Sheets, HubSpot/Zoho. Large: Shopify orders, several numbers per account.
+
+## In progress - Instagram flow builder (approved 2026-12-25)
+- Step 1, safety and reliability, built 2026-12-25: [instagram-safety](features/instagram-safety.md). Next: engine, quick setup, builder, history.
+- Step 2, drafts, "Go live" and the engine, built 2026-12-25: [instagram-automation-engine](features/instagram-automation-engine.md). Next: list, quick setup, preview.
 
 ## Built 2026-12-25 - Partner API: connected Pages and past leads (approved 2026-12-25)
 - Design doc: [partner-lead-pages](features/partner-lead-pages.md).

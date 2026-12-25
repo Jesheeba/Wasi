@@ -10,6 +10,7 @@ const contactListsRepo = require('../repositories/contactListsRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { uuid, contactListCreateSchema } = require('../utils/validate');
 const { parseContactsCsv } = require('../utils/csvContacts');
+const { uploadToCsvText } = require('../utils/spreadsheetText');
 const { requireRole } = require('../middleware/requireRole');
 
 const router = Router();
@@ -45,10 +46,10 @@ router.post('/:id/import', requireRole('Admin', 'Manager'), uploadCsv.single('fi
   if (!list) return res.status(404).json({ error: 'Not found' });
 
   if (!req.file) {
-    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV.' });
+    return res.status(400).json({ error: 'No file uploaded - expected a "file" field containing a CSV or Excel (.xlsx) file.' });
   }
 
-  const { validRows, errors, codeAdded } = parseContactsCsv(req.file.buffer.toString('utf8'));
+  const { validRows, errors, codeAdded } = parseContactsCsv(uploadToCsvText(req.file.buffer));
   const added = await contactListsRepo.addMembersFromRows(req.db, req.clientId, id, validRows);
 
   // Same reasoning as contacts.js's import route: a header-level

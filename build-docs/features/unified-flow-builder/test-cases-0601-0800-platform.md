@@ -31,28 +31,28 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 
 | ID | Scenario | Expected | Today | Evidence | Fix needed |
 |---|---|---|---|---|---|
-| TC-0601 | Buttons -> Wait 25h -> Send text. | Template fallback, or end + flag team. | Fails | MS:182-186, FE:590-599 | Per-step fallback template; else end run + set needs-person. |
-| TC-0602 | Buttons step, 30h timeout branch sends text. | Same as 0601. | Fails | FE:728-757, MS:182 | Same; Checks warns on timeout > 24h with free-form next. |
+| TC-0601 | Buttons -> Wait 25h -> Send text. | Template fallback, or end + flag team. | Survives (fixed B4) | MS:182-186, FE:590-599 | Per-step fallback template; else end run + set needs-person. |
+| TC-0602 | Buttons step, 30h timeout branch sends text. | Same as 0601. | Survives (fixed B4) | FE:728-757, MS:182 | Same; Checks warns on timeout > 24h with free-form next. |
 | TC-0603 | Wait 23h59m then Send text. | Sent. | Survives | MS:46-50 | - |
 | TC-0604 | Wait 25h then approved utility template. | Sent. | Survives | MS:189-199 | - |
 | TC-0605 | Wait 25h then Send form with "send anytime" template. | Template version sent. | Survives | FS:22-37 | - |
-| TC-0606 | Wait 25h then Send form, no template on the form. | Clear stop, team told. | Fails | FS:32-33, FE:594-599 | Flag needs-person on stall; Checks warns at Go live. |
-| TC-0607 | Wait 25h then Send media. | Fallback or flag. | Fails | MS:182 | As 0601. |
-| TC-0608 | Wait 25h then Send list. | Fallback or flag. | Fails | MS:182 | As 0601. |
-| TC-0609 | Wait 25h then Ask a question (capture_reply). | Fallback or flag. | Fails | FE:362-366, MS:182 | As 0601. |
+| TC-0606 | Wait 25h then Send form, no template on the form. | Clear stop, team told. | Survives (fixed B4) | FS:32-33, FE:594-599 | Flag needs-person on stall; Checks warns at Go live. |
+| TC-0607 | Wait 25h then Send media. | Fallback or flag. | Survives (fixed B4) | MS:182 | As 0601. |
+| TC-0608 | Wait 25h then Send list. | Fallback or flag. | Survives (fixed B4) | MS:182 | As 0601. |
+| TC-0609 | Wait 25h then Ask a question (capture_reply). | Fallback or flag. | Survives (fixed B4) | FE:362-366, MS:182 | As 0601. |
 | TC-0610 | Run stalled on window; customer writes next day with a keyword. | Fresh run starts. | Survives | CFS:16-22 (stalled not active) | - |
 | TC-0611 | Customer replies at 23h59m55s; flow sends 10s later. | Window reopened, sent. | Survives | CH:398-400 | - |
 | TC-0612 | Our check passes, Meta says window closed (131047, clock skew). | Stops, reason kept. | Survives (stall) | MS:420-432 | - |
 | TC-0613 | Staff reply in inbox does not extend the window. | Window from customer only. | Survives | CH:398-400 | - |
 | TC-0614 | Owner echo from phone must not reopen the window. | Unchanged last_inbound_at. | Survives | CH:450-461 | - |
-| TC-0615 | Customer calls (missed); flow then sends free text. | Only if Meta counts calls as opening the window. | Unclear | CH:343-351 | Confirm Meta rule; else stop bumping last_inbound_at on calls. |
-| TC-0616 | Only a reaction after 23h, flow sends text at 25h. | Window per Meta rule for reactions. | Unclear | MW:245-248 (reaction skips insert) | Confirm Meta rule. |
+| TC-0615 | Customer calls (missed); flow then sends free text. | Only if Meta counts calls as opening the window. | Survives (fixed B4) | CH:343-351 | Confirm Meta rule; else stop bumping last_inbound_at on calls. |
+| TC-0616 | Only a reaction after 23h, flow sends text at 25h. | Window per Meta rule for reactions. | Survives (B4: Meta names only messages and calls) | MW:245-248 (reaction skips insert) | Confirm Meta rule. |
 | TC-0617 | New-chat trigger (request_welcome) then text step. | Sent (window open). | Survives | MW:272-273, CH:398 | - |
-| TC-0618 | Builder saves a path Wait 2 days -> text with no warning. | Warning before Go live. | Fails | flowValidation has no window check (design doc "24h-window path check" new) | Build flowChecks 24h path advice. |
+| TC-0618 | Builder saves a path Wait 2 days -> text with no warning. | Warning before Go live. | Survives (fixed B4) | flowValidation has no window check (design doc "24h-window path check" new) | Build flowChecks 24h path advice. |
 | TC-0619 | Message in retry queue while window closes (~70 min). | Fails cleanly. | Survives | MRR:31-57 | - |
 | TC-0620 | Sequence step after window. | Template only, sent. | Survives | SR:72-101 | - |
 | TC-0621 | Customer replies while flowRunner holds the run ('processing') on a Wait. | Recorded, not lost. | Survives | CFS:16-22, FE:175-187 | - |
-| TC-0622 | Any window stall. | Visible in inbox. | Fails | FE:594-599 (flow_events only) | Set ai_handover_reason on stall. |
+| TC-0622 | Any window stall. | Visible in inbox. | Survives (fixed B3) | FE:594-599 (flow_events only) | Set ai_handover_reason on stall. |
 
 ### B. Meta errors on send
 
@@ -67,7 +67,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0629 | Same with async 131026 undeliverable. | Same. | Fails | MW:619-625 | Same. |
 | TC-0630 | Sync 131047 on a text step. | Stops with reason. | Survives (stall) | MS:420-432 | - |
 | TC-0631 | 131051 unsupported type. | Stops. | Survives (stall) | FE:594-599 | - |
-| TC-0632 | Template with `{{vars}}` from contact fields sends blank -> 132000. | Real values sent. | Fails | FE:438-441 | Pass attribute values; editor variable mapping (bugs 1-2). |
+| TC-0632 | Template with `{{vars}}` from contact fields sends blank -> 132000. | Real values sent. | Survives (fixed A4) | FE:438-441 | Pass attribute values; editor variable mapping (bugs 1-2). |
 | TC-0633 | 132001 template missing on Meta, row local. | Stops. | Survives (stall) | FE:594-599 | - |
 | TC-0634 | Template paused (132015). | Refused before send. | Survives | MS:82-104 | - |
 | TC-0635 | Template disabled (132016). | Refused before send. | Survives | MS:82-104 | - |
@@ -171,7 +171,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0713 | Notify team step can't email. | Run continues. | Survives | FE:334-356 | - |
 | TC-0714 | Agent retries a failed flow text. | Allowed in window. | Survives | MS:461-530 | - |
 | TC-0715 | Flow deleted while contacts are mid-run. | Runs removed, no crash. | Survives | db/migrations/023_automation_flows.js:97 (cascade) | - |
-| TC-0716 | Agent blocks contact mid-flow. | Run ends. | Unclear | CHR:350-360 | End run on block. |
+| TC-0716 | Agent blocks contact mid-flow. | Run ends. | Survives (fixed A5) | CHR:350-360 | End run on block. |
 | TC-0717 | Contact deleted mid-flow. | Run cancelled. | Survives | FR:55-61 | - |
 | TC-0718 | Contact deleted during webhook processing. | No crash. | Unclear | MW:228-354 | - |
 | TC-0719 | Keyword rule's text reply fails (WABA disconnected). | Ingestion and forwarding continue. | Survives | AE:126-131 | - |
@@ -194,7 +194,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0731 | STOP write fails twice. | Durable + alert. | Survives | CR recordOptOutDurable | - |
 | TC-0732 | Opt-out via Meta user_preferences mid-flow. | Recorded. | Fails | MW (no handler) | Build user_preferences handler. |
 | TC-0733 | Campaign hits opted-out contact in a flow. | Skipped. | Survives | BR:191 | - |
-| TC-0734 | Business-blocked contact reached by flow/sequence/campaign. | Skipped. | Fails | only CHR:356 reads whatsapp_blocked_at | Check block in send path. |
+| TC-0734 | Business-blocked contact reached by flow/sequence/campaign. | Skipped. | Survives (fixed A5) | only CHR:356 reads whatsapp_blocked_at | Check block in send path. |
 | TC-0735 | "yes"/"cancel" typed mid-flow. | No consent change. | Survives | utils/optOutKeywords.js | - |
 | TC-0736 | Tamil STOP word mid-flow. | Run ends. | Survives (fixed A1) | as 0720 | As 0720. |
 | TC-0737 | Hub API send with optIn during a flow. | Recorded. | Survives | services/hubApiConsent.js | - |
@@ -242,7 +242,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0764 | Hub API text send while flow waits. | Sent. | Survives | MS:174 | - |
 | TC-0765 | Hub API template quick reply tapped mid-flow. | Routed to sender. | Unclear | FE:145-151 | Route by context id. |
 | TC-0766 | Partner CRM needs flow's outbound text. | Forwarded. | Fails | WE:1 (no message.sent) | Add message.sent event. |
-| TC-0767 | Partner needs to know a run stalled. | Event or API. | Fails | WE:1 | Add flow event. |
+| TC-0767 | Partner needs to know a run stalled. | Event or API. | Survives (fixed B3) | WE:1 | Add flow event. |
 | TC-0768 | Forward target down. | Backoff; flow fine. | Survives | FWR:60-75 | - |
 | TC-0769 | Customer reply to flow forwarded with ids. | Yes. | Survives | MW:552-560 | - |
 | TC-0770 | Hub API archives flow mid-run. | People finish. | Survives | design doc "Paused" | - |
@@ -290,7 +290,7 @@ and has no expiry; (2) free-form steps have no fallback when the 24h window has 
 | TC-0797 | Check step on time of day. | Client time zone. | Survives | utils/flowCondition.js:11 | - |
 | TC-0798 | Wait crossing midnight. | Exact minutes. | Survives | FE:640-643 | - |
 | TC-0799 | Server restart during a Wait. | Resumes. | Survives | CFS:67-80 | - |
-| TC-0800 | Customer calls back after a window stall. | Sensible restart. | Unclear | CH:343-351 | - |
+| TC-0800 | Customer calls back after a window stall. | Sensible restart. | Survives (fixed B4) | CH:343-351 | - |
 
 ## Summary
 

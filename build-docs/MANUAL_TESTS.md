@@ -18,6 +18,41 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 99. Number quality alerts (after deploy, no migration)
+1. About 4 hours after the deploy, open admin > Clients > a connected client: the quality rating should match WhatsApp Manager for that number.
+2. Any client whose number is Medium or Low in WhatsApp Manager sees the notice at the top of the CRM.
+
+## 98. Campaign follow-up (after deploy, no migration)
+1. Demo account, Campaigns > View on an old campaign: "Follow up with people who" lists groups with numbers.
+2. Choose one, Create follow-up campaign: New Campaign opens with the list chosen. In Review, check the names. Close without launching, or launch only if the list is 9092766740 alone.
+
+## 97. Excel upload (after deploy, no migration)
+1. Demo account, Contacts > Import contacts: choose an Excel file (.xlsx) with Name and Phone columns. The window lists the columns with examples. Import, and check the names and numbers.
+2. Campaigns > New Campaign > contact list: upload the same file. Close without launching.
+
+## 96. Instagram engine under the new automations (migration 166 first, then deploy)
+1. An Instagram rule and an older Instagram flow you already use: comment the word from another account. The answer is the same as before.
+2. Instagram > Settings: your hourly and daily limits are the ones you had (30 and 200 if you never changed them).
+3. The new screens are not there yet; they get their own test.
+
+Status: waiting for the owner
+
+## 95. Paragraphs (after deploy, no migration)
+1. Flow > Send Media: paste a text with blank lines in Caption. The box shows them. Send the keyword from 9092766740: the caption arrives with the same spacing.
+2. Chat: type a line, Shift + Enter twice, another line, Enter. The phone and Wasi both show the blank line.
+
+## 94. Upload a file in a flow (after deploy, no migration)
+1. Automation > Flows > a flow > Visual Editor > Send Media > Upload file: pick a PDF. Its name shows and the red message goes away.
+2. Connect it after a Send Text step, set a keyword, activate.
+3. From 9092766740 send the keyword: the text and then the PDF arrive, with the right name, and the PDF opens.
+
+## 93. Instagram safety (migration 164 first, then deploy)
+Use a second Instagram account and a rule on a test keyword.
+1. DM the keyword: the answer comes. DM STOP: one confirmation. DM the keyword again: nothing. DM START, then the keyword: the answer comes.
+2. DM "talk to a person": no automatic answer, and the chat shows "needs a person" in Wasi.
+3. Start a flow with two button questions; answer the first, then scroll up and tap the first question's button again: the flow does not move.
+4. Automation > Flows, open an Instagram flow and type a long button name: every letter stays, and "All changes saved" shows.
+
 ## 92. Inbox cards (after deploy, no migration)
 1. Open the chat used for #91: the photo shows by itself, click it for full size, Save works.
 2. Play the voice note and send another message from the phone while it plays: it keeps playing.
@@ -1117,7 +1152,7 @@ Account support@sirahdigital.in, your phone 9092766740.
 3. Until Meta approves, a send of that template still delivers the old text.
 4. `DELETE /api/v1/templates/{id}`: 204; it is gone from WhatsApp Manager and from Wasi's Templates page.
 
-## 93. Website redesign, look preview (branch only)
+## 100. Website redesign (after deploy, no migration)
 1. Laptop: messages fly around the headline. Scroll slowly: they form the Wasi mark, then you fly through into the product. Scroll back: it reverses.
 2. "Pause motion" stops it; press again and it continues.
 3. Each message has its own Send button and the first one pulses. Tap "What are the fees?", "Can I talk to someone?" and "STOP": phone and inbox react.

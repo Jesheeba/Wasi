@@ -183,7 +183,13 @@ test('AC3: "Ask for WhatsApp number" is Instagram only, needs a "number given" b
   const okDelay = await makeFlow(`Ok ${STAMP}`, 'instagram', [{ type: 'delay', config: { duration_minutes: 23 * 60 } }, { type: 'send_text', config: { body: 'hi' } }], [[0, 1]]);
   await activate(okDelay);
   const waLong = await makeFlow(`WA long ${STAMP}`, 'whatsapp', [{ type: 'delay', config: { duration_minutes: 3 * 24 * 60 } }, { type: 'send_text', config: { body: 'hi' } }], [[0, 1]]);
-  await activate(waLong); // WhatsApp delays are unchanged
+  // WhatsApp has no delay limit, but a text after a wait over 23 h needs a
+  // fallback template (automation-fix-plan.md B4).
+  const wr = await api(`/api/automation-flows/${waLong.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'active' }) });
+  assert.equal(wr.status, 400);
+  const waCodes = JSON.stringify(await wr.json());
+  assert.match(waCodes, /window_closed_after_wait/);
+  assert.doesNotMatch(waCodes, /instagram_delay_too_long/);
 });
 
 test('AC4: a new number creates the contact, links the chat, and later tag steps act on that contact', async () => {

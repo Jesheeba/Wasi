@@ -100,6 +100,7 @@ async function processEnrolment(row, now = new Date()) {
     const code = err instanceof MessagingError ? err.code : null;
     await sequencesRepo.markSend(pool, row.client_id, row.id, step.id, { status: 'failed', error: err.message });
     if (code === 'contact_opted_out') return stop(row, 'Contact opted out');
+    if (code === 'contact_blocked') return stop(row, 'Contact blocked');
     // Needs a person: approve the template or record consent, then resume.
     if (code === 'template_not_approved' || code === 'consent_required') return pause(row, err.message);
     const attempts = (row.attempts || 0) + 1;

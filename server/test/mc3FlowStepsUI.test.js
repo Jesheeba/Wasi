@@ -215,6 +215,6 @@ test('AC6 Visual Editor shows list option handles, randomizer path handles and t
   await frame.locator('[data-handleid="path-path_1"]').waitFor();
   await frame.locator('[data-handleid="path-path_2"]').waitFor();
   assert.equal(await frame.locator('select[aria-label="Flow to go to"]').inputValue(), target.id);
-  assert.equal(await frame.locator('input[aria-label="Message for your team"]').inputValue(), 'New lead');
+  assert.equal(await frame.locator('textarea[aria-label="Message for your team"]').inputValue(), 'New lead');
   await ctx.close();
 });

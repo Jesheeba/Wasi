@@ -19,13 +19,29 @@ const { isEdgeTypeLegalForNode } = require('../services/flowEngine');
 const { validateFlow, NOT_ON_INSTAGRAM } = require('../services/flowValidation');
 const { sealHeaders, maskNode } = require('../utils/flowHttp');
 const { requireRole } = require('../middleware/requireRole');
+const flowFiles = require('../services/flowFiles');
 
 const router = Router();
 
 router.use(requireRole('Admin', 'Manager'));
 
+// Instagram rules (ig_rules) that start a flow, by flow id. The editor and the
+// flow list show them, and they are deleted with the flow (migration 137).
+async function instagramRulesByFlow(req, flowId = null) {
+  const { rows } = await req.db.query(
+    `select flow_id, id, name, applies_to, keywords, enabled from ig_rules
+     where client_id = $1 and flow_id is not null and ($2::uuid is null or flow_id = $2) order by priority desc, created_at`,
+    [req.clientId, flowId]
+  );
+  const byFlow = {};
+  for (const { flow_id: id, ...rule } of rows) (byFlow[id] = byFlow[id] || []).push(rule);
+  return byFlow;
+}
+
 router.get('/', asyncHandler(async (req, res) => {
-  res.json(await automationFlowsRepo.list(req.db, req.clientId));
+  const flows = await automationFlowsRepo.list(req.db, req.clientId);
+  const rules = await instagramRulesByFlow(req);
+  res.json(flows.map((f) => ({ ...f, instagram_rules: rules[f.id] || [] })));
 }));
 
 router.post('/', asyncHandler(async (req, res) => {
@@ -33,6 +49,9 @@ router.post('/', asyncHandler(async (req, res) => {
   const flow = await automationFlowsRepo.create(req.db, req.clientId, data);
   res.status(201).json(flow);
 }));
+
+// A file for a Send Media step (flow-media-upload.md).
+router.post('/files', flowFiles.parseUpload, asyncHandler(flowFiles.handleUpload));
 
 // Whether the "Describe a flow" button shows, and this month's count.
 router.get('/ai-builder', asyncHandler(async (req, res) => {
@@ -158,6 +177,12 @@ router.post('/:id/ai-change', asyncHandler(async (req, res) => {
   });
 }));
 
+// A step of the flow in the URL (and of this client), or null.
+async function stepOfFlow(req, nodeId) {
+  const node = await flowNodesRepo.findById(req.db, req.clientId, nodeId);
+  return node && !node.removed_at && node.flow_id === req.params.id.toLowerCase() ? node : null;
+}
+
 // Full graph in one call - the editor needs the flow, every node, and
 // every edge to render the step list; fetching them as three separate
 // round trips from the client would just be slower for no benefit.
@@ -172,12 +197,25 @@ router.get('/:id', asyncHandler(async (req, res) => {
   const nodes = await flowNodesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const edges = await flowEdgesRepo.listByFlowId(req.db, req.clientId, flow.id);
   const issues = await validateFlow(req.db, req.clientId, nodes, edges, flow.channel);
-  res.json({ ...flow, nodes: nodes.map(maskNode), edges, issues });
+  const rules = await instagramRulesByFlow(req, flow.id);
+  res.json({ ...flow, nodes: nodes.map(maskNode), edges, issues, instagram_rules: rules[flow.id] || [] });
 }));
 
-router.patch('/:id', asyncHandler(async (req, res) => {
+// An Instagram automation with unpublished changes is edited in one place only: publishing
+// them would silently undo an edit made here.
+const liveEdit = asyncHandler(async (req, res, next) => {
+  if (!uuid.safeParse(req.params.id).success || await automationFlowsRepo.allowLiveEdit(req.db, req.clientId, req.params.id)) return next();
+  return res.status(409).json({
+    error: 'This automation has changes that are not published yet. Open it in Instagram, Automations to publish them or throw them away first.',
+    code: 'has_unpublished_changes',
+  });
+});
+router.use(['/:id/nodes', '/:id/edges'], liveEdit);
+
+router.patch('/:id', liveEdit, asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const data = automationFlowUpdateSchema.parse(req.body);
+  if (data.entry_node_id && !(await stepOfFlow(req, data.entry_node_id))) return res.status(404).json({ error: 'Not found' });
 
   // Activation is the one transition that must not be allowed to save
   // something that's confirmed broken - draft edits and archiving are
@@ -243,10 +281,10 @@ router.patch('/:id/nodes/:nodeId', asyncHandler(async (req, res) => {
   // Webhook header values: a header sent back without a value keeps its
   // stored (encrypted) one; the browser never receives them (maskNode).
   if (data.config) {
-    const existing = await flowNodesRepo.findById(req.db, req.clientId, req.params.nodeId);
+    const existing = await stepOfFlow(req, req.params.nodeId);
     if (existing?.type === 'http_request') data.config = { ...data.config, headers: sealHeaders(data.config.headers, existing.config?.headers) };
   }
-  const node = await flowNodesRepo.update(req.db, req.clientId, req.params.nodeId, data);
+  const node = await flowNodesRepo.update(req.db, req.clientId, req.params.id, req.params.nodeId, data);
   if (!node) return res.status(404).json({ error: 'Not found' });
   res.json(maskNode(node));
 }));
@@ -257,7 +295,7 @@ router.delete('/:id/nodes/:nodeId', asyncHandler(async (req, res) => {
   // flow_edges rows referencing this node cascade-delete (migration 023:
   // both from_node_id and to_node_id are ON DELETE CASCADE) - no manual
   // edge cleanup needed here.
-  const deleted = await flowNodesRepo.remove(req.db, req.clientId, req.params.nodeId);
+  const deleted = await flowNodesRepo.remove(req.db, req.clientId, req.params.id, req.params.nodeId);
   if (!deleted) return res.status(404).json({ error: 'Not found' });
   res.status(204).send();
 }));
@@ -266,13 +304,12 @@ router.post('/:id/edges', asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const data = flowEdgeCreateSchema.parse(req.body);
 
-  const fromNode = await flowNodesRepo.findById(req.db, req.clientId, data.from_node_id);
-  if (!fromNode || fromNode.flow_id !== req.params.id) {
-    return res.status(400).json({ error: 'from_node_id must belong to this flow' });
+  const fromNode = await stepOfFlow(req, data.from_node_id);
+  if (!fromNode) {
+    return res.status(404).json({ error: 'from_node_id must belong to this flow' });
   }
-  const toNode = await flowNodesRepo.findById(req.db, req.clientId, data.to_node_id);
-  if (!toNode || toNode.flow_id !== req.params.id) {
-    return res.status(400).json({ error: 'to_node_id must belong to this flow' });
+  if (!(await stepOfFlow(req, data.to_node_id))) {
+    return res.status(404).json({ error: 'to_node_id must belong to this flow' });
   }
   // Write-time half of flowEngine.js's edge-legality guarantee (see
   // isEdgeTypeLegalForNode's comment) - reject a keyword/button_id/default
@@ -314,7 +351,7 @@ router.patch('/:id/edges/:edgeId', asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   uuid.parse(req.params.edgeId);
   const data = flowEdgeUpdateSchema.parse(req.body);
-  const edge = await flowEdgesRepo.update(req.db, req.clientId, req.params.edgeId, data);
+  const edge = await flowEdgesRepo.update(req.db, req.clientId, req.params.id, req.params.edgeId, data);
   if (!edge) return res.status(404).json({ error: 'Not found' });
   res.json(edge);
 }));
@@ -322,7 +359,7 @@ router.patch('/:id/edges/:edgeId', asyncHandler(async (req, res) => {
 router.delete('/:id/edges/:edgeId', asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   uuid.parse(req.params.edgeId);
-  const deleted = await flowEdgesRepo.remove(req.db, req.clientId, req.params.edgeId);
+  const deleted = await flowEdgesRepo.remove(req.db, req.clientId, req.params.id, req.params.edgeId);
   if (!deleted) return res.status(404).json({ error: 'Not found' });
   res.status(204).send();
 }));

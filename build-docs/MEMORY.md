@@ -21,6 +21,26 @@
 - The finished picture is in the HTML; `home.js` only adds motion. Demo data is invented and labelled.
 - Open: D1 trial, D2 "3,000 outgoing messages", D3 GST in Rs 2,999, D4 provider switching.
 
+## 2026-12-25 - Small gaps (Excel, follow-up, quality)
+- Follow-up goes through a contact list and the normal New Campaign wizard on purpose: one send path, so consent, limits and review always apply.
+- Quality ratings seen in Wasi before this change can be months old. Do not use them for any past conclusion.
+- `phone_number_quality_update` is only a "check now" signal until a live payload confirms its shape.
+
+## 2026-12-25 - Instagram automations: one stored truth
+- The live rows (`flow_nodes`, `flow_edges`, `ig_rules`) are what runs; the draft is one JSON document beside them. No second engine.
+- "New" means `automation_flows.published_at` is set. New behaviour hangs on that, so older flows never change by themselves.
+- Pausing never touches a start's own on/off (`ig_rules.enabled`); `igAutomation.enabledRules` leaves out a paused automation's starts.
+- A published step is never deleted, only marked `removed_at`; a step id never changes its type.
+
+## 2026-12-25 - Flow files share the Instagram file store
+- `ig_files` + the private bucket now also hold Send Media files (no second table). PDF limit is our storage's 25 MB, not WhatsApp's 100 MB.
+
+## 2026-12-25 - Instagram flow builder approved; step 1 is safety
+- Order: safety (this one), engine, list + quick setup + test + go live, builder, history, then the old Rules tab retires once every rule feature exists in the new screens.
+- Owner's settings: new accounts get 100 automatic replies an hour and 600 a day (existing accounts keep theirs); a silent person leaves after 7 days without any message or flag; an answer not understood is asked once more, then goes to the team (new automations only); Agents may look, not change.
+- The first message to a commenter is text only until buttons on it are tested live: Meta does not document them, and a refused message may use up the only reply.
+- STOP counts in DMs only, not in comments. It is remembered per Instagram conversation, separate from the WhatsApp opt-out.
+
 ## 2026-12-25 - Inbox cards
 - Photos load by themselves (owner wanted a good design); videos, voice and files still wait for a click. No real map tiles: privacy.
 - Owner confirmed live: photo, voice, PDF, location, contact and replies all work (MANUAL_TESTS #79, #80 steps for normal numbers, #91).
@@ -55,6 +75,22 @@
   `chatsRepo.personActed` (assign/resolve), `markAgentReplyNonFatal` (inbox reply), `insertEcho`; Instagram from the human
   send and from echoes. An Instagram echo is "a person" only if no `ig_sends.provider_id` matches it after 5 s
   (our own sends echo too). `*` skips when `humanActivity.isHumanActive`. Hand off = end of run.
+- A4: one renderer, `utils/renderVariables.js`; `flowEngine.withVariables` loads field values once per step.
+  An unknown {{name}} renders '' at run time and is a go-live issue (`unknown_variable`); "{{ }}" stays as typed.
+  {{customer_name}} with no fallback keeps the old behaviour (the phone when Meta gave no name). Template URL
+  button params are mapped as `button_<position>`; `unmappedParams` refuses a send with any parameter missing
+  (flows only; broadcasts unchanged). The visual editor has no mapping UI yet: its templates with variables are
+  blocked until the step is added again from the List view (no step editing there either).
+- A5: `sendChatMessage` refuses `contact_blocked` when `contacts.whatsapp_blocked_at` is set (one rule for every
+  sender; broadcasts skip, sequences stop, Hub API 409). Blocking from the inbox ends the run (`endForChat`,
+  reason `contact_blocked`). Only Wasi's own block sets that column; a block made in the phone app is not seen.
+- B3: every stall goes through `flowEngine.recordStall` (event + `ai_handover_reason` "Flow stopped: <reason>",
+  WhatsApp chat or Instagram conversation); flowRunner's crash catch still stalls without a flag. `rule_skipped`
+  (migration 167) when a matched rule's flow did not run. Rebuilding the event-type check must keep every value.
+- B4: `config.window_template` {templateName, paramMappings} on WhatsApp free-form steps; on `session_window_closed`
+  runSteps sends it via executeSendTemplate and completes the run (event detail `windowFallback`). Go-live check
+  follows a delay/timeout over 1380 min through non-sending steps; single waits only, not the sum of shorter ones.
+  The visual editor has no field for it yet. lastInboundAt = greatest(inbound messages, chats.last_inbound_at).
 
 ## 2026-12-23 - Customers who hide their phone number
 - WhatsApp's user ID is stored in `contacts.phone`/`chats.phone` while the number is hidden, instead of making

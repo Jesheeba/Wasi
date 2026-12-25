@@ -1,5 +1,9 @@
 # Testing
 
+## website-redesign merged with master, 2026-12-25
+- All website, signup, partner, login, blog and API docs suites pass on the merged code (158 tests).
+- Failing on master already, not from this work: `accessibility` admin Health table (light, dark); `themeAndVisualRefresh` AC4, a literal white in `index.css` `.msg-photo.is-video .msg-round-btn`.
+
 ## website-redesign inner pages, 2026-12-25
 - `innerPages.test.js` 13 new, all pass. `homeScenes` 25, seoAeo, marketingBrand, blogSite, blogChecks, publicApiDocs, designSystemPhase1, hubApiMediaMessages: pass.
 - On a private local database: googleLogin + partnerActionLinks 22, marketingBannersGroup5 + instagramPlansUI 13, partnerConnectUI 8: pass (needs `ALLOWED_ORIGINS=http://localhost:4000`).
@@ -44,6 +48,45 @@
 - Two tests corrected: the "no mixed chats" check matched the word "fees" in the greeting; the landing check raced the animation.
 - After updating to the latest master: seoAeo passes; marketingBrand and homeScenes each had one page load time out at 30 s in a parallel run, and both tests passed when repeated. Likely slow outside files (fonts, icons), not proven; step 0 self-hosts them.
 - Not tested: a real phone, Safari, Firefox, a screen reader, load time on 4G (AC2's LCP and page weight belong to step 0).
+
+## quality-alerts, 2026-12-25
+- `qualityAlerts.test.js` (5, AC1-AC5, Meta faked, browser at 1280 and 375 px). All pass.
+- Found by AC5 and fixed: the notice's advice text did not wrap and widened the page.
+- Regression, all pass (75): sendability suites (3), messagingTier, metaWebhookDispatch, metaWebhookEchoRouting. Also campaignFollowUp, oneSystem, apiV1TemplateMediaAndMessagingLimit (26), accessibility (CRM and site pages).
+- Open, not from this work: accessibility reports the admin Health page table cannot be scrolled with the keyboard (`#panel-health-monitor .table-scroll`).
+
+## campaign-follow-up, 2026-12-25
+- `campaignFollowUp.test.js` (5, AC1-AC5, browser at 1280 and 375 px). All pass; nothing sent.
+- Bug found by screenshot and fixed: the outcome bar added running totals (12 people drawn as 27). AC4 now checks its percentages.
+- Regression, all pass: broadcastDetail, broadcastPacing, campaignRecipientReview (+UI), campaignVariableCheck, contactLists, homeDashboard, oneSystem.
+- Tests changed: chatUiPass, firstTimeGuidance and homeDashboard waited for a redirect the invite page no longer does (since 99a5698).
+
+## excel-import, 2026-12-25
+- `excelImport.test.js` (7, AC1-AC5; the fixture was written by openpyxl) and `csvImportMapping` "UI Excel" (AC6). All pass, embedded Postgres.
+- Regression, all pass: contactsCsvImport, csvContacts, contactLists, phoneDuplicates, csvImportMapping, contactsSearchImportNotes, firstTimeGuidance, chatUiPass.
+
+## instagram-automation-engine, 2026-12-25
+- `igFlowEngine` (75), `igAutomationDrafts` (29). Embedded Postgres, Meta faked.
+- Independent QA: 12 findings in round 1, fixed with a test each; round 2 found one more (an automation paused while its people were being moved to another one came back), fixed with a test.
+- Known, accepted: a person who answers the old automation in the same moment a new one is refused by Instagram loses that one answer.
+- Regression: full suite. Failures that are the same without this change: `templateLanguageHardcodeFixes`, `tenantIsolation` #3, `teamInviteFallbackAndRemove`, `themeAndVisualRefresh` AC4, `settingsRedesign` webhook (expects 4 events, now 6), `chatUiPass` team member tests, `firstTimeGuidance` and `homeDashboard` Agent, `errorDialogUI` list, `adminSummaryRedesign` onboarding, `aiFlowBuilder` AC3, `chatsLastAgentReplyAt` source scan, `partnerActionLinks` AC12, `accessibility` admin pages.
+- Tests changed: `instagramSafety` rollback test rolls back newer migrations first; `instagramUI` settings expects the new default of 100 an hour.
+
+## message-paragraphs, 2026-12-25
+- `flowMediaUpload` AC3 + AC8, `inboxMessageCardsUI` last test. All pass.
+- Regression, all pass: mc3FlowSteps (+UI), automationVariables, whatsappQuickWinsUI, instagramBuilderRepairsUI, oneSystem. Test changed: `mc3FlowStepsUI` finds the team message as a textarea.
+
+## flow-media-upload, 2026-12-25
+- `flowMediaUpload.test.js` (7, AC1-AC7), storage and sends faked. All pass.
+- Regression, all pass: mc3FlowSteps (+UI), mc1FlowTagsFieldsUI, flowValidation, mc6InstagramFlows, instagramFiles, automationOptOut, automationHumanTakeover, automationBlockedAccount, hubApiMediaMessages. Also instagramSafety, automationRunSafety, automationVariables after merging.
+- Test changed: `flowSendForm` lacked the stand-in for contact field values added in automation-fix-plan A4 (failed on master before this change).
+
+## instagram-safety, 2026-12-25
+- `instagramSafety` (49), `automationRunSafety` (29, races on two connections, restarts, WhatsApp and Instagram), `instagramBuilderRepairs` (7), `instagramBuilderRepairsUI` (10). All pass, embedded Postgres, Meta faked.
+- Independent QA found six cases before release, fixed with a test each except the last: a STOP word used as a button label, a question that offers the word "agent", a restart in a team alert before the first text, a past comment held in the last moment, a lost STOP after a person replied, the last edit on closing the editor (code only).
+- Regression, all pass: every Instagram, flow, rule, sequence, AI-step, webhook, consent and Hub API automation suite, and their screens.
+- Tests changed: `mc6InstagramFlows` AC4 expects the new button payload and still taps the old one; `flowSendForm` and `templateLanguageHardcodeFixes` lacked a stand-in for a check added in automation-fix-plan A1 (failed before this change too).
+- Known, not from this change: `accessibility` admin Health (2), `themeAndVisualRefresh` AC4 (white play button on a photo, inbox cards).
 
 ## inbox-message-cards, 2026-12-25
 - `inboxMessageCardsUI.test.js` (8, AC1-AC8), looked at in light, dark and 375px. All pass.
@@ -2144,3 +2187,27 @@ Four files failed on master. No app code changed; three tests were stale.
 - Test first: against the old code 7 fail; the no-regression test passes either way.
 - `test/support/embeddedPostgres.js`: Postgres 18 `io_worker` children outlived `taskkill /t` and held the test runner's pipes, so files hung after their last test. Fixed with `io_method=sync` and destroying the child's pipes on stop; 3 runs in a row exited on their own.
 - Regression on local crm_dev, 77 files (broadcast*, sequence*, mc1-7, flowEngine*, flowValidation, consent*, instagram*, igAutomation, apiV1*, retry, suspension/unpaid, partnerPlan/Trial, renewal, aiAgent*, automation*, metaWebhook*, webhookForwarding, optIn, templateApproval, chat*, coexistence/echo, lastAgentReply, humanActivity, handover, needsPerson, whatsappCalling, productMessages, whatsappFlows): 709 tests, 707 pass. Both failures predate A3: the `chatsLastAgentReplyAt` source scan flags `services/contactMerge.js` (chat merge keeps the later value, since 1528e94), and `chatUiPass` tests 2/3/5/9 wait for a redirect the invite page no longer makes (since 99a5698; first run also hit port 4000 in use).
+
+## fix(automation-variables) A4, 2026-12-25
+- `automationVariables.test.js` 10/10 (own embedded Postgres, real signed webhook): unit (any-case names, "$&" literal, fallback, Meta-safe params), TC-0075 rule reply, TC-0403/0404/0406/0405 flow text, TC-0538/0553 Set field + Notify, TC-0417/0632/0435/0440 template values from contact fields + cleaned static + URL button, TC-0393/0419/0420/0421 go-live refuses unmapped / half-mapped / bad-field / button params, TC-0425 live flow after a template edit (check shown, send stalls with the reason), TC-0404/0537 unknown variable + text into a number field, rule API refusal, no-regression.
+- Test first: against the old code 8 fail; the unit test (new module) and the no-regression test pass either way.
+- DB-free tests (flowEngineCaptureReplyEndToEnd, flowEngineOutcome, flowEngineRunToRest, mc2, mc3, mc3b) stub `contactAttributeValuesRepo.listForContact` (their fake db has no query); assertions unchanged. 177/177 green with flowEngine*, flowValidation, aiAgentEnqueue, templateParams.
+
+## fix(automation-safe-display) A5, 2026-12-25
+- `automationSafeDisplay.test.js` 6/6 (own embedded Postgres): TC-0734 real `sendChatMessage` refuses text and template with `contact_blocked` before any message row; campaign recipient skipped; sequence stopped "Contact blocked"; TC-0716/0344 blocking from the inbox (Meta answer faked) ends the run and the delay never sends; TC-0942/0943 List view escapes minutes and weights (source check of `nodeConfigSummary`); no-regression.
+- Test first: against the old code 5 fail; the no-regression test passes either way.
+- `publicApiDocs` needs `contact_blocked` on the developers page (added).
+- A4 follow-up found by the regression on the rebased commit (fixed in A4 before its push): rule text replies read contact fields only when the reply has `{{` (mc4RuleTriggers stub db), and the go-live variable check reads the field list only for names that are not built in (mc1FlowTagsFields). A4 on 818cc81: 613 tests (automation*, automationRunSafety, instagramSafety, flowEngine*, flowValidation, mc1-7, igAutomation, broadcast*, sequence*, metaWebhook*, consent*, webhookForwarding, aiFlowBuilder, campaignVariableCheck, echo, lastAgentReply, humanActivity), 612 pass; the one failure is the chatsLastAgentReplyAt source scan (contactMerge.js, since 1528e94).
+
+## fix(automation-no-silent-stall) B3, 2026-12-25
+- `automationNoSilentStall.test.js` 4/4 (own embedded Postgres): TC-0410/0481/0554/0622 a text step after the 24h window (real `sendChatMessage`) stalls and the chat gets "Flow stopped: ..."; TC-0554 go to a missing flow; TC-0767 the stall reason is on the event and the flag; TC-0069 an archived flow writes `rule_skipped`, nothing sent.
+- Test first: all 4 fail on the old code.
+- Fixed before push (found by the deploy agent's run): a failed `rule_skipped` write no longer turns "nothing engaged" into handled (`flowEngineOutcome` O11, `mc4RuleTriggers`); on Instagram the stall keeps a reason set a moment earlier in the same pass (igFlowSteps' "Bot flow stopped: ...", `mc6InstagramFlows` AC5). Migration renumbered 166 -> 167 (Instagram phase 1 took 166).
+
+## fix(automation-24h-window) B4, 2026-12-25
+- `automationWindow.test.js` 10/10 (own embedded Postgres, the real window rule in the send stub): TC-0601/0607/0608/0609 text, media, list and question steps send the fallback and end the run; TC-0602 a 30 h timeout branch; TC-0601 no fallback stalls and flags; TC-0298/0313/0458/0510/0606/0618 go live refuses the long-wait paths (also through a condition), allows a fallback, a 23 h wait and a template step, and flags a missing or unapproved fallback; TC-0615/0800 a call reopens the window.
+- `automationWindowUI.test.js` 1/1: Add Node offers only approved templates without variables, saves `window_template`, shows it in the summary.
+- Test first: 8 of 10 fail on the old code (the 2 that pass were already true: B3's stall flag, and flows that need no fallback).
+- Meta rules checked in the docs (pricing and calling pricing pages): a message or a call opens the window, answered or missed; reactions are not named, so they still do not count (TC-0616).
+- `automationNoSilentStall` TC-0410 now also ages `chats.last_inbound_at`, since the window reads it.
+- `mc6bInstagramContactLink` AC3 changed on purpose: a WhatsApp flow with a 3-day wait then a text used to go live; under the approved B4 rule it is refused with `window_closed_after_wait` (never the Instagram delay error). 10/10.

@@ -1741,7 +1741,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderMessageBubble(m, showMeta) {
     const bodyHtml = isUnsupported(m) ? `<span class="msg-unavailable">${escapeHtml(unsupportedText(m))}</span>`
-      : m.media ? mediaHtml(m) : m.shared ? sharedHtml(m.shared) : m.body.replace(/</g, '&lt;');
+      : m.media ? mediaHtml(m) : m.shared ? sharedHtml(m.shared) : `<div class="msg-text">${m.body.replace(/</g, '&lt;')}</div>`;
     const isEcho = m.source === 'whatsapp_app';
     const sentViaAppHtml = m.sent_via_app
       ? `<span class="msg-api-label" title="Sent by your own app/integration using a Wasi API key">🔌 via ${escapeHtml(m.sent_via_app)}</span>`
@@ -2996,7 +2996,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   sendMsgBtn?.addEventListener('click', sendCurrentMessage);
   chatMessageInput?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (isSlashPickerOpen()) { selectHighlightedSlashItem(); return; }
       sendCurrentMessage();
@@ -3764,11 +3764,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="empty-state">
           <i data-lucide="users" class="empty-icon"></i>
           <div class="empty-title">No contacts yet</div>
-          <div>Add a contact, import a CSV, or wait for someone to message your connected WhatsApp number.</div>
+          <div>Add a contact, import an Excel or CSV file, or wait for someone to message your connected WhatsApp number.</div>
           <div class="empty-why">Contacts are who your campaigns go to, so this is the first list to fill.</div>
           <div class="contacts-empty-actions">
             <button type="button" class="btn-primary" id="contacts-empty-add">Add contact</button>
-            <button type="button" class="btn-secondary" id="contacts-empty-import">Import CSV</button>
+            <button type="button" class="btn-secondary" id="contacts-empty-import">Import contacts</button>
           </div>
         </div>`);
       refreshIcons();
@@ -4359,11 +4359,55 @@ document.addEventListener('DOMContentLoaded', () => {
       ]);
       broadcastDetailState = { id: broadcastId, meta, recipients };
       renderBroadcastDetail();
+      loadFollowUp(broadcastId);
     } catch (err) {
       modal.classList.remove('open');
       reportError(err);
     }
   }
+
+  // Follow-up groups (campaign-follow-up.md). The server makes a contact list
+  // of the chosen group; New Campaign opens with it selected.
+  const FOLLOW_UP_GROUPS = [
+    ['read_no_reply', 'Read it, no reply'], ['not_seen', 'Delivered, not seen'], ['replied', 'Replied'],
+    ['tapped', 'Tapped a button'], ['failed', 'Not reached'],
+  ];
+
+  async function loadFollowUp(broadcastId) {
+    const row = document.getElementById('broadcast-follow-up');
+    row.hidden = true;
+    try {
+      const { counts, hasButtons } = await authFetch(`/api/broadcasts/${broadcastId}/follow-up`);
+      if (broadcastDetailState?.id !== broadcastId) return; // another campaign was opened meanwhile
+      const groups = FOLLOW_UP_GROUPS.filter(([key]) => key !== 'tapped' || hasButtons);
+      const select = document.getElementById('broadcast-follow-up-group');
+      select.innerHTML = groups.map(([key, label]) => `<option value="${key}"${counts[key] ? '' : ' disabled'}>${label} (${counts[key].toLocaleString('en-IN')})</option>`).join('');
+      const first = groups.find(([key]) => counts[key]);
+      if (first) select.value = first[0];
+      row.hidden = !first; // nobody to follow up with yet
+    } catch (err) {
+      reportError(err);
+    }
+  }
+
+  document.getElementById('broadcast-follow-up-btn')?.addEventListener('click', async (e) => {
+    if (!broadcastDetailState) return;
+    const btn = e.currentTarget;
+    const { id, meta } = broadcastDetailState;
+    btn.disabled = true;
+    try {
+      const { list } = await authFetch(`/api/broadcasts/${id}/follow-up`, {
+        method: 'POST', body: JSON.stringify({ outcome: document.getElementById('broadcast-follow-up-group').value }),
+      });
+      document.getElementById('modal-broadcast-detail').classList.remove('open');
+      broadcastDetailState = null;
+      await openNewCampaign({ listId: list.id, name: `Follow-up: ${meta.title}` });
+    } catch (err) {
+      reportError(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   function renderBroadcastDetail() {
     if (!broadcastDetailState) return;
@@ -4391,7 +4435,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const reached = meta.recipient_count - (meta.skipped_count || 0);
       const answerEl = document.getElementById('broadcast-detail-answer');
       const noteEl = document.getElementById('broadcast-detail-outcome-note');
-      const onTheWay = (meta.pending_count || 0) + (meta.sent_count || 0);
+      // The API's counts are running totals (sent includes delivered, which
+      // includes read), so each part of the bar is the difference.
+      const notSeen = Math.max(0, (meta.delivered_count || 0) - (meta.read_count || 0));
+      const onTheWay = Math.max(0, reached - (meta.delivered_count || 0) - (meta.failed_count || 0));
       if (answerEl) {
         answerEl.textContent = !reached ? 'Nobody has been sent this campaign yet.'
           : reached < 20 ? `Sent to ${reached.toLocaleString('en-IN')} ${reached === 1 ? 'person' : 'people'} - too few to judge.`
@@ -4408,7 +4455,7 @@ document.addEventListener('DOMContentLoaded', () => {
           title: `${meta.title}: what happened`, unit: 'People',
           parts: [
             { name: 'Saw it', value: meta.read_count || 0, color: '--chart-ord-3' },
-            { name: 'Delivered, not seen yet', value: meta.delivered_count || 0, color: '--chart-ord-2' },
+            { name: 'Delivered, not seen yet', value: notSeen, color: '--chart-ord-2' },
             { name: 'On the way', value: onTheWay, color: '--chart-ord-1', ink: '--text' },
             { name: 'Did not reach', value: meta.failed_count || 0, color: '--chart-fail' },
           ].filter((part) => part.value > 0),
@@ -5167,6 +5214,12 @@ document.addEventListener('DOMContentLoaded', () => {
     state.flows = await authFetch('/api/automation-flows');
   }
 
+  // When an Instagram rule starts its flow, in a few words.
+  function igRuleStarts(r) {
+    const words = r.applies_to === 'story_mention' ? '' : `: ${r.keywords.includes('*') ? 'any text' : r.keywords.join(', ')}`;
+    return `${IG_APPLIES_LABEL[r.applies_to]}${words}${r.enabled ? '' : ' (off)'}`;
+  }
+
   const FLOW_STATUS_BADGE = { active: 'badge-success', draft: 'badge-neutral', archived: 'badge-warning' };
 
   function renderFlowsList() {
@@ -5190,8 +5243,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     body.innerHTML = state.flows.map((f) => {
       const triggers = state.automationRules.filter((r) => r.flow_id === f.id).map((r) => r.trigger).filter(Boolean);
-      const triggerCell = triggers.length
-        ? triggers.map((t) => `<span class="automation-trigger">${esc(t)}</span>`).join(' ')
+      const igRulesOfFlow = f.instagram_rules || [];
+      const triggerCell = triggers.length || igRulesOfFlow.length
+        ? [...triggers.map((t) => `<span class="automation-trigger">${esc(t)}</span>`),
+          ...igRulesOfFlow.map((r) => `<span class="automation-trigger" title="${esc(`Instagram rule: ${r.name}`)}">${esc(igRuleStarts(r))}</span>`)].join(' ')
         : '<span class="contacts-muted" title="No rule starts this flow">-</span>';
       const status = String(f.status || '');
       return `
@@ -5228,13 +5283,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // Shared by the flows-grid card delete button and the flow-editor modal's
   // own Delete Flow button - same confirm copy, same endpoint, same
   // "contacts currently in this flow exit it" warning either way.
-  function confirmAndDeleteFlow(flowId, onDeleted) {
+  async function confirmAndDeleteFlow(flowId, onDeleted) {
     const flow = state.flows.find(f => f.id === flowId) || (state.currentFlowGraph?.id === flowId ? state.currentFlowGraph : null);
     // The server deletes rules that start this flow along with it (a rule
-    // can't exist with neither a reply nor a flow), so name them here.
-    const rules = state.automationRules.filter((r) => r.flow_id === flowId);
+    // can't exist with neither a reply nor a flow), and its Instagram rules, so
+    // name them here, read now: a rule may be newer than the loaded lists.
+    let rules;
+    try {
+      const [graph, waRules] = await Promise.all([authFetch(`/api/automation-flows/${flowId}`), authFetch(`/api/automation-rules?flow_id=${flowId}`)]);
+      rules = [...waRules.map((r) => r.title), ...graph.instagram_rules.map((r) => `${r.name} (Instagram)`)];
+    } catch (err) { reportError(err); return; }
     const rulesNote = rules.length
-      ? ` <strong>${rules.length === 1 ? 'This rule starts it and will also be deleted' : `These ${rules.length} rules start it and will also be deleted`}:</strong> ${rules.map((r) => esc(r.title)).join(', ')}.`
+      ? ` <strong>${rules.length === 1 ? 'This rule starts it and will also be deleted' : `These ${rules.length} rules start it and will also be deleted`}:</strong> ${rules.map((name) => esc(name)).join(', ')}.`
       : '';
     showConfirm({
       title: `Delete "${flow?.name || 'this flow'}"?`,
@@ -5255,11 +5315,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function nodeConfigSummary(node) {
+    const fallback = node.config?.window_template?.templateName;
+    return stepSummary(node) + (fallback ? ` - after 24 h: template ${escapeHtml(fallback)}` : '');
+  }
+
+  function stepSummary(node) {
     const c = node.config || {};
     if (node.type === 'send_text') return escapeHtml(c.body || '');
     if (node.type === 'send_interactive_buttons') return `${escapeHtml(c.body || '')} - buttons: ${(c.buttons || []).map(b => escapeHtml(b.title)).join(', ')}`;
     if (node.type === 'send_template') return `Template: ${escapeHtml(c.templateName || '')}`;
-    if (node.type === 'delay') return `${c.duration_minutes ?? '?'} minute(s)`;
+    if (node.type === 'delay') return `${escapeHtml(String(c.duration_minutes ?? '?'))} minute(s)`;
     if (node.type === 'action') {
       const tagName = escapeHtml(state.tagsById[c.tag_id]?.name || c.tag_id || '');
       const fieldName = escapeHtml(state.contactAttributes.find(a => a.id === c.attribute_id)?.name || 'a field');
@@ -5279,9 +5344,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const rules = (c.rules || []).map(describeConditionRule);
       return rules.length ? `If ${c.match === 'any' ? 'any' : 'all'}: ${escapeHtml(rules.join(c.match === 'any' ? ' OR ' : ' AND '))}` : 'No checks yet';
     }
-    if (node.type === 'send_media') return `${escapeHtml(c.media_type || '')}: ${escapeHtml(c.media_url || '')}${c.caption ? ` - ${escapeHtml(c.caption)}` : ''}`;
+    if (node.type === 'send_media') return `${escapeHtml(c.media_type || '')}: ${escapeHtml(c.file_id ? c.file_name || 'uploaded file' : c.media_url || '')}${c.caption ? ` - ${escapeHtml(c.caption)}` : ''}`;
     if (node.type === 'send_list') return `${escapeHtml(c.body || '')} - options: ${(c.rows || []).map(r => escapeHtml(r.title)).join(', ')}`;
-    if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${p.weight}%`).join(' / ');
+    if (node.type === 'randomizer') return (c.paths || []).map(p => `${escapeHtml(p.label)} ${escapeHtml(String(p.weight))}%`).join(' / ');
     if (node.type === 'go_to_flow') return `Go to: ${escapeHtml((state.flows || []).find(f => f.id === c.flow_id)?.name || 'a deleted flow')}`;
     if (node.type === 'http_request') {
       let host = '';
@@ -5448,7 +5513,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <button type="button" class="delete-flow-node-btn link-btn link-danger fs-label" data-node-id="${node.id}"><i class="icon-14" data-lucide="trash-2"></i></button>
             </div>
           </div>
-          <div class="fs-label text-muted my-2">${nodeConfigSummary(node)}</div>
+          <div class="fs-label text-muted my-2 pre-line">${nodeConfigSummary(node)}</div>
           ${issueRows}
           ${edgeRows}
           ${canAddEdge ? `<button type="button" class="add-flow-edge-btn btn-secondary btn-auto btn-xs mt-2" data-node-id="${node.id}"><i class="icon-12" data-lucide="plus"></i> Add Branch</button>` : ''}
@@ -5532,6 +5597,12 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Flow deleted');
       refreshFlows().then(renderFlowsList);
     }
+    // The canvas trigger box of an Instagram flow: its rules live in Instagram > Rules.
+    if (e.data?.type === 'wasi-open-instagram-rules') {
+      document.getElementById('modal-bot-flow-editor')?.classList.remove('open');
+      igView.tab = 'rules';
+      switchView('instagram');
+    }
   });
 
   document.getElementById('bot-flow-editor-delete-btn')?.addEventListener('click', () => {
@@ -5543,6 +5614,55 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshFlows().then(renderFlowsList);
     });
   });
+
+  // Send Media's upload (flow-media-upload.md): stored at once, so a bad file
+  // says so here. The input remembers the stored file for collectNewNodeConfig.
+  async function uploadNewNodeFile(e) {
+    const input = e.target;
+    const status = document.getElementById('new-bot-flow-node-file-status');
+    const link = document.getElementById('new-bot-flow-node-media-url');
+    const type = document.getElementById('new-bot-flow-node-media-type');
+    const submit = document.querySelector('#add-bot-flow-node-form button[type="submit"]');
+    delete input.dataset.fileId;
+    link.disabled = false;
+    type.disabled = false;
+    if (!input.files[0]) return;
+    const form = new FormData();
+    form.append('file', input.files[0]);
+    status.textContent = 'Uploading…';
+    submit.disabled = true;
+    try {
+      const saved = await authFetch('/api/automation-flows/files', { method: 'POST', body: form, timeoutMs: 120_000 });
+      input.dataset.fileId = saved.id;
+      input.dataset.fileName = saved.name;
+      type.value = saved.mediaType;
+      link.disabled = true; // the uploaded file wins over a link
+      type.disabled = true;
+      if (saved.mediaType === 'document') document.getElementById('new-bot-flow-node-filename').value = saved.name;
+      status.textContent = `Uploaded: ${saved.name}`;
+    } catch (err) {
+      input.value = '';
+      status.textContent = err.message;
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  // B4 (automation-fix-plan.md): a WhatsApp free-form step can send an
+  // approved template instead once the 24-hour window has closed. Only
+  // templates without variables or a media header, so nothing needs mapping.
+  const WINDOW_FALLBACK_TYPES = new Set(['send_text', 'send_media', 'send_interactive_buttons', 'send_list', 'capture_reply', 'send_form']);
+  function renderNodeFields(type) {
+    renderNewNodeConfigFields(type);
+    if (!WINDOW_FALLBACK_TYPES.has(type) || state.currentFlowGraph?.channel === 'instagram') return;
+    const plain = state.templates.filter(t => t.status === 'approved' && !MEDIA_HEADER_TYPES.includes(t.header_type) && !`${t.body || ''} ${t.header_content || ''}`.includes('{{'));
+    const options = plain.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+    document.getElementById('new-bot-flow-node-config-fields').insertAdjacentHTML('beforeend', `
+      <div class="form-group"><label class="form-label" for="new-bot-flow-node-window-template">If the 24-hour window has closed, send this template instead (optional)</label>
+        <select id="new-bot-flow-node-window-template" class="form-input"><option value="">None: stop and tell your team</option>${options}</select>
+        <p class="form-hint">WhatsApp only allows free messages within 24 hours of the customer's last message. The flow ends after the template; their reply starts fresh.</p></div>
+    `);
+  }
 
   function renderNewNodeConfigFields(type) {
     const container = document.getElementById('new-bot-flow-node-config-fields');
@@ -5602,12 +5722,14 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshIcons();
     } else if (type === 'send_media') {
       container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-file">Upload a file</label><input id="new-bot-flow-node-file" class="form-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.mp4" /><p class="fs-caption text-muted" id="new-bot-flow-node-file-status" role="status">PDF up to 25 MB, JPG or PNG 5 MB, MP4 16 MB.</p></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-type">Type</label>
           <select id="new-bot-flow-node-media-type" class="form-input"><option value="image">Image</option><option value="video">Video</option><option value="document">Document (PDF etc.)</option></select></div>
-        <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-url">File link</label><input id="new-bot-flow-node-media-url" class="form-input" type="url" placeholder="https://..." required /></div>
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-media-url">Or a file link</label><input id="new-bot-flow-node-media-url" class="form-input" type="url" placeholder="https://..." required /></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-caption">Caption (optional)</label><textarea id="new-bot-flow-node-caption" class="form-input" rows="2" maxlength="1024" placeholder="Hi {{customer_name}}, here is our brochure"></textarea></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-filename">File name shown (documents, optional)</label><input id="new-bot-flow-node-filename" class="form-input" maxlength="240" placeholder="brochure.pdf" /></div>
-        <p class="fs-caption text-muted">The file must be at a public https link. WhatsApp sizes: image 5 MB, video 16 MB, document 100 MB.</p>`;
+        <p class="fs-caption text-muted">A link must open the file itself, without a login.</p>`;
+      document.getElementById('new-bot-flow-node-file').addEventListener('change', uploadNewNodeFile);
     } else if (type === 'send_list') {
       container.innerHTML = `
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Message</label><textarea id="new-bot-flow-node-body" class="form-input" rows="2" maxlength="1024" required placeholder="Which batch suits you?"></textarea></div>
@@ -5736,13 +5858,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (template.header_type === 'TEXT' && template.header_content) {
       extractTemplateParams(template.header_content).forEach(p => { if (!params.includes(p)) params.push(p); });
     }
-    if (!params.length) { container.innerHTML = '<div class="fs-label text-muted">This template has no parameters.</div>'; return; }
-    container.innerHTML = params.map(p => `
+    // A URL button ending in {{1}} needs a value too (fix plan A4).
+    const buttons = Array.isArray(template.buttons) ? template.buttons : [];
+    const rows = params.map(p => ({ param: p, label: `{{${p}}}` }));
+    buttons.forEach((btn, i) => {
+      if (String(btn?.type).toUpperCase() === 'URL' && /\{\{.*?\}\}/.test(btn.url || '')) rows.push({ param: `button_${i}`, label: `Link button "${btn.text || i + 1}"` });
+    });
+    if (!rows.length) { container.innerHTML = '<div class="fs-label text-muted">This template has no parameters.</div>'; return; }
+    container.innerHTML = rows.map(({ param: p, label }) => `
       <div class="form-group param-map-row" data-param="${escapeHtml(p)}">
-        <label class="form-label">{{${escapeHtml(p)}}}</label>
+        <label class="form-label">${escapeHtml(label)}</label>
         <select class="form-input param-map-source">
           <option value="contact_field:name">Contact Name</option>
           <option value="contact_field:phone">Contact Phone</option>
+          ${(state.contactAttributes || []).map(a => `<option value="contact_attribute:${escapeHtml(a.id)}">Field: ${escapeHtml(a.name)}</option>`).join('')}
           <option value="static">Static Value</option>
         </select>
         <input type="text" class="form-input param-map-static-value mt-2" placeholder="Value" style="display: none;" />
@@ -5812,6 +5941,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const sourceVal = row.querySelector('.param-map-source').value;
         if (sourceVal === 'static') {
           paramMappings[param] = { source: 'static', value: row.querySelector('.param-map-static-value').value.trim() };
+        } else if (sourceVal.startsWith('contact_attribute:')) {
+          paramMappings[param] = { source: 'contact_attribute', attributeId: sourceVal.split(':')[1] };
         } else {
           const [, field] = sourceVal.split(':');
           paramMappings[param] = { source: 'contact_field', field };
@@ -5854,11 +5985,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const fields = document.getElementById('new-bot-flow-node-config-fields');
     if (type === 'send_media') {
+      const uploaded = document.getElementById('new-bot-flow-node-file').dataset;
       const filename = document.getElementById('new-bot-flow-node-filename').value.trim();
       const caption = document.getElementById('new-bot-flow-node-caption').value.trim();
       return {
         media_type: document.getElementById('new-bot-flow-node-media-type').value,
-        media_url: document.getElementById('new-bot-flow-node-media-url').value.trim(),
+        ...(uploaded.fileId ? { file_id: uploaded.fileId, file_name: uploaded.fileName } : { media_url: document.getElementById('new-bot-flow-node-media-url').value.trim() }),
         ...(caption ? { caption } : {}), ...(filename ? { filename } : {}),
       };
     }
@@ -7974,7 +8106,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  document.getElementById('open-create-broadcast-modal')?.addEventListener('click', async () => {
+  document.getElementById('open-create-broadcast-modal')?.addEventListener('click', () => openNewCampaign());
+
+  // followUp: { listId, name } starts the campaign with that contact list chosen.
+  async function openNewCampaign(followUp = null) {
+    document.getElementById('new-campaign-name').value = followUp?.name || '';
     populateTagSelect(document.getElementById('new-campaign-tag'));
     populateCampaignTemplateSelect();
     setCampaignStep(1);
@@ -7986,7 +8122,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('campaign-list-import-status').textContent = '';
     document.getElementById('new-campaign-pace').value = '';
     document.getElementById('new-campaign-smart-sending').value = '';
-    document.getElementById('campaign-audience-mode-tag').checked = true;
+    document.getElementById(followUp ? 'campaign-audience-mode-list' : 'campaign-audience-mode-tag').checked = true;
     document.getElementById('segment-builder').style.display = 'none';
     document.getElementById('segment-conditions-list').innerHTML = '';
     document.getElementById('segment-preview-status').textContent = '';
@@ -8005,6 +8141,7 @@ document.addEventListener('DOMContentLoaded', () => {
       campaignContactLists = [];
     }
     populateContactListSelect(document.getElementById('new-campaign-contact-list'));
+    if (followUp) document.getElementById('new-campaign-contact-list').value = followUp.listId;
 
     try {
       campaignSegments = await authFetch('/api/contact-segments');
@@ -8012,7 +8149,7 @@ document.addEventListener('DOMContentLoaded', () => {
       campaignSegments = [];
     }
     populateSegmentSelect(document.getElementById('new-campaign-segment'));
-  });
+  }
 
   document.getElementById('campaign-audience-mode-tag')?.addEventListener('change', updateCampaignAudienceModeUI);
   document.getElementById('campaign-audience-mode-list')?.addEventListener('change', updateCampaignAudienceModeUI);
@@ -8242,7 +8379,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const name = nameInput.value.trim();
     const file = fileInput.files[0];
     if (!name) { status.textContent = 'Give the list a name first.'; setTone(status, 'danger'); return; }
-    if (!file) { status.textContent = 'Choose a CSV file first.'; setTone(status, 'danger'); return; }
+    if (!file) { status.textContent = 'Choose an Excel or CSV file first.'; setTone(status, 'danger'); return; }
 
     status.textContent = 'Importing…';
     setTone(status, 'muted');
@@ -11239,16 +11376,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const ig = state.currentFlowGraph?.channel === 'instagram';
     document.querySelectorAll('#new-bot-flow-node-type option').forEach((o) => { o.hidden = (ig ? IG_HIDDEN_NODE_TYPES : WA_HIDDEN_NODE_TYPES).has(o.value); o.disabled = o.hidden; });
     document.getElementById('new-bot-flow-node-type').value = 'send_text';
-    renderNewNodeConfigFields('send_text');
+    renderNodeFields('send_text');
     document.getElementById('modal-add-bot-flow-node')?.classList.add('open');
   });
 
-  document.getElementById('new-bot-flow-node-type')?.addEventListener('change', (e) => renderNewNodeConfigFields(e.target.value));
+  document.getElementById('new-bot-flow-node-type')?.addEventListener('change', (e) => renderNodeFields(e.target.value));
 
   document.getElementById('add-bot-flow-node-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const type = document.getElementById('new-bot-flow-node-type').value;
     const config = collectNewNodeConfig(type);
+    const windowTemplate = document.getElementById('new-bot-flow-node-window-template')?.value;
+    if (windowTemplate) config.window_template = { templateName: windowTemplate };
     const restoreSubmit = withSubmitLoading(e.target, 'Adding…');
     try {
       await authFetch(`/api/automation-flows/${state.currentFlowGraph.id}/nodes`, {
@@ -13385,6 +13524,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.aiPausedUntilPerson && !c.aiMuted ? '<span class="badge badge-neutral">AI paused until your team replies</span>' : ''}
           ${c.flow ? `<span class="badge badge-info">In bot flow: ${esc(c.flow.name)}</span>` : ''}
           <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
+          ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
         <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
@@ -13773,7 +13913,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const out = [['Public reply', m.publicReply], ['DM', m.dm], ['Starts bot flow', m.flowName]].filter(([, v]) => v);
     const later = m.dm ? igPastAfterAnswer(rule) : [];
     const lines = (rows) => `<dl class="ig-past-out">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+    const seen = d.onInstagram; // null when not known
+    const hidden = !d.blocked && seen?.counted > seen?.shared;
     body.innerHTML = [
+      hidden ? alert('info', `Instagram counts ${seen.counted} comment${seen.counted === 1 ? '' : 's and replies'} on this post, but shared only ${seen.shared} with Wasi. The others may be hidden: open the post in the Instagram app and look under "View hidden comments", then open this list again.`) : '',
       d.running ? alert('info', `${d.running.ruleId === rule.id ? 'This rule' : other ? `Another rule, "${other.name}",` : 'Another rule'} is already being sent to past comments (${igPastCounts(d.running)}). Wait until it finishes, or press Stop in the rules list.`) : '',
       !d.blocked && !d.running && d.waiting ? alert('info', `You can send now, but messages go out later. ${d.waiting}`) : '',
       d.blocked ? alert('warning', d.blocked) : '',

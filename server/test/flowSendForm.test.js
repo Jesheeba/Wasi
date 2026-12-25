@@ -14,6 +14,8 @@ const contactFlowStateRepo = require('../src/repositories/contactFlowStateRepo')
 const whatsappFlowsRepo = require('../src/repositories/whatsappFlowsRepo');
 const messagingService = require('../src/services/messagingService');
 const automationEngine = require('../src/services/automationEngine');
+// fix plan A4: steps read the contact's field values; this fake db has none.
+require('../src/repositories/contactAttributeValuesRepo').listForContact = async () => [];
 
 const FORM_ID = '11111111-2222-4333-8444-555555555555';
 const OTHER_FORM_ID = '99999999-2222-4333-8444-555555555555';
@@ -45,6 +47,7 @@ function harness({ edges = {}, form = FORM, windowOpen = true, flowState = null 
     stub(messagingService, 'sendChatMessage', async (db, c, chat, msg) => { sends.push(msg); return { id: 'm1' }; }),
     stub(contactFlowStateRepo, 'findActive', async () => flowState),
     stub(contactFlowStateRepo, 'create', async () => ({ version: 1 })),
+    stub(contactFlowStateRepo, 'isRunning', async () => true), // checked before every step since automation-fix-plan A1
     stub(contactFlowStateRepo, 'advance', async (db, a) => { advanceCall = a; return { id: 'row' }; }),
     stub(automationEngine, 'evaluate', async () => ({ handled: false, how: null })),
   ];

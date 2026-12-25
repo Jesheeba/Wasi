@@ -1,33 +1,83 @@
-## feat(website-redesign): signup, API reference, blog, templates and legal pages in the new look (2026-12-25, branch only)
+## feat(website-redesign): signup, API reference, blog, templates and legal pages in the new look (2026-12-25)
 - Same header, footer and dark opening band everywhere. Signup shows a side panel that follows the form.
 - Fixed: header too wide on 320 px phones; blog contents lists dropped underscores (`whatsappbusinessmanagement`); "Start Free Trial" gone from the API reference.
 - Old landing page CSS removed.
 
-## feat(website-redesign): demo messages look tappable (2026-12-25, branch only)
+## feat(website-redesign): demo messages look tappable (2026-12-25)
 - Each message on the phone is now a typed message with its own Send / Post / Open button, a "get a reply" line and a short pulse on the next tap.
 
-## feat(website-redesign): Instagram demo looks like Instagram; payment hints removed (2026-12-25, branch only)
+## feat(website-redesign): Instagram demo looks like Instagram; payment hints removed (2026-12-25)
 - Post, comments panel, message pop-up and DM in Instagram's look. Sample chats no longer mention paying.
 
-## feat(website-redesign): cleaner demo with Instagram comment to DM (2026-12-25, branch only)
+## feat(website-redesign): cleaner demo with Instagram comment to DM (2026-12-25)
 - Tap messages on the phone itself; switch WhatsApp / Instagram; pick the business from a menu.
 
-## feat(website-redesign): version 3, content for shop owners (2026-12-25, branch only)
+## feat(website-redesign): version 3, content for shop owners (2026-12-25)
 - Demo for four kinds of business, missed-chats section, saree-shop Instagram story, before/after campaign lists, product pieces in the steps, clear bills, 8 plain FAQs, aligned pricing.
 - Ideas from 12 WhatsApp and Instagram providers; every line checked against the product report.
 - Fixed: page jump on phones while fonts load, demo heading colliding with the 3D messages, Instagram DM covering the post on small laptops.
 
-## feat(website-redesign): whole homepage rebuilt around a 3D opening (2026-12-25, branch only)
+## feat(website-redesign): whole homepage rebuilt around a 3D opening (2026-12-25)
 - Customer messages in seven languages fly in 3D, form the Wasi mark on scroll, then open into the product. Pause button; still picture where 3D cannot run.
 - New sections: Instagram story, 600-message campaign you can filter, feature tiles, keep the app, developers. FAQ, structured data and llms.txt corrected to what Wasi does.
 - Removed until confirmed: "Switching providers".
 - Fixed: menu button cut off on 320px screens, unreadable note card in dark mode.
 
-## feat(website-redesign): step 1, new homepage opening and flow story (2026-12-25, branch only)
+## feat(website-redesign): step 1, new homepage opening and flow story (2026-12-25)
 - Hero: WhatsApp and Instagram messages fly into a Wasi inbox; visitors can send three sample messages and see the phone and inbox react.
 - Flow story: a bot flow draws itself as you scroll (laptops); a plain list on phones.
 - "Start Free Trial" is now "Get started" on the landing page and pricing cards (Wasi has no general free trial).
 - Fixed: the top menu disappeared after the first screen; the headline re-wrapped while its font loaded and pushed the page down.
+
+## fix(automation-24h-window): flows after a long wait send a template instead of failing (2026-12-25)
+- A text, buttons, list, media, question or form step can name a template to send when the customer's 24-hour window has closed; the flow then ends and their reply starts fresh. Without one, the flow stops and your team is told.
+- A flow with a wait of more than 23 hours before such a step cannot go live until it has that template or a shorter wait.
+- A customer's WhatsApp call now opens the 24-hour window, as Meta allows. No migration.
+
+## fix(automation-no-silent-stall): a stopped flow tells your team (2026-12-25)
+- When a flow stops on its own (the 24-hour window closed, a step or flow was deleted, a send failed), the chat is marked "needs a person" with the reason, so the inbox alert fires.
+- A rule whose flow is archived, a draft, for Instagram or empty now leaves a `rule_skipped` entry in the flow history. Migration 167.
+
+## feat(quality-alerts): clients are told when Meta lowers their number's quality (2026-12-25)
+- A notice on every page for medium and low quality, with what to do. The rating is now refreshed every 4 hours and when Meta reports a change; before, it stayed as it was on the day of connecting. No migration.
+- Admins no longer get a quality alert for numbers Meta has not rated.
+- Fixed: the notice left an empty strip below it, and long text ran off the side of the screen.
+
+## feat(campaign-follow-up): follow up with people who read, replied, tapped or were missed (2026-12-25)
+- In a campaign's View window: choose a group, "Create follow-up campaign" opens New Campaign with those people chosen. No migration.
+- Fixed: the coloured outcome bar in the same window double-counted people, so its percentages were wrong.
+
+## feat(excel-import): upload an Excel file wherever a contact CSV is taken (2026-12-25)
+- Contacts > Import contacts, and the list upload in New Campaign, take `.xlsx` as well as CSV. No migration, no new dependency.
+
+## feat(instagram-automation-engine): drafts and "Go live" for Instagram automations (2026-12-25)
+- API and engine for the coming automation screens: a draft next to the live version, checks before going live, pause, turn on again, copy. Migration 166.
+- New automations: up to 13 choices, one more try when an answer is not understood and then the team, files in a step, public reply after the private message, once a day per person and post.
+- New accounts: 100 automatic Instagram replies an hour and 600 a day. Existing accounts keep their limits.
+- Older flows, rules and WhatsApp flows behave as before.
+
+## fix(message-paragraphs): line breaks are kept in captions, replies and chat bubbles (2026-12-25)
+- Send Media caption, Notify team and "ask again" texts, and the inbox reply box are multi-line (Shift + Enter in the inbox).
+- Wasi shows the line breaks in chat, captions, flow list and campaign preview.
+
+## fix(automation-safe-display): blocked contacts get nothing; flow step values shown safely (2026-12-25)
+- A contact you blocked on WhatsApp no longer gets any message from Wasi: inbox, flows, rules, follow-ups (stopped), campaigns (skipped) and the Hub API (409 `contact_blocked`). Blocking a contact also ends their running flow.
+- The flow List view shows a step's wait time and path weights as plain text, never as page code. No migration.
+
+## feat(flow-media-upload): upload a PDF, photo or video in the Send Media step (2026-12-25)
+- "Upload file" in both flow editors, next to the link. No database change.
+- Fixed: empty blue bar and stale messages at the top of the Visual Editor.
+
+
+## fix(automation-variables): {{variables}} are filled everywhere, or caught before go live (2026-12-25)
+- Keyword rule replies, flow messages, buttons, lists, captions, forms, Notify team and Set field now fill {{customer_name}}, {{customer_phone}} and any contact field by its name ({{order_id}} for "Order ID", any capitals). Names with "$" print as typed. {{customer_name|there}} uses "there" when the contact has no real name.
+- Flow templates can take their values from contact fields; values are cleaned of new lines and long spaces for Meta; a link button ending in {{1}} gets its value too.
+- Before a flow goes live (CRM and Hub API) it is refused when a {{variable}} is not a contact field, a template parameter has no value, or a number / yes-no / date field would be filled from text. A rule reply with an unknown variable is refused. A live flow whose template later gained a variable shows the problem and stops with a clear reason instead of sending blank. No migration.
+## fix(instagram-safety): STOP, one next step, a waiting line and a steadier flow editor (2026-12-25)
+- Instagram DMs: STOP and START work, "talk to a person" goes to the team, answers over the sending limit wait in line. Migration 164.
+- Bot flows on both channels: a run nobody answers ends after 7 days, two messages at once give one next step, a restart never sends a step twice, an old button does not answer the current question.
+- Flow editor: typing keeps its place and saves in the background; Instagram flows show the rules that start them.
+- "Send to past comments" says when Instagram shares fewer comments than it counts.
 
 ## feat(inbox-message-cards): proper cards for photos, voice, files, locations and contacts (2026-12-25)
 - Photos show by themselves, voice notes have a player, files, locations and contacts have cards. Full-size photo and video viewer.
