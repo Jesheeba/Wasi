@@ -39,6 +39,7 @@ const templatesRouter = require('./routes/templates');
 const supportTicketsRouter = require('./routes/supportTickets');
 const analyticsRouter = require('./routes/analytics');
 const integrationsRouter = require('./routes/integrations');
+const googleSheetsRoutes = require('./routes/googleSheets');
 const whatsappFlowsRouter = require('./routes/whatsappFlows');
 const ecommerceRouter = require('./routes/ecommerce');
 const wooWebhookRouter = require('./routes/wooWebhook');
@@ -219,6 +220,8 @@ function createApp() {
   app.use('/api/lead-ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, leadAdsRoutes.router);
   app.use('/api/instagram/callback', webhookLimiter, instagramRoutes.callbackRouter);
   app.use('/api/instagram', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, instagramRoutes.router);
+  app.use('/api/google-sheets/callback', webhookLimiter, googleSheetsRoutes.callbackRouter);
+  app.use('/api/google-sheets', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, googleSheetsRoutes.router);
   app.use('/api/ads', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, adsRoutes.router);
   app.use('/api/team-members', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, teamMembersRouter);
   app.use('/api/contact-attributes', requireClientOrTeamAuth, requireActiveSubscription, withTenantContext, contactAttributesRouter);

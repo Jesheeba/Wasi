@@ -1,4 +1,9 @@
 # Project memory
+## 2026-12-26 - Google Sheets
+- Only Google's `drive.file` permission, and Wasi makes the sheet itself. The wider `spreadsheets` permission needs a longer Google review, and a shared "robot" email would let one client write into another's sheet.
+- Google's return page only passes the code on; the logged-in page finishes, and the state must belong to that account.
+- Sending a WhatsApp message when a row is added is deliberately not built: Google does not say which row changed.
+
 ## 2026-12-25 - Website redesign: homepage look approved, inner pages follow it
 - Owner approved the homepage look and asked for signup, developer, blog and legal pages to match.
 - `signup.js` stays untouched by design work: payment and WhatsApp connection depend on it.

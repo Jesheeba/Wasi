@@ -1,4 +1,4 @@
-# Google Sheets (PLAN, not approved, nothing built)
+# Google Sheets (built 2026-12-26, off until the Google secret is on the server)
 
 ## Purpose
 A client's Google Sheet fills itself: each new enquiry, Facebook/Instagram lead and form answer becomes a row. Today they download files by hand or pay for Zapier.
@@ -46,13 +46,13 @@ Google's published facts used here:
 Sources: [Sheets permissions](https://developers.google.com/workspace/sheets/api/scopes), [Drive permissions](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [limits](https://developers.google.com/workspace/sheets/api/limits), [access expiry](https://developers.google.com/identity/protocols/oauth2), [verification](https://support.google.com/cloud/answer/13464323).
 
 ## Architecture
-- Migration (next free number when built):
-  - `google_sheets_connections`: `client_id` primary key, encrypted refresh token, spreadsheet id, tab ids, one switch per tab, `connected_at`, `connected_by`, `status` (`active` / `needs_reconnect`), `last_error`, `last_row_at`.
+- Migration 168:
+  - `google_sheets_connections`: `client_id` primary key, encrypted refresh token, spreadsheet id, one "on since" time per tab (empty = off), `status` (`active` / `needs_reconnect`), `last_error`, `last_row_at`, `failures`, `next_attempt_at`. Who connected is in the audit log.
   - `google_sheet_rows`: `client_id`, `kind`, `source_id`, `status` (`sending` / `sent`), `claimed_at`; unique on the first three.
-  - Index `contacts (client_id, created_at)`. Grants and RLS as migration 013. The token is never granted to the client role or returned.
+  - Grants and RLS as migration 013. The token is never granted to the client role or returned.
 - `services/googleSheetsRunner.js`, every 30 s: for each active connection, find items newer than `connected_at` with no `google_sheet_rows` row, claim them, append them in **one** call per tab, mark them sent. At most 200 rows per account per pass.
 - **No change to message handling.** The runner reads what is already stored, so a Google problem can never delay or lose a WhatsApp message.
-- `utils/googleSheets.js`: exchange code, refresh, create sheet, append, revoke. Plain `fetch`, no new package. Appends by tab id, so renaming a tab is safe.
+- `utils/googleSheets.js`: exchange code, refresh, create sheet, append, revoke. Plain `fetch`, no new package. Wasi chooses the tab ids (1, 2, 3), so renaming a tab is safe.
 - `routes/googleSheets.js`: status, connect, finish, switches, disconnect. Google returns to a public address that only passes the code back to the Wasi page; `finish` runs **logged in** and requires the signed state to match that account. Otherwise someone could send a client a link that ties the client's Google to their own Wasi account.
 
 ## Impact map
@@ -61,13 +61,13 @@ Sources: [Sheets permissions](https://developers.google.com/workspace/sheets/api
 | Integrations page and `routes/integrations.js` | new card; existing cards unchanged |
 | `routes/ads.js` signed state | reused, not changed |
 | Google login | same Google project, new client secret; login must keep working without it |
-| `contacts`, `chats`, `messages`, `leads`, `whatsapp_flow_responses` | read only; the new index is built on a live table |
+| `contacts`, `chats`, `messages`, `leads`, `whatsapp_flow_responses` | read only |
 | `index.js` | one more background job on a shared connection pool: no database connection held during a Google call |
 | `partnerPlan` / API-only accounts | not offered (the CRM is closed to them) |
 | Privacy policy | must name Google Sheets and what is sent |
 
 ## Edge cases
-- **Formulas:** a customer can write `=IMPORTXML(...)`. Every value is sent as plain text, never as a formula. Phones stay text, so no `9.19E+11`.
+- **Formulas:** a customer can write `=IMPORTXML(...)`. Every value is sent as plain text, never as a formula. Phones stay text, so no `9.19E+11`. The date is a real date, so it can be sorted and filtered.
 - **Same row twice:** if Google does not answer, the row may or may not be there. Before sending it again, the runner looks for its Wasi ID in the sheet.
 - Sheet or tab deleted, access removed: stop, set `needs_reconnect`, show it on Integrations and Home. Rows wait; reconnecting sends those from the last 30 days.
 - Client sorts, or adds columns to the right: fine. Moving Wasi's own columns: new rows keep the old order; the tab's heading note says so.
@@ -76,7 +76,10 @@ Sources: [Sheets permissions](https://developers.google.com/workspace/sheets/api
 - Contact deleted in Wasi: the row stays in the client's sheet; the connect screen says so.
 - STOP and blocked contacts still get a row: it is a record, not a message.
 - Suspended or unpaid account: paused, then continues.
-- Instagram-only plan: works for leads.
+- Instagram-only plan: not offered; that plan has no Integrations page.
+- Importing past leads after connecting adds no old leads: Meta's own lead time is used.
+- A tab switched off and on again starts from that moment.
+- Permission box left unticked on Google's page: nothing is saved, and the client is told to tick it.
 
 ## Acceptance criteria
 1. Not configured on the server: the card is hidden and nothing else changes.
@@ -95,15 +98,16 @@ Sources: [Sheets permissions](https://developers.google.com/workspace/sheets/api
 To check with a real Google account while building, as Google's pages do not say: appending to a sheet that is in the bin, and that removing access does not disturb "Continue with Google".
 
 ## Owner actions (Google Cloud, project used for Google login)
-1. Enable the Google Sheets API.
-2. Create a client secret and add the return address (given at build time). Put the secret on the server, not in chat.
-3. Add the `drive.file` permission to the consent screen; status "In production"; complete Google's basic verification (home page, privacy policy, domain).
+1. APIs & Services > Library: enable **Google Sheets API**.
+2. Credentials > the existing web client > Authorised redirect URIs: add `https://wasi.sirahagents.com/api/google-sheets/callback`.
+3. Same page: add a client secret. Put it on the server as `GOOGLE_CLIENT_SECRET`, not in chat. `GOOGLE_CLIENT_ID` stays as it is.
+4. Data access: add the permission `.../auth/drive.file`. Audience: "In production".
+5. Branding: home page, privacy policy `https://wasi.sirahagents.com/marketing/privacy.html`, verified domain; send for verification.
 
-## Decisions for the owner
-- D1. Build now? Recommended: yes, for new enquiries.
-- D2. Wasi creates the sheet; choosing an existing one later? Recommended: yes.
-- D3. Include the first message in New enquiries? Recommended: yes, it is what makes the list useful. It does put customer words in the client's Drive.
-- D4. Which plans? Recommended: every plan that opens the CRM.
+Until step 3 is done the card is hidden and the job does nothing.
+
+## Decisions (owner approved all recommendations, 2026-12-26)
+- Build now, for new enquiries. Wasi makes the sheet; choosing an existing one later. The first message is included. Every plan with the Integrations page.
 
 ## Not in this plan
 - Importing contacts **from** a Google Sheet: File > Download > Excel, then the Excel import, already does it.

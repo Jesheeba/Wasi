@@ -1,5 +1,11 @@
 # Testing
 
+## google-sheets, 2026-12-26
+- New `googleSheets.test.js` (16), Google faked: all 12 acceptance criteria, the page flow through a faked Google sign-in, and axe on the panel. Removing the "look before sending again" check makes the lost-answer test fail, as it should.
+- Regression, all pass: integrationsPage, googleLogin, ctwaAdMetrics, partnerPlan, instagramPlans(+UI), homeDashboard, undeliveredLoginCodes, firstTimeGuidance, seoAeo, oneSystem, leadAds, innerPages, accessibility.
+- Once, under load, the site axe test caught the signup page mid-animation (`.me` contrast); it passed when run alone. Signup is untouched here.
+- Not verified: real Google. See manual test 102.
+
 ## small-screens-and-dark, 2026-12-25
 - New `googleButtonFits.test.js` (2): login and signup at 320, 360, 390 and 1280. googleLogin, innerPages, themeAndVisualRefresh, inboxMessageCardsUI pass.
 - `accessibility.test.js`: all 11 pass, first time since the Health table problem appeared. Run in parts: the test browser crashed twice on a computer low on memory, and the crashed parts passed when run alone.

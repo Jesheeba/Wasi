@@ -12464,6 +12464,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try { undeliveredCodes = await authFetch('/api/chats/undelivered-codes'); } catch { undeliveredCodes = []; }
   }
   const UNDELIVERED_SHOWN = 5;
+  let googleSheetsStopped = false;
   function renderHomeAttention(daily) {
     const host = document.getElementById('home-attention');
     if (!host) return;
@@ -12488,6 +12489,7 @@ document.addEventListener('DOMContentLoaded', () => {
       more.textContent = `and ${ovPlural(moreCodes, 'more login code', 'more login codes')} not delivered in the last 24 hours`;
       host.append(more);
     }
+    if (googleSheetsStopped) host.append(attentionItem('sheet', 'New rows are not reaching your Google sheet. Connect Google again to continue.', 'Open', () => switchView('integrations'), 'warning'));
     if (!host.children.length) {
       const ok = document.createElement('div');
       ok.className = 'attention-empty';
@@ -12598,8 +12600,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderSetupAssistantCard();
     renderHomeCampaigns();
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
+    const sheets = loadGoogleSheets().then((s) => { googleSheetsStopped = Boolean(s?.connected && s.status !== 'active'); });
     renderHomeCosts();
-    await codes;
+    await Promise.all([codes, sheets]);
     renderHomeAttention(null);
     const daily = await renderOverview('home');
     if (daily) renderHomeAttention(daily);
@@ -15752,12 +15755,111 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const plural = (n, word) => `${formatCount(n)} ${word}${n === 1 ? '' : 's'}`;
 
+  // --- Google Sheets (build-docs/features/google-sheets.md) ---
+  const GOOGLE_SHEET_TABS = [
+    ['enquiries', 'New enquiries', 'Each new person who writes to you on WhatsApp, with their first message.'],
+    ['leads', 'Leads', 'People who fill in your Facebook or Instagram lead form.'],
+    ['forms', 'Form answers', 'Answers to your WhatsApp forms.'],
+  ];
+  const loadGoogleSheets = () => authFetch('/api/google-sheets/status').catch(() => null);
+
+  // What Google sent back, taken out of the address bar at once. It is used
+  // when the Integrations page opens, after any login.
+  let googleSheetsReturn = null;
+  (function takeGoogleSheetsReturn() {
+    const params = new URLSearchParams(location.search);
+    if (!params.get('gsheets')) return;
+    googleSheetsReturn = { result: params.get('gsheets'), code: params.get('code'), state: params.get('state') };
+    ['gsheets', 'code', 'state'].forEach((k) => params.delete(k));
+    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
+  })();
+  async function finishGoogleSheets() {
+    const back = googleSheetsReturn;
+    googleSheetsReturn = null;
+    if (back.result !== 'finish') { showToast('Google Sheets was not connected.', 'warning'); return; }
+    showToast('Making your sheet…');
+    try {
+      const st = await authFetch('/api/google-sheets/finish', { method: 'POST', body: JSON.stringify({ code: back.code, state: back.state }) });
+      showToast('Google Sheets connected', 'success');
+      openGoogleSheets(st);
+    } catch (err) { reportError(err, { title: 'Google Sheets was not connected' }); }
+  }
+
+  function googleSheetsCard(st) {
+    if (!st || (!st.configured && !st.connected)) return '';
+    const stopped = st.connected && st.status !== 'active';
+    return integrationCard({
+      icon: 'sheet', name: 'Google Sheets', desc: 'New enquiries, leads and form answers become rows in your own Google sheet.',
+      badge: !st.connected ? { cls: 'badge-neutral', text: 'Not set up' } : stopped ? { cls: 'badge-danger', text: 'Stopped' }
+        : st.failing ? { cls: 'badge-warning', text: 'Trying again' } : { cls: 'badge-success', text: 'Connected' },
+      lines: !st.connected ? [] : stopped ? [{ text: 'Wasi can no longer open the sheet. Connect again to continue.', warn: true }]
+        : [{ text: st.lastRowAt ? `Last row added ${formatShortDate(st.lastRowAt)}` : 'No rows added yet' }],
+      action: { go: 'google-sheets', label: st.connected ? 'Manage' : 'Set up' },
+    });
+  }
+
+  function openGoogleSheets(st) {
+    renderGoogleSheets(st);
+    document.getElementById('modal-google-sheets').classList.add('open');
+  }
+  function renderGoogleSheets(st) {
+    const body = document.getElementById('google-sheets-body');
+    const canEdit = ['Owner', 'Admin'].includes(state.actorRole);
+    const stopped = st.connected && st.status !== 'active';
+    const connectBtn = canEdit && st.configured
+      ? `<button type="button" class="btn-primary btn-auto" data-gs="connect"><i data-lucide="link"></i> ${st.connected ? 'Connect again' : 'Connect Google'}</button>` : '';
+    body.innerHTML = [
+      canEdit ? '' : '<div class="alert alert-info">Only the owner or an Admin can change this.</div>',
+      !st.connected ? `<p>Wasi makes a new sheet in your Google Drive and adds a row about a minute after something new arrives. Only new items are added, from the moment you connect.</p>
+        <p class="form-hint">Your customers’ names, phone numbers and first messages will be stored in your Google Drive. Wasi can open only the sheet it makes, not your other files.</p>
+        <div>${connectBtn}</div>` : '',
+      stopped ? `<div class="alert alert-warning">Wasi can no longer open your sheet. It was deleted, or the access was removed in your Google account. Connect again: anything missed in the last 30 days is added.</div><div>${connectBtn}</div>` : '',
+      st.connected && !stopped && st.failing ? '<div class="alert alert-info">Google is not taking new rows at the moment. Wasi keeps trying, and nothing is lost.</div>' : '',
+      st.connected ? `<div><a class="btn-secondary btn-auto" href="${esc(st.sheetUrl)}" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i> Open sheet</a></div>
+        <p class="form-hint">${st.email ? `Connected with ${esc(st.email)}. ` : ''}You can sort, colour and add columns on the right. Keep Wasi’s own columns in their order.</p>
+        ${GOOGLE_SHEET_TABS.map(([key, label, hint]) => `<div class="mm-sharing-row"><div><h4 class="settings-card-title" id="gs-${key}-title">${label}</h4><p class="form-hint">${hint}</p></div>
+          <label class="wasi-toggle"><input type="checkbox" data-gs-tab="${key}" aria-labelledby="gs-${key}-title" ${st.tabs[key] ? 'checked' : ''} ${canEdit ? '' : 'disabled'} /><span class="wasi-toggle-label">${st.tabs[key] ? 'On' : 'Off'}</span></label></div>`).join('')}
+        <p class="form-hint">When you turn one on again, rows start from that moment. Deleting a contact in Wasi does not delete their row in the sheet.</p>
+        ${canEdit ? '<div><button type="button" class="btn-danger btn-auto" data-gs="disconnect">Disconnect</button></div>' : ''}` : '',
+    ].join('');
+    body.querySelector('[data-gs="connect"]')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        window.location.href = (await authFetch('/api/google-sheets/connect', { method: 'POST' })).url;
+      } catch (err) { reportError(err); renderGoogleSheets(st); }
+    });
+    body.querySelectorAll('[data-gs-tab]').forEach((input) => input.addEventListener('change', async () => {
+      input.disabled = true;
+      let next = st;
+      try {
+        next = await authFetch('/api/google-sheets', { method: 'PATCH', body: JSON.stringify({ [input.dataset.gsTab]: input.checked }) });
+      } catch (err) { reportError(err); }
+      renderGoogleSheets(next);
+      body.querySelector(`[data-gs-tab="${input.dataset.gsTab}"]`)?.focus();
+    }));
+    body.querySelector('[data-gs="disconnect"]')?.addEventListener('click', () => showConfirm({
+      title: 'Disconnect Google Sheets?',
+      body: 'No more rows will be added. The sheet stays in your Google Drive. If you connect again later, Wasi makes a new sheet.',
+      confirmLabel: 'Disconnect',
+      onConfirm: async () => {
+        try {
+          await authFetch('/api/google-sheets', { method: 'DELETE' });
+          document.getElementById('modal-google-sheets').classList.remove('open');
+          showToast('Google Sheets disconnected', 'success');
+          renderIntegrations();
+        } catch (err) { reportError(err); }
+      },
+    }));
+    refreshIcons();
+  }
+
   async function renderIntegrations() {
+    if (googleSheetsReturn) await finishGoogleSheets();
     const grid = document.getElementById('integrations-grid');
     if (!grid) return;
     grid.innerHTML = '<div class="integration-card"><span class="skeleton analytics-skeleton"></span></div>'.repeat(3);
     try {
-      const st = await authFetch('/api/integrations/status');
+      const [st, sheets] = await Promise.all([authFetch('/api/integrations/status'), loadGoogleSheets()]);
       if (state.currentView !== 'integrations') return;
       document.getElementById('integrations-no-waba').hidden = st.whatsappConnected;
       const on = { cls: 'badge-success', text: 'Connected' };
@@ -15779,6 +15881,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : [{ text: 'Zapier connects with a Wasi API key.' }],
           action: { go: 'developer', label: 'API keys' },
         }),
+        googleSheetsCard(sheets),
         integrationCard({
           icon: 'terminal', name: 'API & AI assistants', desc: 'Send messages and read data from your own apps, or from AI assistants through the MCP server.',
           badge: st.api.activeKeys ? on : off,
@@ -15807,6 +15910,7 @@ document.addEventListener('DOMContentLoaded', () => {
       grid.querySelectorAll('[data-integration-go]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const go = btn.dataset.integrationGo;
+          if (go === 'google-sheets') { openGoogleSheets(sheets); return; }
           if (go === 'payments' || go === 'ecommerce') { switchView(go); return; }
           switchView('settings');
           document.querySelector(`.sec-nav-item[data-sec-view="${go}"]`)?.click();

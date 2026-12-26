@@ -158,9 +158,10 @@
     },
     integrations: {
       title: 'Integrations',
-      intro: 'Which outside tools are connected to your WhatsApp: webhooks, Zapier, API keys and payments.',
+      intro: 'Which outside tools are connected to your WhatsApp: webhooks, Zapier, Google Sheets, API keys and payments.',
       steps: [
         'Press a card to open its setup screen.',
+        'Google Sheets: connect your Google account, and new enquiries, leads and form answers are added to a sheet in your own Drive.',
       ],
       notes: [],
     },

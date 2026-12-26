@@ -18,6 +18,13 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 102. Google Sheets (migration 168, `GOOGLE_CLIENT_SECRET` on the server, then deploy)
+1. Integrations > Google Sheets > Set up > Connect Google. Allow the Drive box. The sheet opens from "Open sheet" with three tabs.
+2. From a number that has never written to this account, send a message. Within a minute one row appears with the right India time. A second message adds no row.
+3. Rename the tab and sort it; send from another new number: the row still arrives.
+4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
+5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
+
 ## 101. Small fixes (after deploy, no migration)
 1. Phone, logged out: open /app. The login card has the same space left and right.
 2. Dark mode: open a chat with a video. The play button is a soft grey circle, not white.

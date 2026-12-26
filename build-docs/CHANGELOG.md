@@ -1,3 +1,9 @@
+## feat(google-sheets): new enquiries, leads and form answers become rows in the client's Google sheet (2026-12-26)
+- Integrations > Google Sheets. Wasi makes the sheet in the client's Drive and can open no other file. One switch per tab.
+- A background job every 30 seconds; WhatsApp message handling is not touched. No row is added twice when Google's answer is lost.
+- Sheet deleted or access removed: shown on Integrations and Home; connecting again adds what was missed in the last 30 days.
+- Privacy policy names Google. Migration 168. Off until `GOOGLE_CLIENT_SECRET` is set.
+
 ## fix(small-screens-and-dark): login width, video button, Health table (2026-12-25)
 - CRM login and signup: the Google button now fits the phone; before, it pushed the page past the edge.
 - Inbox: the video play button is no longer a white disc in dark mode.

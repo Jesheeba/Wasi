@@ -15,6 +15,7 @@ const sequenceRunner = require('./services/sequenceRunner');
 const igPastComments = require('./services/igPastComments');
 const igWaitingLine = require('./services/igWaitingLine');
 const undeliveredCodesRunner = require('./services/undeliveredCodesRunner');
+const googleSheetsRunner = require('./services/googleSheetsRunner');
 
 // Defense-in-depth, not a replacement for fixing specific gaps (see
 // db/pool.js and broadcastRunner.js's own listeners for the two confirmed
@@ -83,6 +84,7 @@ app.listen(port, () => {
   sendabilityMonitorRunner.start();
   messageRetryRunner.start(); // queued sends (build-docs/features/send-retry-queue.md)
   undeliveredCodesRunner.start(); // login codes that never arrived (build-docs/features/undelivered-login-codes.md)
+  googleSheetsRunner.start(); // rows for the client's Google sheet (build-docs/features/google-sheets.md)
   sequenceRunner.start(); // drip sequences (build-docs/features/mc-5-sequences.md)
   igPastComments.start(); // Instagram rules to past comments (build-docs/features/instagram-past-comments.md)
   igWaitingLine.start(); // Instagram answers held by a limit, and events lost by a restart

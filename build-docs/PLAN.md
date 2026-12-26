@@ -14,7 +14,7 @@ This file tracks features built under the global build workflow going forward.
 3. [quality-alerts](features/quality-alerts.md): built. Tell the client when Meta lowers their number's quality.
 - All three live since 2026-12-25 (a633ca6).
 - [share-new-chats](features/share-new-chats.md): plan written, waiting for the owner. No client has two agents yet, so Google Sheets first is recommended.
-- [google-sheets](features/google-sheets.md): plan written, waiting for the owner. New enquiries, leads and form answers become rows in a sheet Wasi creates.
+- [google-sheets](features/google-sheets.md): built 2026-12-26 (migration 168). New enquiries, leads and form answers become rows in a sheet Wasi creates. Waits for the Google secret and deploy.
 - After these, each with its own plan and approval. Medium: share new chats out automatically, Google Sheets, HubSpot/Zoho. Large: Shopify orders, several numbers per account.
 
 ## In progress - Instagram flow builder (approved 2026-12-25)
