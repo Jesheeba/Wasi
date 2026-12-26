@@ -879,3 +879,7 @@ further since the account was confirmed working.
 - Ending a session reloads the page instead of clearing `state` field by field: a new cache or panel added later cannot be forgotten. Do not go back to hiding the dashboard.
 - A tab signed out because another tab changed account stays on the login page (`wasi-signed-out`), it does not open the other account by itself.
 - The admin panel still shows its login page briefly on refresh; not changed.
+
+## 2026-12-26 - Sales leads in Admin (plan written, build not approved yet)
+- Modelled on NUSI's lead document, for Wasi's own leads. Owner chose: all sources (demo form, unpaid signups, webinar, survey, by hand), Google Calendar for Meet links, free setup help as the only offer.
+- Deliberate differences from NUSI (templates, a reply pauses, opt-out, permission): `features/sales-leads.md`.

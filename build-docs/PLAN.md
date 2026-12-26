@@ -4,6 +4,13 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2026-12-26 - Sales leads, demo calls and follow-ups in Admin (awaiting approval)
+- Goal: track businesses that may buy Wasi, book demo calls, and follow up automatically. For the Wasi team.
+- Out of scope: clients' own leads (Lead Ads), NUSI's leads, a refund or trial offer.
+- Respects: Meta templates only outside 24 hours, STOP is final, no free-trial claim, billing messages unchanged.
+- Build order: 1 Leads page; 2 Google Calendar and reminders; 3 Book a demo page; 4 stage messages and sequences; 5 webinar and survey; 6 reports.
+- Design doc, message texts and owner actions: [sales-leads](features/sales-leads.md).
+
 ## Built 2026-12-25 - Public website redesign (live since 2026-12-25, 7eb7153)
 - Design doc: [website-redesign](features/website-redesign.md). Homepage, signup, API reference, blog, templates, legal and account pages.
 - Still open: the owner answers D1-D4 and the "Ask us" number.
