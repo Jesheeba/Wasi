@@ -145,6 +145,7 @@
         <div class="nav-group-label">Clients</div>
         <a class="nav-item" data-view="clients" role="button" tabindex="0"><i data-lucide="users"></i><span class="nav-text">Clients</span></a>
         <a class="nav-item" data-view="onboarding" role="button" tabindex="0"><i data-lucide="list-checks"></i><span class="nav-text">Onboarding</span></a>
+        <a class="nav-item" data-view="leads" role="button" tabindex="0"><i data-lucide="target"></i><span class="nav-text">Leads</span></a>
 
         <div class="nav-group-label">Operations</div>
         <a class="nav-item" data-view="templates-review" role="button" tabindex="0"><i data-lucide="file-check"></i><span class="nav-text">Templates Review</span></a>
@@ -833,6 +834,59 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
           </div>
         </section>
 
+        <!-- ---------- Leads (admin/leads.js) ---------- -->
+        <section id="view-leads" class="admin-view" aria-labelledby="title-leads">
+          <div class="page-header">
+            <div class="page-header-text">
+              <h1 class="page-title" id="title-leads">Leads</h1>
+              <p class="page-subtitle">Businesses that may buy Wasi</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn-secondary" id="leads-refresh-btn"><i data-lucide="rotate-cw" class="icon-14"></i> Refresh</button>
+              <button type="button" class="btn-secondary" id="leads-export-btn"><i data-lucide="download" class="icon-14"></i> Export CSV</button>
+              <button type="button" class="btn-primary btn-auto" id="leads-add-btn"><i data-lucide="plus" class="icon-14"></i> Add lead</button>
+            </div>
+          </div>
+          <div id="leads-error" class="inline-error" role="alert" style="display:none;"></div>
+          <div class="stat-tiles" role="group" aria-label="Quick filters">
+            <button type="button" class="stat-tile" data-lead-tile="all" aria-pressed="true"><div class="stat-tile-label">All leads</div><div class="stat-tile-value" id="leads-tile-all">-</div></button>
+            <button type="button" class="stat-tile" data-lead-tile="week" aria-pressed="false"><div class="stat-tile-label">New in 7 days</div><div class="stat-tile-value" id="leads-tile-week">-</div></button>
+            <button type="button" class="stat-tile" data-lead-tile="due" aria-pressed="false"><div class="stat-tile-label">Follow-up due</div><div class="stat-tile-value" id="leads-tile-due">-</div></button>
+            <button type="button" class="stat-tile" data-lead-tile="unpaid" aria-pressed="false"><div class="stat-tile-label">Signed up, not paid</div><div class="stat-tile-value" id="leads-tile-unpaid">-</div></button>
+          </div>
+          <div class="table-card">
+            <div class="table-toolbar">
+              <div class="search-box grow">
+                <i data-lucide="search" class="icon-16 search-icon"></i>
+                <input type="text" id="leads-search" placeholder="Search name, business, phone, email or city" aria-label="Search leads" />
+              </div>
+              <select id="leads-source-filter" class="form-input" aria-label="Filter by source"><option value="">All sources</option></select>
+              <select id="leads-stage-filter" class="form-input" aria-label="Filter by stage"><option value="">All stages</option></select>
+              <select id="leads-received-filter" class="form-input" aria-label="Filter by date received">
+                <option value="">Received any time</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+              </select>
+              <div class="segmented" role="group" aria-label="View">
+                <button type="button" data-lead-mode="board" aria-pressed="true">Board</button>
+                <button type="button" data-lead-mode="list" aria-pressed="false">List</button>
+              </div>
+              <div class="toolbar-count" id="leads-count" aria-live="polite"></div>
+            </div>
+            <div class="lead-board" id="leads-board" role="region" aria-label="Leads by stage" tabindex="0"></div>
+            <div id="leads-list" hidden>
+              <div class="table-scroll">
+                <table class="data-table stack-mobile">
+                  <thead><tr><th>Lead</th><th>Contact</th><th>Source</th><th>Received</th><th>Follow up</th><th>Stage</th></tr></thead>
+                  <tbody id="leads-table-body"></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="leads-pager" hidden></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ---------- Support / Tickets ---------- -->
         <section id="view-tickets" class="admin-view" aria-labelledby="title-tickets">
           <div class="page-header">
@@ -1104,6 +1158,70 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
     </div>
   </div>
 
+  <!-- Lead: add or edit (admin/leads.js). Before the confirm dialog, so that one opens on top. -->
+  <div id="lead-drawer" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="lead-drawer-title">Lead</h2>
+          <p class="modal-subtitle" id="lead-drawer-subtitle"></p>
+        </div>
+        <button type="button" class="close-modal-btn" data-close-lead aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="lead-form" novalidate>
+        <div class="drawer-content">
+          <div id="lead-drawer-error" class="inline-error" role="alert" style="display:none;"></div>
+          <div class="drawer-section" data-lead-existing>
+            <div class="drawer-section-title">Stage</div>
+            <div id="lead-stage-slot"></div>
+            <div id="lead-account" class="lead-account"></div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Contact</div>
+            <div class="form-group"><label class="form-label" for="lead-name">Name</label><input type="text" id="lead-name" class="form-input" maxlength="120" autocomplete="off" /></div>
+            <div class="form-group"><label class="form-label" for="lead-phone">Mobile number</label><input type="tel" id="lead-phone" class="form-input" maxlength="30" autocomplete="off" aria-describedby="lead-phone-hint" /><div class="form-hint" id="lead-phone-hint">10 digits for India. Start with + for other countries.</div></div>
+            <div class="form-group"><label class="form-label" for="lead-email">Email</label><input type="email" id="lead-email" class="form-input" maxlength="200" autocomplete="off" /></div>
+            <label class="lead-check"><input type="checkbox" id="lead-whatsapp_consent" /> <span>They agreed to get WhatsApp messages from Wasi</span></label>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Business</div>
+            <div class="form-group"><label class="form-label" for="lead-business_name">Business name</label><input type="text" id="lead-business_name" class="form-input" maxlength="160" autocomplete="off" /></div>
+            <div class="form-group"><label class="form-label" for="lead-business_type">Type of business</label><input type="text" id="lead-business_type" class="form-input" maxlength="80" autocomplete="off" /></div>
+            <div class="form-group"><label class="form-label" for="lead-team_size">People who will answer chats</label><input type="text" id="lead-team_size" class="form-input" maxlength="40" autocomplete="off" /></div>
+            <div class="form-group"><label class="form-label" for="lead-city">City</label><input type="text" id="lead-city" class="form-input" maxlength="80" autocomplete="off" /></div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Next step</div>
+            <div class="form-group"><label class="form-label" for="lead-follow_up_on">Follow up on</label><input type="date" id="lead-follow_up_on" class="form-input" /></div>
+            <div data-lead-new>
+              <div class="form-group"><label class="form-label" for="lead-source">Came from</label>
+                <select id="lead-source" class="form-input">
+                  <option value="phone">Phone call</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
+                  <option value="referral">Referral</option><option value="event">Event or workshop</option><option value="walk_in">Walk-in</option><option value="other">Other</option>
+                </select></div>
+              <div class="form-group"><label class="form-label" for="lead-stage">Stage</label>
+                <select id="lead-stage" class="form-input">
+                  <option value="new">New</option><option value="contacted">Contacted</option><option value="not_attended">Not attended</option><option value="demo_done">Demo done</option><option value="nurturing">Nurturing</option>
+                </select></div>
+              <div class="form-group"><label class="form-label" for="lead-note">Note</label><textarea id="lead-note" class="form-input" maxlength="2000"></textarea></div>
+            </div>
+          </div>
+          <div class="drawer-section" data-lead-existing>
+            <div class="drawer-section-title">Notes and history</div>
+            <div class="form-group"><label class="form-label" for="lead-new-note">Add a note</label><textarea id="lead-new-note" class="form-input" maxlength="2000"></textarea></div>
+            <button type="button" class="btn-secondary btn-sm" id="lead-add-note-btn">Add note</button>
+            <ol class="lead-timeline" id="lead-timeline"></ol>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-danger lead-delete" id="lead-delete-btn" hidden>Delete</button>
+          <button type="button" class="btn-secondary" data-close-lead>Close</button>
+          <button type="submit" class="btn-primary btn-auto" id="lead-save-btn">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ===================== CONFIRM DIALOG ===================== -->
   <div id="confirm-modal" class="modal-overlay">
     <div class="modal-box confirm-box">
@@ -1283,5 +1401,6 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
   <script src="/sendabilityMessages.js"></script>
   <script src="/charts.js"></script>
   <script src="app.js"></script>
+  <script src="leads.js"></script>
 </body>
 </html>

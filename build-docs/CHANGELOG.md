@@ -1,3 +1,8 @@
+## feat(sales-leads): Leads page in Admin, step 1 of 6 (2026-12-26)
+- Admin > Leads: every business that may buy Wasi, as a board or a list. Add by hand, drag between stages, notes and history, follow-up date, search, filters, CSV.
+- Accounts that signed up but have not paid appear by themselves after one hour, and move to Won when they pay. Zeedra signups are left out.
+- Billing admins cannot open it; only full-access admins can delete. No messages are sent yet. Migration 169.
+
 ## feat(google-sheets): new enquiries, leads and form answers become rows in the client's Google sheet (2026-12-26)
 - Integrations > Google Sheets. Wasi makes the sheet in the client's Drive and can open no other file. One switch per tab.
 - A background job every 30 seconds; WhatsApp message handling is not touched. No row is added twice when Google's answer is lost.

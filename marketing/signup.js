@@ -332,7 +332,7 @@
     submitBtn.disabled = true;
     setSubmitLabel('<span class="spinner" style="border-color: rgba(255,255,255,0.5); border-top-color:#fff;"></span> Creating account…');
     try {
-      const data = await api('/api/auth/google', { method: 'POST', auth: false, body: { credential, intent: 'signup', businessName } });
+      const data = await api('/api/auth/google', { method: 'POST', auth: false, body: { credential, intent: 'signup', businessName, partner: PARTNER ? PARTNER.id : undefined } });
       pendingGoogleCredential = null;
       if (data.created === false) {
         // This Google account already has a Wasi account: just sign them in.
@@ -467,7 +467,7 @@
         const data = await api('/api/auth/register', {
           method: 'POST',
           auth: false,
-          body: { businessName, email, password },
+          body: { businessName, email, password, partner: PARTNER ? PARTNER.id : undefined },
         });
         afterAccountCreated(data);
       } catch (err) {

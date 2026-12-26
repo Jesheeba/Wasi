@@ -18,6 +18,14 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 103. Leads page in Admin (migration 169 first, then deploy)
+1. Admin > Leads. Accounts that signed up over an hour ago and never paid are in "Signed up". No Zeedra account is there.
+2. Add lead with your own name and number. Add the same number again: it is refused and offers the existing card.
+3. Drag the card to Contacted, then use its stage list to choose Lost: it asks for a reason.
+4. Open the card, add a note, set a follow-up date of yesterday, save: the "Follow-up due" number goes up.
+5. Export CSV and open it. Then delete the test card.
+6. Log in as a billing admin: Leads is not usable.
+
 ## 102. Google Sheets (migration 168, `GOOGLE_CLIENT_SECRET` on the server, then deploy)
 1. Integrations > Google Sheets > Set up > Connect Google. Allow the Drive box. The sheet opens from "Open sheet" with three tabs.
 2. From a number that has never written to this account, send a message. Within a minute one row appears with the right India time. A second message adds no row.

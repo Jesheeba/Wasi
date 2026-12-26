@@ -39,8 +39,14 @@ async function withPlanFlags(client) {
 
 const APP_URL = process.env.APP_URL || 'http://localhost:3000';
 
+// Marks an account made on a partner's connect page, so it is not treated as one
+// of Wasi's own sales leads (sales-leads.md). An unknown partner id is ignored.
+const markPartner = (clientId, partner) => (partner
+  ? pool.query('update clients set signup_partner_app_id = p.id from partner_apps p where clients.id = $1 and p.id = $2', [clientId, partner])
+  : null);
+
 router.post('/register', authLimiter, asyncHandler(async (req, res) => {
-  const { businessName, email, password } = registerSchema.parse(req.body);
+  const { businessName, email, password, partner } = registerSchema.parse(req.body);
 
   const existing = await clientsRepo.findByEmail(pool, email);
   if (existing) return res.status(409).json({ error: 'An account with this email already exists' });
@@ -60,6 +66,7 @@ router.post('/register', authLimiter, asyncHandler(async (req, res) => {
     status: 'pending_setup',
     password_hash,
   });
+  await markPartner(client.id, partner);
 
   const token = await authTokensRepo.create('client', client.id, 'email_verification', 60 * 24);
   await sendEmail({
@@ -167,10 +174,11 @@ const googleAuthSchema = z.object({
   credential: z.string().min(20).max(4096),
   intent: z.enum(['signup', 'login']),
   businessName: z.string().trim().min(1).max(120).optional(),
+  partner: z.string().max(40).optional(),
 }).strict();
 
 router.post('/google', authLimiter, asyncHandler(async (req, res) => {
-  const { credential, intent, businessName } = googleAuthSchema.parse(req.body);
+  const { credential, intent, businessName, partner } = googleAuthSchema.parse(req.body);
   if (!process.env.GOOGLE_CLIENT_ID) return res.status(503).json({ error: 'Google sign-in is not set up yet.' });
 
   let google;
@@ -216,6 +224,7 @@ router.post('/google', authLimiter, asyncHandler(async (req, res) => {
     name: businessName, email: google.email, tenant_slug, status: 'pending_setup', password_hash: null,
   });
   await pool.query('update clients set google_sub = $2, email_verified = true where id = $1', [created.id, google.sub]);
+  await markPartner(created.id, partner);
   await clientsRepo.touchLastLogin(pool, created.id);
   res.status(201).json({ token: signClientToken(created), client: await clientsRepo.findById(pool, created.id), created: true });
 }));

@@ -668,6 +668,7 @@ const VIEW_TITLES = {
   clients: 'Clients',
   'client-detail': 'Client Detail',
   onboarding: 'Onboarding',
+  leads: 'Leads',
   billing: 'Billing',
   'payment-reminders': 'Payment Reminders',
   'templates-review': 'Templates Review',
@@ -747,6 +748,7 @@ function switchView(viewName, opts = {}) {
   // (browser Back, KPI-card jumps).
   closeTemplateReviewModal();
   closeConfirm();
+  closeLeadDrawer();
 
   // The payment-reminder audit page polls while open; stop when leaving it.
   if (viewName !== 'payment-reminders') stopPaymentRemindersPolling();
@@ -757,6 +759,7 @@ function switchView(viewName, opts = {}) {
   else if (viewName === 'health') { showTab(document.getElementById('view-health'), state.viewTab.health); loadHealthTab(state.viewTab.health); }
   else if (viewName === 'clients') loadClients();
   else if (viewName === 'onboarding') loadOnboarding();
+  else if (viewName === 'leads') loadLeads(); // leads.js
   else if (viewName === 'billing') loadBilling();
   else if (viewName === 'templates-review') loadTemplatesReview();
   else if (viewName === 'api-keys') loadApiKeys();

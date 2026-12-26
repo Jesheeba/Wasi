@@ -106,6 +106,7 @@ const registerSchema = z.object({
   businessName: z.string().min(1),
   email: z.string().email(),
   password: z.string().min(8),
+  partner: z.string().max(40).optional(), // signed up on a partner's connect page
 });
 
 const loginSchema = z.object({

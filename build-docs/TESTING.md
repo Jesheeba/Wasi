@@ -1,5 +1,11 @@
 # Testing
 
+## sales-leads step 1, 2026-12-26
+- New `salesLeads.test.js` (13) and `salesLeadsUI.test.js` (5, real browser): add, duplicates (also two at the same moment), bad input, timeline, unpaid accounts in, paid to Won, roles, delete rules, drag and drop, list, export without spreadsheet formulas, failed load, phone and dark.
+- Regression, all pass: api, googleLogin, partnerConnect(+UI), partnerTrial, partnerPlan, partnerActionLinks, partnerMarketingConsent, partnerApiFixes, unpaidSignupBlock, adminRoleEnforcement, csvContacts, adminUiRedesign, adminSummaryRedesign, oneSystem, themeAndVisualRefresh, marketingBrand, accessibility (admin part).
+- Fixed on the way: wrong plan column in the unpaid-account query. The browser test dragged to a column off the screen; it now scrolls first, as a person does.
+- The whole suite was not run.
+
 ## google-sheets, 2026-12-26
 - New `googleSheets.test.js` (16), Google faked: all 12 acceptance criteria, the page flow through a faked Google sign-in, and axe on the panel. Removing the "look before sending again" check makes the lost-answer test fail, as it should.
 - Regression, all pass: integrationsPage, googleLogin, ctwaAdMetrics, partnerPlan, instagramPlans(+UI), homeDashboard, undeliveredLoginCodes, firstTimeGuidance, seoAeo, oneSystem, leadAds, innerPages, accessibility.

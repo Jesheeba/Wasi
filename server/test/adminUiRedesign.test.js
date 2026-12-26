@@ -112,7 +112,7 @@ test('sidebar is grouped (Overview / Clients / Operations / Platform) and keeps 
   const views = await page.$$eval('#sidebar .nav-item[data-view]', (els) => els.map((e) => e.getAttribute('data-view')));
   assert.deepEqual(views, [
     'dashboard', 'statistics', 'health',
-    'clients', 'onboarding',
+    'clients', 'onboarding', 'leads',
     'templates-review', 'tickets', 'payment-reminders', 'billing',
     'api-keys', 'api-guide', 'team', 'audit-log', 'settings',
   ]);

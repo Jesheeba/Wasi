@@ -880,6 +880,9 @@ further since the account was confirmed working.
 - A tab signed out because another tab changed account stays on the login page (`wasi-signed-out`), it does not open the other account by itself.
 - The admin panel still shows its login page briefly on refresh; not changed.
 
-## 2026-12-26 - Sales leads in Admin (plan written, build not approved yet)
+## 2026-12-26 - Sales leads in Admin (approved, step 1 built)
 - Modelled on NUSI's lead document, for Wasi's own leads. Owner chose: all sources (demo form, unpaid signups, webinar, survey, by hand), Google Calendar for Meet links, free setup help as the only offer.
 - Deliberate differences from NUSI (templates, a reply pauses, opt-out, permission): `features/sales-leads.md`.
+- `sales_leads` holds businesses that may buy Wasi. `leads` is clients' Meta Lead Ads leads. Never mix them.
+- An account becomes a card one hour after signup if unpaid. The page itself brings them in when opened (no background job yet). Partner signups are left out.
+- Paying moves a card to Won once; a later move by the team is kept.

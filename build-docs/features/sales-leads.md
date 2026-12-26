@@ -78,7 +78,8 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 | `clientNotifier.js` | template sender split out for non-clients; billing and ticket messages must be unchanged |
 | `utils/googleSheets.js` | shared token code moved; Sheets tests re-run |
 | `emailService.js` | unsubscribe header (new optional field) |
-| `clients` | read only |
+| `clients` | one new column, `signup_partner_app_id`, set at signup from a partner page (Zeedra) so those accounts are not listed as Wasi leads; otherwise read only |
+| `routes/auth.js`, `marketing/signup.js` | signup now sends the partner name; signup and Google signup re-tested |
 | `admin/*` | new nav item and view |
 | `marketing/*`, sitemap, Dockerfile | "Book a demo" links; new pages are inside `marketing/`, already copied |
 | Privacy policy | must name lead data, Google Calendar and follow-ups |
@@ -112,7 +113,7 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 12. With everything off, billing messages, tickets, chats and Google Sheets behave as before.
 
 ## Build order (each: tests, commit, push)
-1. Leads page: stages, Add lead, unpaid signups, timeline, follow-up date, search, filters, export.
+1. **Built 2026-12-26 (migration 169).** Leads page: stages, Add lead, unpaid signups, timeline, follow-up date, search, filters, export.
 2. Google Calendar: connect, book and move calls, invites, confirmation, reminders, today's calls.
 3. Public Book a demo page with the WhatsApp code.
 4. Stage messages, sequences, reply and STOP handling, switches.
