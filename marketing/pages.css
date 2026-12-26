@@ -195,6 +195,12 @@ html[data-theme="dark"] {
 .simple-page .coupon-box { margin-top: 0; text-align: left; }
 @media (max-width: 480px) { .simple-page { padding: 32px 22px; } }
 
+/* == Demo, webinar and survey forms (book-demo.html) */
+.bd-check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 20px; font-size: 0.95rem; line-height: 1.5; color: var(--text); } .bd-check input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--brand-strong); }
+.bd-note { margin-top: 16px; font-size: 0.9rem; line-height: 1.5; color: var(--text-muted); } .bd-note a, .bd-link { color: var(--color-primary-700); text-decoration: underline; text-underline-offset: 3px; }
+.auth .simple-page .btn-link.bd-link { height: auto; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.bd-trap { position: absolute; left: -9999px; }
+
 /* == Signup: a dark side that follows the steps, and the form */
 .wizard-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-rows: auto 1fr; }
 .su-side { grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; min-height: 620px; padding: 44px 48px 0; display: flex; flex-direction: column; gap: 34px; overflow: hidden; background: var(--night) var(--lit); }

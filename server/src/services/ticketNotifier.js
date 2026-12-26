@@ -66,4 +66,23 @@ async function notifyNewTicket(ticket) {
   }
 }
 
-module.exports = { notifyNewTicket, TEMPLATE };
+// A business asked for a demo (sales-leads.md). Same people, same two channels,
+// so a request is not missed until someone opens the Leads page. Never throws.
+async function notifyDemoRequest(lead, when) {
+  const from = { name: lead.business_name || lead.name, email: lead.email || 'no email' };
+  const request = {
+    subject: `Demo request for ${when}`,
+    message: `${lead.name} asked for a demo on ${when}. Mobile: +${lead.phone}. Confirm the time with them, then update the card in Wasi admin > Leads.`,
+  };
+  await Promise.all([
+    outcome(() => emailService.sendEmail({
+      to: (process.env.SUPPORT_TICKET_EMAIL_TO || '').trim() || EMAIL_TO,
+      replyTo: lead.email || undefined,
+      subject: `[Wasi demo] ${oneLine(from.name, 60)}: ${when}`,
+      html: `<p>${esc(request.message)}</p>`,
+    })),
+    outcome(() => sendWhatsApp(request, from)),
+  ]);
+}
+
+module.exports = { notifyNewTicket, notifyDemoRequest, TEMPLATE };

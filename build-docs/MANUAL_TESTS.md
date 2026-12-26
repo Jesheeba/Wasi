@@ -18,6 +18,17 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
+## 104. Demo form and follow-ups (migration 170, `RESEND_API_KEY` + `EMAIL_FROM`, then deploy)
+Use your own number and email only.
+1. Admin > Leads > Follow-ups and forms. Read the texts, press "Send to Meta for approval", wait until the code message shows Approved.
+2. On a phone open /marketing/book-demo.html. Fill it in, enter the WhatsApp code, pick a time. The page says the team will confirm. The card is in "New" with "Asked for ...", and the team gets an alert.
+3. Move the card to Contacted and send both. Both arrive; the card's history shows them.
+4. Reply on WhatsApp: the card shows "Replied" and "Waiting for you" goes up. Reply STOP: the card says they opted out.
+5. Open the unsubscribe link in an email: it asks first, then confirms.
+6. Switch on "Didn't pick a demo time". Fill in the form with another number of yours and stop after the code. About an hour later (9 am to 8 pm) the first message arrives.
+7. Open the webinar form with a title, time and link, register once, then close it: the page says registration is closed.
+8. Leads > Report shows the numbers. Delete the test cards.
+
 ## 103. Leads page in Admin (migration 169 first, then deploy)
 1. Admin > Leads. Accounts that signed up over an hour ago and never paid are in "Signed up". No Zeedra account is there.
 2. Add lead with your own name and number. Add the same number again: it is refused and offers the existing card.

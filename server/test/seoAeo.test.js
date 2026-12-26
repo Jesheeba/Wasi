@@ -107,7 +107,7 @@ test('AC7: FAQPage structured data matches the visible FAQ word for word', () =>
 });
 
 test('AC8: public pages carry a canonical URL; private pages, the app and admin are noindex', () => {
-  for (const f of ['marketing/index.html', 'marketing/developers.html', 'marketing/signup.html', 'marketing/privacy.html', 'marketing/terms.html', 'marketing/delete-account.html']) {
+  for (const f of ['marketing/index.html', 'marketing/developers.html', 'marketing/signup.html', 'marketing/privacy.html', 'marketing/terms.html', 'marketing/delete-account.html', 'marketing/book-demo.html']) {
     const html = read(f);
     assert.match(html, new RegExp(`<link rel="canonical" href="${SITE}/`), f);
     assert.doesNotMatch(html, /name="robots" content="noindex/, f);

@@ -247,6 +247,7 @@ function createApp() {
   // Mounted before the broader /api/admin below - Express matches in
   // registration order, and this is the more specific prefix.
   app.use('/api/admin/conversation-pricing', requireAdminAuth(), conversationPricingRouter);
+  app.use('/api/book-demo', require('./routes/salesPublic'));
   app.use('/api/admin/sales-leads', requireAdminAuth(), require('./routes/salesLeads'));
   app.use('/api/admin', requireAdminAuth(), adminRouter);
 

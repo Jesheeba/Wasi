@@ -1,5 +1,12 @@
 # Testing
 
+## sales-leads steps 3 to 6, 2026-12-26
+- New `salesLeadFollowUps.test.js` (21, Meta and Resend faked) and `salesLeadFollowUpsUI.test.js` (6, real browser): code and limits, preferred time, stage messages, all four series, hours, late and repeated steps, reply, STOP, unsubscribe, roles, webinar, survey, report, not-ready page, axe, phone and dark.
+- Fixed on the way: the report tables on a phone had columns out of line and could not be scrolled by keyboard; each row is now a labelled card.
+- Regression, all pass: salesLeads(+UI), adminUiRedesign, adminSummaryRedesign, adminRoleEnforcement, oneSystem, themeAndVisualRefresh, marketingBrand, seoAeo, innerPages, accessibility, publicApiDocs, blogSite, ticketNotifications, paymentNotifications, alertingConfigAndTestAlert, webhookForwarding, metaWebhookDispatch, optInKeywordPhase4, whatsappQuickWins, googleSheets.
+- Test setup, not code: files on port 4000 cannot run at the same time; adminSummaryRedesign needs one `pending_setup` client in the database.
+- Not verified: real Meta, real email (manual test 104). The whole suite was not run.
+
 ## sales-leads step 1, 2026-12-26
 - New `salesLeads.test.js` (13) and `salesLeadsUI.test.js` (5, real browser): add, duplicates (also two at the same moment), bad input, timeline, unpaid accounts in, paid to Won, roles, delete rules, drag and drop, list, export without spreadsheet formulas, failed load, phone and dark.
 - Regression, all pass: api, googleLogin, partnerConnect(+UI), partnerTrial, partnerPlan, partnerActionLinks, partnerMarketingConsent, partnerApiFixes, unpaidSignupBlock, adminRoleEnforcement, csvContacts, adminUiRedesign, adminSummaryRedesign, oneSystem, themeAndVisualRefresh, marketingBrand, accessibility (admin part).

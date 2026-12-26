@@ -55,6 +55,12 @@ async function resolveSenderWaba() {
   return waba;
 }
 
+// Is this WABA the one resolveSenderWaba would send from?
+function isSenderWaba(waba) {
+  const overrideId = process.env.PAYMENT_REMINDER_WABA_ID;
+  return overrideId ? waba.waba_id === overrideId : waba.client_id === WASI_SENDER_CLIENT_ID;
+}
+
 // Records the sent message in the sender account's (Wasi Demo Client's) own
 // chat inbox, as an outbound message to the recipient, so it is visible on the
 // Demo client's dashboard like any other send. Delivery/read then update on
@@ -120,4 +126,4 @@ async function sendTemplateToClient(client, { name, bodyParams = {} }) {
   return metaMessageId;
 }
 
-module.exports = { sendTemplateToClient, resolveRecipientPhone, resolveSenderWaba, mirrorToSenderInbox, ClientNotifyError };
+module.exports = { sendTemplateToClient, resolveRecipientPhone, resolveSenderWaba, isSenderWaba, mirrorToSenderInbox, ClientNotifyError };

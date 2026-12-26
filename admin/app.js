@@ -748,7 +748,7 @@ function switchView(viewName, opts = {}) {
   // (browser Back, KPI-card jumps).
   closeTemplateReviewModal();
   closeConfirm();
-  closeLeadDrawer();
+  closeLeadDrawer(); closeLeadSettings();
 
   // The payment-reminder audit page polls while open; stop when leaving it.
   if (viewName !== 'payment-reminders') stopPaymentRemindersPolling();

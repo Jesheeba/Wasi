@@ -14,7 +14,7 @@ const { createApp } = require('../src/app');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PAGES = ['index', 'signup', 'developers', 'privacy', 'terms', 'delete-account', 'reset-password', 'verify-email', 'accept-team-invite', 'partner-action'];
+const PAGES = ['index', 'signup', 'developers', 'privacy', 'terms', 'delete-account', 'reset-password', 'verify-email', 'accept-team-invite', 'partner-action', 'book-demo'];
 const themeScript = (html) => (html.match(/<script>\s*\/\* Theme: light[\s\S]*?<\/script>/) || [])[0];
 let server, base, browser;
 

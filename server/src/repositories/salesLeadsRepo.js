@@ -31,7 +31,7 @@ const addEvent = (db, leadId, type, detail = {}, adminId = null) => db.query(
 // follow_up_on as text: a JS Date would shift the day by the server's time zone.
 const COLUMNS = `l.id, l.name, l.business_name, l.phone, l.email, l.city, l.business_type, l.team_size, l.source,
   l.stage, l.stage_since, l.lost_reason, l.follow_up_on::text as follow_up_on, l.whatsapp_consent_at, l.client_id,
-  l.created_at, l.updated_at`;
+  l.requested_call_at, l.paused_at, l.pause_reason, l.opted_out_at, l.created_at, l.updated_at`;
 
 async function list() {
   const { rows } = await pool.query(`select ${COLUMNS} from sales_leads l order by l.created_at desc limit ${LIST_LIMIT}`);
@@ -102,7 +102,9 @@ async function update(id, fields, { whatsappConsent, adminId }) {
 
 async function setStage(db, id, from, to, { adminId = null, lostReason = null } = {}) {
   await db.query(
-    'update sales_leads set stage = $2, stage_since = now(), lost_reason = $3, updated_at = now() where id = $1',
+    // Moving a card is the team (or a booking) acting on it, so a pause ends here.
+    `update sales_leads set stage = $2, stage_since = now(), lost_reason = $3, paused_at = null, pause_reason = null,
+            updated_at = now() where id = $1`,
     [id, to, to === 'lost' ? lostReason : null]
   );
   await addEvent(db, id, 'stage', { from, to, ...(to === 'lost' && lostReason ? { reason: lostReason } : {}) }, adminId);
@@ -188,4 +190,149 @@ async function syncAccounts() {
   });
 }
 
-module.exports = { list, findById, listEvents, findMatch, create, update, moveTo, addNote, remove, syncAccounts };
+/* ---------------------------------------------------- the public demo form */
+
+// Saves someone whose number was just proved with a code. The same person again
+// (same number, or the same email on a card with no number) keeps their card.
+async function saveDemoForm(fields, { whatsappConsent }) {
+  return inTransaction(async (db) => {
+    await db.query('select pg_advisory_xact_lock(hashtext($1))', [`sales_lead:${fields.phone}`]);
+    const { rows: [found] } = await db.query(
+      `select id, stage from sales_leads
+        where phone = $1 or (phone is null and lower(email) = lower($2))
+        order by (phone = $1) desc nulls last, created_at desc limit 1 for update`,
+      [fields.phone, fields.email || null]
+    );
+    if (!found) {
+      const { rows: [lead] } = await db.query(
+        `insert into sales_leads (name, business_name, phone, email, city, business_type, team_size, source, stage, whatsapp_consent_at)
+         values ($1, $2, $3, $4, $5, $6, $7, 'demo_form', 'didnt_book', case when $8 then now() end) returning id`,
+        [fields.name, fields.business_name, fields.phone, fields.email, fields.city, fields.business_type, fields.team_size, Boolean(whatsappConsent)]
+      );
+      await addEvent(db, lead.id, 'created', { stage: 'didnt_book', source: 'demo_form' });
+      return lead.id;
+    }
+    // Ticking the box again is a new permission, so it also lifts an earlier STOP.
+    await db.query(
+      `update sales_leads set name = $2, phone = $3, business_name = coalesce($4, business_name), email = coalesce($5, email),
+              city = coalesce($6, city), business_type = coalesce($7, business_type), team_size = coalesce($8, team_size),
+              whatsapp_consent_at = case when $9 then now() else whatsapp_consent_at end,
+              opted_out_at = case when $9 then null else opted_out_at end, updated_at = now()
+        where id = $1`,
+      [found.id, fields.name, fields.phone, fields.business_name, fields.email, fields.city, fields.business_type, fields.team_size, Boolean(whatsappConsent)]
+    );
+    await addEvent(db, found.id, 'demo_form');
+    if (['webinar', 'survey', 'lost'].includes(found.stage)) await setStage(db, found.id, found.stage, 'didnt_book');
+    return found.id;
+  });
+}
+
+// The time they asked for. Returns null when the lead is gone.
+async function requestCall(id, at) {
+  return inTransaction(async (db) => {
+    const { rows: [lead] } = await db.query('select stage from sales_leads where id = $1 for update', [id]);
+    if (!lead) return null;
+    await db.query(
+      `update sales_leads set requested_call_at = $2, updated_at = now(),
+              source = case when source in ('webinar', 'survey') then 'demo_form' else source end where id = $1`, [id, at]);
+    await addEvent(db, id, 'call_requested', { at });
+    if (lead.stage !== 'new') await setStage(db, id, lead.stage, 'new');
+    return id;
+  });
+}
+
+const CODE_LIFE = "interval '10 minutes'";
+const CODE_LIMITS = { phone: 3, ip: 5, day: 100 };
+
+// Counts and adds in one step, so requests at the same moment cannot pass the
+// limits together. Returns null when a limit is reached.
+async function addCode({ phone, codeHash, ip }) {
+  return inTransaction(async (db) => {
+    await db.query("select pg_advisory_xact_lock(hashtext('sales_lead_codes'))");
+    const { rows: [n] } = await db.query(
+      `select count(*) filter (where phone = $1 and created_at > now() - interval '1 hour')::int as phone,
+              count(*) filter (where ip = $2 and created_at > now() - interval '1 hour')::int as ip,
+              count(*)::int as day
+         from sales_lead_codes where created_at > now() - interval '1 day'`, [phone, ip || null]);
+    if (n.phone >= CODE_LIMITS.phone || n.ip >= CODE_LIMITS.ip || n.day >= CODE_LIMITS.day) return null;
+    const { rows: [row] } = await db.query(
+      'insert into sales_lead_codes (phone, code_hash, ip) values ($1, $2, $3) returning id', [phone, codeHash, ip || null]);
+    return row.id;
+  });
+}
+
+// Every try is counted before the answer, so five is the most anyone gets.
+async function useCode(phone, codeHash) {
+  const { rows: [row] } = await pool.query(
+    `update sales_lead_codes set tries = tries + 1, used_at = case when code_hash = $2 then now() end
+      where id = (select id from sales_lead_codes where phone = $1 order by created_at desc limit 1)
+        and used_at is null and tries < 5 and created_at > now() - ${CODE_LIFE}
+      returning used_at`, [phone, codeHash]);
+  return Boolean(row?.used_at);
+}
+
+const purgeCodes = () => pool.query("delete from sales_lead_codes where created_at < now() - interval '2 days'");
+
+/* ------------------------------------------------ webinar and survey forms */
+
+// These numbers are not proved, so an existing card only gets a line in its
+// history: a stranger must not be able to change someone else's details.
+async function saveOpenForm(kind, fields, detail) {
+  return inTransaction(async (db) => {
+    await db.query("select pg_advisory_xact_lock(hashtext('sales_lead_forms'))");
+    const { rows: [found] } = await db.query(
+      `select id from sales_leads where phone = $1 or lower(email) = lower($2) order by (phone = $1) desc nulls last limit 1`,
+      [fields.phone, fields.email]);
+    let id = found?.id;
+    if (!id) {
+      ({ rows: [{ id }] } = await db.query(
+        `insert into sales_leads (name, business_name, phone, email, source, stage) values ($1, $2, $3, $4, $5, $5) returning id`,
+        [fields.name, fields.business_name, fields.phone, fields.email, kind]));
+      await addEvent(db, id, 'created', { stage: kind, source: kind });
+    }
+    await addEvent(db, id, kind, detail);
+    return id;
+  });
+}
+
+/* --------------------------------------------------- replies and follow-ups */
+
+// Someone wrote to Wasi's own number. A pause and its event happen once, not
+// for every message; customers (won) are left alone unless they say STOP.
+async function noteReply(phone, text) {
+  return inTransaction(async (db) => {
+    const { rows: [lead] } = await db.query(
+      `update sales_leads set paused_at = now(), pause_reason = 'reply', updated_at = now()
+        where phone = $1 and stage <> 'won' and pause_reason is distinct from 'reply' returning id`, [phone]);
+    if (lead) await addEvent(db, lead.id, 'replied', { text: String(text || '').slice(0, 300) });
+    return Boolean(lead);
+  });
+}
+
+async function optOut(match, via) {
+  return inTransaction(async (db) => {
+    const { rows: [lead] } = await db.query(
+      `update sales_leads set opted_out_at = now(), updated_at = now()
+        where ${match.id ? 'id' : 'phone'} = $1 and opted_out_at is null returning id`, [match.id || match.phone]);
+    if (lead) await addEvent(db, lead.id, 'opted_out', { via });
+    return Boolean(lead);
+  });
+}
+
+// Returns false when the lead is gone.
+async function setPaused(id, paused, adminId) {
+  return inTransaction(async (db) => {
+    const { rows: [lead] } = await db.query('select paused_at from sales_leads where id = $1 for update', [id]);
+    if (!lead) return false;
+    if (Boolean(lead.paused_at) === paused) return true;
+    await db.query(`update sales_leads set paused_at = case when $2 then now() end, pause_reason = case when $2 then 'team' end,
+                           updated_at = now() where id = $1`, [id, paused]);
+    await addEvent(db, id, paused ? 'paused' : 'resumed', {}, adminId);
+    return true;
+  });
+}
+
+module.exports = {
+  list, findById, listEvents, findMatch, create, update, moveTo, addNote, remove, syncAccounts,
+  saveDemoForm, requestCall, addCode, useCode, purgeCodes, saveOpenForm, noteReply, optOut, setPaused,
+};

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ask for a demo - Wasi</title>
+  <meta name="description" content="See Wasi with your own business in mind. Pick a time that suits you and our team confirms it." />
+  <link rel="canonical" href="https://wasi.sirahagents.com/marketing/book-demo.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/marketing/book-demo.html" />
+  <meta property="og:title" content="Ask for a demo - Wasi" />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261226b" />
+</head>
+<body class="auth">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav over">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+          <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+          <span>Wasi</span>
+        </a>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+
+  <section class="section-tight">
+    <div class="container container-narrow simple-page" id="bd" aria-live="polite">
+      <h1 id="bd-title">See Wasi with your own business</h1>
+      <p id="bd-lede" class="page-lede">A 45-minute demo, built around how your business answers customers today. Pick a time that suits you, and our team confirms it.</p>
+      <div id="bd-error" class="form-error-banner" role="alert"></div>
+
+      <form id="bd-form" hidden novalidate>
+        <div class="form-group"><label class="form-label" for="bd-name">Your name</label><input type="text" id="bd-name" class="form-input" maxlength="120" autocomplete="name" required /></div>
+        <div class="form-group"><label class="form-label" for="bd-business">Business name</label><input type="text" id="bd-business" class="form-input" maxlength="160" autocomplete="organization" /></div>
+        <div class="form-group"><label class="form-label" for="bd-phone">WhatsApp number</label><input type="tel" id="bd-phone" class="form-input" maxlength="30" autocomplete="tel" inputmode="tel" required /></div>
+        <div class="form-group"><label class="form-label" for="bd-email" id="bd-email-label">Email (optional)</label><input type="email" id="bd-email" class="form-input" maxlength="200" autocomplete="email" /></div>
+        <div data-only="demo">
+          <div class="form-group"><label class="form-label" for="bd-type">What does your business do? (optional)</label><input type="text" id="bd-type" class="form-input" maxlength="80" /></div>
+          <div class="form-group"><label class="form-label" for="bd-team">How many people will answer chats?</label>
+            <select id="bd-team" class="form-input"><option value="">Choose</option><option>Only me</option><option>2 to 5</option><option>6 to 20</option><option>More than 20</option></select></div>
+          <label class="bd-check"><input type="checkbox" id="bd-consent" /> <span>Send me messages about Wasi on WhatsApp. I can reply STOP at any time.</span></label>
+        </div>
+        <div id="bd-questions"></div>
+        <div class="bd-trap" aria-hidden="true"><label for="bd-website">Leave this empty</label><input type="text" id="bd-website" tabindex="-1" autocomplete="off" /></div>
+        <button type="submit" class="btn btn-primary btn-block" id="bd-submit">Send me a code on WhatsApp</button>
+        <p class="bd-note">We use these details to answer your request. <a href="/marketing/privacy.html">Privacy Policy</a></p>
+      </form>
+
+      <form id="bd-code-form" hidden novalidate>
+        <div class="form-group"><label class="form-label" for="bd-code">6-digit code</label><input type="text" id="bd-code" class="form-input" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required /></div>
+        <button type="submit" class="btn btn-primary btn-block" id="bd-code-submit">Continue</button>
+        <p class="bd-note"><button type="button" class="btn-link bd-link" id="bd-back">Change the number or get a new code</button></p>
+      </form>
+
+      <form id="bd-time-form" hidden novalidate>
+        <div class="form-group"><label class="form-label" for="bd-time">Day and time (India time)</label><select id="bd-time" class="form-input" required></select></div>
+        <button type="submit" class="btn btn-primary btn-block" id="bd-time-submit">Ask for this time</button>
+      </form>
+
+      <a id="bd-link" class="btn btn-primary btn-block" target="_blank" rel="noopener" hidden></a>
+    </div>
+  </section>
+
+  </main>
+
+  <script src="/marketing/book-demo.js?v=20261226a"></script>
+</body>
+</html>

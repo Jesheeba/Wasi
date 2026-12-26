@@ -1,3 +1,10 @@
+## feat(sales-leads): demo form, follow-ups, webinar, survey and report, steps 3 to 6 (2026-12-26)
+- `/marketing/book-demo.html`: a visitor proves their WhatsApp number with a code and asks for a time. Someone who stops halfway is still a lead.
+- Moving a card can send a WhatsApp message, an email, both or nothing. Four automatic follow-up series, all off at first.
+- A WhatsApp reply pauses follow-ups; STOP or the unsubscribe link ends them. Each message goes once.
+- Webinar and survey forms, opened and edited in Admin. Report tab on Leads.
+- The team gets the ticket alert for each demo request. Migration 170. Meetings are on hold.
+
 ## feat(sales-leads): Leads page in Admin, step 1 of 6 (2026-12-26)
 - Admin > Leads: every business that may buy Wasi, as a board or a list. Add by hand, drag between stages, notes and history, follow-up date, search, filters, CSV.
 - Accounts that signed up but have not paid appear by themselves after one hour, and move to Won when they pay. Zeedra signups are left out.

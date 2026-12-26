@@ -8,6 +8,16 @@ const auditLogRepo = require('../repositories/auditLogRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { requireAdminRole } = require('../middleware/requireAdminAuth');
 const { withIndiaCode, isValidPhone } = require('../utils/csvContacts');
+const messagesRepo = require('../repositories/salesLeadMessagesRepo');
+const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
+const sender = require('../services/salesLeadSender');
+const clientNotifier = require('../services/clientNotifier');
+const { report } = require('../services/salesLeadReport');
+const { SEQUENCES, TEMPLATES } = require('../services/salesLeadTexts');
+const { mapMetaCategory, mapMetaStatus } = require('../services/templateSyncService');
+const metaClient = require('../utils/metaClient');
+const { decrypt } = require('../utils/encryption');
+const { pool } = require('../db/pool');
 
 // Stages a person may choose. The rest (didnt_book, signed_up, webinar, survey)
 // say how a lead arrived and are only set by the system.
@@ -36,7 +46,24 @@ const fields = {
 };
 const createSchema = z.object({ ...fields, source: z.enum(MANUAL_SOURCES), stage: z.enum(ADD_STAGES), note: text(2000) }).strict();
 const updateSchema = z.object({ ...fields, name: fields.name.optional() }).strict();
-const stageSchema = z.object({ stage: z.enum(TEAM_STAGES), lost_reason: text(300) }).strict();
+const stageSchema = z.object({
+  stage: z.enum(TEAM_STAGES), lost_reason: text(300),
+  // Only what the person chose to send with this move.
+  send: z.object({
+    whatsapp: z.boolean().optional(),
+    email: z.object({ subject: z.string().trim().min(1, 'The email needs a subject').max(200), body: z.string().trim().min(1, 'The email is empty').max(5000) }).optional(),
+  }).strict().optional(),
+}).strict();
+const line = (max, message) => z.string().trim().min(1, message).max(max);
+const settingsSchema = z.object({
+  sequences: z.object(Object.fromEntries(Object.keys(SEQUENCES).map((k) => [k, z.boolean()]))).strict(),
+  webinar: z.object({ open: z.boolean(), title: z.string().trim().max(120), when: z.string().trim().max(80), link: z.string().trim().max(500) }).strict()
+    .refine((w) => !w.open || (w.title && w.when && /^https:\/\/\S+$/.test(w.link)), 'Webinar: enter the title, the date and time, and a joining link that starts with https://'),
+  survey: z.object({
+    open: z.boolean(), title: z.string().trim().max(120),
+    questions: z.array(z.object({ text: line(200, 'Survey: a question is empty'), options: z.array(line(100, 'Survey: a choice is empty')).max(10) }).strict()).max(10, 'Survey: 10 questions at most'),
+  }).strict().refine((s) => !s.open || (s.title && s.questions.length), 'Survey: enter a title and at least one question'),
+}).strict();
 const noteSchema = z.object({ text: z.string().trim().min(1, 'Write a note first').max(2000) }).strict();
 
 const router = Router();
@@ -79,10 +106,77 @@ router.post('/', asyncHandler(async (req, res) => {
   return res.status(201).json(await salesLeadsRepo.findById(id));
 }));
 
+/* Settings, report and message approval. Before '/:id', which would catch them. */
+
+const FULL = ['super_admin', 'platform_admin'];
+
+async function settingsView() {
+  const settings = await messagesRepo.getSettings();
+  const templates = await Promise.all(TEMPLATES.map(async (t) => {
+    const found = await sender.findTemplate(t.name);
+    const row = found.waba && await messageTemplatesRepo.findByNameAndClient(pool, found.waba.client_id, t.name);
+    return { name: t.name, text: t.body || 'The WhatsApp code for the demo form. Meta writes the text.', status: row ? row.status : 'not_submitted' };
+  }));
+  return {
+    sequences: Object.fromEntries(Object.entries(SEQUENCES).map(([id, s]) => [id, {
+      on_since: settings.sequences[id] || null,
+      steps: s.steps.map(({ key, afterHours, channel, subject, text: body }) => ({ key, afterHours, channel, subject, text: body })),
+    }])),
+    webinar: { open: false, title: '', when: '', link: '', ...settings.webinar },
+    survey: { open: false, title: '', questions: [], ...settings.survey },
+    email_ready: sender.emailReady(),
+    templates,
+  };
+}
+
+router.get('/settings', asyncHandler(async (req, res) => res.json(await settingsView())));
+
+router.put('/settings', requireAdminRole(...FULL), asyncHandler(async (req, res) => {
+  const { sequences: wanted, webinar, survey } = settingsSchema.parse(req.body);
+  const { sequences: before } = await messagesRepo.getSettings();
+  const turnedOn = Object.keys(wanted).filter((id) => wanted[id] && !before[id]);
+  // Every follow-up has emails in it; each one would be used up without going out.
+  if (turnedOn.length && !sender.emailReady()) {
+    return res.status(409).json({ error: 'Email is not set up on the server yet, so follow-ups cannot be switched on. Nothing was saved.' });
+  }
+  const now = new Date().toISOString();
+  const sequences = Object.fromEntries(Object.keys(wanted).filter((id) => wanted[id]).map((id) => [id, before[id] || now]));
+  await messagesRepo.saveSettings({ sequences, webinar, survey });
+  await audit(req, 'sales_leads_settings_saved', `follow-ups on: ${Object.keys(sequences).join(', ') || 'none'}`);
+  return res.json(await settingsView());
+}));
+
+// Sends every text Meta has not seen yet for approval, from Wasi's own account.
+router.post('/templates', requireAdminRole(...FULL), asyncHandler(async (req, res) => {
+  const waba = await clientNotifier.resolveSenderWaba().catch((err) => { res.status(409).json({ error: err.message }); return null; });
+  if (!waba) return undefined;
+  const token = decrypt(waba.access_token_encrypted);
+  const failed = [];
+  for (const t of TEMPLATES) {
+    if (await messageTemplatesRepo.findByNameAndClient(pool, waba.client_id, t.name)) continue;
+    try {
+      const meta = await metaClient.createMessageTemplate(waba.waba_id, token, t);
+      const row = await messageTemplatesRepo.create(pool, { client_id: waba.client_id, ...t, status: mapMetaStatus(meta?.status), meta_template_id: meta?.id || null });
+      const category = meta?.category && mapMetaCategory(meta.category);
+      if (category && category !== row.category) await messageTemplatesRepo.applyMetaCategory(pool, row.id, category);
+    } catch (err) {
+      failed.push(`${t.name}: ${err.metaError?.error_user_msg || err.message}`);
+    }
+  }
+  await audit(req, 'sales_leads_templates_submitted', `${failed.length} refused`);
+  return res.json({ ...await settingsView(), failed });
+}));
+
+router.get('/report', asyncHandler(async (req, res) => {
+  const days = z.coerce.number().int().refine((d) => [7, 30, 90, 365].includes(d)).catch(30).parse(req.query.days);
+  res.json(await report(days));
+}));
+
 router.get('/:id', asyncHandler(async (req, res) => {
   const lead = await salesLeadsRepo.findById(req.params.id);
   if (!lead) return notFound(res);
-  return res.json({ ...lead, events: await salesLeadsRepo.listEvents(lead.id) });
+  const [events, messages] = await Promise.all([salesLeadsRepo.listEvents(lead.id), messagesRepo.listByLead(lead.id)]);
+  return res.json({ ...lead, events, messages });
 }));
 
 router.patch('/:id', asyncHandler(async (req, res) => {
@@ -102,11 +196,30 @@ router.patch('/:id', asyncHandler(async (req, res) => {
   return res.json(await salesLeadsRepo.findById(id));
 }));
 
+// What could be sent with this move, for the person to choose. null = nothing.
+router.get('/:id/stage-message', asyncHandler(async (req, res) => {
+  const stage = z.enum(TEAM_STAGES).parse(req.query.stage);
+  const lead = await salesLeadsRepo.findById(req.params.id);
+  if (!lead) return notFound(res);
+  return res.json({ offer: await sender.stageOffer(lead, stage) });
+}));
+
 router.post('/:id/stage', asyncHandler(async (req, res) => {
-  const { stage, lost_reason: lostReason } = stageSchema.parse(req.body);
+  const { stage, lost_reason: lostReason, send } = stageSchema.parse(req.body);
+  const lead = await salesLeadsRepo.findById(req.params.id);
+  if (!lead) return notFound(res);
+  // Looked up before the move: whether it is a step forward depends on where the card was.
+  const offer = send ? await sender.stageOffer(lead, stage) : null;
   const result = await salesLeadsRepo.moveTo(req.params.id, stage, { adminId: req.adminId, lostReason });
   if (!result) return notFound(res);
   if (result.moved) await audit(req, `sales_lead_moved_${stage}`, req.params.id);
+  const sent = result.moved && offer ? await sender.sendStage(lead, stage, offer, send, req.adminId) : [];
+  return res.json({ ...await salesLeadsRepo.findById(req.params.id), sent });
+}));
+
+router.post('/:id/follow-ups', asyncHandler(async (req, res) => {
+  const { paused } = z.object({ paused: z.boolean() }).strict().parse(req.body);
+  if (!await salesLeadsRepo.setPaused(req.params.id, paused, req.adminId)) return notFound(res);
   return res.json(await salesLeadsRepo.findById(req.params.id));
 }));
 

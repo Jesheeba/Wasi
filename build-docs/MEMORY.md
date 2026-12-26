@@ -880,9 +880,14 @@ further since the account was confirmed working.
 - A tab signed out because another tab changed account stays on the login page (`wasi-signed-out`), it does not open the other account by itself.
 - The admin panel still shows its login page briefly on refresh; not changed.
 
-## 2026-12-26 - Sales leads in Admin (approved, step 1 built)
+## 2026-12-26 - Sales leads in Admin (approved; step 2 on hold)
 - Modelled on NUSI's lead document, for Wasi's own leads. Owner chose: all sources (demo form, unpaid signups, webinar, survey, by hand), Google Calendar for Meet links, free setup help as the only offer.
 - Deliberate differences from NUSI (templates, a reply pauses, opt-out, permission): `features/sales-leads.md`.
 - `sales_leads` holds businesses that may buy Wasi. `leads` is clients' Meta Lead Ads leads. Never mix them.
 - An account becomes a card one hour after signup if unpaid. The page itself brings them in when opened (no background job yet). Partner signups are left out.
 - Paying moves a card to Won once; a later move by the team is kept.
+- Owner: meetings (Google Calendar, Meet, reminders) on hold, build the rest. So the demo form takes a preferred time and never says a call is booked.
+- Lead messages go from Wasi's own number (`clientNotifier.resolveSenderWaba`), as Marketing templates. STOP there also ends the lead's emails.
+- All message texts live in `salesLeadTexts.js`. A changed WhatsApp text needs a new template name.
+- Email replies are not visible to Wasi; the team pauses the card by hand.
+- Sending templates to Meta and switching follow-ups on stay buttons for a full-access admin. Code never does either.

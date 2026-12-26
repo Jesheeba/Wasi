@@ -843,6 +843,7 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
             </div>
             <div class="page-actions">
               <button type="button" class="btn-secondary" id="leads-refresh-btn"><i data-lucide="rotate-cw" class="icon-14"></i> Refresh</button>
+              <button type="button" class="btn-secondary" id="leads-settings-btn"><i data-lucide="mail-check" class="icon-14"></i> Follow-ups and forms</button>
               <button type="button" class="btn-secondary" id="leads-export-btn"><i data-lucide="download" class="icon-14"></i> Export CSV</button>
               <button type="button" class="btn-primary btn-auto" id="leads-add-btn"><i data-lucide="plus" class="icon-14"></i> Add lead</button>
             </div>
@@ -850,7 +851,7 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
           <div id="leads-error" class="inline-error" role="alert" style="display:none;"></div>
           <div class="stat-tiles" role="group" aria-label="Quick filters">
             <button type="button" class="stat-tile" data-lead-tile="all" aria-pressed="true"><div class="stat-tile-label">All leads</div><div class="stat-tile-value" id="leads-tile-all">-</div></button>
-            <button type="button" class="stat-tile" data-lead-tile="week" aria-pressed="false"><div class="stat-tile-label">New in 7 days</div><div class="stat-tile-value" id="leads-tile-week">-</div></button>
+            <button type="button" class="stat-tile" data-lead-tile="waiting" aria-pressed="false"><div class="stat-tile-label">Waiting for you</div><div class="stat-tile-value" id="leads-tile-waiting">-</div></button>
             <button type="button" class="stat-tile" data-lead-tile="due" aria-pressed="false"><div class="stat-tile-label">Follow-up due</div><div class="stat-tile-value" id="leads-tile-due">-</div></button>
             <button type="button" class="stat-tile" data-lead-tile="unpaid" aria-pressed="false"><div class="stat-tile-label">Signed up, not paid</div><div class="stat-tile-value" id="leads-tile-unpaid">-</div></button>
           </div>
@@ -871,9 +872,11 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
               <div class="segmented" role="group" aria-label="View">
                 <button type="button" data-lead-mode="board" aria-pressed="true">Board</button>
                 <button type="button" data-lead-mode="list" aria-pressed="false">List</button>
+                <button type="button" data-lead-mode="report" aria-pressed="false">Report</button>
               </div>
               <div class="toolbar-count" id="leads-count" aria-live="polite"></div>
             </div>
+            <div id="leads-report" class="lead-report" hidden></div>
             <div class="lead-board" id="leads-board" role="region" aria-label="Leads by stage" tabindex="0"></div>
             <div id="leads-list" hidden>
               <div class="table-scroll">
@@ -1174,6 +1177,7 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
           <div class="drawer-section" data-lead-existing>
             <div class="drawer-section-title">Stage</div>
             <div id="lead-stage-slot"></div>
+            <div id="lead-follow-ups" class="lead-follow-ups"></div>
             <div id="lead-account" class="lead-account"></div>
           </div>
           <div class="drawer-section">
@@ -1217,6 +1221,60 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
           <button type="button" class="btn-danger lead-delete" id="lead-delete-btn" hidden>Delete</button>
           <button type="button" class="btn-secondary" data-close-lead>Close</button>
           <button type="submit" class="btn-primary btn-auto" id="lead-save-btn">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== LEADS: FOLLOW-UPS AND FORMS ===================== -->
+  <div id="lead-settings" class="modal-overlay as-drawer">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Follow-ups and forms</h2>
+          <p class="modal-subtitle">Messages Wasi sends to its own leads, and the public forms</p>
+        </div>
+        <button type="button" class="close-modal-btn" data-close-lead-settings aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="lead-settings-form" novalidate>
+        <div class="drawer-content">
+          <div id="lead-settings-error" class="inline-error" role="alert" style="display:none;"></div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Automatic follow-ups</div>
+            <p class="form-hint">Sent between 9 am and 8 pm, India time, to leads that enter the stage after you switch it on. A reply pauses them. STOP or unsubscribe ends them.</p>
+            <div id="lead-settings-email" class="alert alert-warning" hidden>Email is not set up on the server, so follow-ups cannot be switched on yet.</div>
+            <div id="lead-sequences"></div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">WhatsApp messages at Meta</div>
+            <p class="form-hint">Meta approves each text before it can be sent. Until then the email version goes instead.</p>
+            <div id="lead-templates"></div>
+            <button type="button" class="btn-secondary btn-sm" id="lead-templates-btn">Send to Meta for approval</button>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Demo form</div>
+            <p class="form-hint">Works when the WhatsApp code message is approved. Before that the page offers a WhatsApp link.</p>
+            <a class="lead-form-link" href="/marketing/book-demo.html" target="_blank" rel="noopener">Open the demo form</a>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Webinar form</div>
+            <label class="lead-check"><input type="checkbox" id="lead-webinar-open" /> <span>Registration is open</span></label>
+            <div class="form-group"><label class="form-label" for="lead-webinar-title">Title</label><input type="text" id="lead-webinar-title" class="form-input" maxlength="120" autocomplete="off" /></div>
+            <div class="form-group"><label class="form-label" for="lead-webinar-when">Date and time</label><input type="text" id="lead-webinar-when" class="form-input" maxlength="80" autocomplete="off" placeholder="Sat 10 Jan, 11 am" /></div>
+            <div class="form-group"><label class="form-label" for="lead-webinar-link">Joining link</label><input type="url" id="lead-webinar-link" class="form-input" maxlength="500" autocomplete="off" aria-describedby="lead-webinar-hint" /><div class="form-hint" id="lead-webinar-hint">Shown to each person after they register.</div></div>
+            <a class="lead-form-link" href="/marketing/book-demo.html?form=webinar" target="_blank" rel="noopener">Open the webinar form</a>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Survey form</div>
+            <label class="lead-check"><input type="checkbox" id="lead-survey-open" /> <span>The survey is open</span></label>
+            <div class="form-group"><label class="form-label" for="lead-survey-title">Title</label><input type="text" id="lead-survey-title" class="form-input" maxlength="120" autocomplete="off" /></div>
+            <div class="form-group"><label class="form-label" for="lead-survey-questions">Questions, one per line</label><textarea id="lead-survey-questions" class="form-input" rows="6" aria-describedby="lead-survey-hint"></textarea><div class="form-hint" id="lead-survey-hint">For choices, add them after the question with | between them: How many people answer chats? | 1 | 2 to 5 | More</div></div>
+            <a class="lead-form-link" href="/marketing/book-demo.html?form=survey" target="_blank" rel="noopener">Open the survey form</a>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-lead-settings>Close</button>
+          <button type="submit" class="btn-primary btn-auto" id="lead-settings-save">Save</button>
         </div>
       </form>
     </div>

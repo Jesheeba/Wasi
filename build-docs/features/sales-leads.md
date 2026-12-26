@@ -1,4 +1,6 @@
-# Sales leads, demo calls and follow-ups (Wasi Admin) - PLAN, waiting for approval
+# Sales leads, demo calls and follow-ups (Wasi Admin)
+
+**Status 2026-12-26:** approved. Steps 1 and 3 to 6 built and tested locally. Step 2 (Google Calendar, Meet links, booked calls, reminders) is **on hold** by the owner.
 
 Source: NUSI's "Lead Management and Nurturing Sequence" (26 Dec 2026), rebuilt for Wasi's own sales. Nothing here touches clients' own leads (`leads`, Lead Ads).
 
@@ -23,6 +25,21 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 | "Didn't book" entry deleted when they book | Same card moves, history kept | Makes the numbers in "Reports" possible |
 | Nurturing has no date | "Follow up on" date, overdue shown on the board | NUSI's team keeps it in a separate calendar |
 | - | New stage "Signed up, not paid" with its own sequence | Wasi sells by self-signup; NUSI does not |
+
+## How it works while meetings are on hold
+- The demo form takes a **preferred** time (same website times, up to 14 days ahead, not checked against a calendar). The visitor is told the team will confirm it, never that a call is booked. The card shows "Asked for ...".
+- No calendar events, confirmations, invites or reminders. "Not attended" and "Demo done" are set by the team.
+- Everything under "Demo calls", and criteria 4 (free times), 5 and 6, belongs to step 2.
+
+## Found while building
+- **Replies by email cannot be seen by Wasi** (they land in the support mailbox). Someone must press "Pause follow-ups" on the card. WhatsApp replies pause by themselves.
+- WhatsApp codes go to Indian mobiles only (cost). Others get a WhatsApp link to the team.
+- Until the code message is approved, the demo page shows that WhatsApp link instead of the form.
+- If several steps are due (switch on late, server down), only the latest one goes.
+- Moving a card clears a pause.
+- Webinar and survey forms do not verify the number, so they save it without WhatsApp permission.
+- Follow-ups cannot be switched on while the server has no email service.
+- 10 templates, not 14: the 4 call messages wait for step 2.
 
 ## Stages
 | Stage | Filled by |
@@ -112,138 +129,26 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 11. Roles are enforced on the server; the Google token never appears in an answer or log.
 12. With everything off, billing messages, tickets, chats and Google Sheets behave as before.
 
-## Build order (each: tests, commit, push)
-1. **Built 2026-12-26 (migration 169).** Leads page: stages, Add lead, unpaid signups, timeline, follow-up date, search, filters, export.
-2. Google Calendar: connect, book and move calls, invites, confirmation, reminders, today's calls.
-3. Public Book a demo page with the WhatsApp code.
-4. Stage messages, sequences, reply and STOP handling, switches.
-5. Webinar and survey forms (shown only when switched on).
-6. Reports: booking recovery (A), signup recovery (S), rebooking (C), close rate (D), attendance.
+## Build order
+1. **Built** (migration 169). Leads page.
+2. **On hold.** Google Calendar: connect, book and move calls, invites, confirmation, reminders, today's calls.
+3. **Built** (migration 170). Public Book a demo page with the WhatsApp code.
+4. **Built.** Stage messages, sequences, reply and STOP handling, switches.
+5. **Built.** Webinar and survey forms, closed until opened in Admin.
+6. **Built.** Report: who got further at each step, sources, messages.
 
 ## Needed from the owner
-1. **Email service:** `RESEND_API_KEY` and `EMAIL_FROM` on the server. Missing when last checked (2026-12-08). Without them no email in this plan is sent, which is most of the follow-ups. Needed before step 4.
-2. **Google:** `GOOGLE_CLIENT_SECRET` (already needed for Google Sheets), enable the Google Calendar API, add the redirect address `https://wasi.sirahagents.com/api/admin-calendar/callback`, then connect the account that will host the calls. Google may show an "unverified app" warning to that one person.
-3. **Meta templates:** approve the texts below; 14 templates are then submitted from the support account.
-4. **Webinar and survey:** Wasi has none today. Topic, date and link, and the survey questions, before step 5.
+1. Deploy (migrations 169 and 170 run first).
+2. `RESEND_API_KEY` and `EMAIL_FROM` on the server.
+3. Admin > Leads > Follow-ups and forms: read the texts, press "Send to Meta for approval", then switch follow-ups on.
+4. Webinar and survey: enter the details there and open the form.
+5. For step 2 only: `GOOGLE_CLIENT_SECRET`, the Google Calendar API, the redirect `https://wasi.sirahagents.com/api/admin-calendar/callback`, and the Google account that hosts the calls.
 
-## Texts to approve
-`[Name]`, `[Time]`, `[Link]` are filled in. "Demo page" is `https://wasi.sirahagents.com/marketing/book-demo.html`. All follow-ups carry "Reply STOP to stop these messages" (WhatsApp) or an unsubscribe link (email).
+## Texts
+Stage messages and sequences: `server/src/services/salesLeadTexts.js` (the only copy, also shown in Admin). A changed WhatsApp text needs a new template name.
 
-### Calls (WhatsApp, Utility; first three also by email)
+### Calls, for step 2 (WhatsApp, Utility; first three also by email)
 - **Confirmation:** Hi [Name], your Wasi demo is booked for [Time] (45 minutes). Join on Google Meet: [Link]. To change the time, reply to this message. - Team Wasi
 - **1 day before:** Hi [Name], a reminder that your Wasi demo is tomorrow, [Time] (45 minutes). Join on Google Meet: [Link]. To change the time, reply to this message. - Team Wasi
 - **1 hour before:** Hi [Name], your Wasi demo starts in 1 hour, at [Time]. Join on Google Meet: [Link]. To change the time, reply to this message. - Team Wasi
 - **5 minutes before (WhatsApp only):** Hi [Name], your Wasi demo starts in 5 minutes, at [Time]. Please join here: [Link]. We are ready for you. - Team Wasi
-- **Code (Authentication):** Meta's fixed wording.
-
-### Stage messages (WhatsApp and email)
-- **Contacted:** Hi [Name], thank you for speaking with us. Next is a 45-minute demo of Wasi, using the way your business answers customers today. Reply with a day and time that suits you, and we will set it up. - Team Wasi
-- **Not attended:** Hi [Name], we were ready for your Wasi demo on [Time] but could not connect with you. No problem. Pick a new time here: [demo page], or reply and we will set it up. - Team Wasi
-- **Demo done:** Hi [Name], thank you for joining the Wasi demo. When you are ready, start here: https://wasi.sirahagents.com/marketing/signup.html. We help you connect your number, import your contacts and train your team, at no extra charge. Reply if you have a question. - Team Wasi
-- **Won:** Welcome to Wasi, [Name]. Your next step is connecting your WhatsApp number, and we will help you with it. Reply here whenever you need us. - Team Wasi
-- **Lost:** Hi [Name], thank you for taking the time to look at Wasi. If things change, reply to this message and we will pick up from there. We wish your business well. - Team Wasi
-
-### Sequence A: started the form, no time picked
-**A1, 1 hour, WhatsApp:** Hi [Name], you were one step away from your Wasi demo: only the time was missing. It takes 45 minutes and is built around how your business answers customers today. Pick a time: [demo page] - Team Wasi
-
-**A2, 1 day, email. Subject: One phone works for 10 chats a day. Then it doesn't.**
-> Hi [Name],
->
-> Most businesses start with WhatsApp on one phone. It works until two people need to reply, a customer is answered twice, or an enquiry from last night is found at noon.
->
-> Wasi puts your WhatsApp chats in one inbox for your whole team. You can see who is handling each chat, set replies for common questions, and send a campaign and see the result for each person.
->
-> See it with your own business in 45 minutes: [demo page]
->
-> Team Wasi
-
-**A3, 3 days, WhatsApp:** Hi [Name], a quick question. Which of these takes most of your time? 1. Answering the same questions 2. Chats spread over several phones 3. Following up with people who went quiet. Reply 1, 2 or 3 and we will show you how Wasi handles it. - Team Wasi
-
-**A4, 6 days, email. Subject: Your demo request, before we close it**
-> Hi [Name],
->
-> This is our last note about your demo request. If you start with Wasi, we help you with the setup at no extra charge:
-> - connecting your WhatsApp number
-> - importing your contacts
-> - training you and your team
->
-> Pick a time: [demo page]
->
-> Not the right time? Reply "later" and tell us when.
->
-> Team Wasi
-
-### Sequence S: signed up, not paid (email)
-**S1, 3 hours. Subject: Your Wasi account is waiting for one step**
-> Hi [Name],
->
-> Your Wasi account is created. It opens as soon as the payment is done: https://wasi.sirahagents.com/app
->
-> Did something go wrong while paying, or do you have a question first? Reply to this email and a person will help you.
->
-> Team Wasi
-
-**S2, 2 days. Subject: Would you like to see Wasi first?**
-> Hi [Name],
->
-> If you want to look before you pay, book a 45-minute demo. We will show you Wasi with your own business in mind: [demo page]
->
-> Team Wasi
-
-**S3, 6 days. Subject: Shall we help you start?**
-> Hi [Name],
->
-> This is our last note about your account. If setup is what is holding you back, we connect your number, import your contacts and train your team with you, at no extra charge.
->
-> Finish here: https://wasi.sirahagents.com/app, or reply and tell us what is missing.
->
-> Team Wasi
-
-### Sequence C: booked, did not attend (the stage message is the first)
-**C2, 1 day, email. Subject: Missed the call? Here is the short version**
-> Hi [Name],
->
-> Business days get busy. This is what you would have seen:
-> - One inbox: your team answers WhatsApp together and sees who has each chat
-> - Bot flows and keyword replies: common questions are answered without you
-> - Campaigns: send an approved message to a group and see who received, read or missed it
-> - Contacts: import your CSV or Excel file and sort people with tags
->
-> Want the full walkthrough? Pick a new time: [demo page]
->
-> Team Wasi
-
-**C3, 3 days, WhatsApp:** Hi [Name], would another time suit you better? Reply with a day and time and we will do our best to fit you in, or pick one here: [demo page] - Team Wasi
-
-**C4, 7 days, email. Subject: Closing your demo request**
-> Hi [Name],
->
-> We will stop following up after this note. If you start with Wasi later, we still help you connect your number, import your contacts and train your team, at no extra charge.
->
-> Book any time: [demo page]
->
-> Team Wasi
-
-### Sequence D: had the demo, has not paid (the stage message is the first)
-**D2, 2 days, email. Subject: We do the setup with you**
-> Hi [Name],
->
-> After a demo, the question is often "when will I find time to set this up?"
->
-> We do it with you: we connect your number, import your contacts and train your team, at no extra charge.
->
-> Choose your plan: https://wasi.sirahagents.com/#pricing
->
-> Team Wasi
-
-**D3, 5 days, WhatsApp:** Hi [Name], what is stopping you from starting with Wasi this week? If it is the setup, we do it with you at no extra charge. If it is something else, tell us. Reply YES and we will start your setup. - Team Wasi
-
-**D4, 14 days, email. Subject: Should we close your file?**
-> Hi [Name],
->
-> We will stop here. One favour: reply with one word.
-> - "Yes": we start your setup
-> - "Later": tell us when, and we will check back then
-> - "No": and if you can, what would have changed your mind
->
-> Team Wasi

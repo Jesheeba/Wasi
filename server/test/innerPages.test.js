@@ -15,7 +15,7 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const manifest = JSON.parse(read('blog/dist/manifest.json'));
 const POST = `/blog/${manifest.posts.find((p) => /24-hour/.test(p.title)).slug}`;
 const READING = ['/developers', '/blog', '/blog/category/templates', POST, '/whatsapp-templates', manifest.templates[3], '/marketing/privacy.html', '/marketing/terms.html', '/marketing/delete-account.html'];
-const ACCOUNT = ['/marketing/signup.html', '/marketing/reset-password.html?token=x', '/marketing/verify-email.html', '/marketing/accept-team-invite.html?token=x', '/marketing/partner-action.html'];
+const ACCOUNT = ['/marketing/signup.html', '/marketing/reset-password.html?token=x', '/marketing/verify-email.html', '/marketing/accept-team-invite.html?token=x', '/marketing/partner-action.html', '/marketing/book-demo.html'];
 let server, base, browser;
 
 before(async () => {

@@ -32,6 +32,7 @@ const handoverOffer = require('../services/aiAgent/handoverOffer');
 const forwardRunner = require('../services/forwardRunner');
 const displayNameService = require('../services/displayNameService');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
+const salesLeadInbound = require('../services/salesLeadInbound');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = Router();
@@ -442,6 +443,9 @@ async function handleInboundMessages(waba, value) {
         });
       }
 
+      // Wasi's own number only: a sales lead who writes (sales-leads.md). Never throws.
+      await salesLeadInbound.onMessage(waba, contact.phone, body, optedOut);
+
       // Opt-in (build plan Phase 4, approved in CLAUDE.md's Known Gaps) -
       // the contact's own inbound START is the one path allowed to lift a
       // sticky opt-out (consentRepo.recordOptInDurable passes
@@ -696,6 +700,7 @@ async function handleStatuses(waba, value) {
     } catch (err) {
       console.error('metaWebhook: payment_notifications status update failed:', err.message);
     }
+    await salesLeadInbound.onStatus(waba, status, error); // never throws
 
     // Meta redelivers on anything short of a fast 2xx - without this guard a
     // redelivered status produces a second identical forward to the CRM.
