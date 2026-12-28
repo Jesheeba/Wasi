@@ -1,6 +1,6 @@
 # Sales leads, demo calls and follow-ups (Wasi Admin)
 
-**Status 2026-12-26:** approved. Steps 1 and 3 to 6 built and tested locally. Step 2 (Google Calendar, Meet links, booked calls, reminders) is **on hold** by the owner.
+**Status 2026-12-28:** all 6 steps built and tested locally. Steps 1 and 3 to 6 are live; step 2 waits for deploy and the Google setup.
 
 Source: NUSI's "Lead Management and Nurturing Sequence" (26 Dec 2026), rebuilt for Wasi's own sales. Nothing here touches clients' own leads (`leads`, Lead Ads).
 
@@ -26,10 +26,15 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 | Nurturing has no date | "Follow up on" date, overdue shown on the board | NUSI's team keeps it in a separate calendar |
 | - | New stage "Signed up, not paid" with its own sequence | Wasi sells by self-signup; NUSI does not |
 
-## How it works while meetings are on hold
-- The demo form takes a **preferred** time (same website times, up to 14 days ahead, not checked against a calendar). The visitor is told the team will confirm it, never that a call is booked. The card shows "Asked for ...".
-- No calendar events, confirmations, invites or reminders. "Not attended" and "Demo done" are set by the team.
-- Everything under "Demo calls", and criteria 4 (free times), 5 and 6, belongs to step 2.
+## Wasi's own Google account (step 2)
+- One "Connect Google" in Admin > Leads > Follow-ups and forms, for support@sirahdigital.in. Full-access admins only.
+- **Calendar:** hosts the demo calls, Meet links and invites. **Mail:** every email Wasi sends goes from this address and shows in its Sent folder: demo messages, follow-ups, ticket alerts, team invites, password resets, flow "Notify Team" emails.
+- Permissions: calendar events, busy times, send mail. Wasi cannot read the mailbox.
+- Connecting reads the calendar and sends one test email first, so "Connected" means both work.
+- Not connected: email goes through Resend if that is set up, and the demo form takes a **preferred** time that the team confirms.
+- Access removed at Google: banner on Leads, no bookings, no email; follow-ups wait and are not used up.
+- Change or cancel a demo in Wasi. Wasi does not read changes made in Google Calendar.
+- `wasiGoogle.js` (account, token), `googleCalendar.js`, `gmail.js`, `salesCalls.js` (free times, book, move, cancel). Migration 171. The event id is chosen by us, so a lost answer cannot make two events.
 
 ## Found while building
 - **Replies by email cannot be seen by Wasi** (they land in the support mailbox). Someone must press "Pause follow-ups" on the card. WhatsApp replies pause by themselves.
@@ -38,8 +43,9 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 - If several steps are due (switch on late, server down), only the latest one goes.
 - Moving a card clears a pause.
 - Webinar and survey forms do not verify the number, so they save it without WhatsApp permission.
-- Follow-ups cannot be switched on while the server has no email service.
-- 10 templates, not 14: the 4 call messages wait for step 2.
+- Follow-ups cannot be switched on while Wasi has no way to send email.
+- 14 templates: the code, 9 lead messages (Marketing), 4 call messages (Utility).
+- Gmail has no way to drop a repeated mail: after a lost answer an email is not tried again.
 
 ## Stages
 | Stage | Filled by |
@@ -127,28 +133,24 @@ Wasi has no place to track businesses that may buy it. Today: 3 unpaid signups s
 9. WhatsApp never goes without recorded permission.
 10. A paid account moves its card to Won and stops sequence S.
 11. Roles are enforced on the server; the Google token never appears in an answer or log.
+13. Connecting needs a full-access admin, their own sign-in and every permission; mail then goes from that address, once, and a lost connection is shown.
 12. With everything off, billing messages, tickets, chats and Google Sheets behave as before.
 
 ## Build order
 1. **Built** (migration 169). Leads page.
-2. **On hold.** Google Calendar: connect, book and move calls, invites, confirmation, reminders, today's calls.
+2. **Built** (migration 171). Google: connect, book, move and cancel calls, invites, confirmation, reminders, today's demos, email from the same account.
 3. **Built** (migration 170). Public Book a demo page with the WhatsApp code.
 4. **Built.** Stage messages, sequences, reply and STOP handling, switches.
 5. **Built.** Webinar and survey forms, closed until opened in Admin.
 6. **Built.** Report: who got further at each step, sources, messages.
 
 ## Needed from the owner
-1. Deploy (migrations 169 and 170 run first).
-2. `RESEND_API_KEY` and `EMAIL_FROM` on the server.
-3. Admin > Leads > Follow-ups and forms: read the texts, press "Send to Meta for approval", then switch follow-ups on.
+1. Google Cloud, project Wasi: enable the Google Calendar API and the Gmail API; add the redirect `https://wasi.sirahagents.com/api/admin-calendar/callback` to the "Wasi Web" client.
+2. `GOOGLE_CLIENT_SECRET` on the server, then deploy (migration 171 runs first).
+3. Admin > Leads > Follow-ups and forms: Connect Google, read the texts, "Send to Meta for approval", then switch follow-ups on.
 4. Webinar and survey: enter the details there and open the form.
-5. For step 2 only: `GOOGLE_CLIENT_SECRET`, the Google Calendar API, the redirect `https://wasi.sirahagents.com/api/admin-calendar/callback`, and the Google account that hosts the calls.
 
 ## Texts
 Stage messages and sequences: `server/src/services/salesLeadTexts.js` (the only copy, also shown in Admin). A changed WhatsApp text needs a new template name.
 
-### Calls, for step 2 (WhatsApp, Utility; first three also by email)
-- **Confirmation:** Hi [Name], your Wasi demo is booked for [Time] (45 minutes). Join on Google Meet: [Link]. To change the time, reply to this message. - Team Wasi
-- **1 day before:** Hi [Name], a reminder that your Wasi demo is tomorrow, [Time] (45 minutes). Join on Google Meet: [Link]. To change the time, reply to this message. - Team Wasi
-- **1 hour before:** Hi [Name], your Wasi demo starts in 1 hour, at [Time]. Join on Google Meet: [Link]. To change the time, reply to this message. - Team Wasi
-- **5 minutes before (WhatsApp only):** Hi [Name], your Wasi demo starts in 5 minutes, at [Time]. Please join here: [Link]. We are ready for you. - Team Wasi
+Call messages (confirmation, 1 day, 1 hour, 5 minutes) are in the same file, as Utility templates.

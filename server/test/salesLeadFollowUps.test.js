@@ -17,7 +17,7 @@ const { encrypt } = require('../src/utils/encryption');
 const runner = require('../src/services/salesLeadRunner');
 const messagesRepo = require('../src/repositories/salesLeadMessagesRepo');
 const { TEMPLATES, SEQUENCES } = require('../src/services/salesLeadTexts');
-const { callTimes } = require('../src/routes/salesPublic');
+const { callTimes } = require('../src/services/salesCalls');
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = require('./helpers/adminCredentials');
 
 const RUN = String(Date.now()).slice(-6);

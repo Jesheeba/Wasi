@@ -59,7 +59,7 @@ process.on('uncaughtException', (err) => {
 function logAlertingConfigWarnings() {
   const status = getAlertingConfigStatus();
   if (!status.resendConfigured) {
-    console.warn('[startup] RESEND_API_KEY is not set - password reset, email verification, admin invites, AND ops alert emails will only log to console, never actually send.');
+    console.warn('[startup] RESEND_API_KEY is not set - unless Google is connected in Admin > Leads, password reset, email verification, admin invites, AND ops alert emails will only log to console, never actually send.');
   }
   if (!status.emailConfigured) {
     console.warn('[startup] ALERT_EMAIL_TO is not set - ops alerts have no email recipient and will only log to console.');

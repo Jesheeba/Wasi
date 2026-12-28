@@ -849,9 +849,11 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
             </div>
           </div>
           <div id="leads-error" class="inline-error" role="alert" style="display:none;"></div>
+          <div id="leads-google-banner" class="alert alert-warning" role="status" hidden>Google access was removed, so demos cannot be booked and Wasi sends no email. Open Follow-ups and forms and connect Google again. Demos already booked keep their links.</div>
           <div class="stat-tiles" role="group" aria-label="Quick filters">
             <button type="button" class="stat-tile" data-lead-tile="all" aria-pressed="true"><div class="stat-tile-label">All leads</div><div class="stat-tile-value" id="leads-tile-all">-</div></button>
             <button type="button" class="stat-tile" data-lead-tile="waiting" aria-pressed="false"><div class="stat-tile-label">Waiting for you</div><div class="stat-tile-value" id="leads-tile-waiting">-</div></button>
+            <button type="button" class="stat-tile" data-lead-tile="today" aria-pressed="false"><div class="stat-tile-label">Demos today</div><div class="stat-tile-value" id="leads-tile-today">-</div></button>
             <button type="button" class="stat-tile" data-lead-tile="due" aria-pressed="false"><div class="stat-tile-label">Follow-up due</div><div class="stat-tile-value" id="leads-tile-due">-</div></button>
             <button type="button" class="stat-tile" data-lead-tile="unpaid" aria-pressed="false"><div class="stat-tile-label">Signed up, not paid</div><div class="stat-tile-value" id="leads-tile-unpaid">-</div></button>
           </div>
@@ -1180,6 +1182,15 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
             <div id="lead-follow-ups" class="lead-follow-ups"></div>
             <div id="lead-account" class="lead-account"></div>
           </div>
+          <div class="drawer-section" data-lead-existing>
+            <div class="drawer-section-title">Demo call</div>
+            <div id="lead-call" class="lead-follow-ups"></div>
+            <div id="lead-call-form" class="lead-call-form">
+              <div class="form-group"><label class="form-label" for="lead-call-at">Date and time, India time</label><input type="datetime-local" id="lead-call-at" class="form-input" aria-describedby="lead-call-hint" /><div class="form-hint" id="lead-call-hint">45 minutes, with a Google Meet link. It goes into the calendar, and Google emails them the invite.</div></div>
+              <label class="lead-check"><input type="checkbox" id="lead-call-confirm" checked /> <span>Send our confirmation too, by WhatsApp and email</span></label>
+              <button type="button" class="btn-secondary btn-sm" id="lead-call-btn">Book the demo</button>
+            </div>
+          </div>
           <div class="drawer-section">
             <div class="drawer-section-title">Contact</div>
             <div class="form-group"><label class="form-label" for="lead-name">Name</label><input type="text" id="lead-name" class="form-input" maxlength="120" autocomplete="off" /></div>
@@ -1240,9 +1251,13 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
         <div class="drawer-content">
           <div id="lead-settings-error" class="inline-error" role="alert" style="display:none;"></div>
           <div class="drawer-section">
+            <div class="drawer-section-title">Google calendar and mail</div>
+            <div id="lead-google" class="lead-follow-ups"></div>
+          </div>
+          <div class="drawer-section">
             <div class="drawer-section-title">Automatic follow-ups</div>
             <p class="form-hint">Sent between 9 am and 8 pm, India time, to leads that enter the stage after you switch it on. A reply pauses them. STOP or unsubscribe ends them.</p>
-            <div id="lead-settings-email" class="alert alert-warning" hidden>Email is not set up on the server, so follow-ups cannot be switched on yet.</div>
+            <div id="lead-settings-email" class="alert alert-warning" hidden>Email is not set up yet, so follow-ups cannot be switched on. Connect Google above first.</div>
             <div id="lead-sequences"></div>
           </div>
           <div class="drawer-section">
@@ -1253,7 +1268,7 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
           </div>
           <div class="drawer-section">
             <div class="drawer-section-title">Demo form</div>
-            <p class="form-hint">Works when the WhatsApp code message is approved. Before that the page offers a WhatsApp link.</p>
+            <p class="form-hint">Works when the WhatsApp code message is approved. Before that the page offers a WhatsApp link. With Google connected it offers the free times and books the demo. Without it, people ask for a time and you confirm it.</p>
             <a class="lead-form-link" href="/marketing/book-demo.html" target="_blank" rel="noopener">Open the demo form</a>
           </div>
           <div class="drawer-section">

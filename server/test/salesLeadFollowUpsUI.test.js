@@ -131,7 +131,7 @@ test('settings: switches, webinar and survey are saved; mistakes keep what was t
   const page = await leads();
   await page.click('#leads-settings-btn');
   await page.waitForSelector('#lead-settings.open');
-  assert.match(await page.textContent('#lead-templates summary'), /9 of 10 approved/);
+  assert.match(await page.textContent('#lead-templates summary'), /13 of 14 approved/);
   await shot(page, 'settings');
   await clean(page, '#lead-settings');
   await page.check('[data-lead-sequence="A"]');

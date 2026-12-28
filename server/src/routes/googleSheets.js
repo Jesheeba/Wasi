@@ -102,13 +102,16 @@ router.patch('/', manage, asyncHandler(async (req, res) => {
 router.delete('/', manage, asyncHandler(async (req, res) => {
   await req.commitAndRelease();
   const { rows: [gone] } = await pool.query(
-    'delete from google_sheets_connections where client_id = $1 returning refresh_token_encrypted', [req.clientId]);
+    'delete from google_sheets_connections where client_id = $1 returning refresh_token_encrypted, google_email', [req.clientId]);
   runner.forget(req.clientId);
   if (gone) {
     await audit(req, 'google_sheets_disconnected');
     // Wasi has already forgotten the token, so a failure here only leaves
     // Wasi listed in the client's Google account.
-    try { await sheets.revoke(decrypt(gone.refresh_token_encrypted)); } catch (err) {
+    // Google ends every permission the account gave Wasi at once, so this is left
+    // out while Wasi's own calendar and mail use the same account.
+    const { rows: shared } = await pool.query('select 1 from sales_settings where lower(google_email) = lower($1)', [gone.google_email]);
+    if (!shared.length) try { await sheets.revoke(decrypt(gone.refresh_token_encrypted)); } catch (err) {
       console.warn('googleSheets: Google did not confirm the disconnect', { clientId: req.clientId, error: err.message });
     }
   }

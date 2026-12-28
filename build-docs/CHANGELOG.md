@@ -1,3 +1,11 @@
+## feat(sales-leads): demo calls in Google Calendar, email from support@ (step 2, 2026-12-28)
+- Admin > Leads > Follow-ups and forms: Connect Google. Checked by reading the calendar and sending a test email before it counts as connected.
+- The demo form offers only free times and books at once: calendar event, Google Meet link, invite, confirmation. Without Google it still takes a wish.
+- The team books, moves and cancels a demo on the card. New "Demos today" tile. Reminders 1 day, 1 hour and 5 minutes before.
+- All of Wasi's email goes from the connected address when Google is connected, else through Resend as before.
+- Fixed in Admin: after one confirmed action, the confirm button of the next dialog stayed greyed out until the page was reloaded.
+- Google sign-in code shared with Google Sheets (`utils/googleAuth.js`). Migration 171.
+
 ## feat(sales-leads): demo form, follow-ups, webinar, survey and report, steps 3 to 6 (2026-12-26)
 - `/marketing/book-demo.html`: a visitor proves their WhatsApp number with a code and asks for a time. Someone who stops halfway is still a lead.
 - Moving a card can send a WhatsApp message, an email, both or nothing. Four automatic follow-up series, all off at first.

@@ -8,6 +8,7 @@
   const forms = ['form', 'code-form', 'time-form'];
   let token = null;
   let survey = [];
+  let whatsapp = null;
 
   function show(which, title, lede) {
     forms.forEach((f) => { el(f).hidden = f !== which; });
@@ -65,6 +66,15 @@
     });
   }
 
+  function writeToUs() {
+    if (whatsapp) link('Write to us on WhatsApp', `https://wa.me/${whatsapp}?text=${encodeURIComponent('Hi, I would like a demo of Wasi.')}`);
+    else link('Email us', 'mailto:support@sirahdigital.in?subject=Wasi%20demo');
+  }
+  function noTimes() {
+    show(null, 'No free times in the next two weeks', 'We have your details. Write to us and we will find a time for you.');
+    writeToUs();
+  }
+
   function askQuestions(questions) {
     questions.forEach((q, i) => {
       const group = document.createElement('div');
@@ -104,14 +114,21 @@
     const r = await call('/verify', { ...person(), business_type: value('type'), team_size: value('team'), whatsapp_consent: el('consent').checked, code: value('code') });
     token = r.token;
     fillTimes(r.times);
-    show('time-form', 'Pick a time', 'The demo takes 45 minutes. Our team writes to you to confirm it.');
+    if (!r.times.length) { noTimes(); return; }
+    show('time-form', 'Pick a time', r.books ? 'The demo takes 45 minutes, on Google Meet. You get the link as soon as you book.' : 'The demo takes 45 minutes. Our team writes to you to confirm it.');
     el('time').focus();
   });
   onSubmit('time-form', 'time-submit', async () => {
     try {
       const r = await call('/time', { token, at: el('time').value });
+      if (r.booked) {
+        show(null, 'Your demo is booked', `${r.when}, India time. It takes 45 minutes on Google Meet. Save this link: you need it to join. To change the time, reply to our message.`);
+        link('Open the Google Meet link', r.link);
+        return;
+      }
       show(null, 'We have your request', `You asked for ${r.when}, India time. Our team will confirm it with you before then.`);
     } catch (err) {
+      if (err.data?.times && !err.data.times.length) { noTimes(); return; }
       if (err.data?.times) fillTimes(err.data.times);
       throw err;
     }
@@ -122,14 +139,14 @@
     document.querySelectorAll('[data-only="demo"]').forEach((d) => { d.hidden = kind !== 'demo'; });
     if (kind === 'demo') {
       const s = await call('');
+      whatsapp = s.whatsapp;
       if (s.ready) { show('form'); return; }
-      if (s.whatsapp) {
+      if (whatsapp) {
         show(null, undefined, 'A 45-minute demo, built around how your business answers customers today. Write to our team on WhatsApp and we will find a time.');
-        link('Write to us on WhatsApp', `https://wa.me/${s.whatsapp}?text=${encodeURIComponent('Hi, I would like a demo of Wasi.')}`);
       } else {
         show(null, undefined, 'Write to our team and we will find a time.');
-        link('Email us', 'mailto:support@sirahdigital.in?subject=Wasi%20demo');
       }
+      writeToUs();
       return;
     }
     el('email-label').textContent = 'Email';

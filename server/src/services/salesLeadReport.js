@@ -7,7 +7,7 @@ async function report(days) {
     pool.query(
       `with moves as (
          select lead_id, type, created_at, coalesce(detail ->> 'to', detail ->> 'stage') as stage
-           from sales_lead_events where type in ('created', 'stage', 'call_requested', 'account_paid')
+           from sales_lead_events where type in ('created', 'stage', 'call_requested', 'call_booked', 'account_paid')
        ), entered as (
          select lead_id, stage, min(created_at) as at from moves
           where type in ('created', 'stage') and created_at > now() - make_interval(days => $1) group by 1, 2
@@ -15,11 +15,11 @@ async function report(days) {
        select
          (select count(*) from sales_leads where created_at > now() - make_interval(days => $1))::int as new_leads,
          count(*) filter (where e.stage = 'didnt_book')::int as a_total,
-         count(*) filter (where e.stage = 'didnt_book' and exists (select 1 from moves m where m.lead_id = e.lead_id and m.type = 'call_requested' and m.created_at >= e.at))::int as a_ok,
+         count(*) filter (where e.stage = 'didnt_book' and exists (select 1 from moves m where m.lead_id = e.lead_id and m.type in ('call_requested', 'call_booked') and m.created_at >= e.at))::int as a_ok,
          count(*) filter (where e.stage = 'signed_up')::int as s_total,
          count(*) filter (where e.stage = 'signed_up' and exists (select 1 from moves m where m.lead_id = e.lead_id and (m.type = 'account_paid' or m.stage = 'won') and m.created_at >= e.at))::int as s_ok,
          count(*) filter (where e.stage = 'not_attended')::int as c_total,
-         count(*) filter (where e.stage = 'not_attended' and exists (select 1 from moves m where m.lead_id = e.lead_id and (m.type = 'call_requested' or m.stage = 'demo_done') and m.created_at >= e.at))::int as c_ok,
+         count(*) filter (where e.stage = 'not_attended' and exists (select 1 from moves m where m.lead_id = e.lead_id and (m.type in ('call_requested', 'call_booked') or m.stage = 'demo_done') and m.created_at >= e.at))::int as c_ok,
          count(*) filter (where e.stage = 'demo_done')::int as d_total,
          count(*) filter (where e.stage = 'demo_done' and exists (select 1 from moves m where m.lead_id = e.lead_id and m.stage = 'won' and m.created_at >= e.at))::int as d_ok,
          (select count(distinct lead_id) from entered where stage in ('demo_done', 'not_attended'))::int as demos_total
@@ -28,7 +28,7 @@ async function report(days) {
       `select source, count(*)::int as leads, count(*) filter (where stage = 'won')::int as won
          from sales_leads where created_at > now() - make_interval(days => $1) group by source order by leads desc, source`, [days]),
     pool.query(
-      `select key, channel, count(*) filter (where status in ('sent', 'delivered', 'read'))::int as sent,
+      `select split_part(key, '#', 1) as key, channel, count(*) filter (where status in ('sent', 'delivered', 'read'))::int as sent,
               count(*) filter (where status = 'read')::int as read,
               count(*) filter (where status in ('failed', 'skipped'))::int as not_sent
          from sales_lead_messages where created_at > now() - make_interval(days => $1) group by 1, 2 order by 1, 2`, [days]),

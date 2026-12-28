@@ -31,7 +31,7 @@ const addEvent = (db, leadId, type, detail = {}, adminId = null) => db.query(
 // follow_up_on as text: a JS Date would shift the day by the server's time zone.
 const COLUMNS = `l.id, l.name, l.business_name, l.phone, l.email, l.city, l.business_type, l.team_size, l.source,
   l.stage, l.stage_since, l.lost_reason, l.follow_up_on::text as follow_up_on, l.whatsapp_consent_at, l.client_id,
-  l.requested_call_at, l.paused_at, l.pause_reason, l.opted_out_at, l.created_at, l.updated_at`;
+  l.requested_call_at, l.call_at, l.call_booked_at, l.call_no, l.call_link, l.paused_at, l.pause_reason, l.opted_out_at, l.created_at, l.updated_at`;
 
 async function list() {
   const { rows } = await pool.query(`select ${COLUMNS} from sales_leads l order by l.created_at desc limit ${LIST_LIMIT}`);
@@ -241,6 +241,83 @@ async function requestCall(id, at) {
   });
 }
 
+/* ------------------------------------------------------- booked demo calls */
+
+const CALL_MINUTES = 45;
+
+// Other leads' calls near this time, as [start, end] in ms.
+async function callsBetween(from, to, exceptId, db = pool) {
+  const { rows } = await db.query(
+    `select call_at from sales_leads where call_at > $1::timestamptz - interval '${CALL_MINUTES} minutes' and call_at < $2 and id is distinct from $3`,
+    [new Date(from), new Date(to), exceptId]);
+  return rows.map((r) => [r.call_at.getTime(), r.call_at.getTime() + CALL_MINUTES * 60_000]);
+}
+
+// Holds the time before Google is asked, one booking at a time, so two people
+// cannot get the same one. Answers { gone } | { wait } | { clash } | the call as
+// it was ({ before }) with the event to make or move. The link stays empty until
+// Google has answered.
+async function holdCall(id, at, { allowOverlap, newEventId }) {
+  return inTransaction(async (db) => {
+    await db.query("select pg_advisory_xact_lock(hashtext('sales_lead_calls'))");
+    const { rows: [lead] } = await db.query('select id, call_at, call_link, call_event_id from sales_leads where id = $1 for update', [id]);
+    if (!lead) return { gone: true };
+    if (lead.call_at && !lead.call_link) return { wait: true };
+    const start = new Date(at).getTime();
+    const near = await callsBetween(start, start + CALL_MINUTES * 60_000, id, db);
+    if (near.some(([s]) => s === start) || (near.length && !allowOverlap)) return { clash: near.some(([s]) => s === start) ? 'same' : 'overlap' };
+    const moving = Boolean(lead.call_event_id) && lead.call_at > new Date();
+    const eventId = moving ? lead.call_event_id : newEventId;
+    await db.query('update sales_leads set call_at = $2, call_link = null, call_event_id = $3, updated_at = now() where id = $1', [id, at, eventId]);
+    return { before: lead, moving, eventId };
+  });
+}
+// Google refused: the call is again what it was.
+const releaseCall = (before) => pool.query(
+  'update sales_leads set call_at = $2, call_link = $3, call_event_id = $4, updated_at = now() where id = $1',
+  [before.id, before.call_at, before.call_link, before.call_event_id]);
+
+// False when the card was deleted meanwhile.
+async function confirmCall(id, { at, link, eventId, movedFrom, adminId }) {
+  return inTransaction(async (db) => {
+    const { rows: [lead] } = await db.query('select stage from sales_leads where id = $1 for update', [id]);
+    if (!lead) return false;
+    await db.query(
+      `update sales_leads set call_link = $2, call_event_id = $3, call_booked_at = now(), call_no = call_no + 1, requested_call_at = null,
+              paused_at = null, pause_reason = null, updated_at = now(),
+              source = case when source in ('webinar', 'survey') then 'demo_form' else source end where id = $1`, [id, link, eventId]);
+    await addEvent(db, id, movedFrom ? 'call_moved' : 'call_booked', { at, ...(movedFrom ? { from: movedFrom } : {}) }, adminId);
+    if (!['new', 'contacted'].includes(lead.stage)) await setStage(db, id, lead.stage, 'new', { adminId });
+    return true;
+  });
+}
+
+// Takes a coming call off the card. Null when there is none.
+async function dropCall(id, adminId) {
+  return inTransaction(async (db) => {
+    const { rows: [lead] } = await db.query(
+      'select call_at, call_event_id from sales_leads where id = $1 and call_at > now() and call_link is not null for update', [id]);
+    if (!lead) return null;
+    await db.query('update sales_leads set call_at = null, call_link = null, call_event_id = null, call_booked_at = null, updated_at = now() where id = $1', [id]);
+    await addEvent(db, id, 'call_cancelled', { at: lead.call_at }, adminId);
+    return lead;
+  });
+}
+
+// Bookings cut off by a restart: they become a request again, for the team.
+async function takeUnfinishedCalls() {
+  return inTransaction(async (db) => {
+    const { rows } = await db.query(
+      `select id, call_at, call_event_id from sales_leads
+        where call_at is not null and call_link is null and updated_at < now() - interval '10 minutes' for update skip locked`);
+    for (const l of rows) {
+      await db.query('update sales_leads set requested_call_at = call_at, call_at = null, call_event_id = null, call_booked_at = null, updated_at = now() where id = $1', [l.id]);
+      await addEvent(db, l.id, 'call_requested', { at: l.call_at });
+    }
+    return rows;
+  });
+}
+
 const CODE_LIFE = "interval '10 minutes'";
 const CODE_LIMITS = { phone: 3, ip: 5, day: 100 };
 
@@ -334,5 +411,6 @@ async function setPaused(id, paused, adminId) {
 
 module.exports = {
   list, findById, listEvents, findMatch, create, update, moveTo, addNote, remove, syncAccounts,
+  callsBetween, holdCall, releaseCall, confirmCall, dropCall, takeUnfinishedCalls, CALL_MINUTES,
   saveDemoForm, requestCall, addCode, useCode, purgeCodes, saveOpenForm, noteReply, optOut, setPaused,
 };

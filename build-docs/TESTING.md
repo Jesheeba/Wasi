@@ -1,5 +1,12 @@
 # Testing
 
+## sales-leads step 2, 2026-12-28
+- New `salesLeadCalls.test.js` (16, Google and Meta faked) and `salesLeadCallsUI.test.js` (4, real browser, New York time zone, light and dark, phone, axe): connect and refuse, scopes, token never shown, mail format, lost answers, free times, three people on one time, move, cancel, cut-off booking, reminders, STOP, roles.
+- Found and fixed: the confirm button bug above (seen by the browser test); mail subjects in Tamil made lines longer than mail allows.
+- Regression, all pass: salesLeads(+UI), salesLeadFollowUps(+UI), googleSheets, ticketNotifications, alertingConfigAndTestAlert, googleLogin, teamMemberAuth, teamInviteFallbackAndRemove, adminLoginAudit, adminRoleEnforcement, adminSecretMasking, adminUiRedesign, oneSystem, marketingBrand, seoAeo, accessibility, consentHardeningPhase1, mc3FlowSteps, flowEngine, webhookForwarding, clientsPlatform, blogSite, paymentNotifications, api.
+- `teamInviteFallbackAndRemove` has one test that fails only when `app.js` is checked out with Windows line endings; it passes with normal ones.
+- Not run: the whole suite; a real Google account (manual test 105).
+
 ## sales-leads steps 3 to 6, 2026-12-26
 - New `salesLeadFollowUps.test.js` (21, Meta and Resend faked) and `salesLeadFollowUpsUI.test.js` (6, real browser): code and limits, preferred time, stage messages, all four series, hours, late and repeated steps, reply, STOP, unsubscribe, roles, webinar, survey, report, not-ready page, axe, phone and dark.
 - Fixed on the way: the report tables on a phone had columns out of line and could not be scrolled by keyboard; each row is now a labelled card.

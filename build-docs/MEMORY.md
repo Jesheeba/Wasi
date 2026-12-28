@@ -891,3 +891,12 @@ further since the account was confirmed working.
 - All message texts live in `salesLeadTexts.js`. A changed WhatsApp text needs a new template name.
 - Email replies are not visible to Wasi; the team pauses the card by hand.
 - Sending templates to Meta and switching follow-ups on stay buttons for a full-access admin. Code never does either.
+
+## 2026-12-28 - Google hosts demo calls and sends Wasi's email
+- Owner: use the support@sirahdigital.in calendar and mailbox, not Resend. One "Connect Google" button in Admin > Leads. Resend stays only as the fallback when Google is not connected.
+- Permissions: calendar events, busy times, send mail. Never a read-mail scope, so email replies still need a manual pause.
+- `emailService.sendEmail` picks the sender, so every existing email uses it. All of them appear in that mailbox's Sent folder, password reset links too: keep that mailbox to people who may see them.
+- Gmail cannot drop a repeated mail, so an error with `unsure` is never tried again. Follow-ups wait while email is off; they are not used up.
+- Google ends all permissions of an account at once. So disconnecting here is not reported to Google while a client's Google Sheet uses the same account, and the other way round.
+- Calls are changed in Wasi, not in Google Calendar: Wasi does not read changes made there.
+- Call messages are Utility templates; their keys carry the booking number (`call_1h#3`), so each booked time gets its own set once.

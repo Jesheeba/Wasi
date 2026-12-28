@@ -467,6 +467,7 @@ function showConfirm({ title, body, confirmLabel = 'Confirm', danger = true, onC
   const oldBtn = document.getElementById('confirm-modal-action-btn');
   const actionBtn = oldBtn.cloneNode(false);
   actionBtn.id = 'confirm-modal-action-btn';
+  actionBtn.disabled = false; // the clone keeps the last confirmed click's disabled state
   actionBtn.type = 'button';
   actionBtn.className = danger ? 'btn-danger' : 'btn-primary btn-auto';
   actionBtn.textContent = confirmLabel;
@@ -2869,7 +2870,7 @@ async function loadAlertingStatusBanner() {
     const status = await apiFetch('/api/admin/alerting-status');
     const gaps = [];
     const envs = [];
-    if (!status.resendConfigured) { gaps.push('the email delivery service'); envs.push('RESEND_API_KEY'); }
+    if (!status.resendConfigured) { gaps.push('the email delivery service'); envs.push('RESEND_API_KEY (or connect Google in Leads)'); }
     if (!status.emailConfigured) { gaps.push('an alert recipient email address'); envs.push('ALERT_EMAIL_TO'); }
     if (!status.whatsappConfigured) { gaps.push('a WhatsApp alert number'); envs.push('ALERT_WHATSAPP_TO', 'ALERT_WABA_ID'); }
     if (gaps.length === 0) {

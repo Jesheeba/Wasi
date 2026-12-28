@@ -1,14 +1,25 @@
-// Thin wrapper around Resend. Same degrade-gracefully pattern as
-// metaClient.js/razorpayClient.js: without RESEND_API_KEY configured, this
+// Sends from Wasi's connected Google account (services/wasiGoogle.js), or
+// through Resend when Google is not connected. Same degrade-gracefully pattern as
+// metaClient.js/razorpayClient.js: with neither set up, this
 // logs the email to the console instead of throwing, so password
 // reset/verification/admin-invite flows are still testable end-to-end in
 // dev/CI without a real email account - the link just shows up in server logs.
 // headers: extra mail headers (List-Unsubscribe). idempotencyKey: Resend sends
 // one mail for repeated calls with the same key, so a retry cannot double it.
+// Gmail has no such key: after an error with `unsure` the mail may have gone,
+// so do not send it again.
+const wasiGoogle = require('../services/wasiGoogle');
+
+const isReady = async () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM) || wasiGoogle.ready();
+
 async function sendEmail({ to, subject, html, replyTo, headers, idempotencyKey }) {
+  if (await wasiGoogle.ready()) {
+    await wasiGoogle.sendMail({ to, subject, html, replyTo, headers });
+    return { sent: true };
+  }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.log(`[emailService] RESEND_API_KEY not set - would have sent to ${to}: "${subject}"\n${html}`);
+    console.log(`[emailService] email is not set up - would have sent to ${to}: "${subject}"\n${html}`);
     return { sent: false, reason: 'not_configured' };
   }
 
@@ -41,4 +52,4 @@ async function sendEmail({ to, subject, html, replyTo, headers, idempotencyKey }
   return { sent: true };
 }
 
-module.exports = { sendEmail };
+module.exports = { sendEmail, isReady };

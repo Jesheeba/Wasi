@@ -22,7 +22,7 @@ const oneLine = (s, max) => {
 async function outcome(send) {
   try {
     const result = await send();
-    return result?.sent === false ? { sent: false, error: 'Email is not set up on the server (RESEND_API_KEY).' } : { sent: true };
+    return result?.sent === false ? { sent: false, error: 'Email is not set up. Connect Google in Admin > Leads.' } : { sent: true };
   } catch (err) {
     console.error('ticketNotifier: send failed:', err.message);
     return { sent: false, error: String(err.message).slice(0, 300) };
@@ -68,11 +68,13 @@ async function notifyNewTicket(ticket) {
 
 // A business asked for a demo (sales-leads.md). Same people, same two channels,
 // so a request is not missed until someone opens the Leads page. Never throws.
-async function notifyDemoRequest(lead, when) {
+async function notifyDemoRequest(lead, when, booked = false) {
   const from = { name: lead.business_name || lead.name, email: lead.email || 'no email' };
   const request = {
-    subject: `Demo request for ${when}`,
-    message: `${lead.name} asked for a demo on ${when}. Mobile: +${lead.phone}. Confirm the time with them, then update the card in Wasi admin > Leads.`,
+    subject: `${booked ? 'Demo booked' : 'Demo request'} for ${when}`,
+    message: booked
+      ? `${lead.name} booked a demo on ${when}. Mobile: +${lead.phone}. It is in the calendar with a Google Meet link. The card is in Wasi admin > Leads.`
+      : `${lead.name} asked for a demo on ${when}. Mobile: +${lead.phone}. Confirm the time with them, then update the card in Wasi admin > Leads.`,
   };
   await Promise.all([
     outcome(() => emailService.sendEmail({

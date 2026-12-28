@@ -505,6 +505,9 @@ a.btn-secondary, a.btn-primary, a.btn-ghost { text-decoration: none; }
 .lead-event-meta { font-size: var(--fs-caption); color: var(--text-muted); }
 .lead-follow-ups { display: grid; gap: var(--sp-2); justify-items: start; margin-top: var(--sp-3); font-size: var(--fs-body); color: var(--text); }
 .lead-follow-ups p { margin: 0; }
+.lead-call-form { margin-top: var(--sp-3); }
+.lead-call-form .btn-secondary { margin-top: var(--sp-3); }
+.lead-google-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .lead-move { display: grid; gap: var(--sp-3); max-height: 58vh; overflow-y: auto; text-align: left; }
 .lead-move .form-group { margin: 0; }
 .lead-check .form-hint { display: block; margin: 2px 0 0; }

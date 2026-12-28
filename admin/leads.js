@@ -39,7 +39,8 @@ const stageLabel = (id) => LEAD_STAGES.find((s) => s.id === id)?.label || titleC
 const sourceLabel = (id) => LEAD_SOURCES[id] || titleCase(id);
 const leadEl = (id) => document.getElementById(`lead-${id}`);
 // Today in India: follow-up dates are plain days, not moments.
-const indiaToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const indiaDay = (at) => new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const indiaToday = () => indiaDay(Date.now());
 const plainDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const isClosedLead = (l) => l.stage === 'won' || l.stage === 'lost';
 const isFollowUpDue = (l) => Boolean(l.follow_up_on) && !isClosedLead(l) && l.follow_up_on <= indiaToday();
@@ -49,6 +50,7 @@ const LEAD_TILES = {
   all: () => true,
   // They wrote back, or asked for a demo time nobody has confirmed yet.
   waiting: (l) => l.pause_reason === 'reply' || (l.stage === 'new' && Boolean(l.requested_call_at)),
+  today: (l) => Boolean(l.call_link) && indiaDay(l.call_at) === indiaToday(),
   due: isFollowUpDue,
   unpaid: (l) => l.stage === 'signed_up',
 };
@@ -59,8 +61,18 @@ function leadErrorText(err) {
   return Array.isArray(d) && d.length ? d.map((t) => `${t.replace(/^[a-z_]+: /, '').replace(/\.$/, '')}.`).join(' ') : err.message;
 }
 
+async function loadLeadGoogle() {
+  try {
+    leadsState.google = await apiFetch('/api/admin/sales-leads/google');
+    document.getElementById('leads-google-banner').hidden = !leadsState.google.broken;
+  } catch (err) {
+    if (err.status !== 401) console.error('Google status not loaded:', err.message);
+  }
+}
+
 async function loadLeads() {
   setInlineError('leads-error', null);
+  finishLeadGoogle() || loadLeadGoogle();
   const board = document.getElementById('leads-board');
   if (!leadsState.rows.length) board.innerHTML = '<div class="lead-board-state"><span class="skeleton skel-title"></span><span class="skeleton skel-line"></span></div>';
   try {
@@ -73,18 +85,22 @@ async function loadLeads() {
   }
 }
 
+// A booked demo that is still to come.
+const comingCall = (l) => Boolean(l.call_link) && new Date(l.call_at) > new Date();
+
 function leadsFiltered() {
   const q = document.getElementById('leads-search').value.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
   const source = document.getElementById('leads-source-filter').value;
   const stage = document.getElementById('leads-stage-filter').value;
   const days = Number(document.getElementById('leads-received-filter').value);
-  return leadsState.rows.filter((l) => LEAD_TILES[leadsState.tile](l)
+  const rows = leadsState.rows.filter((l) => LEAD_TILES[leadsState.tile](l)
     && (!source || l.source === source)
     && (!stage || l.stage === stage)
     && (!days || receivedWithin(l, days))
     && (!q || [l.name, l.business_name, l.email, l.city].some((v) => (v || '').toLowerCase().includes(q))
       || (digits.length >= 3 && (l.phone || '').includes(digits))));
+  return leadsState.tile === 'today' ? rows.sort((a, b) => new Date(a.call_at) - new Date(b.call_at)) : rows;
 }
 
 function renderLeads() {
@@ -117,6 +133,7 @@ const callTime = (at) => new Date(at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
 });
 const leadFlags = (l) => [
+  l.call_link && ['new', 'contacted'].includes(l.stage) ? badge(`${comingCall(l) ? 'Demo' : 'Demo was'} ${callTime(l.call_at)}`, comingCall(l) ? 'success' : 'warning') : '',
   l.requested_call_at && ['new', 'contacted'].includes(l.stage) ? badge(`Asked for ${callTime(l.requested_call_at)}`, 'info') : '',
   l.pause_reason === 'reply' ? badge('Replied', 'warning') : '',
   l.pause_reason === 'team' ? badge('Follow-ups paused', 'neutral') : '',
@@ -289,6 +306,7 @@ async function openLead(id, { keepForm = false } = {}) {
       ? `<button type="button" class="btn-secondary btn-sm" data-lead-account="${esc(lead.client_id)}">Open their Wasi account</button>` : '';
     leadEl('delete-btn').hidden = Boolean(lead.client_id) || !['super_admin', 'platform_admin'].includes(state.admin?.role);
     renderLeadFollowUps(lead);
+    renderLeadCall(lead, keepForm);
     renderLeadTimeline(lead.events, lead.messages);
     if (!document.getElementById('lead-drawer').classList.contains('open')) showLeadDrawer(false);
   } catch (err) {
@@ -304,11 +322,81 @@ function closeLeadDrawer() {
   document.getElementById('lead-drawer').classList.remove('open');
 }
 
+function renderLeadCall(l, keepForm) {
+  const coming = comingCall(l);
+  const google = leadsState.google || {};
+  const canBook = google.connected && !google.broken && l.stage !== 'won';
+  leadEl('call').innerHTML = [
+    coming ? `<p>Booked for <strong>${esc(callTime(l.call_at))}</strong>, India time.</p>
+      <p><a href="${esc(l.call_link)}" target="_blank" rel="noopener">Open Google Meet</a></p>
+      <button type="button" class="btn-secondary btn-sm" data-lead-call-cancel>Cancel the demo</button>
+      <p class="form-hint">Move or cancel it here, not in Google Calendar. Wasi does not see changes made there.</p>`
+      : l.call_link ? `<p>The last demo was on ${esc(callTime(l.call_at))}. Move the card to Demo done or Not attended.</p>` : '',
+    google.broken ? '<p>Google access was removed. Connect it again in Follow-ups and forms to book demos.</p>'
+      : google.connected === false ? '<p>To book demos with a Google Meet link, connect Google in Follow-ups and forms.</p>' : '',
+  ].join('');
+  leadEl('call-form').hidden = !canBook;
+  leadEl('call-btn').textContent = coming ? 'Move the demo' : 'Book the demo';
+  if (keepForm) return;
+  // The form shows India time wherever the browser is.
+  const start = coming ? l.call_at : l.requested_call_at && new Date(l.requested_call_at) > new Date() ? l.requested_call_at : null;
+  leadEl('call-at').value = start ? new Date(new Date(start).getTime() + 5.5 * 3600000).toISOString().slice(0, 16) : '';
+  leadEl('call-confirm').checked = true;
+}
+
+async function bookLeadCall(bookAnyway = false) {
+  const id = leadsState.openId;
+  const value = leadEl('call-at').value;
+  setInlineError('lead-drawer-error', null);
+  if (!value) { leadEl('call-at').focus(); return; }
+  const btn = leadEl('call-btn');
+  btn.disabled = true;
+  try {
+    const { sent, ...lead } = await apiFetch(`/api/admin/sales-leads/${id}/call`, {
+      method: 'POST',
+      body: JSON.stringify({ at: new Date(`${value}:00+05:30`).toISOString(), confirm: leadEl('call-confirm').checked, ...(bookAnyway ? { book_anyway: true } : {}) }),
+    });
+    replaceLead(lead);
+    showToast(`Demo booked for ${callTime(lead.call_at)}.`, 'success');
+    const failed = sent.filter((s) => !s.sent);
+    if (failed.length) showToast(`Confirmation not sent by ${failed.map((s) => `${s.channel === 'email' ? 'email' : 'WhatsApp'} (${s.error})`).join(' or ')}.`, 'error');
+    if (leadsState.openId === id) await openLead(id, { keepForm: true });
+  } catch (err) {
+    if (err.status === 401) return;
+    if (err.data?.code === 'overlap' && !bookAnyway) {
+      showConfirm({ title: 'Book it anyway?', body: esc(err.message), confirmLabel: 'Book anyway', danger: false, onConfirm: () => bookLeadCall(true) });
+      return;
+    }
+    setInlineError('lead-drawer-error', leadErrorText(err));
+    document.getElementById('lead-drawer-error').scrollIntoView({ block: 'nearest' });
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function confirmCancelLeadCall() {
+  const id = leadsState.openId;
+  const lead = leadsState.rows.find((l) => l.id === id);
+  if (!lead) return;
+  showConfirm({
+    title: `Cancel the demo with ${lead.name}?`,
+    body: `The event and its Meet link are removed and the reminders stop. ${lead.email ? 'Google emails them that it is cancelled.' : 'They have no email address, so tell them yourself.'}`,
+    confirmLabel: 'Cancel the demo',
+    onConfirm: async () => {
+      const { removed, ...changed } = await apiFetch(`/api/admin/sales-leads/${id}/call`, { method: 'DELETE' });
+      replaceLead(changed);
+      if (removed) showToast('Demo cancelled.', 'success');
+      else showToast('Demo cancelled in Wasi, but Google did not remove the event. Delete it in Google Calendar.', 'error');
+      if (leadsState.openId === id) await openLead(id);
+    },
+  });
+}
+
 function renderLeadFollowUps(l) {
   const why = l.opted_out_at ? 'They asked us to stop. No follow-ups go to them.'
     : l.pause_reason === 'reply' ? 'They replied on WhatsApp, so automatic follow-ups wait. Answer them in the Wasi inbox.'
       : l.paused_at ? 'Automatic follow-ups are paused.' : '';
-  leadEl('follow-ups').innerHTML = (l.requested_call_at ? `<p>Asked for a demo on <strong>${esc(callTime(l.requested_call_at))}</strong> (India time). Confirm it with them.</p>` : '')
+  leadEl('follow-ups').innerHTML = (l.requested_call_at && !comingCall(l) ? `<p>Asked for a demo on <strong>${esc(callTime(l.requested_call_at))}</strong> (India time). Confirm it with them.</p>` : '')
     + (why ? `<p>${esc(why)}</p>` : '')
     + (l.opted_out_at || isClosedLead(l) ? '' : `<button type="button" class="btn-secondary btn-sm" data-lead-pause="${l.paused_at ? 'false' : 'true'}">${l.paused_at ? 'Resume follow-ups' : 'Pause follow-ups'}</button>`);
 }
@@ -337,6 +425,9 @@ function leadEventText(e) {
   if (e.type === 'note') return d.text;
   if (e.type === 'demo_form') return 'Filled in the demo form again';
   if (e.type === 'call_requested') return `Asked for a demo on ${callTime(d.at)}`;
+  if (e.type === 'call_booked') return `Demo booked for ${callTime(d.at)}`;
+  if (e.type === 'call_moved') return `Demo moved from ${callTime(d.from)} to ${callTime(d.at)}`;
+  if (e.type === 'call_cancelled') return `Demo on ${callTime(d.at)} cancelled`;
   if (e.type === 'replied') return `Replied on WhatsApp: ${d.text || '(no text)'}`;
   if (e.type === 'opted_out') return d.via === 'email' ? 'Unsubscribed from an email' : 'Sent STOP on WhatsApp';
   if (e.type === 'paused') return 'Follow-ups paused';
@@ -440,7 +531,8 @@ async function loadLeadReport() {
     const table = (caption, heads, rows, none) => `<h2 class="lead-report-title">${caption}</h2>${rows.length
       ? `<div class="table-scroll"><table class="data-table stack-mobile"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((c) => `<tr>${c.map((v, i) => `<td data-label="${heads[i]}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
       : `<p class="form-hint">${none}</p>`}`;
-    const names = { contacted: 'Moved to Contacted', not_attended: 'Moved to Not attended', demo_done: 'Moved to Demo done', won: 'Moved to Won', lost: 'Moved to Lost' };
+    const names = { contacted: 'Moved to Contacted', not_attended: 'Moved to Not attended', demo_done: 'Moved to Demo done', won: 'Moved to Won', lost: 'Moved to Lost',
+      call_booked: 'Demo confirmation', call_1d: 'Demo reminder, 1 day before', call_1h: 'Demo reminder, 1 hour before', call_5m: 'Demo reminder, 5 minutes before' };
     box.innerHTML = `
       <label class="lead-report-days">Leads from the last <select class="form-input" id="leads-report-days" aria-label="Period">${[7, 30, 90, 365].map((d) => `<option value="${d}" ${d === r.days ? 'selected' : ''}>${d} days</option>`).join('')}</select></label>
       <p>${r.new_leads} new lead${r.new_leads === 1 ? '' : 's'} in this time.</p>
@@ -478,8 +570,73 @@ function renderLeadTemplates(templates) {
   leadEl('templates-btn').hidden = !canChangeLeadSettings() || !templates.some((t) => t.status === 'not_submitted');
 }
 
+function renderLeadGoogle(g) {
+  leadsState.google = g;
+  document.getElementById('leads-google-banner').hidden = !g.broken;
+  const button = (label) => (canChangeLeadSettings() ? `<button type="button" class="btn-secondary btn-sm" data-lead-google-connect>${label}</button>` : '');
+  leadEl('google').innerHTML = g.connected
+    ? `<p>${badge(...(g.broken ? ['Access removed', 'danger'] : ['Connected', 'success']))} ${esc(g.email)}</p>
+      <p class="form-hint">Demos are booked in this calendar, and all of Wasi's email goes out from this address. Wasi cannot read the mailbox.</p>
+      <div class="lead-google-actions">${button(g.broken ? 'Connect again' : 'Connect another account')}
+      ${canChangeLeadSettings() ? '<button type="button" class="btn-secondary btn-sm" data-lead-google-disconnect>Disconnect</button>' : ''}</div>`
+    : `<p class="form-hint">Connect support@sirahdigital.in once. Demos then get a Google Meet link in its calendar, and Wasi sends its email from it. Tick every box on Google's page. Wasi cannot read the mailbox.</p>
+      ${g.configured ? button('Connect Google') : '<p>Not ready: GOOGLE_CLIENT_SECRET is missing on the server.</p>'}`;
+}
+
+async function connectLeadGoogle(btn) {
+  btn.disabled = true;
+  try {
+    const { url } = await apiFetch('/api/admin/sales-leads/google/connect', { method: 'POST' });
+    location.assign(url);
+  } catch (err) {
+    btn.disabled = false;
+    if (err.status !== 401) setInlineError('lead-settings-error', leadErrorText(err));
+  }
+}
+
+function confirmDisconnectLeadGoogle() {
+  showConfirm({
+    title: 'Disconnect Google?',
+    body: 'Demos can no longer be booked, and Wasi stops sending email: demo reminders, follow-ups, ticket alerts, team invites and password resets. Demos already in the calendar stay there.',
+    confirmLabel: 'Disconnect',
+    onConfirm: async () => {
+      await apiFetch('/api/admin/sales-leads/google', { method: 'DELETE' });
+      renderLeadSettings(await apiFetch('/api/admin/sales-leads/settings'));
+      showToast('Google disconnected.', 'success');
+    },
+  });
+}
+
+// Back from Google's page. The one-time code leaves the address bar at once.
+function finishLeadGoogle() {
+  const params = new URLSearchParams(location.search);
+  const step = params.get('google');
+  if (!step) return false;
+  history.replaceState(history.state, '', `${location.pathname}#leads`);
+  (async () => {
+    if (step === 'finish') {
+      showToast('Checking the Google connection...');
+      try {
+        const g = await apiFetch('/api/admin/sales-leads/google/finish', { method: 'POST', body: JSON.stringify({ code: params.get('code') || '', state: params.get('state') || '' }) });
+        showToast(`Google connected: ${g.email}. A test email is in its inbox.`, 'success');
+      } catch (err) {
+        if (err.status === 401) return;
+        showErrorDialog({ title: 'Google was not connected', message: err.message.replace(/^Google was not connected\. /, '') });
+        await loadLeadGoogle();
+        return;
+      }
+    } else {
+      showToast('Google was not connected.', 'error');
+    }
+    await loadLeadGoogle();
+    await openLeadSettings();
+  })();
+  return true;
+}
+
 function renderLeadSettings(s) {
   setInlineError('lead-settings-error', null);
+  renderLeadGoogle(s.google);
   leadEl('settings-email').hidden = s.email_ready;
   leadEl('sequences').innerHTML = Object.entries(s.sequences).map(([id, q]) => `
     <div class="lead-sequence">
@@ -548,9 +705,9 @@ function exportLeadsCsv() {
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // a spreadsheet must not run it as a formula
     return `"${s.replace(/"/g, '""')}"`;
   };
-  const head = ['Name', 'Business', 'Phone', 'Email', 'City', 'Type of business', 'Team size', 'Source', 'Stage', 'Lost reason', 'Follow up on', 'WhatsApp permission', 'Asked for demo on', 'Asked to stop', 'Received'];
+  const head = ['Name', 'Business', 'Phone', 'Email', 'City', 'Type of business', 'Team size', 'Source', 'Stage', 'Lost reason', 'Follow up on', 'WhatsApp permission', 'Asked for demo on', 'Demo on', 'Asked to stop', 'Received'];
   const lines = leadsFiltered().map((l) => [l.name, l.business_name, l.phone, l.email, l.city, l.business_type, l.team_size,
-    sourceLabel(l.source), stageLabel(l.stage), l.lost_reason, l.follow_up_on, l.whatsapp_consent_at ? 'Yes' : 'No', l.requested_call_at ? callTime(l.requested_call_at) : '', l.opted_out_at ? 'Yes' : 'No', formatDateTime(l.created_at)]);
+    sourceLabel(l.source), stageLabel(l.stage), l.lost_reason, l.follow_up_on, l.whatsapp_consent_at ? 'Yes' : 'No', l.requested_call_at ? callTime(l.requested_call_at) : '', l.call_link ? callTime(l.call_at) : '', l.opted_out_at ? 'Yes' : 'No', formatDateTime(l.created_at)]);
   const blob = new Blob(['\ufeff', [head, ...lines].map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -586,6 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
   leadEl('form').addEventListener('submit', submitLead);
   leadEl('add-note-btn').addEventListener('click', addLeadNote);
   leadEl('delete-btn').addEventListener('click', confirmDeleteLead);
+  leadEl('call-btn').addEventListener('click', () => bookLeadCall());
   document.querySelectorAll('[data-close-lead]').forEach((b) => b.addEventListener('click', closeLeadDrawer));
 
   // Cards, rows and the drawer are redrawn often, so their controls are handled here.
@@ -596,6 +754,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (account) openClientDetail(account.dataset.leadAccount);
     const pause = e.target.closest('[data-lead-pause]');
     if (pause) setLeadPaused(pause.dataset.leadPause === 'true');
+    if (e.target.closest('[data-lead-call-cancel]')) confirmCancelLeadCall();
+    const connect = e.target.closest('[data-lead-google-connect]');
+    if (connect) connectLeadGoogle(connect);
+    if (e.target.closest('[data-lead-google-disconnect]')) confirmDisconnectLeadGoogle();
   });
   document.addEventListener('change', (e) => {
     if (e.target.matches('[data-lead-stage]')) {

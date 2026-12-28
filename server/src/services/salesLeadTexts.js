@@ -144,17 +144,38 @@ Team Wasi`) },
   },
 };
 
-const BY_KEY = { ...STAGE_MESSAGES };
+// Booked demo calls. beforeMin counts back from the call; lateMin is how long
+// after that moment it may still go. The words must stay true until then.
+const CHANGE = 'To change the time, reply to this message. - Team Wasi';
+const CALL_MESSAGES = {
+  call_booked: { ...wa('wasi_demo_booked', 'Your Wasi demo is booked for {{time}}',
+    `Hi {{name}}, your Wasi demo is booked for {{time}} (45 minutes). Join on Google Meet: {{link}} ${CHANGE}`), channels: ['whatsapp', 'email'] },
+  call_1d: { ...wa('wasi_demo_1_day', 'Tomorrow: your Wasi demo, {{time}}',
+    `Hi {{name}}, a reminder that your Wasi demo is tomorrow, {{time}} (45 minutes). Join on Google Meet: {{link}} ${CHANGE}`), channels: ['whatsapp', 'email'], beforeMin: 1440, lateMin: 120 },
+  call_1h: { ...wa('wasi_demo_1_hour', 'In 1 hour: your Wasi demo',
+    `Hi {{name}}, your Wasi demo starts in 1 hour, at {{time}}. Join on Google Meet: {{link}} ${CHANGE}`), channels: ['whatsapp', 'email'], beforeMin: 60, lateMin: 10, retries: 1 },
+  call_5m: { ...wa('wasi_demo_5_minutes', '',
+    'Hi {{name}}, your Wasi demo starts in 5 minutes, at {{time}}. Please join on Google Meet here: {{link}} We are ready for you. - Team Wasi'), channels: ['whatsapp'], beforeMin: 5, lateMin: 3, retries: 0 },
+};
+const whenText = (at) => new Date(at).toLocaleString('en-IN', {
+  timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+});
+
+const BY_KEY = { ...STAGE_MESSAGES, ...CALL_MESSAGES };
 for (const s of Object.values(SEQUENCES)) for (const step of s.steps) BY_KEY[step.key] = step;
 
 // What Meta has to approve before any of this can go on WhatsApp.
 const TEMPLATES = [
   { name: CODE_TEMPLATE, category: 'Authentication', language: 'en', codeExpirationMinutes: 10, addSecurityDisclaimer: true, otpButtonType: 'COPY_CODE' },
-  ...Object.values(BY_KEY).filter((m) => m.template).map((m) => ({
+  ...Object.values(CALL_MESSAGES).map((m) => ({
+    name: m.template, category: 'Utility', language: 'en', body: m.text,
+    bodyParamExamples: { name: 'Priya', time: 'Wed, 7 Jan, 11:00 am', link: 'https://meet.google.com/abc-defg-hij' },
+  })),
+  ...Object.values(BY_KEY).filter((m) => m.template && !m.channels).map((m) => ({
     name: m.template, category: 'Marketing', language: 'en', body: m.text, bodyParamExamples: { name: 'Priya' }, footer: STOP_FOOTER,
   })),
 ];
 
-const fill = (text, name) => text.replace(/\{\{name\}\}/g, () => name);
+const fill = (text, params) => text.replace(/\{\{(\w+)\}\}/g, (_, k) => params[k] ?? '');
 
-module.exports = { SITE, STAGE_MESSAGES, SEQUENCES, BY_KEY, TEMPLATES, CODE_TEMPLATE, fill };
+module.exports = { SITE, STAGE_MESSAGES, SEQUENCES, CALL_MESSAGES, BY_KEY, TEMPLATES, CODE_TEMPLATE, fill, whenText };

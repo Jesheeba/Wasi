@@ -28,7 +28,7 @@ const metaClient = require('../utils/metaClient');
 const { completeWabaConnection } = require('../services/wabaConnectionService');
 const { decrypt } = require('../utils/encryption');
 const { hashPassword } = require('../utils/auth');
-const { sendEmail } = require('../utils/emailService');
+const { sendEmail, isReady: emailReady } = require('../utils/emailService');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { ticketStatusUpdateSchema, hubForwardConfigSchema, resolveWabaSchema } = require('../utils/validate');
 const { requireAdminRole } = require('../middleware/requireAdminAuth');
@@ -735,7 +735,8 @@ router.post('/payment-notifications/send-reminders', billingOrFull, asyncHandler
 // startup warning both read, so they can never disagree. Pure env var
 // presence check, no DB.
 router.get('/alerting-status', asyncHandler(async (req, res) => {
-  res.json(getAlertingConfigStatus());
+  const status = getAlertingConfigStatus();
+  res.json({ ...status, resendConfigured: status.resendConfigured || await emailReady() });
 }));
 
 // Admin-only "Send test alert" - bypasses alert_events entirely (no row

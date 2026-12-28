@@ -18,6 +18,10 @@ const { mapMetaCategory, mapMetaStatus } = require('../services/templateSyncServ
 const metaClient = require('../utils/metaClient');
 const { decrypt } = require('../utils/encryption');
 const { pool } = require('../db/pool');
+const salesCalls = require('../services/salesCalls');
+const wasiGoogle = require('../services/wasiGoogle');
+const { baseUrl } = require('../utils/googleAuth');
+const { signState, readStateData } = require('./ads');
 
 // Stages a person may choose. The rest (didnt_book, signed_up, webinar, survey)
 // say how a lead arrived and are only set by the system.
@@ -54,6 +58,8 @@ const stageSchema = z.object({
     email: z.object({ subject: z.string().trim().min(1, 'The email needs a subject').max(200), body: z.string().trim().min(1, 'The email is empty').max(5000) }).optional(),
   }).strict().optional(),
 }).strict();
+const callSchema = z.object({ at: z.string().datetime(), book_anyway: z.boolean().optional(), confirm: z.boolean().optional() }).strict();
+const CALL_DAYS = 90;
 const line = (max, message) => z.string().trim().min(1, message).max(max);
 const settingsSchema = z.object({
   sequences: z.object(Object.fromEntries(Object.keys(SEQUENCES).map((k) => [k, z.boolean()]))).strict(),
@@ -124,7 +130,8 @@ async function settingsView() {
     }])),
     webinar: { open: false, title: '', when: '', link: '', ...settings.webinar },
     survey: { open: false, title: '', questions: [], ...settings.survey },
-    email_ready: sender.emailReady(),
+    email_ready: await sender.emailReady(),
+    google: await wasiGoogle.status(),
     templates,
   };
 }
@@ -136,8 +143,8 @@ router.put('/settings', requireAdminRole(...FULL), asyncHandler(async (req, res)
   const { sequences: before } = await messagesRepo.getSettings();
   const turnedOn = Object.keys(wanted).filter((id) => wanted[id] && !before[id]);
   // Every follow-up has emails in it; each one would be used up without going out.
-  if (turnedOn.length && !sender.emailReady()) {
-    return res.status(409).json({ error: 'Email is not set up on the server yet, so follow-ups cannot be switched on. Nothing was saved.' });
+  if (turnedOn.length && !await sender.emailReady()) {
+    return res.status(409).json({ error: 'Email is not set up yet, so follow-ups cannot be switched on. Connect Google first. Nothing was saved.' });
   }
   const now = new Date().toISOString();
   const sequences = Object.fromEntries(Object.keys(wanted).filter((id) => wanted[id]).map((id) => [id, before[id] || now]));
@@ -165,6 +172,41 @@ router.post('/templates', requireAdminRole(...FULL), asyncHandler(async (req, re
   }
   await audit(req, 'sales_leads_templates_submitted', `${failed.length} refused`);
   return res.json({ ...await settingsView(), failed });
+}));
+
+/* Wasi's own Google account: calendar and mail. Google sends the browser to
+   callbackRouter (public), which only hands the one-time code to the admin page.
+   `finish` runs logged in and wants the state this same person started with. */
+
+router.get('/google', asyncHandler(async (req, res) => res.json(await wasiGoogle.status())));
+
+router.post('/google/connect', requireAdminRole(...FULL), asyncHandler(async (req, res) => {
+  if (!(await wasiGoogle.status()).configured) return res.status(503).json({ error: 'GOOGLE_CLIENT_SECRET is missing on the server, so Google cannot be connected yet.' });
+  return res.json({ url: wasiGoogle.connectUrl(signState(req.adminId, { p: 'wasi_google' })) });
+}));
+
+router.post('/google/finish', requireAdminRole(...FULL), asyncHandler(async (req, res) => {
+  const { code, state } = z.object({ code: z.string().min(1).max(2000), state: z.string().min(1).max(2000) }).strict().parse(req.body);
+  const data = readStateData(state);
+  if (!data || data.p !== 'wasi_google' || data.c !== req.adminId) {
+    return res.status(400).json({ error: 'That sign-in has expired or was started by someone else. Please connect again.' });
+  }
+  let email;
+  try {
+    email = await wasiGoogle.connect(code);
+  } catch (err) {
+    console.error('salesLeads: Google not connected:', err.message);
+    return res.status(err.status === 400 && !err.code ? 400 : 502).json({ error: `Google was not connected. ${err.message}` });
+  }
+  await audit(req, 'sales_leads_google_connected', email);
+  return res.json(await wasiGoogle.status());
+}));
+
+router.delete('/google', requireAdminRole(...FULL), asyncHandler(async (req, res) => {
+  const { email } = await wasiGoogle.status();
+  await wasiGoogle.disconnect();
+  if (email) await audit(req, 'sales_leads_google_disconnected', email);
+  return res.json(await wasiGoogle.status());
 }));
 
 router.get('/report', asyncHandler(async (req, res) => {
@@ -217,6 +259,35 @@ router.post('/:id/stage', asyncHandler(async (req, res) => {
   return res.json({ ...await salesLeadsRepo.findById(req.params.id), sent });
 }));
 
+/* Booking and moving are one request: a lead has at most one coming call. */
+router.post('/:id/call', asyncHandler(async (req, res) => {
+  const { at, book_anyway: allowOverlap, confirm = true } = callSchema.parse(req.body);
+  const wait = new Date(at) - Date.now();
+  if (wait <= 0 || wait > CALL_DAYS * 86400_000) return res.status(400).json({ error: `Pick a time from now up to ${CALL_DAYS} days ahead.` });
+  const before = await salesLeadsRepo.findById(req.params.id);
+  if (!before) return notFound(res);
+  if (before.stage === 'won') return res.status(409).json({ error: 'This lead is already a customer. Move the card to New first.' });
+  let lead;
+  try {
+    lead = await salesCalls.book(before.id, at, { allowOverlap, adminId: req.adminId });
+  } catch (err) {
+    if (err.code === 'gone') return notFound(res);
+    if (err.code === 'google') return res.status(502).json({ error: `The demo was not booked. ${err.message}` });
+    if (['clash', 'overlap', 'wait'].includes(err.code)) return res.status(409).json({ error: err.message, code: err.code });
+    throw err;
+  }
+  if (lead.call_no === before.call_no) return res.json({ ...lead, sent: [] }); // the same time again
+  await audit(req, 'sales_lead_demo_booked', lead.id);
+  return res.json({ ...lead, sent: confirm ? await sender.sendCall('call_booked', lead, { adminId: req.adminId }) : [] });
+}));
+
+router.delete('/:id/call', asyncHandler(async (req, res) => {
+  const result = await salesCalls.cancel(req.params.id, req.adminId);
+  if (!result) return res.status(409).json({ error: 'There is no coming demo to cancel.' });
+  await audit(req, 'sales_lead_demo_cancelled', req.params.id);
+  return res.json({ ...await salesLeadsRepo.findById(req.params.id), removed: result.removed });
+}));
+
 router.post('/:id/follow-ups', asyncHandler(async (req, res) => {
   const { paused } = z.object({ paused: z.boolean() }).strict().parse(req.body);
   if (!await salesLeadsRepo.setPaused(req.params.id, paused, req.adminId)) return notFound(res);
@@ -234,9 +305,19 @@ router.delete('/:id', requireAdminRole('super_admin', 'platform_admin'), asyncHa
   if (!lead) return notFound(res);
   // The account would bring the card straight back.
   if (lead.client_id) return res.status(409).json({ error: 'This lead has a Wasi account, so its card would come back. Move it to Lost instead.' });
+  if (lead.call_at && new Date(lead.call_at) > new Date()) return res.status(409).json({ error: 'This lead has a demo booked. Cancel the demo first.' });
   await salesLeadsRepo.remove(lead.id);
   await audit(req, 'sales_lead_deleted', lead.id);
   return res.json({ ok: true });
 }));
 
+const callbackRouter = Router();
+callbackRouter.get('/', (req, res) => {
+  const params = new URLSearchParams(req.query.code && req.query.state && !req.query.error
+    ? { google: 'finish', code: String(req.query.code), state: String(req.query.state) }
+    : { google: 'cancelled' });
+  res.set('Referrer-Policy', 'no-referrer').redirect(`${baseUrl()}/admin/?${params}#leads`);
+});
+
 module.exports = router;
+module.exports.callbackRouter = callbackRouter;

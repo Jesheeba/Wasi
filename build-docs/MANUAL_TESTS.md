@@ -18,7 +18,16 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 Status: PASSED (2026-11-24) - deployed by the owner; live app.js has the form builder, prod pgmigrations has 105-109 applied. The menu check (step 3) is still the owner's to eyeball.
 
-## 104. Demo form and follow-ups (migration 170, `RESEND_API_KEY` + `EMAIL_FROM`, then deploy)
+## 105. Google calendar and mail (migration 171, `GOOGLE_CLIENT_SECRET`, then deploy)
+1. Google Cloud, project Wasi: enable Google Calendar API and Gmail API; in the "Wasi Web" client add the redirect `https://wasi.sirahagents.com/api/admin-calendar/callback`.
+2. Admin > Leads > Follow-ups and forms > Connect Google. Choose support@sirahdigital.in and tick every box. It says Connected, and "Wasi is connected to this mailbox" is in the inbox.
+3. Add a lead with your own email and 9092766740. Book a demo for tomorrow: the event with a Meet link is in the support calendar, the invite and our confirmation arrive.
+4. Move it by an hour: one event, new time. Cancel it: the event is gone and Google emails you.
+5. Block tomorrow 11 am in the calendar: the demo form does not offer it (needs the code message approved).
+6. Raise a test ticket: the alert comes from support@sirahdigital.in and is in its Sent folder.
+7. "Send to Meta for approval" again: the 4 call messages go too.
+
+## 104. Demo form and follow-ups (live; email needs test 105 first)
 Use your own number and email only.
 1. Admin > Leads > Follow-ups and forms. Read the texts, press "Send to Meta for approval", wait until the code message shows Approved.
 2. On a phone open /marketing/book-demo.html. Fill it in, enter the WhatsApp code, pick a time. The page says the team will confirm. The card is in "New" with "Asked for ...", and the team gets an alert.

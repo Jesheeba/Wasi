@@ -8,7 +8,8 @@ const rateLimit = require('express-rate-limit');
 const salesLeadsRepo = require('../repositories/salesLeadsRepo');
 const messagesRepo = require('../repositories/salesLeadMessagesRepo');
 const sender = require('../services/salesLeadSender');
-const { CODE_TEMPLATE } = require('../services/salesLeadTexts');
+const salesCalls = require('../services/salesCalls');
+const { CODE_TEMPLATE, whenText } = require('../services/salesLeadTexts');
 const ticketNotifier = require('../services/ticketNotifier');
 const clientNotifier = require('../services/clientNotifier');
 const { asyncHandler } = require('../utils/asyncHandler');
@@ -23,25 +24,7 @@ router.use(limiter(200));
 const formLimiter = limiter(20);
 
 const HOUR = 3600_000;
-const IST = 5.5 * HOUR;
-const CALL_HOURS = [11, 12, 14, 15, 16];
-
-// Monday to Friday, from 2 hours to 14 days ahead, India time.
-function callTimes(now = Date.now()) {
-  const today = Math.floor((now + IST) / (24 * HOUR));
-  const times = [];
-  for (let day = today; day <= today + 14; day += 1) {
-    if ([0, 6].includes(new Date(day * 24 * HOUR).getUTCDay())) continue;
-    for (const hour of CALL_HOURS) {
-      const at = day * 24 * HOUR + hour * HOUR - IST;
-      if (at >= now + 2 * HOUR && at <= now + 14 * 24 * HOUR) times.push(new Date(at).toISOString());
-    }
-  }
-  return times;
-}
-const whenText = (at) => new Date(at).toLocaleString('en-IN', {
-  timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-});
+const TOKEN_LIFE = 2 * HOUR;
 
 const text = (max) => z.string().trim().max(max).transform((v) => v || null).nullish().transform((v) => v ?? null);
 const phone = z.string({ required_error: 'Enter your mobile number' }).trim().max(30).transform(withIndiaCode)
@@ -99,8 +82,8 @@ router.post('/verify', asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'That code is not right, or it is older than 10 minutes. Check it, or ask for a new one.', code: 'wrong_code' });
   }
   const id = await salesLeadsRepo.saveDemoForm(fields, { whatsappConsent });
-  const value = `${id}.${Date.now() + 2 * HOUR}`;
-  return res.json({ token: `${value}.${sender.sign('time', value)}`, times: callTimes() });
+  const value = `${id}.${Date.now() + TOKEN_LIFE}`;
+  return res.json({ token: `${value}.${sender.sign('time', value)}`, ...await salesCalls.freeTimes(id) });
 }));
 
 router.post('/time', asyncHandler(async (req, res) => {
@@ -109,14 +92,39 @@ router.post('/time', asyncHandler(async (req, res) => {
   if (!sender.signed('time', `${id}.${until}`, signature) || Number(until) < Date.now()) {
     return res.status(400).json({ error: 'This page was open for too long. Please fill in the form again.', code: 'expired' });
   }
-  const times = callTimes();
+  const lead = await salesLeadsRepo.findById(id);
+  if (!lead) return res.status(400).json({ error: 'Please fill in the form again.', code: 'expired' });
+  const booked = (l) => res.json({ booked: true, when: whenText(l.call_at), link: l.call_link });
+  // One booking per form: pressing twice, or a lost answer, gives the same call.
+  if (lead.call_link && new Date(lead.call_at) > new Date() && new Date(lead.call_booked_at) >= Number(until) - TOKEN_LIFE) return booked(lead);
+
   const wanted = new Date(at).toISOString();
-  if (!times.includes(wanted)) return res.status(409).json({ error: 'That time is no longer possible. Please pick another.', times });
-  if (!await salesLeadsRepo.requestCall(id, wanted)) return res.status(400).json({ error: 'Please fill in the form again.', code: 'expired' });
-  res.json({ when: whenText(wanted) });
+  const taken = async () => {
+    const { times } = await salesCalls.freeTimes(id);
+    return res.status(409).json({ error: times.length ? 'That time was just taken. Please pick another.' : 'No free times are left. Please write to us and we will find one.', times });
+  };
+  const { books, times } = await salesCalls.freeTimes(id);
+  if (!times.includes(wanted)) return taken();
+
   // After the answer: the person never waits for our own alert.
-  salesLeadsRepo.findById(id).then((lead) => ticketNotifier.notifyDemoRequest(lead, whenText(wanted)))
-    .catch((err) => console.error('salesPublic: team not told about a demo request:', err.message));
+  const tellTeam = (l, isBooked) => ticketNotifier.notifyDemoRequest(l, whenText(wanted), isBooked)
+    .catch((err) => console.error('salesPublic: team not told about a demo:', err.message));
+  if (books) {
+    try {
+      const l = await salesCalls.book(id, wanted);
+      booked(l);
+      sender.sendCall('call_booked', l).catch((err) => console.error('salesPublic: confirmation not sent:', err.message));
+      tellTeam(l, true);
+      return undefined;
+    } catch (err) {
+      if (['clash', 'overlap'].includes(err.code)) return taken();
+      if (err.code !== 'google' && err.code !== 'wait') throw err;
+    }
+  }
+  // Google is not connected or did not book it: keep the wish, and say only that.
+  if (!await salesLeadsRepo.requestCall(id, wanted)) return res.status(400).json({ error: 'Please fill in the form again.', code: 'expired' });
+  res.json({ booked: false, when: whenText(wanted) });
+  tellTeam(lead, false);
   return undefined;
 }));
 
@@ -181,4 +189,3 @@ router.post('/unsubscribe', asyncHandler(async (req, res) => {
 }));
 
 module.exports = router;
-module.exports.callTimes = callTimes;

@@ -2,15 +2,21 @@
 // (build-docs/features/sales-leads.md). Privileged pool: platform-internal.
 const { pool } = require('../db/pool');
 
+// A message about a booked call: still that same booking, and the call is ahead.
+// These go on after STOP, by email only: the person did book the call.
+const CALL_STANDS = (n) => `(l.call_no = ${n} and l.call_link is not null and l.call_at > now() and l.stage in ('new', 'contacted'))`;
+
 // Takes the right to send this message. Null when it was already taken, or when
-// a follow-up no longer applies (card moved, paused or opted out meanwhile).
-async function claim(leadId, m, { stage = null, adminId = null } = {}) {
+// it no longer applies (card moved, paused, opted out or call changed meanwhile).
+async function claim(leadId, m, { stage = null, callNo = null, adminId = null } = {}) {
   const { rows } = await pool.query(
     `insert into sales_lead_messages (lead_id, key, channel, subject, body, admin_id)
-     select id, $2, $3, $4, $5, $6 from sales_leads
-      where id = $1 and opted_out_at is null and ($7::text is null or (stage = $7 and paused_at is null))
+     select l.id, $2, $3, $4, $5, $6 from sales_leads l
+      where l.id = $1 and (l.opted_out_at is null or ($8::int is not null and $3 = 'email'))
+        and ($7::text is null or (l.stage = $7 and l.paused_at is null))
+        and ($8::int is null or ${CALL_STANDS('$8')})
      on conflict (lead_id, key, channel) do nothing returning *`,
-    [leadId, m.key, m.channel, m.subject || null, m.body, adminId, stage]
+    [leadId, m.key, m.channel, m.subject || null, m.body, adminId, stage, callNo]
   );
   return rows[0] || null;
 }
@@ -31,13 +37,16 @@ const markFailed = (id, error, { retryAt = null, status = 'failed' } = {}) => po
 
 // Takes the messages whose next try is due. stageOf: message key -> the stage it
 // belongs to, for follow-ups; a follow-up that no longer applies is dropped.
-async function claimRetries(stageOf, now) {
+// calls: only messages about booked calls, which do not wait for the morning.
+async function claimRetries(stageOf, now, calls) {
   const { rows } = await pool.query(
     `update sales_lead_messages m set status = 'sending', tries = m.tries + 1, next_try_at = null
        from sales_leads l
-      where l.id = m.lead_id and m.status = 'retry' and m.next_try_at <= $2 and l.opted_out_at is null
+      where l.id = m.lead_id and m.status = 'retry' and m.next_try_at <= $2 and (m.key like 'call\\_%') = $3
+        and (l.opted_out_at is null or ($3 and m.channel = 'email'))
+        and (not $3 or ${CALL_STANDS("split_part(m.key, '#', 2)::int")})
         and ($1::jsonb ->> m.key is null or ($1::jsonb ->> m.key = l.stage and l.paused_at is null))
-      returning m.*`, [JSON.stringify(stageOf), now]);
+      returning m.*`, [JSON.stringify(stageOf), now, calls]);
   return rows;
 }
 
@@ -50,6 +59,17 @@ async function followUpCandidates(stage, since, now) {
       where l.stage = $1 and l.stage_since >= $2 and l.stage_since > $3::timestamptz - interval '17 days'
         and l.paused_at is null and l.opted_out_at is null
       order by l.stage_since limit 1000`, [stage, since, now]);
+  return rows;
+}
+
+// Leads with a booked call in the next day, and which call messages they had.
+async function upcomingCalls(now) {
+  const { rows } = await pool.query(
+    `select l.id, l.name, l.phone, l.email, l.whatsapp_consent_at, l.opted_out_at, l.call_at, l.call_booked_at, l.call_no, l.call_link,
+            array(select m.key || ':' || m.channel from sales_lead_messages m where m.lead_id = l.id) as done
+       from sales_leads l
+      where l.call_link is not null and l.call_at > $1 and l.call_at <= $1::timestamptz + interval '1 day' and l.stage in ('new', 'contacted')
+      order by l.call_at`, [now]);
   return rows;
 }
 
@@ -77,4 +97,4 @@ async function saveSettings(s) {
     [JSON.stringify(s.sequences), JSON.stringify(s.webinar), JSON.stringify(s.survey)]);
 }
 
-module.exports = { claim, skip, markSent, markFailed, claimRetries, followUpCandidates, listByLead, updateStatusByMetaId, getSettings, saveSettings };
+module.exports = { claim, skip, markSent, markFailed, claimRetries, followUpCandidates, upcomingCalls, listByLead, updateStatusByMetaId, getSettings, saveSettings };
