@@ -23,16 +23,17 @@ on the Sirah Digital account (riyaz.livechat@gmail.com).
 ## Needed on the live server
 - `RESEND_API_KEY` and `EMAIL_FROM` with a domain verified at Resend. Without them no
   Wasi email goes out at all (also password reset and team invites).
-- The template approved by Meta on the support account (Utility, English), fields:
+- The template approved by Meta on the support account (Utility, English; submitted
+  2026-12-28, text lengthened because Meta refuses few words around four fields), fields:
   `client_name`, `ticket_subject`, `ticket_message`, `client_email`.
 
-      New Wasi support ticket from {{client_name}}.
+      A new Wasi support ticket was received from {{client_name}}.
 
       Subject: {{ticket_subject}}
       Message: {{ticket_message}}
       Client email: {{client_email}}
 
-      Open the Tickets page in Wasi admin to answer this client.
+      Please open the Tickets page in Wasi admin to read the full message and answer this client.
 
 ## Impact map
 - Client support panel, Support page and "Message the Wasi team" on the locked
