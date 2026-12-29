@@ -1,3 +1,9 @@
+## feat(instagram-automation-screens): new Automations page on Instagram (2026-12-29)
+- List, quick setup, phone preview, Test and Go live are on master (built 2026-12-26, merged with comment clean-up).
+- Fixed: Go live and Turn on again could use a database connection already given back. A refused Go live could then still be live.
+- Past comments leave out the ones clean-up would hide. A phone number still counts as a lead.
+- Agents do not see the Clean-up tab.
+
 ## feat(gif-templates): GIF header on Marketing templates (2026-12-29)
 - New header choice "GIF": an MP4 of up to 3.5 MB that plays by itself in the chat. CRM, campaigns, flows, sequences and the Hub API.
 - Only for clients with the Marketing Messages switch on, and only Marketing templates (Meta's rule). Everyone else sees why; campaigns and flows are stopped before they start.

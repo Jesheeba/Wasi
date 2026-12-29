@@ -1,4 +1,7 @@
 # Project memory
+## 2026-12-29 - Routes that free the database connection
+- `await` a function that calls `reacquireDb()` on its own line. In `fn(req.db, await check(req))` the old connection is passed on.
+
 ## 2026-12-29 - GIF templates (owner approved)
 - Built only after a live test: the message was delivered to 9092766740 and the owner saw it play by itself.
 - Send parameter is `{"type":"gif","gif":{"id"}}` (not in Meta's pages). Template created and sent on Graph v24.0, so GIF create/edit uses the Marketing Messages version, not the app default.

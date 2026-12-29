@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
-const { hiddenAsUnwanted } = require('./igCommentCleanup');
+const { hiddenAsUnwanted, settingsOf, reasonToHide } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
 const socialMeta = require('../utils/socialMeta');
 const { decrypt } = require('../utils/encryption');
@@ -103,6 +103,10 @@ function leftOut(rule, settings, rules, c, comments) {
   if (!matches(rule, c)) return 'Does not match the rule\'s keywords.';
   if (c.deleted_at) return 'This comment was deleted.';
   if (hiddenAsUnwanted(c)) return 'This comment is hidden.';
+  // One from before clean-up was switched on. A phone number is a lead, not spam.
+  const cleanup = settingsOf(settings);
+  const why = cleanup.on ? reasonToHide(cleanup, { text: c.text, handle: c.handle })?.reason : null;
+  if (why && why !== 'phone') return 'Clean-up hides comments like this one.';
   const word = igAutomation.blockedWord(settings.blocklist, c.text);
   if (word) return `Contains a blocked word: "${word}".`;
   if (!c.conversation_id) return 'Instagram did not say who wrote this comment.';

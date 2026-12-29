@@ -35,6 +35,7 @@ const isAgent = (req) => req.actorType === 'team_member' && !['Admin', 'Manager'
 const audit = (req, action, detail) => auditLogRepo.record({ actor_type: 'client', actor_id: req.clientId, action, target: `${req.clientId}: ${detail}`, actor_ip: req.ip });
 
 // Asks storage whether the files are really there, without holding a database connection.
+// It changes req.db: await it on its own line, before req.db is read for what comes next.
 async function lostFiles(req, version) {
   const files = await drafts.filesToCheck(req.db, req.clientId, req.params.id, version);
   if (!files.size) return new Set();
@@ -79,7 +80,8 @@ router.put('/:id', managers, handle(async (req, res) => {
 
 router.post('/:id/publish', managers, handle(async (req, res) => {
   const { version, sendToPast, ruleVersion } = publishSchema.parse(req.body);
-  const past = await drafts.publish(req.db, req.clientId, req.params.id, version, await lostFiles(req, version), {
+  const lost = await lostFiles(req, version);
+  const past = await drafts.publish(req.db, req.clientId, req.params.id, version, lost, {
     ruleSeen: ruleVersion, sendToPast: sendToPast && { ...sendToPast, by: req.actorId || null },
   });
   await audit(req, 'instagram_automation_published', req.params.id);
@@ -110,7 +112,8 @@ router.post('/:id/pause', managers, handle(async (req, res) => {
 }));
 
 router.post('/:id/resume', managers, handle(async (req, res) => {
-  await drafts.resume(req.db, req.clientId, req.params.id, await lostFiles(req));
+  const lost = await lostFiles(req);
+  await drafts.resume(req.db, req.clientId, req.params.id, lost);
   await audit(req, 'instagram_automation_resumed', req.params.id);
   await send(req, res, req.params.id);
 }));

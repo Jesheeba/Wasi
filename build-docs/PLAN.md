@@ -17,7 +17,7 @@ This file tracks features built under the global build workflow going forward.
 - Out of scope: follow-to-get-it (Meta forbids), automatic deleting, publishing, insights.
 - Build order: 1 hide/delete + clean-up (built 2026-12-29); 2 links, QR, ads; 3 live comments; 4 what happened
   + results; 5 mentions, comments on/off; 6 AI comment suggestions; 7 likes (needs App Review).
-- 2 and 3 wait until `feat/instagram-screens` is merged.
+- `feat/instagram-screens` merged 2026-12-29. Next: 2.
 - Design doc: [instagram-engagement-overview](features/instagram-engagement-overview.md).
 
 ## In progress - Sales leads, demo calls and follow-ups in Admin (approved 2026-12-26; all 6 steps built 2026-12-28)

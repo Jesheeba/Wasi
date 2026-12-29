@@ -1,5 +1,12 @@
 # Testing
 
+## instagram-automation-screens merged into master, 2026-12-29
+- A separate agent reviewed the whole branch: one serious finding (Go live on a released connection) and one small (past comments and clean-up). Both got a test that failed first, then the fix.
+- All pass: every `ig*`, `instagram*`, `mc6*`, `automation*` suite, tenantDisconnect, accessibility, firstTimeGuidance, oneSystem, csvContacts, optInKeywordPhase4, api.
+- `tenantIsolation` test 3 fails, on master before this merge too.
+- instagramPastCommentsE2E needs over 170 seconds: a shorter limit kills the browser and looks like a crash.
+- Not verified: real Instagram (manual test 108). The whole suite was not run.
+
 ## gif-templates, 2026-12-29
 - New `gifTemplates.test.js` (13, Meta faked) and `gifTemplatesUI.test.js` (2, real browser), named after the acceptance criteria.
 - Live: `wasi_demo_gif_test` approved by Meta, delivered to 9092766740, plays by itself (owner).

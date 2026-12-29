@@ -21,6 +21,7 @@ let pgServer; let server; let base; let pool; let past; let auto; let auditLogRe
 let posts = []; // what Wasi sent to Meta
 let onPost = null; // async (path) => runs before the answer
 let onGet = null;
+let onStorage = null; // runs while Wasi asks storage for a file
 
 async function fakeGraph(u, opts) {
   const url = new URL(u);
@@ -109,6 +110,7 @@ before(async () => {
   global.fetch = async (url, opts = {}) => {
     const s = String(url);
     if (s.includes('graph.facebook.com')) return fakeGraph(s, opts);
+    if (s.startsWith('https://storage.test') && onStorage) await onStorage();
     if (s.startsWith('https://storage.test')) return new Response(JSON.stringify({ signedURL: '/object/sign/x?token=signed' }), { status: 200 });
     if (s.startsWith('http://127.0.0.1')) return realFetch(url, opts);
     return new Response('{}', { status: 404 });
@@ -135,7 +137,7 @@ after(async () => {
 });
 beforeEach(async () => {
   await auto.settle();
-  posts = []; onPost = null; onGet = null;
+  posts = []; onPost = null; onGet = null; onStorage = null;
   for (const t of ['ig_past_runs', 'ig_rules', 'automation_flows', 'ig_sends', 'ig_events', 'ig_conversations']) await pool.query(`delete from ${t}`);
   await pool.query("update ig_accounts set status = 'active'");
   await pool.query(`insert into ig_settings (client_id, hourly_cap, daily_cap) values ($1, 200, 1000)
@@ -717,4 +719,32 @@ test('IGB-161: "talk to a person", STOP and "no": one code for the server and th
   assert.deepEqual([m.goesToTeam('agent', 'dm', []), m.goesToTeam('agent', 'dm', [word]), m.goesToTeam('agent', 'story_reply', [word]), m.goesToTeam('Agent', 'dm', [], q), m.goesToTeam('human', 'dm', [], q)], [true, false, true, false, true]);
   assert.deepEqual([m.meansStop('quit'), m.meansStop('quit', pick), m.meansStop('quit now', pick), m.meansStop('Stop', pick), m.meansStop('Stop', pick, true), m.meansStop('Quit', pick, true)], [true, false, false, true, true, false]);
   assert.deepEqual([m.refuses('no', { type: 'send_text' }), m.refuses('no', pick, true), m.refuses('nope', pick, true), m.refuses('nope', pick, false), m.refuses('no', q, true), m.refuses('no', undefined)], [true, false, true, false, false, false]);
+});
+
+test('Go live with a file, refused after the check of the file: nothing is live, also when another request took the connection meanwhile', async () => {
+  const s = text('Here it is.');
+  const f = { id: uid(), type: 'send_media', config: { file_id: await file() } };
+  const v = await create(doc({ starts: [start({ kind: 'dm', mediaId: null })], steps: [s, f], entry: s.id, edges: [{ from: s.id, to: f.id, type: 'always' }] }));
+  await pool.query("insert into ig_rules (client_id, name, applies_to, keywords, action, reply_text) select $1, 'r' || i, 'dm', array['w' || i], 'public_reply', 'x' from generate_series(1, 100) i", [A.id]);
+  const held = [];
+  onStorage = async () => { held.push(await pool.connect()); }; // the connection the request just gave back
+  let r;
+  try { r = await publish(v); } finally { held.forEach((c) => c.release()); }
+  assert.ok(held.length > 0, 'the file was checked');
+  assert.deepEqual([r.status, r.body.code], [409, 'too_many_rules']);
+  const flow = await one('select status, published_at from automation_flows where id = $1', [v.id]);
+  assert.deepEqual([flow.status, flow.published_at], ['draft', null]);
+  assert.equal((await one('select count(*)::int as n from ig_rules where flow_id = $1', [v.id])).n, 0);
+});
+
+test('Past comments: one that clean-up would hide now gets nothing; a phone number is still a lead', async () => {
+  await comment('U_spam', 'price? bit.ly/x');
+  const lead = await comment('U_lead', 'price 9876543210');
+  const cleanup = require('../src/services/igCommentCleanup');
+  await pool.query('insert into ig_settings (client_id, cleanup) values ($1, $2) on conflict (client_id) do update set cleanup = excluded.cleanup', [A.id, JSON.stringify({ ...cleanup.DEFAULTS, on: true, phones: true })]);
+  try {
+    const list = await past.eligible(A.id, { ...(await one("insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, dm_text) values ($1, 'P', 'comment', $2, '{price}', 'private_reply', 'Hi') returning *", [A.id, POST])) }, await auto.getSettings(A.id));
+    assert.deepEqual(list.people.map((x) => x.eventId), [lead.id]);
+    assert.deepEqual(list.skipped.map((x) => x.reason), ['Clean-up hides comments like this one.']);
+  } finally { await pool.query('update ig_settings set cleanup = null where client_id = $1', [A.id]); }
 });

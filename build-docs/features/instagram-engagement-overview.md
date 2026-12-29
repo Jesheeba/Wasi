@@ -1,6 +1,6 @@
 # Instagram engagement: everything our current permissions allow
 
-Status: approved by the owner 2026-12-29 with D1-D5 as recommended. Feature 1 built; 2 and 3 wait for `feat/instagram-screens`.
+Status: approved by the owner 2026-12-29 with D1-D5 as recommended. Feature 1 live. The new Instagram screens are on master since 2026-12-29, so 2 and 3 can start.
 
 ## Goal
 A shop owner keeps comments clean, answers people from posts, lives, links and ads, and
