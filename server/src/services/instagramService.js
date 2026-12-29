@@ -339,6 +339,7 @@ async function refusal({ channel, body, event, conversation, file, heart, mediaS
     if (at === null || now.getTime() - at >= DM_WINDOW_MS) return 'More than 24 hours since this person last messaged you. Instagram only allows a DM inside that window.';
   }
   if (channel === 'private' || channel === 'public') {
+    if (event?.deleted_at) return 'This comment was deleted.';
     if (!event || !['comment', 'mention'].includes(event.kind)) return 'Pick a comment to reply to.';
   }
   if (channel === 'private') {

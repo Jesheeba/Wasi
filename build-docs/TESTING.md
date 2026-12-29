@@ -1,5 +1,12 @@
 # Testing
 
+## instagram-comment-clean-up, 2026-12-29
+- New `igCommentCleanup.test.js` (12, Meta faked, signed webhooks) and `igCommentCleanupUI.test.js` (6, real browser): all 9 acceptance criteria, look-alikes, refusals, already deleted, roles, other accounts, phone width, keyboard, axe in light and dark.
+- Changed on the way: hidden text had too little contrast; a form that failed to load can no longer be saved over the settings; the words box was too tall.
+- Regression, all pass: every `ig*`, `instagram*` and `mc6*` suite, socialAccess, accessibility, comingSoonPages, firstTimeGuidance, oneSystem.
+- Test setup, not code: a fresh worktree needs `npm run build` in `flow-editor`; instagramPastCommentsUI and mc6InstagramFlowsUI share port 4021 and cannot run at the same time.
+- Not verified: real Instagram (manual test 107). The whole suite was not run.
+
 ## sales-leads step 2, 2026-12-28
 - New `salesLeadCalls.test.js` (16, Google and Meta faked) and `salesLeadCallsUI.test.js` (4, real browser, New York time zone, light and dark, phone, axe): connect and refuse, scopes, token never shown, mail format, lost answers, free times, three people on one time, move, cancel, cut-off booking, reminders, STOP, roles.
 - Found and fixed: the confirm button bug above (seen by the browser test); mail subjects in Tamil made lines longer than mail allows.

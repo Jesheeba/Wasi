@@ -1247,6 +1247,7 @@
           <div class="tabs ig-page-tabs" role="tablist" aria-label="Instagram" id="ig-page-tabs" hidden>
             <button type="button" class="tab ig-page-tab active" role="tab" id="ig-tab-inbox" aria-selected="true" aria-controls="ig-layout" data-ig-tab="inbox">Conversations</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-rules" aria-selected="false" aria-controls="ig-rules" data-ig-tab="rules" tabindex="-1">Rules</button>
+            <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-cleanup" aria-selected="false" aria-controls="ig-cleanup" data-ig-tab="cleanup" tabindex="-1">Clean-up</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-settings" aria-selected="false" aria-controls="ig-settings" data-ig-tab="settings" tabindex="-1">Settings</button>
           </div>
           <div class="ig-layout" id="ig-layout" hidden>
@@ -1379,6 +1380,59 @@
                 <button type="submit" class="btn-secondary btn-sm">Check</button>
               </form>
               <p class="ig-try-result" id="ig-try-result" aria-live="polite"></p>
+            </section>
+          </div>
+          <!-- Drawn and saved by app.js "Comment clean-up" (instagram-comment-clean-up.md). -->
+          <div class="ig-clean" id="ig-cleanup" role="tabpanel" aria-labelledby="ig-tab-cleanup" hidden>
+            <section class="table-card ig-card" id="ig-clean-form">
+              <div class="ig-card-head">
+                <div>
+                  <h2 class="settings-card-title" id="ig-clean-title">Hide unwanted comments automatically</h2>
+                  <p class="form-hint">Hidden comments disappear for everyone except the person who wrote them. Nothing is deleted: you can show any of them again.</p>
+                </div>
+                <label class="wasi-toggle"><input type="checkbox" id="ig-clean-on" aria-labelledby="ig-clean-title"><span class="wasi-toggle-label" aria-hidden="true">Off</span></label>
+              </div>
+              <p class="ig-clean-status" id="ig-clean-status" role="status"></p>
+              <div class="ig-clean-row">
+                <span class="list-row-icon" aria-hidden="true"><i data-lucide="link"></i></span>
+                <div class="ig-clean-main"><h3 id="ig-clean-links-t">Links</h3><p class="form-hint">Spam that sends people to other websites.</p></div>
+                <label class="wasi-toggle"><input type="checkbox" id="ig-clean-links" aria-labelledby="ig-clean-links-t"></label>
+                <div class="form-group ig-clean-more"><label class="form-label" for="ig-clean-sites">Links that are fine</label>
+                  <input id="ig-clean-sites" class="form-input" placeholder="yourshop.com" aria-describedby="ig-clean-sites-h" autocomplete="off">
+                  <p class="form-hint" id="ig-clean-sites-h">Your own website, for example. Separate with commas.</p></div>
+              </div>
+              <div class="ig-clean-row">
+                <span class="list-row-icon" aria-hidden="true"><i data-lucide="message-square-x"></i></span>
+                <div class="ig-clean-main"><h3 id="ig-clean-badWords-t">Bad words</h3><p class="form-hint">Abuse in English, Hindi and Tamil, from a ready list.</p></div>
+                <label class="wasi-toggle"><input type="checkbox" id="ig-clean-badWords" aria-labelledby="ig-clean-badWords-t"></label>
+                <details class="ig-clean-more"><summary>See and change the list</summary>
+                  <textarea id="ig-clean-badWordList" class="form-input" rows="4" aria-label="Bad words, separated by commas"></textarea></details>
+              </div>
+              <div class="ig-clean-row">
+                <span class="list-row-icon" aria-hidden="true"><i data-lucide="list-x"></i></span>
+                <div class="ig-clean-main"><h3><label for="ig-clean-words">Your own words</label></h3><p class="form-hint" id="ig-clean-words-h">Whole words only, separated by commas. For example a competitor's name.</p></div>
+                <div class="ig-clean-more"><textarea id="ig-clean-words" class="form-input" rows="2" aria-describedby="ig-clean-words-h"></textarea></div>
+              </div>
+              <div class="ig-clean-row">
+                <span class="list-row-icon" aria-hidden="true"><i data-lucide="phone-off"></i></span>
+                <div class="ig-clean-main"><h3 id="ig-clean-phones-t">Phone numbers</h3><p class="form-hint">Your automatic reply goes out first, then the comment is hidden, so nobody else can call your lead.</p></div>
+                <label class="wasi-toggle"><input type="checkbox" id="ig-clean-phones" aria-labelledby="ig-clean-phones-t"></label>
+              </div>
+              <div class="ig-clean-row">
+                <span class="list-row-icon" aria-hidden="true"><i data-lucide="user-check"></i></span>
+                <div class="ig-clean-main"><h3><label for="ig-clean-trusted">Never hide comments from</label></h3><p class="form-hint" id="ig-clean-trusted-h">Instagram usernames, separated by commas.</p></div>
+                <div class="ig-clean-more"><input id="ig-clean-trusted" class="form-input" placeholder="priya.k, ravi_s" aria-describedby="ig-clean-trusted-h" autocomplete="off"></div>
+              </div>
+            </section>
+            <section class="table-card ig-card" aria-labelledby="ig-clean-try-t">
+              <div><h2 class="settings-card-title" id="ig-clean-try-t">Try it on your comments</h2>
+                <p class="form-hint" id="ig-clean-try-sum" role="status"></p></div>
+              <ul class="ig-clean-list" id="ig-clean-try"></ul>
+            </section>
+            <section class="table-card ig-card" aria-labelledby="ig-clean-hidden-t">
+              <h2 class="settings-card-title" id="ig-clean-hidden-t">Hidden comments</h2>
+              <ul class="ig-clean-list" id="ig-clean-hidden"></ul>
+              <button type="button" class="btn-secondary btn-sm btn-auto" id="ig-clean-hidden-more" hidden>Load more</button>
             </section>
           </div>
           <div class="ig-settings" id="ig-settings" role="tabpanel" aria-labelledby="ig-tab-settings" hidden>

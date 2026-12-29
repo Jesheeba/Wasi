@@ -9,6 +9,7 @@
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
+const { hiddenAsUnwanted } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
 
@@ -64,6 +65,8 @@ async function claim(clientId, state) {
 // Why this event needs no automatic answer any more, or null. STOP, the limits and
 // Instagram's windows are checked by igAutomation and instagramService at the send.
 async function overtaken(conversation, event) {
+  if (event.deleted_at) return 'The comment was deleted in the meantime.';
+  if (hiddenAsUnwanted(event)) return 'The comment was hidden in the meantime.';
   if (conversation.last_human_reply_at && new Date(conversation.last_human_reply_at) > new Date(event.occurred_at || event.created_at)) return 'Your team replied to this person in the meantime.';
   const { rowCount } = await pool.query(
     `select 1 where exists (select 1 from ig_sends where event_id = $1 and status = 'sent')

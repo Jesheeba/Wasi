@@ -1,4 +1,11 @@
 # Project memory
+## 2026-12-29 - Instagram engagement (owner: "write the plan and start building it")
+- Clean-up only hides, never deletes by itself; deleting is a person's click. Off until the client turns it on.
+- A comment with a phone number is a lead: answer first, then hide. Offered, but not ticked at first.
+- Live videos will have their own limit of 300 replies per live. Links and live comments wait for `feat/instagram-screens`.
+- "Try it" and live use the same function, so the preview cannot promise something else.
+- Likes need `instagram_manage_engagement`, App Review and a live test with our token. Follow-to-get-it breaks Meta's rules.
+
 ## 2026-12-26 - Google Sheets
 - Only Google's `drive.file` permission, and Wasi makes the sheet itself. The wider `spreadsheets` permission needs a longer Google review, and a shared "robot" email would let one client write into another's sheet.
 - Google's return page only passes the code on; the logged-in page finishes, and the state must belong to that account.

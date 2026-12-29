@@ -1,5 +1,6 @@
 // Instagram automation (build-docs/features/instagram-automation.md, IG2 + IG3).
 // One hook on instagramService.NEW_EVENT_HOOKS, run once per new, not-own event:
+//   comments: clean-up (igCommentCleanup) first; what it hides as spam or abuse is not answered
 //   STOP / START -> blocklist -> "talk to a person" -> active flow (mc-6) -> rules (comment / DM / story reply / story
 //   mention; a rule may start a flow) -> AI DM reply (only when no flow is waiting).
 // Rules reply at once (inside the webhook). The AI reply runs after the
@@ -11,6 +12,7 @@ const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const { publicFileUrl, fileTitle } = require('../routes/publicFile');
 const { matchesTrigger } = require('./automationEngine');
+const cleanup = require('./igCommentCleanup');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
 const gates = require('./aiAgent/gates');
@@ -617,7 +619,22 @@ async function answerByRule(account, conversation, event, rule, settings) {
   return out;
 }
 
-async function automate({ account, conversation, event }) {
+// Clean-up comes before any answer. Only a phone number is answered first and then hidden, so
+// that the lead gets a reply and nobody else sees the number.
+async function automate(ctx) {
+  const { account, conversation, event } = ctx;
+  const rules = event.kind === 'comment' && !event.hidden_at ? cleanup.settingsOf(await getSettings(account.client_id)) : null;
+  const why = rules?.on ? cleanup.reasonToHide(rules, { text: event.text, handle: event.author_handle }) : null;
+  if (!why) return answerEvent(ctx);
+  const hide = async () => {
+    const failed = await cleanup.autoHide(account, event, why);
+    if (failed && !failed.gone && conversation) await flagForHuman(conversation.id, `A comment could not be hidden: ${failed.error}`);
+  };
+  if (why.reason !== 'phone') { await hide(); return undefined; }
+  try { return await answerEvent(ctx); } finally { await hide(); }
+}
+
+async function answerEvent({ account, conversation, event }) {
   if (!conversation) return undefined; // mentions: no person to reply to here
   const settings = await getSettings(account.client_id);
   // Direct messages only: "stop!" under a post is usually a joke, not a request.

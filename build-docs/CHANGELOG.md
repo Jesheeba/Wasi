@@ -1,3 +1,10 @@
+## feat(instagram-comment-clean-up): hide, delete and automatic clean-up of comments (2026-12-29)
+- Conversations: Hide, Show again and Delete on every comment. Agents cannot delete.
+- New Clean-up tab: hides comments with links, bad words, the client's own words or phone numbers. Off at first.
+- "Try it on your comments" shows what would be hidden before turning it on; "This one is fine" never hides that person.
+- Hidden comments get no automatic reply, also not from past comments or the waiting line. Phone numbers are answered first.
+- A refusal by Instagram is shown with its reason and "Try again". Migration 172.
+
 ## feat(sales-leads): demo calls in Google Calendar, email from support@ (step 2, 2026-12-28)
 - Admin > Leads > Follow-ups and forms: Connect Google. Checked by reading the calendar and sending a test email before it counts as connected.
 - The demo form offers only free times and books at once: calendar event, Google Meet link, invite, confirmation. Without Google it still takes a wish.

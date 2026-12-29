@@ -4,6 +4,15 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## In progress - Instagram engagement: all that our permissions allow (approved 2026-12-29)
+- Goal: keep comments clean, and answer people from links, ads and live videos, with the reason shown
+  whenever something did not happen. Existing permissions only.
+- Out of scope: follow-to-get-it (Meta forbids), automatic deleting, publishing, insights.
+- Build order: 1 hide/delete + clean-up (built 2026-12-29); 2 links, QR, ads; 3 live comments; 4 what happened
+  + results; 5 mentions, comments on/off; 6 AI comment suggestions; 7 likes (needs App Review).
+- 2 and 3 wait until `feat/instagram-screens` is merged.
+- Design doc: [instagram-engagement-overview](features/instagram-engagement-overview.md).
+
 ## In progress - Sales leads, demo calls and follow-ups in Admin (approved 2026-12-26; all 6 steps built 2026-12-28)
 - Goal: track businesses that may buy Wasi, book demo calls, and follow up automatically. For the Wasi team.
 - Out of scope: clients' own leads (Lead Ads), NUSI's leads, a refund or trial offer.
