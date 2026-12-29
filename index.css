@@ -494,6 +494,9 @@ html.booting #app-shell { visibility: hidden; }
     justify-content: center;
     padding: 12px;
   }
+  /* The header's buttons do not fit beside the logo: below it, not over the page. */
+  .sidebar-header { flex-direction: column; justify-content: center; gap: 8px; height: auto; padding: 12px 0; }
+  .sidebar-header-actions { flex-direction: column; }
 }
 
 /* Mobile (<=640px): the existing off-canvas drawer overlay - EXISTING,
@@ -3980,3 +3983,236 @@ input[type="file"].form-input { padding-top: 6px; }
 .chat-input-bar { align-items: flex-end; }
 .chat-input { height: auto; min-height: 42px; max-height: 160px; padding: 10px 16px; border-radius: 21px; resize: none; line-height: 20px; font-family: inherit; field-sizing: content; }
 .chat-input::placeholder { white-space: nowrap; }
+
+/* ---- Instagram > Automations (ig-automations.js) ---- */
+.ig-page-tab[hidden], .iga[hidden], .iga [hidden], .iga-dialog [hidden] { display: none !important; }
+.iga { display: flex; flex-direction: column; min-width: 0; }
+.iga-page { width: 100%; }
+#view-instagram:not(.iga-full) > * { flex-shrink: 0; } /* a long tab scrolls; it never squeezes the page head */
+.iga-page:focus, .iga h2:focus, .iga-dialog h2:focus, .iga-quick:focus { outline: none; }
+.iga p, .iga-dialog p, .iga h2, .iga h3, .iga-dialog h2 { margin: 0; }
+.iga-title { font-family: var(--font-display, inherit); font-size: 1.5rem; font-weight: 500; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+.iga-h3 { font-size: 0.9375rem; font-weight: 600; color: var(--text); }
+.iga-small { display: block; font-size: 0.78125rem; line-height: 1.45; font-weight: 400; color: var(--text-muted); }
+.iga-grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.iga-i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.iga-i-dots { stroke-width: 3; }
+.iga-link { padding: 4px 0; border: 0; background: none; color: var(--brand-dark); font: inherit; font-size: 0.8125rem; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+.iga-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 20px; }
+.iga-head .iga-grow { flex-basis: 220px; }
+.iga-head p { font-size: 0.875rem; }
+.iga .btn-primary, .iga .btn-secondary, .iga-dialog .btn-primary, .iga-dialog .btn-secondary { white-space: nowrap; }
+.iga .icon-btn, .iga-dialog .icon-btn { flex: none; width: 36px; height: 36px; color: var(--text); }
+.iga-center { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.iga-note { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-subtle); color: var(--text); font-size: 0.875rem; line-height: 1.5; }
+.iga-note-bad { background: var(--danger-bg); border-color: var(--danger-border); }
+.iga-note-warn { background: var(--warning-bg); border-color: var(--warning-border); }
+.iga-note-good { background: var(--success-bg); border-color: var(--success-border); }
+.iga-note-bad > .iga-i { color: var(--danger); }
+.iga-note-warn > .iga-i { color: var(--warning); }
+.iga-note-good > .iga-i { color: var(--success); }
+
+/* List */
+.iga-seg { margin-bottom: 14px; }
+.iga-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); box-shadow: var(--shadow-low); overflow: hidden; }
+.iga-none { padding: 32px 16px; text-align: center; color: var(--text-muted); }
+.iga-row { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--border); transition: background var(--dur-fast) var(--ease); }
+.iga-row:first-child { border-top: 0; }
+li.iga-row:hover { background: var(--overlay-hover); }
+.iga-row-main { flex: 1; min-width: 0; }
+.iga-row-main p { font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.iga-row-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 2px; }
+.iga-open { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.9375rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.iga-open::before { content: ''; position: absolute; inset: 0; } /* the whole row opens it */
+.iga-open:focus-visible { outline: none; }
+.iga-row:has(.iga-open:focus-visible) { box-shadow: inset 0 0 0 2px var(--focus-color); }
+.iga-row .icon-btn { position: relative; }
+.iga-num { flex: none; text-align: right; font-size: 0.78125rem; color: var(--text-muted); }
+.iga-num b { display: block; font-size: 1.0625rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.iga-thumb { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-dark); overflow: hidden; }
+.iga-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.iga-empty { padding: 56px 20px; border: 1px dashed var(--border-strong); border-radius: var(--r-lg); background: var(--bg-card); }
+.iga-empty p { max-width: 46ch; margin: 8px auto 16px; }
+.iga-sk { width: 100%; height: 44px; }
+.iga-sk-card { height: 120px; margin-bottom: 20px; border-radius: var(--r-lg); }
+.iga-sk-post { aspect-ratio: 1; }
+
+/* Which post is it for? */
+.iga-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.iga-wide { grid-column: 1 / -1; margin: 0; }
+.iga-post { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); color: var(--text); font: inherit; font-size: 0.8125rem; line-height: 1.4; text-align: left; overflow: hidden; cursor: pointer; box-shadow: var(--shadow-low); transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+button.iga-post:hover { border-color: var(--brand-dark); transform: translateY(-1px); }
+.iga-post:focus-visible, .iga-other button:focus-visible, .iga-kind:focus-visible, .iga-mi:focus-visible, .iga-link:focus-visible, .iga-chips button:focus-visible, .iga-screen:focus-visible, .iga-past ul:focus-visible, .iga-details summary:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+.iga-post .iga-thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.iga-post .iga-i { width: 28px; height: 28px; }
+.iga-post-text { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; overflow-wrap: anywhere; }
+.iga-post-text b { font-weight: 600; }
+.iga-has { font-size: 0.75rem; font-weight: 600; color: var(--warning); }
+.iga-other { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.iga-other button { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.iga-other button:hover { border-color: var(--brand-dark); background: var(--brand-soft); }
+.iga-other .iga-i { color: var(--brand-dark); }
+
+/* One automation: fills the page under the app's own header */
+.view-container.iga-full { padding: 0; overflow: hidden; }
+.iga-full > :not(#ig-automations):not(dialog) { display: none !important; }
+.iga-full > #ig-automations { flex: 1; min-height: 0; overflow-y: auto; }
+.iga-full .iga-page { max-width: 1160px; margin: 0 auto; padding: 24px; }
+.iga-top { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--bg-card); }
+.iga-name { flex: 0 1 300px; min-width: 90px; height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-md); background: none; color: var(--text); font: inherit; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; }
+.iga-name:hover:not([readonly]) { border-color: var(--border-control); }
+.iga-name:focus { outline: 2px solid var(--focus-color); outline-offset: 1px; }
+.iga-top [data-part="pill"], .iga-top .badge { flex: none; white-space: nowrap; }
+.iga-saved { font-size: 0.8125rem; color: var(--text-muted); white-space: nowrap; }
+.iga-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.iga-body { flex: 1; min-height: 0; display: flex; }
+.iga-quick { flex: 1; min-width: 0; padding: 24px 20px 48px; overflow-y: auto; }
+.iga-col { max-width: 600px; margin: 0 auto; }
+.iga-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.iga-card { padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); box-shadow: var(--shadow-low); }
+.iga .iga-card > * + * { margin-top: 12px; }
+.iga .iga-card > .sr-only + * { margin-top: 0; }
+.iga-card > p { font-size: 0.875rem; line-height: 1.5; }
+.iga-join { width: 2px; height: 18px; margin: 0 auto; background: var(--border-strong); }
+.iga-band { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 0.8125rem; text-align: center; }
+.iga-band::before, .iga-band::after { content: ''; flex: 1; border-top: 2px dashed var(--border-strong); }
+.iga-band span { max-width: 340px; }
+.iga-band b { display: block; color: var(--text); }
+.iga-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.iga-label .form-label { margin-bottom: 6px; }
+.iga-count { font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.iga-over { color: var(--danger); font-weight: 600; }
+.iga textarea.iga-area { display: block; height: auto; min-height: 76px; padding: 9px 12px; line-height: 1.5; resize: vertical; field-sizing: content; }
+.iga textarea.iga-one { min-height: 40px; }
+.iga .form-input { width: 100%; margin: 0; }
+.iga .form-input:disabled { opacity: 1; color: var(--text); background: var(--bg-subtle); -webkit-text-fill-color: currentColor; }
+.iga .form-input[aria-invalid="true"], .iga-bad { border-color: var(--danger) !important; }
+.iga .form-hint { margin-top: 6px; }
+.iga-err { font-size: 0.8125rem; line-height: 1.45; color: var(--danger); }
+.iga-err:not(:empty) { margin-top: 6px !important; }
+.iga-tick { display: flex; align-items: flex-start; gap: 10px; font-size: 0.875rem; line-height: 1.5; cursor: pointer; }
+.iga-tick input, .iga-past li input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--brand-strong); }
+.iga-toggle-label { font-size: 0.875rem; font-weight: 600; }
+.iga-with-x { display: flex; align-items: flex-start; gap: 4px; }
+.iga-with-x .iga-field { flex: 1; min-width: 0; }
+.iga-under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 0.8125rem; }
+.iga-under .form-hint { flex: 1 1 260px; margin: 0; }
+.iga-under .iga-link { padding: 0; }
+.iga-postline { display: flex; align-items: center; gap: 12px; }
+.iga-postline b { font-size: 0.875rem; font-weight: 600; }
+.iga-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.iga-kind { padding: 11px 12px; border: 1px solid var(--border-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.iga-kind:hover { background: var(--overlay-hover); }
+.iga-kind[aria-pressed="true"] { border-color: var(--brand-dark); box-shadow: inset 0 0 0 1px var(--brand-dark); background: var(--brand-soft); }
+.iga-kind b { display: block; font-weight: 600; }
+.iga-filebox { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border: 1px solid var(--border-control); border-radius: var(--r-md); font-size: 0.875rem; }
+.iga-filebox > .iga-i { color: var(--brand-dark); }
+.iga-filebox b { font-weight: 600; }
+.iga-choose { position: relative; cursor: pointer; }
+.iga-choose:focus-within { box-shadow: var(--focus-ring); }
+.iga-fields:disabled .iga-tick, .iga-fields:disabled .wasi-toggle, .iga-fields:disabled .iga-kind { cursor: default; }
+.iga-choice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-subtle); }
+.iga-choice .iga-link { justify-self: start; }
+.iga-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.iga-limit, .iga-more { margin-top: 16px !important; font-size: 0.8125rem; line-height: 1.5; text-align: center; color: var(--text-muted); }
+
+/* The phone */
+.iga-side { flex: none; width: 384px; display: flex; flex-direction: column; padding: 20px 24px; border-left: 1px solid var(--border); background: var(--bg-subtle); overflow-y: auto; }
+.iga-side > .iga-small { margin-bottom: 14px; text-align: center; }
+.iga-phone { display: flex; flex-direction: column; width: 100%; max-width: 320px; min-height: 0; max-height: 620px; margin: 0 auto; border: 8px solid var(--border-strong); border-radius: 32px; background: var(--bg-card); overflow: hidden; box-shadow: var(--shadow-overlay); }
+.iga-phone-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
+.iga-av { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-dark); }
+.iga-screen { flex: 1; min-height: 300px; display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 18px; background: var(--bg-card); color: var(--text); overflow-y: auto; font-size: 0.8125rem; line-height: 1.5; }
+.iga-b { align-self: flex-start; max-width: 84%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--bg-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.iga-b-me { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: var(--brand-strong); color: var(--on-brand); }
+.iga-b-blank { color: var(--text-muted); font-style: italic; }
+.iga-b-file { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.iga-sys { align-self: center; max-width: 90%; font-size: 0.75rem; color: var(--text-muted); text-align: center; overflow-wrap: anywhere; }
+.iga-sys-key { padding: 4px 10px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+.iga-cmt { border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; overflow-wrap: anywhere; }
+.iga-cmt-post { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 0.75rem; line-height: 1.4; }
+.iga-cmt-post > span:last-child { min-width: 0; }
+.iga-cmt-post .iga-thumb { width: 36px; height: 36px; }
+.iga-cmt-re { margin: 6px 0 0 14px !important; padding-left: 10px; border-left: 2px solid var(--border-strong); }
+.iga .iga-preview-btn, .iga-bottom { display: none; }
+
+/* Dialogs: native <dialog>, so focus and Escape are the browser's */
+.iga-dialog { width: min(580px, calc(100vw - 32px)); max-height: min(88dvh, 860px); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-raised); color: var(--text); font-size: 0.875rem; line-height: 1.55; box-shadow: var(--shadow-overlay); overflow: hidden; }
+.iga-dialog[open] { display: flex; flex-direction: column; }
+.iga-dialog::backdrop { background: var(--scrim); }
+.iga-dialog > header { display: flex; align-items: center; gap: 8px; padding: 16px 14px 12px 22px; }
+.iga-dialog > header .iga-title { flex: 1; font-size: 1.25rem; }
+.iga-dlg-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 22px 20px; overflow-y: auto; }
+.iga-dlg-body > * { flex-shrink: 0; }
+.iga-dialog > footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--border); }
+.iga-dialog .iga-note { margin: 0; }
+.iga-dialog .iga-sk { display: block; }
+.iga-sum { padding: 12px 14px; border-radius: var(--r-md); background: var(--bg-muted); font-weight: 600; overflow-wrap: anywhere; }
+.iga-issue { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.iga-issue:first-child { border-top: 0; }
+.iga-issue > .iga-i { margin-top: 2px; color: var(--warning); }
+.iga-details summary { font-weight: 600; cursor: pointer; }
+.iga-details ul, .iga-details ol { margin: 8px 0; padding-left: 20px; }
+.iga-past { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.iga-past-head { display: grid; gap: 6px; padding: 12px 14px; }
+.iga-past ul { max-height: 230px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); overflow-y: auto; }
+.iga-past li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 14px; font-size: 0.8125rem; }
+.iga-past li + li { border-top: 1px solid var(--border); }
+.iga-why { flex: none; max-width: 42%; font-size: 0.75rem; color: var(--text-muted); text-align: right; }
+.iga-past .iga-details { padding: 10px 14px; border-top: 1px solid var(--border); }
+.iga-sim .iga-screen { flex: 1 1 320px; min-height: 200px; border: 1px solid var(--border); border-radius: var(--r-lg); }
+.iga-simform { display: flex; gap: 8px; }
+.iga-simform .form-input { flex: 1; min-width: 0; margin: 0; }
+.iga-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.iga-chips button { padding: 6px 14px; border: 1px solid var(--brand-dark); border-radius: var(--r-pill); background: none; color: var(--brand-dark); font: inherit; font-weight: 600; cursor: pointer; }
+.iga-menu { position: fixed; width: 300px; max-width: calc(100vw - 16px); margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-raised); color: var(--text); box-shadow: var(--shadow-overlay); }
+.iga-menu::backdrop { background: transparent; }
+.iga-menu h2 { margin: 0; padding: 8px 10px 6px; overflow-wrap: anywhere; }
+.iga-mi { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.iga-mi b { font-weight: 500; }
+.iga-mi:hover { background: var(--overlay-hover); }
+.iga-danger { color: var(--danger); }
+
+@media (max-width: 1240px) {
+  .iga-side { display: none; }
+  .iga .iga-preview-btn { display: inline-flex; }
+}
+@media (max-width: 900px) {
+  .iga-top { flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; }
+  .iga-top .iga-acts .btn-primary, .iga-top .iga-acts .btn-secondary { display: none; }
+  .iga-name { flex: 1 1 140px; }
+  .iga-bottom { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--bg-card); }
+  .iga-bottom > button { flex: 1; min-height: 44px; }
+  .iga .form-input, .iga-name, .iga-dialog .form-input { font-size: 1rem; }
+  .iga input.form-input, .iga-name, .iga-dialog .form-input, .iga textarea.iga-one { min-height: 44px; }
+  .iga .icon-btn, .iga-dialog .icon-btn { width: 44px; height: 44px; }
+  .iga-tick { min-height: 44px; align-items: center; }
+  .iga-tick input { width: 22px; height: 22px; margin: 0; }
+  .iga-link { min-height: 36px; }
+}
+@media (max-width: 640px) {
+  /* The app's fixed menu button sits in the top left corner. */
+  .iga-top { padding-left: 64px; }
+  .iga-full .iga-page { padding: 64px 16px 24px; }
+  .iga-quick { padding: 16px 12px 32px; }
+  .iga-card { padding: 16px 14px; }
+  .iga-row { gap: 12px; padding: 12px; }
+  .iga-row .iga-thumb { width: 40px; height: 40px; align-self: flex-start; }
+  .iga-seg { display: flex; }
+  .iga-seg button { flex: 1; padding-inline: 4px; min-height: 40px; }
+  .iga-posts { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .iga-kinds { grid-template-columns: 1fr; }
+  .iga-note { flex-wrap: wrap; }
+  .iga-note .iga-grow { flex-basis: 200px; }
+  .iga-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .iga-dialog > header { padding: 12px 8px 8px 16px; }
+  .iga-dlg-body { padding: 4px 16px 16px; }
+  .iga-dialog > footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .iga-dialog > footer button { flex: 1; min-height: 44px; white-space: normal; }
+  .iga-past ul { max-height: 38dvh; }
+  .iga-menu { inset: auto 0 0 0 !important; width: 100%; max-width: none; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .iga-menu::backdrop { background: var(--scrim); }
+  .iga-mi { min-height: 48px; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .iga-post, .iga-row { transition: none; } }

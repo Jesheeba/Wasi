@@ -3,7 +3,7 @@
 // be undone, deleting cannot. Privileged pool: every query names the client or the event.
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
-const { matchesTrigger } = require('./automationEngine');
+const { matchesTrigger } = require('../utils/igMatch');
 const { decrypt } = require('../utils/encryption');
 
 // Plain abuse only. Words like "scam" or "fake" are complaints a business should see.

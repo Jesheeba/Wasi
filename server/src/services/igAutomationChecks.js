@@ -8,7 +8,9 @@ const flowEngine = require('./flowEngine');
 const { validateFlow, unknownVariableProblem } = require('./flowValidation');
 const { checkMediaConfig } = require('../utils/flowSteps');
 const { renderVariables, variablesIn } = require('../utils/renderVariables');
+const { ruleVersion } = require('./igPastComments');
 const { isOptOutMessage } = require('../utils/optOutKeywords');
+const { alwaysStops } = require('../utils/igMatch');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
@@ -245,28 +247,40 @@ function goToProblems(own, flows, flowId, add, advise) {
   }
 }
 
+// What a draft made from a plain rule has seen of it: what it sends, and whether it is on.
+const ruleState = (rule) => `${ruleVersion(rule)}${rule.enabled ? '' : '-off'}`;
+const ruleChangedText = (rule) => `Your rule "${rule.name}" was ${rule.enabled ? 'changed' : 'changed or switched off'} after this draft was made. Going live puts what you see here in its place.`;
+
 // Rules and other automations that listen for the same word at the same place. Who answers
-// follows the live order: higher priority first, then the older one.
-async function overlapAdvice(db, clientId, flowId, live, advise) {
+// follows the live order: higher priority first, then the older one. `fromRule`: the plain
+// rule whose place this one takes; it is this one, not another.
+async function overlapAdvice(db, clientId, flowId, live, fromRule, advise) {
   const { rows } = await db.query(
-    `select r.id, r.flow_id, r.applies_to, r.media_id, r.keywords, r.priority, r.created_at, coalesce(f.name, r.name) as name,
+    `select r.*, coalesce(f.name, r.name) as shown_name,
          f.id is not null and f.status <> 'active' as asleep
        from ig_rules r left join automation_flows f on f.id = r.flow_id
-      where r.client_id = $1 and (r.flow_id = $2 or (r.enabled and (f.published_at is null or f.status = 'active')))`,
-    [clientId, flowId]
+      where r.client_id = $1 and (r.flow_id = $2 or (r.enabled and (f.published_at is null or f.status = 'active')) or r.id = $3)`,
+    [clientId, flowId, fromRule?.id || null]
   );
+  const replaced = rows.find((r) => r.id === fromRule?.id && r.action !== 'start_flow');
+  const own = (r) => r.flow_id === flowId || r === replaced;
+  if (replaced) {
+    const { asleep, shown_name: name, ...row } = replaced;
+    advise(null, 'replaces_rule', `Going live replaces your rule "${name}"${row.enabled ? '' : ', which is off now, and people get answers again'}.`);
+    if (ruleState(row) !== fromRule.version) advise(null, 'rule_changed', ruleChangedText(row));
+  }
   for (const s of live) {
-    const mine = rows.find((r) => r.flow_id === flowId && r.id === s.id) || { priority: 0, created_at: new Date() };
+    const mine = rows.find((r) => own(r) && r.id === s.id) || { priority: 0, created_at: new Date() };
     const words = new Set(s.words.map(fold));
     for (const r of rows) {
-      if (r.flow_id === flowId || r.applies_to !== s.kind || (r.media_id || null) !== (s.mediaId || null)) continue;
+      if (own(r) || r.applies_to !== s.kind || (r.media_id || null) !== (s.mediaId || null)) continue;
       const shared = r.keywords.find((k) => words.has(fold(k)));
       if (shared === undefined) continue;
       const theirs = r.priority > mine.priority || (r.priority === mine.priority && new Date(r.created_at) < new Date(mine.created_at));
       const what = s.kind === 'story_mention' ? 'also answers story mentions' : shared === '*' ? 'also answers everything here' : `also uses the word "${shared}" here`;
       // An old rule takes the word although its flow is not active (igAutomation.enabledRules).
-      if (r.asleep && theirs) advise(null, 'same_word', `"${r.name}" ${what}, but its flow is not active. People get no answer until you switch that rule off.`, { start: s.i });
-      else advise(null, 'same_word', `"${r.name}" ${what}. Only one of them answers: ${theirs ? `"${r.name}"` : 'this one'}.`, { start: s.i });
+      if (r.asleep && theirs) advise(null, 'same_word', `"${r.shown_name}" ${what}, but its flow is not active. People get no answer until you switch that rule off.`, { start: s.i });
+      else advise(null, 'same_word', `"${r.shown_name}" ${what}. Only one of them answers: ${theirs ? `"${r.shown_name}"` : 'this one'}.`, { start: s.i });
     }
   }
 }
@@ -322,6 +336,10 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
       for (const id of after) for (const e of outOf(id)) after.add(e.to);
       if (s.id === doc.entry || [...after].some((id) => byId.get(id).type === 'send_media')) advise(s.id, 'invite_first', 'Give them what they asked for first, then invite them to follow.');
     }
+    for (const s of steps) {
+      const stop = buttonsOf(s).map((b) => str(b.title)).find(alwaysStops);
+      if (stop) advise(s.id, 'button_stops', `Whoever chooses "${stop}" gets no more automatic messages from you. Give that choice another name if you do not mean that.`);
+    }
     for (const s of doc.steps) if (!reached.has(s.id)) advise(s.id, 'not_reached', 'No step leads here, so nobody gets this one.');
   }
 
@@ -335,7 +353,7 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
     const unknown = unknownVariableProblem(s.publicReply.texts, fields);
     if (unknown) add(null, 'unknown_variable', unknown, { start: s.i });
   }
-  await overlapAdvice(db, clientId, flowId, live, advise);
+  await overlapAdvice(db, clientId, flowId, live, raw.fromRule, advise);
   return { problems, advice };
 }
 
@@ -350,4 +368,4 @@ function startProblem(raw, start) {
   return found[0] || null;
 }
 
-module.exports = { check, startProblem, tidy, sentBytes, MAX_WORDS };
+module.exports = { ruleState, ruleChangedText, check, startProblem, tidy, sentBytes, MAX_WORDS };

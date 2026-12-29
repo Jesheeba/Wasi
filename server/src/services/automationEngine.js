@@ -12,6 +12,7 @@ const flowEventsRepo = require('../repositories/flowEventsRepo');
 const messagingService = require('../services/messagingService');
 const intentMatch = require('./intentMatch');
 const { isHumanActive } = require('./humanActivity');
+const { matchesTrigger } = require('../utils/igMatch');
 
 // Only ever called from flowEngine.js, with the privileged `pool` as `db`
 // (see repositories/tagsRepo.js's module comment for the convention).
@@ -44,15 +45,6 @@ const { isHumanActive } = require('./humanActivity');
 const WILDCARD = '*';
 const typeOf = (rule) => rule.trigger_type || 'keyword';
 const isWildcard = (rule) => typeOf(rule) === 'keyword' && (rule.trigger || '').trim() === WILDCARD;
-
-// Letters, combining marks (Tamil vowel signs are \p{M}) and digits form a
-// word; anything else is a boundary. Inner whitespace matches any run of it.
-function matchesTrigger(trigger, text) {
-  const needle = (trigger || '').trim();
-  if (!needle || needle === WILDCARD) return false;
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}])`, 'iu').test(text || '');
-}
 
 // Case-insensitive, whitespace runs collapsed, Unicode-normalised (a Tamil
 // word typed on two keyboards can differ in code points but not in NFC).

@@ -11,7 +11,6 @@
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const { publicFileUrl, fileTitle } = require('../routes/publicFile');
-const { matchesTrigger } = require('./automationEngine');
 const cleanup = require('./igCommentCleanup');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
@@ -24,48 +23,16 @@ const { resolveApiKey } = require('./aiAgent/agentService');
 const flowEngine = require('./flowEngine');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
-const { isOptOutMessage, isOptInMessage, normalize } = require('../utils/optOutKeywords');
+const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
+const { matchesTrigger, blockedWord, matchRule, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
-const RULE_TARGET = { comment: 'comment', dm: 'dm', story_reply: 'story', story_mention: 'story_mention' };
 const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
 const AI_KINDS = new Set(['dm', 'story_reply']);
 
 async function getSettings(clientId, db = pool) {
   const { rows } = await db.query('select * from ig_settings where client_id = $1', [clientId]);
   return rows[0] || { client_id: clientId, ...DEFAULT_SETTINGS };
-}
-
-const blockedWord = (blocklist, text) => (text ? (blocklist || []).find((w) => matchesTrigger(w, text)) || null : null);
-
-const isStar = (k) => k.trim() === '*';
-
-// Pure: the first enabled rule for this event (rules already in priority order).
-// Comments: '*' matches any comment, in priority order with keywords (unchanged).
-// Story mentions: any rule for them (no text to match). DMs / story replies
-// (mc-6): keyword rules first, then a '*' catch-all only when `catchAll` (the
-// caller allows it: no flow waiting, not already used in the last 24 h).
-//
-// Rules that start an automation published from the Automations page (is_new, see RULES_SQL)
-// also ignore how a letter or emoji is encoded and count the boosted copy of a post as the
-// post; between two of them, one post beats any post. Every other rule matches as before.
-const plain = (s) => String(s || '').normalize('NFC').replace(/[\uFE0E\uFE0F]/g, '');
-const originalPost = (e) => String(e.original_media_id || e.raw?.media?.original_media_id || '') || null;
-const onItsPost = (rule, e) => !rule.media_id || rule.media_id === e.media_id || Boolean(rule.is_new && rule.media_id === originalPost(e));
-const hasWord = (rule, text) => rule.keywords.some((k) => !isStar(k) && (rule.is_new ? matchesTrigger(plain(k), plain(text)) : matchesTrigger(k, text)));
-function firstOf(found) {
-  const top = found[0] || null;
-  return top?.is_new && !top.media_id ? found.find((r) => r.is_new && r.media_id) || top : top;
-}
-function matchRule(rules, event, { catchAll = false } = {}) {
-  const target = RULE_TARGET[event.kind];
-  if (!target) return null;
-  const candidates = rules.filter((r) => r.enabled && r.applies_to === target && onItsPost(r, event));
-  if (target === 'story_mention') return firstOf(candidates);
-  if (target === 'comment') return firstOf(candidates.filter((r) => r.keywords.some(isStar) || hasWord(r, event.text)));
-  const keyword = firstOf(candidates.filter((r) => hasWord(r, event.text)));
-  if (keyword) return keyword;
-  return catchAll ? firstOf(candidates.filter((r) => r.keywords.some(isStar))) : null;
 }
 
 const isCatchAll = (rule, event) => event.kind !== 'comment' && rule.applies_to !== 'story_mention' && !hasWord(rule, event.text);
@@ -114,7 +81,9 @@ async function typedOffer(conversation, event) {
   const { rows: [o] } = await pool.query(
     `select r.id, f.kind from ig_sends s join ig_rules r on r.id = s.rule_id join ig_files f on f.id = r.file_id
       where s.conversation_id = $1 and s.channel = 'private' and s.status = 'sent' and s.created_at > now() - interval '7 days'
-        and r.applies_to = 'comment'
+        and (r.applies_to = 'comment' or r.action = 'start_flow')
+        and not exists (select 1 from contact_flow_state w where w.client_id = s.client_id and w.ig_conversation_id = s.conversation_id and w.created_at > s.created_at
+                          and (w.flow_id = r.flow_id or exists (select 1 from flow_events v where v.client_id = s.client_id and v.flow_id = r.flow_id and v.run_id = w.id)))
         and not exists (select 1 from ig_sends d where d.conversation_id = s.conversation_id and d.rule_id = r.id
                           and d.channel = 'dm' and d.file_id is not null and d.status = 'sent' and d.created_at > s.created_at)
       order by s.created_at desc limit 1`,
@@ -173,15 +142,28 @@ async function sendDueReminders() {
   return rows.length;
 }
 
+// The rule may be the start of an automation by now, which may send another file (a new price
+// list): then that one, of the kind the button names. Null when it has none any more.
+async function offeredFile(rule) {
+  if (rule.action !== 'start_flow') return rule.file_id;
+  const { rows: [now] } = await pool.query(
+    `select f.id from flow_nodes n join ig_files f on f.client_id = n.client_id and f.id::text = n.config->>'file_id'
+      where n.client_id = $1 and n.flow_id = $2 and n.removed_at is null and n.type = 'send_media'
+        and f.kind = (select kind from ig_files where client_id = $1 and id = $3)
+      order by f.id = $3 desc, n.created_at limit 1`, [rule.client_id, rule.flow_id, rule.file_id]);
+  return now?.id || null;
+}
 async function sendOfferedFile(account, conversation, event, ruleId, settings, { tapped }) {
   const { rows: [rule] } = await pool.query('select * from ig_rules where client_id = $1 and id::text = $2 and file_id is not null', [account.client_id, ruleId]);
   if (!rule) return flagForHuman(conversation.id, 'Asked for a file whose rule was removed');
+  const fileId = await offeredFile(rule);
+  if (!fileId) return flagForHuman(conversation.id, 'Asked for a file the automation no longer sends');
   const req = { channel: 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
   // Not limited per person: this answers the offer sent a moment ago.
   const why = await inLine(await limitStop(account.client_id, settings, conversation.id, { perAuthor: false }), event, rule.id);
   let row = why ? await instagram.record(account, req, 'skipped', noCode(why)) : await askFirst(account, conversation, event, rule, req);
   if (!row) {
-    row = await sendRuleFile(account, req, rule.file_id, { asPage: tapped ? 'card' : 'text' });
+    row = await sendRuleFile(account, req, fileId, { asPage: tapped ? 'card' : 'text' });
     if (row.status === 'sent') {
       await setPending(conversation.id, null);
       if (rule.cards?.length) await sendRuleCards(account, req, rule.cards);
@@ -295,6 +277,7 @@ async function flagForHuman(conversationId, reason, { cooldown = false } = {}) {
 
 // The same person and the same automation: once a day for each post, so ten "price" comments
 // get one message. A start whose first message never went out does not count.
+// What the plain rule sent before this automation took its place counts too.
 async function gotItToday(conversation, event, flowId) {
   if (event.kind !== 'comment') return false;
   return (await pool.query(
@@ -303,8 +286,29 @@ async function gotItToday(conversation, event, flowId) {
         and coalesce(e.raw->'media'->>'original_media_id', e.media_id) is not distinct from $4
         and (r.flow_id = $3 or exists (select 1 from flow_events f where f.client_id = $1 and f.flow_id = $3 and f.run_id = r.id))
         and (r.status in ('active', 'processing') or exists (select 1 from ig_sends s where s.client_id = $1 and s.event_id = e.id
-               and s.channel = 'private' and (s.status = 'sent' or s.extra ? 'noAnswer'))) limit 1`,
+               and s.channel = 'private' and (s.status = 'sent' or s.extra ? 'noAnswer')))
+     union all
+     select 1 from ig_sends s join ig_rules r on r.id = s.rule_id join ig_events e on e.id = s.event_id
+      where s.client_id = $1 and s.conversation_id = $2 and s.source = 'rule' and r.flow_id = $3 and (s.status = 'sent' or s.extra ? 'noAnswer')
+        and e.kind = 'comment' and s.created_at > now() - interval '24 hours'
+        and coalesce(e.raw->'media'->>'original_media_id', e.media_id) is not distinct from $4 limit 1`,
     [conversation.client_id, conversation.id, flowId, originalPost(event) || event.media_id]
+  )).rowCount > 0;
+}
+
+// The same person and the same automation by message: at most once in 10 minutes, like a plain
+// rule (limitStop), so three times "price" is one answer. Somebody still inside is not held back
+// here: their message went to the step they are on.
+async function justGotIt(conversation, flowId) {
+  return (await pool.query(
+    `select 1 from contact_flow_state r where r.client_id = $1 and r.ig_conversation_id = $2 and r.created_at > now() - interval '10 minutes'
+        and r.status not in ('active', 'processing')
+        and (r.flow_id = $3 or exists (select 1 from flow_events f where f.client_id = $1 and f.flow_id = $3 and f.run_id = r.id))
+        and exists (select 1 from ig_sends s where s.client_id = $1 and s.conversation_id = $2 and s.source = 'flow' and s.created_at >= r.created_at and (s.status = 'sent' or s.extra ? 'noAnswer'))
+     union all
+     select 1 from ig_sends s join ig_rules r on r.id = s.rule_id where s.client_id = $1 and s.conversation_id = $2 and s.source = 'rule'
+        and r.flow_id = $3 and s.status = 'sent' and s.created_at > now() - interval '10 minutes' limit 1`,
+    [conversation.client_id, conversation.id, flowId]
   )).rowCount > 0;
 }
 
@@ -374,9 +378,11 @@ async function runRule(account, conversation, ...rest) {
 
 async function replyByRule(account, conversation, event, matched, settings) {
   let rule = matched;
-  // A published automation has its own rule for the same person (gotItToday).
+  // A published automation has its own rules for the same person (gotItToday, justGotIt).
   const why = rule.is_new && await gotItToday(conversation, event, rule.flow_id)
     ? { reason: 'This person already got this automation in the last 24 hours.', code: 'already_got_it' }
+    : rule.is_new && event.kind !== 'comment' && await justGotIt(conversation, rule.flow_id)
+      ? { reason: 'This person already got this automation in the last 10 minutes.', code: 'just_answered' }
     : await inLine(await limitStop(account.client_id, settings, conversation.id, { perAuthor: !rule.is_new }), event, rule.id);
   if (rule.action === 'start_flow') return startFlowFromRule(account, conversation, event, rule, why);
   if (!why) rule = await withTurn(rule); // a reply that is held back uses no turn
@@ -533,31 +539,6 @@ const settle = () => Promise.all([...inFlight]);
 
 // --- STOP, START and "talk to a person" ---
 
-const STOPPED_TEXT = 'You will not get automatic messages any more. Write START to get them again.';
-
-// Whole message only, like the STOP list. The Tamil and Hindi forms are a best effort,
-// not checked by a native speaker.
-const PERSON_RE = /^(please )?(i want to |i need to |i would like to |can i |let me )?(talk|speak|chat) (to|with) (a |an |the |your )?(real )?(person|human|human being|agent|someone|somebody|representative|team|staff)( please)?$/;
-const PERSON_WORDS = new Set([
-  'agent', 'human', 'person', 'real person', 'a person', 'a human', 'live agent', 'human agent', 'customer care', 'i want a person', 'i need a person',
-  'ஆளிடம் பேச வேண்டும்', 'மனிதரிடம் பேச வேண்டும்', 'நபரிடம் பேச வேண்டும்',
-  'aal kitta pesanum', 'oru aal kitta pesanum', 'person kitta pesanum', 'agent kitta pesanum',
-  'किसी से बात करनी है', 'इंसान से बात करनी है', 'एजेंट से बात करनी है', 'मुझे किसी से बात करनी है',
-  'kisi se baat karni hai', 'mujhe kisi se baat karni hai', 'insaan se baat karni hai', 'agent se baat karni hai',
-].map(normalize));
-const wantsPerson = (text) => PERSON_WORDS.has(normalize(text)) || PERSON_RE.test(normalize(text));
-// "No" to a comment's first message ("reply here to get it").
-const NO_WORDS = new Set(['no', 'no thanks', 'no thank you', 'nope', 'not interested', 'not now', 'wrong person', 'not me', 'illa', 'illai', 'இல்லை', 'nahi', 'nahin', 'नहीं'].map(normalize));
-
-// A STOP word that is the client's own button ("வேண்டாம்", "Quit") is that button's answer.
-// The plain words always stop, whatever a button says.
-const ALWAYS_STOP = new Set(['stop', 'unsubscribe']);
-async function meansStop(conversation, event) {
-  if (!isOptOutMessage(event.text)) return false;
-  if (ALWAYS_STOP.has(normalize(event.text))) return true;
-  return !event.raw?.message?.quick_reply?.payload && !isButtonOf(await currentStep(conversation), event.text);
-}
-
 async function optOut(account, conversation, event, settings) {
   const { rows: [was] } = await pool.query(
     `update ig_conversations c set opted_out_at = now(), pending_offer = null, remind_at = null, remind_rule_id = null
@@ -584,24 +565,16 @@ async function currentStep(conversation) {
   }
   return step;
 }
-const isButtonOf = (step, text) => (step?.config?.buttons || []).some((b) => normalize(b.title) === normalize(text));
 // is_new: the rule starts an automation published from the Automations page. A paused one's
 // starts are not in the list of enabled rules: they answer nobody and keep nobody from answering.
 const RULES_SQL = `select r.*, (f.published_at is not null) as is_new
   from ig_rules r left join automation_flows f on f.id = r.flow_id and f.client_id = r.client_id where r.client_id = $1`;
 const enabledRules = async (clientId, db = pool) => (await db.query(`${RULES_SQL} and r.enabled and (f.published_at is null or f.status = 'active') order by r.priority desc, r.created_at`, [clientId])).rows;
-const findRule = async (clientId, id) => (await pool.query(`${RULES_SQL} and r.id = $2`, [clientId, id])).rows[0] || null;
+const findRule = async (clientId, id, db = pool) => (await db.query(`${RULES_SQL} and r.id = $2`, [clientId, id])).rows[0] || null;
 
-// Asked for a person: the team at once, no further automatic question. The business's own
-// answer to those exact words comes first: a rule's keyword or a button of the waiting step.
+// Asked for a person: the team at once, no further automatic question.
 async function handToTeam(account, conversation, event) {
-  const said = normalize(event.text);
-  const target = RULE_TARGET[event.kind];
-  if ((await enabledRules(account.client_id)).some((r) => r.applies_to === target && r.keywords.some((k) => normalize(k) === said))) return false;
-  const step = await currentStep(conversation);
-  if (isButtonOf(step, event.text)) return false;
-  // "Are you a buyer or an agent?" - "Agent" answers that question.
-  if (step?.type === 'capture_reply' && ` ${normalize(step.config?.body).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')} `.includes(` ${said} `)) return false;
+  if (!goesToTeam(event.text, event.kind, await enabledRules(account.client_id), await currentStep(conversation))) return false;
   await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: conversation.id }, 'asked_for_a_person');
   await pool.query('update ig_conversations set pending_offer = null, remind_at = null, remind_rule_id = null where id = $1', [conversation.id]);
   await flagForHuman(conversation.id, 'Asked to talk to a person', { cooldown: true });
@@ -639,7 +612,8 @@ async function answerEvent({ account, conversation, event }) {
   const settings = await getSettings(account.client_id);
   // Direct messages only: "stop!" under a post is usually a joke, not a request.
   if (FLOW_KINDS.has(event.kind)) {
-    if (await meansStop(conversation, event)) return optOut(account, conversation, event, settings);
+    // A plain STOP needs no look at the step, so that nothing can come between it and the opt-out.
+    if (isOptOutMessage(event.text) && (alwaysStops(event.text) || meansStop(event.text, await currentStep(conversation), event.raw?.message?.quick_reply?.payload))) return optOut(account, conversation, event, settings);
     if (conversation.opted_out_at && isOptInMessage(event.text)) {
       // Not a START that was written before the STOP and handled late.
       await pool.query('update ig_conversations set opted_out_at = null where id = $1 and opted_out_at <= (select created_at from ig_events where id = $2)', [conversation.id, event.id]);
@@ -657,10 +631,8 @@ async function answerEvent({ account, conversation, event }) {
   }
   if (FLOW_KINDS.has(event.kind)) {
     if (wantsPerson(event.text) && await handToTeam(account, conversation, event)) return undefined;
-    // A text step waits only after a first message, where any DM means "go on". A first message
-    // with choices is the same, unless "no" is one of them. To a question "no" is an answer.
-    const step = NO_WORDS.has(normalize(event.text)) && await currentStep(conversation);
-    if (step && (step.type === 'send_text' || (step.context?.first && step.type !== 'capture_reply' && !isButtonOf(step, event.text)))) {
+    const step = saysNo(event.text) && await currentStep(conversation);
+    if (step && refuses(event.text, step, step.context?.first)) {
       await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: conversation.id }, 'said_no');
       return undefined;
     }

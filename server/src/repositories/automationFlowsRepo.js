@@ -20,10 +20,11 @@ async function list(db, clientId) {
   return rows;
 }
 
-async function create(db, clientId, { name, channel = 'whatsapp' }) {
+// With an id of the caller's own: undefined when that id is there already.
+async function create(db, clientId, { name, channel = 'whatsapp', id = null }) {
   const { rows } = await db.query(
-    `insert into automation_flows (client_id, name, channel) values ($1, $2, $3) returning ${COLUMNS}`,
-    [clientId, name, channel]
+    `insert into automation_flows (client_id, name, channel, id) values ($1, $2, $3, coalesce($4::uuid, gen_random_uuid())) on conflict (id) do nothing returning ${COLUMNS}`,
+    [clientId, name, channel, id]
   );
   return rows[0];
 }

@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261225g" />
+  <link rel="stylesheet" href="index.css?v=20261226a" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1243,9 +1243,10 @@
             </div>
           </div>
           <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>
-          <!-- Rules + Settings tabs: Owner/Admin/Manager only (app.js shows them). -->
+          <!-- Rules + Settings tabs: Owner/Admin/Manager only (app.js hides them). -->
           <div class="tabs ig-page-tabs" role="tablist" aria-label="Instagram" id="ig-page-tabs" hidden>
             <button type="button" class="tab ig-page-tab active" role="tab" id="ig-tab-inbox" aria-selected="true" aria-controls="ig-layout" data-ig-tab="inbox">Conversations</button>
+            <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-automations" aria-selected="false" aria-controls="ig-automations" data-ig-tab="automations" tabindex="-1">Automations</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-rules" aria-selected="false" aria-controls="ig-rules" data-ig-tab="rules" tabindex="-1">Rules</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-cleanup" aria-selected="false" aria-controls="ig-cleanup" data-ig-tab="cleanup" tabindex="-1">Clean-up</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-settings" aria-selected="false" aria-controls="ig-settings" data-ig-tab="settings" tabindex="-1">Settings</button>
@@ -1263,6 +1264,10 @@
               <div class="empty-state"><div class="empty-title">Pick a conversation</div><p>Comments, mentions, DMs and Wasi's replies show up here.</p></div>
             </section>
           </div>
+          <!-- Drawn by ig-automations.js, with its two dialogs. -->
+          <div class="iga" id="ig-automations" role="tabpanel" aria-labelledby="ig-tab-automations" hidden></div>
+          <dialog class="iga-dialog" id="iga-dialog" aria-labelledby="iga-dlg-h"></dialog>
+          <dialog class="iga-menu" id="iga-menu" aria-labelledby="iga-menu-h"></dialog>
           <div class="ig-rules" id="ig-rules" role="tabpanel" aria-labelledby="ig-tab-rules" hidden>
             <section class="table-card ig-card">
               <div class="ig-card-head">
@@ -4400,7 +4405,10 @@
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
   <script src="/help-content.js"></script>
-  <script src="app.js?v=20261225g"></script>
+  <script src="/optOutKeywords.js"></script>
+  <script src="/igMatch.js"></script>
+  <script src="/ig-automations.js?v=20261226a"></script>
+  <script src="app.js?v=20261226a"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

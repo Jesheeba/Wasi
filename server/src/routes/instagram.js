@@ -515,11 +515,11 @@ const RULES_SQL = `select r.*, f.file_name, f.kind as file_kind, f.bytes as file
   from ig_rules r left join ig_files f on f.id = r.file_id left join automation_flows fl on fl.id = r.flow_id where r.client_id = $1`;
 const ruleView = (r) => ({
   id: r.id, name: r.name, appliesTo: r.applies_to, mediaId: r.media_id, keywords: r.keywords, action: r.action,
-  replyText: r.reply_text, dmText: r.dm_text, replyVariants: r.reply_variants, dmVariants: r.dm_variants, inviteFollow: r.invite_follow, inviteText: r.invite_text, reminderHours: r.reminder_hours, reminderText: r.reminder_text, askWhatsapp: r.ask_whatsapp, whatsappText: r.whatsapp_text, enabled: r.enabled, priority: r.priority,
+  replyText: r.reply_text, dmText: r.flow_id ? null : r.dm_text, replyVariants: r.reply_variants, dmVariants: r.dm_variants, inviteFollow: r.invite_follow, inviteText: r.invite_text, reminderHours: r.reminder_hours, reminderText: r.reminder_text, askWhatsapp: r.ask_whatsapp, whatsappText: r.whatsapp_text, enabled: r.enabled, priority: r.priority,
   quickReplies: r.quick_replies || null, cards: r.cards || null,
   flowId: r.flow_id || null, // sent back unchanged by the list's on/off switch
   flow: r.flow_id ? { id: r.flow_id, name: r.flow_name, status: r.flow_status } : null,
-  file: r.file_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
+  file: r.file_id && !r.flow_id ? { id: r.file_id, name: r.file_name, kind: r.file_kind, bytes: r.file_bytes } : null,
 });
 const ruleParams = (b) => [b.name, b.appliesTo, b.mediaId, b.keywords, b.action, b.replyText, b.dmText, b.enabled, b.priority, b.fileId,
   b.quickReplies, b.cards ? JSON.stringify(b.cards) : null, b.flowId, b.replyVariants, b.dmVariants, b.inviteFollow, b.inviteText, b.askWhatsapp, b.whatsappText, b.reminderHours, b.reminderText];
@@ -541,6 +541,13 @@ async function startsClosed(req, res, ...flowIds) {
   }
   return false;
 }
+// The start of a published automation does not become a plain rule here: an old tab may still
+// show the plain rule it was before (igAutomationDrafts.takeOverRule).
+const IN_AUTOMATION = { error: 'This rule is part of an automation now. Load the page again, then change it in Instagram, Automations.', code: 'is_automation' };
+const isPublished = async (req, flowId) => Boolean(flowId) && Boolean((await automationFlowsRepo.findById(req.db, req.clientId, flowId))?.published_at);
+// Nothing was written because the rule changed hands, or went, after it was read.
+const ruleMoved = async (req, res) => ((await oneRule(req, req.params.id))
+  ? res.status(409).json(IN_AUTOMATION) : res.status(404).json({ error: 'Rule not found' }));
 const oneRule = async (req, id) => (await req.db.query(`${RULES_SQL} and r.id = $2`, [req.clientId, id])).rows[0];
 
 router.get('/rules', managers, asyncHandler(async (req, res) => {
@@ -583,25 +590,28 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   const old = await oneRule(req, req.params.id);
   if (!old) return res.status(404).json({ error: 'Rule not found' });
   const { b, error } = await parseRule(req, old);
+  if (!b.flowId && await isPublished(req, old.flow_id)) return res.status(409).json(IN_AUTOMATION);
   if (error) return res.status(400).json({ error });
   if (await startsClosed(req, res, old.flow_id, b.flowId)) return;
+  if (old.flow_id && b.flowId) b.fileId = old.file_id; // promised by the rule before it became a start
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
        dm_text = $9, enabled = $10, priority = $11, file_id = $12, quick_replies = $13, cards = $14, flow_id = $15, reply_variants = $16, dm_variants = $17,
        invite_follow = $18, invite_text = $19, ask_whatsapp = $20, whatsapp_text = $21, reminder_hours = $22, reminder_text = $23, updated_at = now()
-     where client_id = $1 and id = $2 returning id`,
-    [req.clientId, req.params.id, ...ruleParams(b)]
+     where client_id = $1 and id = $2 and flow_id is not distinct from $24 returning id`,
+    [req.clientId, req.params.id, ...ruleParams(b), old.flow_id]
   );
-  if (!rows[0]) return res.status(404).json({ error: 'Rule not found' });
+  if (!rows[0]) return ruleMoved(req, res);
   res.json(ruleView(await oneRule(req, rows[0].id)));
 }));
 
 router.delete('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
   const old = await oneRule(req, req.params.id);
-  if (old && await startsClosed(req, res, old.flow_id)) return;
-  const { rowCount } = await req.db.query('delete from ig_rules where client_id = $1 and id = $2', [req.clientId, req.params.id]);
-  if (!rowCount) return res.status(404).json({ error: 'Rule not found' });
+  if (!old) return res.status(404).json({ error: 'Rule not found' });
+  if (await startsClosed(req, res, old.flow_id)) return;
+  const { rowCount } = await req.db.query('delete from ig_rules where client_id = $1 and id = $2 and flow_id is not distinct from $3', [req.clientId, req.params.id, old.flow_id]);
+  if (!rowCount) return ruleMoved(req, res);
   res.status(204).send();
 }));
 

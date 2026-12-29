@@ -676,6 +676,7 @@ test('a check for "has their WhatsApp number"', async () => {
   await automation([['condition', { match: 'all', rules: [{ subject: 'has_whatsapp_number', op: 'is_set' }] }], ['send_text', { body: 'HAS' }], ['send_text', { body: 'NONE' }]], [[0, 1, 'true'], [0, 2, 'false']], { kind: 'dm' });
   await dm('P1', 'price');
   await pool.query("update ig_conversations set whatsapp_phone = '919876543210' where ig_user_id = 'P1'");
+  await pool.query("update contact_flow_state set created_at = now() - interval '11 minutes'"); // the same word again counts after 10 minutes
   await dm('P1', 'price');
   assert.deepEqual(texts(), ['NONE', 'HAS']);
 });

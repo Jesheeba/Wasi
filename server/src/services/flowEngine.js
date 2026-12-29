@@ -59,6 +59,7 @@ const { contactVariables, renderVariables } = require('../utils/renderVariables'
 const { validateContactAttributeValue } = require('../utils/validate');
 const { isTransientMetaError } = require('../utils/metaSendThrottle');
 const { MESSAGE_ERROR_MESSAGES } = require('../utils/metaMessageErrorMessages');
+const { choiceOf } = require('../utils/igMatch');
 
 // Node types that don't wait for a reply - after executing, the engine
 // follows the node's single 'always' edge automatically, in the same pass
@@ -1121,20 +1122,6 @@ function igButtonEvent(node, inboundEvent, chat) {
   const button = chat.isNew ? choiceOf(buttons, inboundEvent.text) : buttons.find((b) => normalizeKeyword(b.title) === typed);
   if (button) return { kind: 'button_click', buttonId: button.id, buttonTitle: button.title, text: inboundEvent.text };
   return inboundEvent.kind === 'text' ? inboundEvent : { kind: 'text', text: inboundEvent.text };
-}
-
-// The choice a typed answer names: "order", "Order!", "order please", or "2" for the second.
-// Numbers count only when no name has a digit ("1 kg" / "2 kg").
-const plainText = (s) => normalizeKeyword(s).normalize('NFC').replace(/[\uFE0E\uFE0F]/g, '');
-function choiceOf(buttons, text) {
-  const exact = buttons.find((b) => plainText(b.title) === plainText(text));
-  if (exact || !plainText(text)) return exact || null;
-  const bare = (s) => plainText(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
-  const said = bare(text);
-  const asked = said.replace(/^(please|pls|plz) | (please|pls|plz)$/g, '');
-  const named = said && buttons.find((b) => [said, asked].includes(bare(b.title)));
-  if (named) return named;
-  return /^\d{1,2}$/.test(said) && !buttons.some((b) => /\d/.test(b.title)) ? buttons[Number(said) - 1] || null : null;
 }
 
 // "Ask for WhatsApp number" (mc-6b): a number continues via 'always' with the

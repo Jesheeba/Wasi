@@ -182,7 +182,7 @@ test('UI: an Agent can read and reply but gets no Connect/Disconnect buttons', a
   await page.waitForSelector('[data-ig-account]');
   assert.equal(await page.locator('[data-ig-disconnect]').count(), 0);
   await page.waitForSelector('[data-ig-conv]');
-  assert.equal(await page.isVisible('#ig-page-tabs'), false, 'no Rules/Settings tabs for an Agent');
+  for (const t of ['rules', 'settings']) assert.equal(await page.isVisible(`#ig-tab-${t}`), false, 'no Rules/Settings tabs for an Agent');
   await page.close();
 });
 

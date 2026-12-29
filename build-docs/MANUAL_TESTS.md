@@ -53,6 +53,15 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
+## 108. Instagram automations, new screens (after deploy, no migration)
+1. Instagram > Automations > New automation: choose a post, type a word, write the first message, choose "A file" and add a PDF. The phone on the right shows what they will see.
+2. Test: write the word as a comment, then answer YES. The file shows. Nothing is sent.
+3. Go live. From another Instagram account comment the word, then answer the message: the PDF arrives.
+4. On a post that already has comments: Go live, tick "Also send it to ... people who already commented", choose only your own second account. The page shows how many were sent.
+5. Open one of your old rules there and go back without changing anything: it still answers as before.
+
+Status: waiting for the owner
+
 ## 101. Small fixes (after deploy, no migration)
 1. Phone, logged out: open /app. The login card has the same space left and right.
 2. Dark mode: open a chat with a video. The play button is a soft grey circle, not white.

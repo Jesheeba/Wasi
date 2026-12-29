@@ -33,6 +33,13 @@ STOP contact, so nothing reached them.)
   Use START, or record consent another way (bulk opt-in, CSV import, Hub API).
 - Contacts with an earlier real opt-in stay opted in (production: 11).
 
+## About the lists
+- A wrong match has a price both ways: a false STOP ends messages somebody wants, a false START
+  sends marketing nobody asked for. So the lists stay short and match the whole message only.
+- Tamil, Tanglish and Hindi forms (also "talk to a person" in `utils/igMatch.js`) cover common
+  spellings. Extend them from real messages, with a native speaker.
+- `RETIRED_OPT_IN_WORDS` is used by `scripts/revert-answer-word-optins.js`.
+
 ## Open question (owner)
 - "வேண்டாம்"/"venda"/"vendaam"/"vendam"/"thevaiyillai" (don't want / not needed) and
   "quit" are the same kind of risk as "cancel" (a plain "no" to any question opts out),

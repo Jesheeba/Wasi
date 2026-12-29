@@ -913,3 +913,9 @@ further since the account was confirmed working.
 - Google ends all permissions of an account at once. So disconnecting here is not reported to Google while a client's Google Sheet uses the same account, and the other way round.
 - Calls are changed in Wasi, not in Google Calendar: Wasi does not read changes made there.
 - Call messages are Utility templates; their keys carry the booking number (`call_1h#3`), so each booked time gets its own set once.
+
+## 2026-12-26 - Instagram automations: screens
+- Test in the browser uses the server's own matching file, not a copy, so it cannot say something else than the live result.
+- An old rule becomes an automation only when somebody changes it and goes live. No bulk conversion.
+- "Go live" with past comments is all or nothing; the person can always choose to go live without them.
+- A disconnected browser does not cancel a save. A handler that never answers loses its connection after 60 seconds.
