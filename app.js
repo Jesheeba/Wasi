@@ -13445,9 +13445,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function igTimelineItem(t) {
     if (t.type === 'in') {
-      const replyable = t.kind === 'comment' || t.kind === 'mention';
-      return `<li class="ig-msg ig-in">
-        <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))}</span>
+      const replyable = (t.kind === 'comment' || t.kind === 'mention') && !t.deleted;
+      return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
+        <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))} ${t.hidden ? `<span class="badge badge-neutral">Hidden${t.hidden.reason === 'person' ? '' : ` · ${esc(igHideWhy(t.hidden))}`}</span>` : ''}</span>
         ${(t.attachments || []).map(igAttachmentHtml).join('')}
         ${t.text || !t.attachments?.length ? `<p>${esc(t.text || '(no text)')}</p>` : ''}
         ${t.ourReaction ? '<span class="ig-reaction" title="You reacted">&#10084;&#65039;</span>' : ''}
@@ -13455,6 +13455,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>
           ${t.kind === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
+        ${t.kind === 'comment' ? igCommentActionsHtml(t) : ''}
         ${t.canReact ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
           <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
@@ -13587,6 +13588,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ig-reply-text').focus();
       }));
       document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
+      bindIgCommentActions(box, () => openIgConversation(id));
       box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
         const ev = c.timeline.find((t) => t.id === b.dataset.igQuote);
         igView.target = null;
@@ -13750,11 +13752,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function hideIgPanels() {
-    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
   }
 
   function setIgTab(tab) {
-    igView.tab = ['rules', 'settings'].includes(tab) ? tab : 'inbox';
+    igView.tab = ['rules', 'cleanup', 'settings'].includes(tab) ? tab : 'inbox';
     document.querySelectorAll('.ig-page-tab').forEach((b) => {
       const on = b.dataset.igTab === igView.tab;
       b.classList.toggle('active', on);
@@ -13763,8 +13765,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
     document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
+    document.getElementById('ig-cleanup').hidden = igView.tab !== 'cleanup';
     document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
     if (igView.tab === 'rules') loadIgRules();
+    else if (igView.tab === 'cleanup') loadIgClean();
     else if (igView.tab === 'settings') loadIgSettings();
     else loadIgList({ append: false });
   }
@@ -14370,6 +14374,134 @@ document.addEventListener('DOMContentLoaded', () => {
           : kind === 'comment' ? 'No rule matches. Nothing is sent.' : 'No rule matches. The AI answers it if AI replies are on.';
     } catch (err) { reportError(err); }
   });
+
+  // --- Instagram comment clean-up (build-docs/features/instagram-comment-clean-up.md) ---
+  const IG_HIDE_REASON = { word: 'Your word', bad_word: 'Bad word', link: 'Link', phone: 'Phone number', person: 'Hidden by your team' };
+  const igHideWhy = (x) => `${IG_HIDE_REASON[x.reason] || 'Hidden'}${x.detail ? `: ${x.detail}` : ''}`;
+  const igClean = { saved: null, chain: Promise.resolve(), tryNo: 0, offset: 0 };
+  const IG_CLEAN_SWITCHES = ['on', 'links', 'badWords', 'phones'];
+  const IG_CLEAN_LISTS = ['sites', 'badWordList', 'words', 'trusted'];
+  const igCleanEl = (k) => document.getElementById(`ig-clean-${k}`);
+  const igCleanBusy = async (btn, fn) => {
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    try { await fn(); } catch (err) { reportError(err); } finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  };
+
+  // Hide, show again or delete one comment. True when it worked.
+  const igCommentAct = (eventId, what) => authFetch(`/api/instagram/comments/${encodeURIComponent(eventId)}${what === 'delete' ? '' : `/${what}`}`, { method: what === 'delete' ? 'DELETE' : 'POST' });
+  function igCommentActionsHtml(t) {
+    if (t.deleted) return '<span class="badge badge-neutral">Deleted on Instagram</span>';
+    return `<span class="ig-msg-actions"><button type="button" class="btn-secondary btn-sm" data-ig-comment="${t.hidden ? 'show' : 'hide'}" data-ig-event="${esc(t.id)}">${t.hidden ? 'Show again' : 'Hide'}</button>
+      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}</span>`;
+  }
+  function bindIgCommentActions(box, reload) {
+    box.querySelectorAll('[data-ig-comment]').forEach((b) => b.addEventListener('click', () => {
+      const what = b.dataset.igComment;
+      const run = () => igCleanBusy(b, async () => {
+        try { await igCommentAct(b.dataset.igEvent, what); } catch (err) { if (err.status === 409) reload(); throw err; }
+        showToast({ hide: 'Hidden on Instagram', show: 'Visible on Instagram again', delete: 'Deleted from Instagram' }[what], 'success');
+        reload();
+      });
+      if (what !== 'delete') return run();
+      return showConfirm({ title: 'Delete this comment?', body: 'It is removed from Instagram for everyone. This cannot be undone. Hide it instead if you may want it back.', confirmLabel: 'Delete', onConfirm: run });
+    }));
+  }
+
+  function fillIgClean(s) {
+    igClean.saved = s;
+    IG_CLEAN_SWITCHES.forEach((k) => { igCleanEl(k).checked = s[k]; });
+    IG_CLEAN_LISTS.forEach((k) => { igCleanEl(k).value = s[k].join(', '); });
+    igCleanLook();
+  }
+  function igCleanLook() {
+    const on = igCleanEl('on').checked;
+    igCleanEl('on').parentElement.querySelector('.wasi-toggle-label').textContent = on ? 'On' : 'Off';
+    igCleanEl('sites').closest('.ig-clean-more').hidden = !igCleanEl('links').checked;
+    igCleanEl('badWordList').closest('.ig-clean-more').hidden = !igCleanEl('badWords').checked;
+  }
+  function igCleanStatus(text, tone) {
+    const el = document.getElementById('ig-clean-status');
+    el.textContent = text;
+    setTone(el, tone);
+  }
+  const readIgClean = () => Object.fromEntries([...IG_CLEAN_SWITCHES.map((k) => [k, igCleanEl(k).checked]), ...IG_CLEAN_LISTS.map((k) => [k, splitWords(igCleanEl(k).value)])]);
+
+  // Every change saves by itself, one after the other, so a slow save never overwrites a later one.
+  function saveIgClean() {
+    if (!igClean.saved) return loadIgClean(); // never loaded: an empty form must not be saved over it
+    igCleanLook();
+    igCleanStatus('Saving...', 'muted');
+    igClean.chain = igClean.chain.then(async () => {
+      const body = readIgClean();
+      try {
+        igClean.saved = await authFetch('/api/instagram/cleanup', { method: 'PUT', body: JSON.stringify(body) });
+        igCleanStatus(igClean.saved.on ? 'Saved. New comments are checked as they arrive.' : 'Saved. Clean-up is off: nothing is hidden.', 'success');
+        loadIgCleanTry();
+      } catch (err) {
+        // Something typed wrong: keep it on screen to correct. Anything else: back to what is saved.
+        if (err.body?.details) igCleanStatus(`Not saved: ${err.body.details.map((d) => String(d).replace(/^\S+: /, '')).join(' ')}`, 'danger');
+        else { fillIgClean(igClean.saved); igCleanStatus('Not saved. Check your connection and try again.', 'danger'); }
+      }
+    });
+    return igClean.chain;
+  }
+
+  function igCleanText(x) {
+    const at = x.detail ? x.text.toLowerCase().indexOf(x.detail.toLowerCase()) : -1;
+    if (at < 0) return esc(x.text);
+    return `${esc(x.text.slice(0, at))}<mark>${esc(x.text.slice(at, at + x.detail.length))}</mark>${esc(x.text.slice(at + x.detail.length))}`;
+  }
+  const igCleanItem = (x, action, note = '') => `<li class="ig-clean-item"><div class="ig-clean-main">
+      <span class="ig-msg-meta">@${esc(x.handle || 'unknown')} · ${esc(formatShortDate(x.at))}</span>
+      <p>${igCleanText({ ...x, text: x.text || '(no text)' })}</p>
+      <span class="badge ${x.error ? 'badge-danger' : 'badge-neutral'}">${esc(x.error ? 'Could not hide' : igHideWhy(x))}</span>${note}</div>${action}</li>`;
+
+  async function loadIgCleanTry() {
+    const mine = igClean.tryNo += 1;
+    const sum = document.getElementById('ig-clean-try-sum');
+    const list = document.getElementById('ig-clean-try');
+    let r;
+    try { r = await authFetch('/api/instagram/cleanup/try', { method: 'POST', body: JSON.stringify(igClean.saved) }); } catch {
+      if (mine === igClean.tryNo) { sum.textContent = "Couldn't check your comments. Open this tab again to retry."; list.innerHTML = ''; }
+      return;
+    }
+    if (mine !== igClean.tryNo) return; // a newer change is being checked
+    sum.textContent = !r.looked ? 'No comments yet. The first ones will show here.'
+      : `${igClean.saved.on ? 'These settings match' : 'If you turn this on now, it would have hidden'} ${r.hits.length} of your last ${r.looked} comment${r.looked === 1 ? '' : 's'}. This is only a check: nothing changes on Instagram.`;
+    list.innerHTML = r.hits.slice(0, 20).map((x) => igCleanItem(x, x.handle ? `<button type="button" class="btn-secondary btn-sm" data-ig-fine="${esc(x.handle)}" aria-label="This one is fine: never hide @${esc(x.handle)}">This one is fine</button>` : '')).join('');
+    list.querySelectorAll('[data-ig-fine]').forEach((b) => b.addEventListener('click', () => {
+      igCleanEl('trusted').value = [...new Set([...splitWords(igCleanEl('trusted').value), b.dataset.igFine])].join(', ');
+      b.disabled = true;
+      showToast(`Comments from @${b.dataset.igFine} are never hidden now`, 'success');
+      saveIgClean();
+    }));
+  }
+
+  async function loadIgHidden(append = false) {
+    const list = document.getElementById('ig-clean-hidden');
+    const more = document.getElementById('ig-clean-hidden-more');
+    if (!append) igClean.offset = 0;
+    let r;
+    try { r = await authFetch(`/api/instagram/cleanup/hidden?offset=${igClean.offset}`); } catch (err) {
+      if (append) reportError(err); else list.innerHTML = '<li class="ig-empty">Couldn\'t load the hidden comments. Open this tab again to retry.</li>';
+      return;
+    }
+    igClean.offset += r.items.length;
+    const html = r.items.map((x) => igCleanItem(x, `<button type="button" class="btn-secondary btn-sm" data-ig-comment="${x.error ? 'hide' : 'show'}" data-ig-event="${esc(x.id)}">${x.error ? 'Try again' : 'Show again'}</button>`, x.error ? `<p class="form-hint">${esc(x.error)}</p>` : '')).join('');
+    if (!append) list.innerHTML = '';
+    const from = list.children.length;
+    list.insertAdjacentHTML('beforeend', html || (append ? '' : '<li class="ig-empty">Nothing is hidden.</li>'));
+    more.hidden = !r.more;
+    [...list.children].slice(from).forEach((li) => bindIgCommentActions(li, () => loadIgHidden()));
+  }
+  async function loadIgClean() {
+    igCleanStatus('', 'muted');
+    try { fillIgClean(await authFetch('/api/instagram/cleanup')); } catch (err) { reportError(err); return; }
+    loadIgCleanTry();
+    loadIgHidden();
+  }
+  document.getElementById('ig-clean-form')?.addEventListener('change', saveIgClean);
+  document.getElementById('ig-clean-hidden-more')?.addEventListener('click', (e) => { const b = e.currentTarget; igCleanBusy(b, () => loadIgHidden(true)); });
 
   function fillIgSettings(s) {
     document.getElementById('ig-set-paused').checked = s.autoPaused;

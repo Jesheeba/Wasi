@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
+const { hiddenAsUnwanted } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
 const socialMeta = require('../utils/socialMeta');
 const { decrypt } = require('../utils/encryption');
@@ -50,7 +51,7 @@ function ruleVersion({ id, client_id, name, enabled, priority, reply_turn, creat
 // post, and the newer ones by the same person.
 async function loadComments(clientId, rule, item = null) {
   const { rows } = await pool.query(
-    `select e.id, e.kind, e.provider_id, e.text, e.media_id, e.raw->'media'->>'original_media_id' as original_media_id, e.conversation_id, e.account_id, e.occurred_at, e.created_at,
+    `select e.id, e.kind, e.provider_id, e.text, e.media_id, e.hidden_at, e.hidden_reason, e.deleted_at, e.raw->'media'->>'original_media_id' as original_media_id, e.conversation_id, e.account_id, e.occurred_at, e.created_at,
        coalesce(e.occurred_at, e.created_at) as at, coalesce(e.author_handle, c.handle) as handle,
        a.status as account_status, c.last_human_reply_at, c.pending_offer, c.remind_at, c.opted_out_at,
        e.auto_state in ('new', 'handling', 'waiting') as in_line, -- igWaitingLine answers it
@@ -100,6 +101,8 @@ function leftOut(rule, settings, rules, c, comments) {
   if (Date.now() - new Date(c.at).getTime() >= WINDOW_MS) return TOO_OLD;
   if (!igAutomation.onItsPost(rule, c)) return 'This comment is on another post than the rule\'s.';
   if (!matches(rule, c)) return 'Does not match the rule\'s keywords.';
+  if (c.deleted_at) return 'This comment was deleted.';
+  if (hiddenAsUnwanted(c)) return 'This comment is hidden.';
   const word = igAutomation.blockedWord(settings.blocklist, c.text);
   if (word) return `Contains a blocked word: "${word}".`;
   if (!c.conversation_id) return 'Instagram did not say who wrote this comment.';

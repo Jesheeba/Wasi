@@ -1203,6 +1203,15 @@ Account support@sirahdigital.in, your phone 9092766740.
 7. Developers: press Send in the sample, type "webhook" in the find box, copy a code block.
 8. Blog, one post, Templates, Privacy, Terms: read on a phone; the contents row follows you.
 
+## 107. Instagram comment clean-up (migration 172 first, then deploy)
+Use our own Instagram account and a second phone.
+1. From the second phone, comment "nice bit.ly/test" on a post. In Wasi, Instagram > Conversations, press Hide. Log out of Instagram on another device or use a third account: the comment is gone. Press Show again: it is back.
+2. Instagram > Clean-up: the preview says how many of your last comments it would hide. Turn it on.
+3. Comment another link: it disappears within seconds, gets no automatic reply, and is under "Hidden comments".
+4. Turn on Phone numbers. Comment a mobile number on a post with a comment-to-DM rule: the DM arrives, then the comment is hidden.
+5. Reply in DM to a comment that is hidden: note if Instagram accepts it.
+6. Delete a test comment: it asks first, then it is gone on Instagram.
+
 ## 106. GIF header templates (after deploy, no migration)
 Status: PENDING. The sending format was already confirmed live on 2026-12-29; this checks the finished feature.
 1. Demo account (Marketing Messages is on): Templates > Create Template > Marketing > Header "GIF", choose an MP4 under 3.5 MB. The preview plays by itself. Submit; Meta approves it.

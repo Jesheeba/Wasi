@@ -184,6 +184,8 @@
         'Reply to a comment publicly or in DM, or send a DM inside 24 hours of their last message.',
         'Rules (Admin or Manager): reply automatically when a comment, DM or story reply has a keyword, publicly and/or by DM. A rule that replies by DM can also send a PDF, photo, video or audio file.',
         'Send to past comments, on a comment rule, sends that rule to people who commented in the last 7 days and got no answer.',
+        'Hide or delete a comment from its conversation. A hidden comment can be shown again; a deleted one cannot.',
+        'Clean-up (Admin or Manager): hide links, bad words, your own words or phone numbers automatically. Check "Try it on your comments" before you turn it on.',
         'Settings: pause, hourly and daily limits, blocked words, and AI replies to DMs no rule answered.',
         'Needs a person: the AI handed over, or a blocked word came in. Reply, then Mark done.',
       ],

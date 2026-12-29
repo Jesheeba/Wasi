@@ -52,6 +52,7 @@ router.use(asyncHandler(async (req, res, next) => {
 }));
 
 router.use('/automations', require('./igAutomations'));
+router.use(require('./igComments')); // hide, delete, clean-up
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
@@ -157,7 +158,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [events, sends] = await Promise.all([
-    req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, occurred_at, created_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
@@ -167,6 +168,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     ...events.rows.map((e) => ({
       type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments),
       ourReaction: e.our_reaction, canReact: canReactTo(e),
+      hidden: e.hidden_at ? { reason: e.hidden_reason, detail: e.hidden_detail } : null, deleted: Boolean(e.deleted_at),
     })),
     ...sends.rows.map((s) => ({
       type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at,
