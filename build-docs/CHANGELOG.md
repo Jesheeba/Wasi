@@ -1,3 +1,10 @@
+## feat(gif-templates): GIF header on Marketing templates (2026-12-29)
+- New header choice "GIF": an MP4 of up to 3.5 MB that plays by itself in the chat. CRM, campaigns, flows, sequences and the Hub API.
+- Only for clients with the Marketing Messages switch on, and only Marketing templates (Meta's rule). Everyone else sees why; campaigns and flows are stopped before they start.
+- New error code `gif_not_available`. Sent with STRICT, so Meta never falls back to a route that cannot carry a GIF.
+- Before this, a GIF template made in WhatsApp Manager and synced was sent without its header.
+- No migration.
+
 ## feat(sales-leads): demo calls in Google Calendar, email from support@ (step 2, 2026-12-28)
 - Admin > Leads > Follow-ups and forms: Connect Google. Checked by reading the calendar and sending a test email before it counts as connected.
 - The demo form offers only free times and books at once: calendar event, Google Meet link, invite, confirmation. Without Google it still takes a wish.

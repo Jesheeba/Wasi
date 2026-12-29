@@ -86,7 +86,7 @@ router.post('/', uploadFile, asyncHandler(async (req, res) => {
 
   const isMediaHeader = mediaHeaderService.isMediaHeaderType(data.header?.type);
   if (!isMediaHeader && (req.file || headerMediaUrl)) {
-    return sendApiError(res, 400, 'unexpected_header_media', 'A file or headerMediaUrl was sent, but header.type is not IMAGE, VIDEO or DOCUMENT.');
+    return sendApiError(res, 400, 'unexpected_header_media', 'A file or headerMediaUrl was sent, but header.type is not IMAGE, VIDEO, GIF or DOCUMENT.');
   }
   if (req.file && headerMediaUrl) {
     return sendApiError(res, 400, 'invalid_request', 'Send either a file or headerMediaUrl, not both.');
@@ -105,6 +105,9 @@ router.post('/', uploadFile, asyncHandler(async (req, res) => {
   if (isMediaHeader && !connected) {
     return sendApiError(res, 409, 'whatsapp_not_connected', 'A media header has to be uploaded to the connected WhatsApp number - connect WhatsApp before creating this template.');
   }
+
+  const gifIssue = mediaHeaderService.gifProblem(data.header?.type, data.category, waba);
+  if (gifIssue) return sendApiError(res, 409, 'gif_not_available', gifIssue);
 
   let metaTemplateId = null;
   let metaStatus = null; // Meta's review status in its create response (often APPROVED at once)
@@ -229,7 +232,7 @@ router.put('/:id', uploadFile, asyncHandler(async (req, res) => {
   }
 
   if (!isMediaHeader && (req.file || headerMediaUrl)) {
-    return sendApiError(res, 400, 'unexpected_header_media', 'A file or headerMediaUrl was sent, but header.type is not IMAGE, VIDEO or DOCUMENT.');
+    return sendApiError(res, 400, 'unexpected_header_media', 'A file or headerMediaUrl was sent, but header.type is not IMAGE, VIDEO, GIF or DOCUMENT.');
   }
   if (req.file && headerMediaUrl) return sendApiError(res, 400, 'invalid_request', 'Send either a file or headerMediaUrl, not both.');
   if (isMediaHeader && !req.file && !headerMediaUrl) {
@@ -247,6 +250,8 @@ router.put('/:id', uploadFile, asyncHandler(async (req, res) => {
     const waba = await wabasRepo.findByClientId(req.clientId);
     const accessToken = wabaForMetaChange(res, waba);
     if (!accessToken) return undefined;
+    const gifIssue = mediaHeaderService.gifProblem(data.header?.type, template.category, waba);
+    if (gifIssue) return sendApiError(res, 409, 'gif_not_available', gifIssue);
 
     if (isMediaHeader) {
       let file = req.file;

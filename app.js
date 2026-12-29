@@ -51,6 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
     currentFlowGraph: null,
     flowView: 'list',
     wabaConnected: false,
+    marketingMessagesOn: false, // GIF template headers need it (gif-templates.md)
     templates: [],
     tickets: [],
     libraryEntries: [],
@@ -3220,7 +3221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (t.header_type === 'TEXT' && t.header_content) {
       html += `<div class="template-preview-header">${escapeHtml(substituteTemplateParams(t.header_content, values))}</div>`;
     } else if (MEDIA_HEADER_TYPES.includes(t.header_type)) {
-      const label = `${t.header_type.charAt(0)}${t.header_type.slice(1).toLowerCase()} header`;
+      const label = `${headerTypeLabel(t.header_type)} header`;
       html += `<div class="template-preview-header">${headerMediaNote ? `${label} - ${headerMediaNote}` : label}</div>`;
     }
     html += `<div>${escapeHtml(substituteTemplateParams(t.body || '', values))}</div>`;
@@ -6724,6 +6725,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const status = await authFetch('/api/onboarding/whatsapp/status');
       state.wabaConnected = Boolean(status.connected);
+      state.marketingMessagesOn = status.waba?.mm_api_enabled === true;
     } catch (err) {
       state.wabaConnected = false;
     }
@@ -6805,6 +6807,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const status = await authFetch('/api/onboarding/whatsapp/status');
       state.wabaConnected = Boolean(status.connected);
+      state.marketingMessagesOn = status.waba?.mm_api_enabled === true;
     } catch (err) {
       state.wabaConnected = false;
     }
@@ -6846,7 +6849,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // session is undocumented by Meta).
     if (MEDIA_HEADER_TYPES.includes(template.header_type)) {
       const hint = document.getElementById('template-header-media-hint');
-      if (hint) hint.textContent = `This template already has an ${template.header_type.toLowerCase()} header - re-select its file (or a new one) to save any change here, Meta requires a fresh upload on every edit.`;
+      if (hint) hint.textContent = `This template already has this header type (${headerTypeLabel(template.header_type)}) - re-select its file (or a new one) to save any change here, Meta requires a fresh upload on every edit.`;
     }
 
     if (template.category !== 'Authentication') {
@@ -9416,6 +9419,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateTemplateCategoryFields() {
+    applyMediaHeaderGating();
     const category = document.getElementById('new-template-category').value;
     const isAuth = category === 'Authentication';
     document.getElementById('template-fields-standard').style.display = isAuth ? 'none' : '';
@@ -9504,9 +9508,10 @@ document.addEventListener('DOMContentLoaded', () => {
     updateTemplatePreview();
   }
 
-  const MEDIA_HEADER_TYPES = ['IMAGE', 'VIDEO', 'DOCUMENT'];
-  const MEDIA_HEADER_ACCEPT = { IMAGE: '.jpg,.jpeg,.png', VIDEO: '.mp4', DOCUMENT: '.pdf' };
-  const MEDIA_HEADER_HINT = { IMAGE: 'Max 5MB - JPEG or PNG. WhatsApp crops tall images in the chat bubble (customers tap to see the whole picture); a landscape image around 1.91:1, e.g. 800x418, shows in full.', VIDEO: 'Max 16MB - MP4.', DOCUMENT: 'Max 100MB - PDF.' };
+  const MEDIA_HEADER_TYPES = ['IMAGE', 'VIDEO', 'GIF', 'DOCUMENT'];
+  const headerTypeLabel = (type) => (type === 'GIF' ? 'GIF' : `${type.charAt(0)}${type.slice(1).toLowerCase()}`);
+  const MEDIA_HEADER_ACCEPT = { IMAGE: '.jpg,.jpeg,.png', VIDEO: '.mp4', GIF: '.mp4', DOCUMENT: '.pdf' };
+  const MEDIA_HEADER_HINT = { IMAGE: 'Max 5MB - JPEG or PNG. WhatsApp crops tall images in the chat bubble (customers tap to see the whole picture); a landscape image around 1.91:1, e.g. 800x418, shows in full.', VIDEO: 'Max 16MB - MP4.', GIF: 'Max 3.5MB - MP4. Convert a .gif file to MP4 first. It plays by itself in the chat.', DOCUMENT: 'Max 100MB - PDF.' };
 
   // Mirrors routes/templates.js's own gate ("Connect WhatsApp first" - a
   // media header has to upload to Meta immediately, both for the
@@ -9525,6 +9530,21 @@ document.addEventListener('DOMContentLoaded', () => {
       if (option) option.disabled = !state.wabaConnected;
     });
     if (hint) hint.style.display = state.wabaConnected ? 'none' : '';
+
+    // GIF: Marketing templates only, with Marketing Messages switched on. The
+    // server refuses the rest too (mediaHeaderService.gifProblem).
+    const gifOption = select.querySelector('option[value="GIF"]');
+    const marketing = document.getElementById('new-template-category').value === 'Marketing';
+    const reason = !state.wabaConnected ? '' : !marketing ? 'GIF headers work only on Marketing templates.'
+      : !state.marketingMessagesOn ? 'GIF headers need Marketing Messages. Ask the Wasi team to switch it on for your account.' : '';
+    gifOption.disabled = !state.wabaConnected || Boolean(reason);
+    const gifHint = document.getElementById('template-header-gif-hint');
+    gifHint.textContent = reason;
+    gifHint.style.display = reason ? '' : 'none';
+    if (select.value === 'GIF' && reason && !marketing) {
+      select.value = 'NONE';
+      updateTemplateHeaderField();
+    }
   }
 
   function updateTemplateHeaderField() {
@@ -9561,6 +9581,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!file) return `<div class="template-preview-header">${escapeHtml(noFileLabel)}</div>`;
     if (headerType === 'IMAGE') return `<img class="template-preview-media-thumb" src="${filePreviewUrl(file)}" alt="">`;
     if (headerType === 'VIDEO') return `<video class="template-preview-media-thumb" src="${filePreviewUrl(file)}" controls></video>`;
+    if (headerType === 'GIF') {
+      // Loops like WhatsApp does; a still with controls for reduced motion.
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return `<video class="template-preview-media-thumb" src="${filePreviewUrl(file)}" aria-label="GIF preview" muted loop playsinline ${still ? 'controls' : 'autoplay'}></video>`;
+    }
     return `<div class="template-preview-header">${escapeHtml(file.name)}</div>`;
   }
 
@@ -9592,7 +9617,7 @@ document.addEventListener('DOMContentLoaded', () => {
       html += `<div class="template-preview-header">${escapeHtml(substituteTemplateParams(headerText, samples))}</div>`;
     } else if (MEDIA_HEADER_TYPES.includes(headerType)) {
       const file = document.getElementById('new-template-header-file').files[0];
-      const noFileLabel = `${headerType.charAt(0)}${headerType.slice(1).toLowerCase()} header - no file chosen yet`;
+      const noFileLabel = `${headerTypeLabel(headerType)} header - no file chosen yet`;
       html += headerMediaPreviewHtml(headerType, file, noFileLabel);
     }
     const bodyPreview = substituteTemplateParams(body, samples).trim();
@@ -9731,6 +9756,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const status = await authFetch('/api/onboarding/whatsapp/status');
       state.wabaConnected = Boolean(status.connected);
+      state.marketingMessagesOn = status.waba?.mm_api_enabled === true;
     } catch (err) {
       state.wabaConnected = false;
     }

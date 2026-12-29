@@ -1,5 +1,12 @@
 # Testing
 
+## gif-templates, 2026-12-29
+- New `gifTemplates.test.js` (13, Meta faked) and `gifTemplatesUI.test.js` (2, real browser), named after the acceptance criteria.
+- Live: `wasi_demo_gif_test` approved by Meta, delivered to 9092766740, plays by itself (owner).
+- Failures on the way were test setup only: a wrong table, function and field name in the new tests, META_APP_ID / META_APP_SECRET unset, port 4000 shared by parallel groups.
+- Regression, all pass: marketingMessagesApi, mediaHeaderService, templateMediaAssets, templateEdit, apiV1TemplateMediaAndMessagingLimit, hubApiTemplateEditDelete, hubApiMediaMessages, publicApiDocs, flowValidation, mc3FlowSteps, mc5Sequences, broadcast*, sendRetryQueue, automation* (6 files), template* (6 files), campaignVariableCheck, campaignRecipientReview, templateLibraryUI, oneSystem, designSystemPhase1, accessibility. Flow editor builds.
+- Not run: the whole suite.
+
 ## sales-leads step 2, 2026-12-28
 - New `salesLeadCalls.test.js` (16, Google and Meta faked) and `salesLeadCallsUI.test.js` (4, real browser, New York time zone, light and dark, phone, axe): connect and refuse, scopes, token never shown, mail format, lost answers, free times, three people on one time, move, cancel, cut-off booking, reminders, STOP, roles.
 - Found and fixed: the confirm button bug above (seen by the browser test); mail subjects in Tamil made lines longer than mail allows.

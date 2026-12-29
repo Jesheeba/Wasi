@@ -1202,3 +1202,10 @@ Account support@sirahdigital.in, your phone 9092766740.
 6. Signup: type a business name (the sample chat shows it), continue, pick each plan (the bill changes). Stop before paying.
 7. Developers: press Send in the sample, type "webhook" in the find box, copy a code block.
 8. Blog, one post, Templates, Privacy, Terms: read on a phone; the contents row follows you.
+
+## 106. GIF header templates (after deploy, no migration)
+Status: PENDING. The sending format was already confirmed live on 2026-12-29; this checks the finished feature.
+1. Demo account (Marketing Messages is on): Templates > Create Template > Marketing > Header "GIF", choose an MP4 under 3.5 MB. The preview plays by itself. Submit; Meta approves it.
+2. Send it from the chat to 9092766740: the GIF plays by itself.
+3. Choose category Utility: "GIF" cannot be chosen and the reason is shown.
+4. With a client whose Marketing Messages switch is off: "GIF" cannot be chosen and the reason is shown.

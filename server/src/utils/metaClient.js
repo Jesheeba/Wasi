@@ -678,7 +678,7 @@ function extractAuthenticationCode(params) {
 // isn't onboarded. message_activity_sharing is the client's own choice
 // (Settings > WhatsApp, default false), always sent so Meta's business-level
 // default (share) never applies silently.
-async function sendTemplateMessage(phoneNumberId, accessToken, toPhone, { name, language = 'en_US', components = [], route, activitySharing = false } = {}) {
+async function sendTemplateMessage(phoneNumberId, accessToken, toPhone, { name, language = 'en_US', components = [], route, activitySharing = false, productPolicy = 'CLOUD_API_FALLBACK' } = {}) {
   const mm = route === 'mm_api';
   const data = await graphFetch(`/${phoneNumberId}/${mm ? 'marketing_messages' : 'messages'}`, {
     method: 'POST',
@@ -689,7 +689,7 @@ async function sendTemplateMessage(phoneNumberId, accessToken, toPhone, { name, 
       ...recipientFields(toPhone),
       type: 'template',
       template: { name, language: { code: language }, components },
-      ...(mm ? { product_policy: 'CLOUD_API_FALLBACK', message_activity_sharing: activitySharing === true } : {}),
+      ...(mm ? { product_policy: productPolicy, message_activity_sharing: activitySharing === true } : {}),
     },
   });
   return data.messages?.[0]?.id;
@@ -753,7 +753,7 @@ function buildUtilityMarketingPayload({ name, category, language = 'en_US', body
         };
       }
       components.push(headerComponent);
-    } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(header.type)) {
+    } else if (['IMAGE', 'VIDEO', 'GIF', 'DOCUMENT'].includes(header.type)) {
       // `handle` is resolved by routes/templates.js via
       // metaClient.createUploadSession/uploadFileBytes BEFORE this is ever
       // called - Meta requires the Resumable Upload API's one-time handle
@@ -912,6 +912,9 @@ function buildAuthenticationPayload({ name, language = 'en_US', codeExpirationMi
   return { name, category: 'AUTHENTICATION', language, components };
 }
 
+// GIF headers belong to the Marketing Messages API, so they use its Graph version.
+const templateGraphVersion = (t) => (t.header?.type === 'GIF' ? MM_GRAPH_VERSION : undefined);
+
 // Submits a message template to Meta for approval. Approval status arrives
 // asynchronously via the `message_template_status_update` webhook field
 // (already handled in metaWebhook.js) - this call just registers it.
@@ -920,6 +923,7 @@ async function createMessageTemplate(wabaId, accessToken, templateData) {
   const data = await graphFetch(`/${wabaId}/message_templates`, {
     method: 'POST',
     accessToken,
+    version: templateGraphVersion(templateData),
     body: payload,
   });
   return data; // { id, status, category }
@@ -1016,6 +1020,7 @@ async function updateMessageTemplate(templateId, accessToken, templateData) {
   const data = await graphFetch(`/${templateId}`, {
     method: 'POST',
     accessToken,
+    version: templateGraphVersion(templateData),
     body: editPayload,
   });
   return data;

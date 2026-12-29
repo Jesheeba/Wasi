@@ -518,7 +518,7 @@ const messageTemplateCreateSchema = z.object({
   // replaced (an auto-derived-from-the-name guess, never author-supplied).
   bodyParamExamples: z.record(z.string()).optional(),
   header: z.object({
-    type: z.enum(['NONE', 'TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT']),
+    type: z.enum(['NONE', 'TEXT', 'IMAGE', 'VIDEO', 'GIF', 'DOCUMENT']),
     text: z.string().max(60).optional(),
   }).optional(),
   footer: z.string().max(60).optional(),
@@ -675,7 +675,7 @@ const messageTemplateUpdateSchema = z.object({
   body: z.string().min(1).max(1024).optional(),
   bodyParamExamples: z.record(z.string()).optional(),
   header: z.object({
-    type: z.enum(['NONE', 'TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT']),
+    type: z.enum(['NONE', 'TEXT', 'IMAGE', 'VIDEO', 'GIF', 'DOCUMENT']),
     text: z.string().max(60).optional(),
   }).optional(),
   footer: z.string().max(60).optional(),

@@ -26,7 +26,7 @@ const templateMediaCacheRepo = require('../repositories/templateMediaCacheRepo')
 // download against Meta actually deleting the media.
 const REFRESH_THRESHOLD_MS = 25 * 24 * 60 * 60 * 1000;
 
-const MEDIA_HEADER_TYPES = new Set(['IMAGE', 'VIDEO', 'DOCUMENT']);
+const MEDIA_HEADER_TYPES = new Set(['IMAGE', 'VIDEO', 'GIF', 'DOCUMENT']);
 function isMediaHeaderType(headerType) {
   return MEDIA_HEADER_TYPES.has(headerType);
 }
@@ -38,8 +38,22 @@ function isMediaHeaderType(headerType) {
 const MEDIA_HEADER_LIMITS = {
   IMAGE: { maxBytes: 5 * 1024 * 1024, mimeTypes: { 'image/jpeg': 'image/jpeg', 'image/jpg': 'image/jpeg', 'image/png': 'image/png' } },
   VIDEO: { maxBytes: 16 * 1024 * 1024, mimeTypes: { 'video/mp4': 'video/mp4' } },
+  // Meta's "gif" is an MP4 of at most 3.5MB; it shows a larger one as a video.
+  GIF: { maxBytes: 3_500_000, maxMb: 3.5, mimeTypes: { 'video/mp4': 'video/mp4' } },
   DOCUMENT: { maxBytes: 100 * 1024 * 1024, mimeTypes: { 'application/pdf': 'application/pdf' } },
 };
+
+const limitMb = (limits) => limits.maxMb || Math.round(limits.maxBytes / (1024 * 1024));
+
+// GIF headers work only through Meta's Marketing Messages API
+// (build-docs/features/gif-templates.md): Marketing templates, on a number
+// with that switch on. Returns why this one can't be used, or null.
+function gifProblem(headerType, category, waba) {
+  if (headerType !== 'GIF') return null;
+  if (category !== 'Marketing') return 'GIF headers work only on Marketing templates. Use a video or image header instead.';
+  if (!waba?.mm_api_enabled) return 'GIF headers need Marketing Messages, which is not switched on for this account. Ask the Wasi team to switch it on, or use a video header.';
+  return null;
+}
 
 // Distinct from a Meta rejection (MessagingError 'send_failed') - this
 // means the send never reached Meta at all because there was no valid media
@@ -59,7 +73,7 @@ function checkHeaderFile(headerType, file) {
     return { error: 'Unsupported file type', detail: `${headerType} headers accept: ${Object.keys(limits.mimeTypes).join(', ')}.` };
   }
   if (file.size > limits.maxBytes) {
-    return { error: 'File too large', detail: `${headerType} headers are limited to ${Math.round(limits.maxBytes / (1024 * 1024))}MB.` };
+    return { error: 'File too large', detail: `${headerType} headers are limited to ${limitMb(limits)}MB.` };
   }
   return { mimeType };
 }
@@ -96,7 +110,7 @@ async function fetchPublicMediaFile(mediaUrl, headerType, label = 'headerMediaUr
   const parsed = await assertPublicHttpsUrl(mediaUrl, label);
   const limits = MEDIA_HEADER_LIMITS[headerType];
   const tooLarge = () => new MediaResolutionError(
-    `${label}'s file is too large for ${headerType.toLowerCase()} ${label === 'headerMediaUrl' ? 'headers' : 'messages'} (limit ${Math.round(limits.maxBytes / (1024 * 1024))}MB).`
+    `${label}'s file is too large for ${headerType.toLowerCase()} ${label === 'headerMediaUrl' ? 'headers' : 'messages'} (limit ${limitMb(limits)}MB).`
   );
 
   let res;
@@ -355,6 +369,8 @@ function buildMediaHeaderComponent(headerType, mediaId, filename) {
 }
 
 module.exports = {
+  gifProblem,
+  limitMb,
   isMediaHeaderType,
   resolveMediaId,
   resolveCarouselMediaIds,

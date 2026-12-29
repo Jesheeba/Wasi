@@ -4,6 +4,13 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Built 2026-12-29 - GIF header templates (approved 2026-12-29)
+- Goal: Marketing templates that open with a GIF, from the CRM, campaigns, flows and the Hub API.
+- Limits set by Meta: Marketing Messages API only, Marketing category only, MP4 up to 3.5 MB.
+- Respects: Marketing Messages stays a per-client admin switch, off by default (2026-11-26).
+- Out of scope: `.gif` conversion, GIFs in chat replies, carousel cards, the n8n node's header list. No migration.
+- Design doc and live test result: [gif-templates](features/gif-templates.md).
+
 ## In progress - Sales leads, demo calls and follow-ups in Admin (approved 2026-12-26; all 6 steps built 2026-12-28)
 - Goal: track businesses that may buy Wasi, book demo calls, and follow up automatically. For the Wasi team.
 - Out of scope: clients' own leads (Lead Ads), NUSI's leads, a refund or trial offer.

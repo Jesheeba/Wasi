@@ -15,6 +15,8 @@ const { describeMessageFailure } = require('../utils/metaMessageErrorMessages');
 const { toCsv } = require('../utils/csvExport');
 const { getMessagingLimitStatus } = require('../services/messagingLimitService');
 const { isTemplateSendable } = require('../services/messagingService');
+const { gifProblem } = require('../services/mediaHeaderService');
+const wabasRepo = require('../repositories/wabasRepo');
 
 const router = Router();
 
@@ -105,6 +107,11 @@ router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) 
     return res.status(400).json({
       error: `Template "${template.name}" is ${template.status}, not approved by Meta yet. Only approved templates can be broadcast - if Meta has approved it since, click Sync on the Templates page.`,
     });
+  }
+
+  if (template?.header_type === 'GIF') {
+    const gifIssue = gifProblem('GIF', template.category, await wabasRepo.findByClientId(req.clientId));
+    if (gifIssue) return res.status(400).json({ error: gifIssue, code: 'gif_not_available' });
   }
 
   if (template) {

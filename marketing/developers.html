@@ -497,7 +497,7 @@ X-RateLimit-Reset: 41</code></pre>
               <tr><td><code>language</code></td><td>string</td><td>Default <code>en_US</code>.</td></tr>
               <tr><td><code>body</code></td><td>string</td><td>Up to 1024 characters. Variables are named: <code>Hi {{customer_name}}, your order {{order_id}} has shipped.</code> Numbered variables (<code>{{1}}</code>) are not accepted for new templates. A variable cannot be the very first or very last thing in the body.</td></tr>
               <tr><td><code>bodyParamExamples</code></td><td>object</td><td>A sample value for every variable, which Meta requires for review: <code>{ "customer_name": "Priya", "order_id": "4821" }</code>.</td></tr>
-              <tr><td><code>header</code></td><td>object</td><td><code>{ "type": "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT", "text": "..." }</code>. Text max 60 characters.</td></tr>
+              <tr><td><code>header</code></td><td>object</td><td><code>{ "type": "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "GIF" | "DOCUMENT", "text": "..." }</code>. Text max 60 characters. <code>GIF</code> is a short MP4 of up to 3.5 MB that plays by itself; Marketing templates only, on accounts with Marketing Messages switched on.</td></tr>
               <tr><td><code>footer</code></td><td>string</td><td>Max 60 characters.</td></tr>
               <tr><td><code>buttons</code></td><td>array</td><td>Up to 10 of <code>{ "type": "QUICK_REPLY" | "URL" | "PHONE_NUMBER", "text": "...", "url": "...", "phone_number": "..." }</code>. Button text max 25 characters. Links to whatsapp.com or wa.me are blocked by Meta.</td></tr>
               <tr><td><code>codeExpirationMinutes</code>, <code>addSecurityDisclaimer</code></td><td>integer, boolean</td><td>Authentication templates only (max 90 minutes). Meta writes the body of an Authentication template itself, so <code>body</code>, <code>header</code>, <code>footer</code> and <code>buttons</code> are not allowed for that category.</td></tr>
@@ -884,6 +884,7 @@ http_response_code(200);</code></pre>
               <tr><td>409</td><td><code>idempotency_key_in_progress</code></td><td>A request with this <code>Idempotency-Key</code> is still running. Retry in a few seconds.</td></tr>
               <tr><td>409</td><td><code>session_window_closed</code></td><td>More than 24 hours since the customer last wrote. Send a template instead.</td></tr>
               <tr><td>409</td><td><code>template_not_approved</code></td><td>Wait for Meta's approval, or use an approved template.</td></tr>
+              <tr><td>409</td><td><code>gif_not_available</code></td><td>GIF headers need a Marketing template and an account with Marketing Messages switched on. Contact Wasi support to switch it on, or use a video header.</td></tr>
               <tr><td>409</td><td><code>consent_required</code></td><td>Marketing template to a contact with no recorded opt-in. Record the opt-in, or confirm consent collection in Settings &gt; Marketing consent.</td></tr>
               <tr><td>409</td><td><code>statement_outdated</code></td><td>The marketing consent wording changed. Show the current text from <code>GET /api/v1/account</code> and ask again.</td></tr>
               <tr><td>409</td><td><code>contact_opted_out</code></td><td>The contact opted out. Do not retry.</td></tr>

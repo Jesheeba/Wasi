@@ -194,7 +194,7 @@ router.post('/', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHand
     if (isMediaHeader) {
       const limits = MEDIA_HEADER_LIMITS[data.header.type];
       if (!headerFile) {
-        return res.status(400).json({ error: 'Missing header media', detail: `An ${data.header.type.toLowerCase()} file is required for this header type.` });
+        return res.status(400).json({ error: 'Missing header media', detail: `Choose the ${data.header.type.toLowerCase()} file for this header.` });
       }
       const mimeType = limits.mimeTypes[headerFile.mimetype];
       if (!mimeType) {
@@ -206,7 +206,7 @@ router.post('/', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHand
       if (headerFile.size > limits.maxBytes) {
         return res.status(400).json({
           error: 'File too large',
-          detail: `${data.header.type} headers are limited to ${Math.round(limits.maxBytes / (1024 * 1024))}MB.`,
+          detail: `${data.header.type} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
         });
       }
     }
@@ -230,7 +230,7 @@ router.post('/', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHand
         if (cardFiles[i].size > limits.maxBytes) {
           return res.status(400).json({
             error: 'File too large',
-            detail: `Card ${i + 1}: ${data.cards[i].headerType} headers are limited to ${Math.round(limits.maxBytes / (1024 * 1024))}MB.`,
+            detail: `Card ${i + 1}: ${data.cards[i].headerType} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
           });
         }
       }
@@ -247,6 +247,9 @@ router.post('/', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHand
         : 'An image, video, or document header needs to be uploaded to your connected WhatsApp number - connect WhatsApp before creating this template.',
     });
   }
+
+  const gifIssue = mediaHeaderService.gifProblem(data.header?.type, data.category, waba);
+  if (gifIssue) return res.status(400).json({ error: gifIssue, code: 'gif_not_available' });
 
   let metaTemplateId = null;
   let metaStatus = null; // Meta's review status in its create response (often APPROVED at once)
@@ -437,7 +440,7 @@ router.post('/:id/header-media', requireRole('Admin', 'Manager'), uploadHeaderMe
   } else {
     if (!mediaHeaderService.isMediaHeaderType(template.header_type)) {
       return res.status(400).json({
-        error: `"${template.name}" does not have a media header - only IMAGE/VIDEO/DOCUMENT header templates accept uploaded media.`,
+        error: `"${template.name}" does not have a media header - only IMAGE/VIDEO/GIF/DOCUMENT header templates accept uploaded media.`,
       });
     }
     headerTypeForLimits = template.header_type;
@@ -457,7 +460,7 @@ router.post('/:id/header-media', requireRole('Admin', 'Manager'), uploadHeaderMe
   if (req.file.size > limits.maxBytes) {
     return res.status(400).json({
       error: 'File too large',
-      detail: `${headerTypeForLimits} headers are limited to ${Math.round(limits.maxBytes / (1024 * 1024))}MB.`,
+      detail: `${headerTypeForLimits} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
     });
   }
 
@@ -604,7 +607,7 @@ router.put('/:id', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHa
       if (!headerFile) {
         return res.status(400).json({
           error: 'Missing header media',
-          detail: `An ${data.header.type.toLowerCase()} file is required to save this template - Meta's edit endpoint needs a fresh upload every time, even if the picture isn't changing.`,
+          detail: `The ${data.header.type.toLowerCase()} file is required to save this template - Meta's edit endpoint needs a fresh upload every time, even if the picture isn't changing.`,
         });
       }
       const mimeType = limits.mimeTypes[headerFile.mimetype];
@@ -617,7 +620,7 @@ router.put('/:id', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHa
       if (headerFile.size > limits.maxBytes) {
         return res.status(400).json({
           error: 'File too large',
-          detail: `${data.header.type} headers are limited to ${Math.round(limits.maxBytes / (1024 * 1024))}MB.`,
+          detail: `${data.header.type} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
         });
       }
     }
@@ -639,6 +642,8 @@ router.put('/:id', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHa
         detail: 'This template is live on Meta, but WhatsApp isn\'t connected right now - reconnect before editing.',
       });
     }
+    const gifIssue = mediaHeaderService.gifProblem(data.header?.type, template.category, waba);
+    if (gifIssue) return res.status(400).json({ error: gifIssue, code: 'gif_not_available' });
 
     let accessToken;
     try {

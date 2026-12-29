@@ -61,13 +61,13 @@ curl -X POST https://<wasi-host>/api/v1/messages \
 
 - `type: "template"` — required outside the 24-hour customer-service
   window. Requires an **approved** template (see below).
-- `headerMediaUrl` (only for a template whose header is IMAGE/VIDEO/DOCUMENT)
+- `headerMediaUrl` (only for a template whose header is IMAGE/VIDEO/GIF/DOCUMENT)
   — a public `https://` URL to *your* file for this one send (e.g. an
   invoice PDF you generated for this order). Wasi fetches it, uploads it to
   Meta, and sends with the resulting media id — no need to upload anything
   through the Wasi UI first. The URL must be reachable by Wasi's server
   without auth, and must match the header type's limits: JPEG/PNG up to 5MB
-  for IMAGE, MP4 up to 16MB for VIDEO, PDF up to 100MB for DOCUMENT. Omit it
+  for IMAGE, MP4 up to 16MB for VIDEO, MP4 up to 3.5MB for GIF, PDF up to 100MB for DOCUMENT. Omit it
   to use the template's default approval-time sample instead.
 
 ```bash
@@ -112,6 +112,11 @@ curl -X POST https://<wasi-host>/api/v1/messages \
   status with Meta once before refusing, in case its copy is stale. An
   approved template that you edited stays sendable while Meta re-reviews it
   (Meta keeps sending the old approved version).
+- **GIF headers** (`header.type: "GIF"`) are a short MP4 that plays by itself.
+  Meta allows them only on Marketing templates sent through its Marketing
+  Messages API, so creating, editing or sending one on an account without that
+  switch, or after Meta moved it to another category, is refused with
+  `gif_not_available` (409); nothing is sent to Meta.
 - `to` (and `phone` on `/api/v1/contacts/consent`) must be a phone number
   **with country code**, e.g. `919876543210`. Spaces, dashes, brackets, a
   leading `+` and invisible characters are removed; what's left must be
@@ -246,7 +251,7 @@ change that has not happened yet, `upcoming_category` /
 above (opted-in contacts, or any not-opted-out contact once the business
 has confirmed it collects opt-in).
 
-Limits: IMAGE JPEG/PNG up to 5MB, VIDEO MP4 up to 16MB, DOCUMENT PDF up to
+Limits: IMAGE JPEG/PNG up to 5MB, VIDEO MP4 up to 16MB, GIF MP4 up to 3.5MB, DOCUMENT PDF up to
 100MB. Error codes: `header_media_required`, `invalid_header_media`,
 `unexpected_header_media`, `invalid_upload`, `whatsapp_not_connected`
 (409), `template_name_taken` (409, same name + language already exists),

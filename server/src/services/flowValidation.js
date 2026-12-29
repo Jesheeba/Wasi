@@ -19,6 +19,8 @@ const { checkHttpConfig } = require('../utils/flowHttp');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
 const { unknownVariables, variablesIn, keyOf, BUILT_IN } = require('../utils/renderVariables');
+const wabasRepo = require('../repositories/wabasRepo');
+const { gifProblem } = require('./mediaHeaderService');
 const { unmappedParams } = require('../utils/templateParamMapping');
 
 // Every text a step sends or saves that can hold {{variables}} (fix plan A4). Button names
@@ -281,6 +283,10 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
       const template = await messageTemplatesRepo.findByNameAndClient(db, clientId, templateName);
       if (!template) return push('template_not_found', `${label} "${templateName}" no longer exists.`);
       if (template.status !== 'approved') push('template_not_approved', `${label} "${templateName}" is ${template.status}, not approved - Meta will reject sends using it.`);
+      if (template.header_type === 'GIF') {
+        const gifIssue = gifProblem('GIF', template.category, await wabasRepo.findByClientId(clientId));
+        if (gifIssue) push('gif_not_available', gifIssue);
+      }
       // Also after the template is edited to add a variable (A4).
       const missing = unmappedParams(template, config.paramMappings);
       if (missing.length) push('template_param_unmapped', `Choose a value for {{${missing.join('}}, {{')}}} in template "${templateName}".`);

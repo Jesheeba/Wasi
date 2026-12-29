@@ -212,6 +212,8 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   // After the WABA lookup because the live re-check needs the token; still
   // before any message row or Meta send.
   if (type === 'template') template = await assertTemplateSendable(db, template, accessToken);
+  const gifIssue = type === 'template' && mediaHeaderService.gifProblem(template?.header_type, template?.category, waba);
+  if (gifIssue) throw new MessagingError(gifIssue, 'gif_not_available');
   const toPhone = chat.phone;
   const displayBody = type === 'template' ? `[template: ${templateName}]` : type === 'flow' ? `[form: ${flow.name}] ${body}`
     : type === 'product' ? `[products: ${product.summary}] ${body || ''}`.trim()
@@ -411,6 +413,8 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
       args: [toPhone, {
         name: templateName, language: template?.language || templateLanguage, components: finalComponents,
         ...(route ? { route, activitySharing: waba.mm_activity_sharing === true } : {}),
+        // Cloud API can't send a GIF, so Meta must not fall back to it.
+        ...(template?.header_type === 'GIF' ? { productPolicy: 'STRICT' } : {}),
       }],
     };
   }

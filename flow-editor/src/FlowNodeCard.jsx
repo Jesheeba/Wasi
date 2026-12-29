@@ -3,7 +3,7 @@ import { Handle, Position } from '@xyflow/react';
 import { CONDITION_COLORS, FLOW_EDGE_TYPE_LABELS, NODE_TYPE_LABELS, CONDITION_SUBJECTS, CONDITION_OPS, OPT_IN_STATUSES, WEEKDAYS } from './constants.js';
 import { api } from './api.js';
 
-const MEDIA_HEADER_TYPES = ['IMAGE', 'VIDEO', 'DOCUMENT'];
+const MEDIA_HEADER_TYPES = ['IMAGE', 'VIDEO', 'GIF', 'DOCUMENT'];
 
 // Lets this node point at a specific uploaded media asset (see
 // routes/templates.js's POST /:id/header-media) instead of always sending

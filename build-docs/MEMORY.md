@@ -1,4 +1,10 @@
 # Project memory
+## 2026-12-29 - GIF templates (owner approved)
+- Built only after a live test: the message was delivered to 9092766740 and the owner saw it play by itself.
+- Send parameter is `{"type":"gif","gif":{"id"}}` (not in Meta's pages). Template created and sent on Graph v24.0, so GIF create/edit uses the Marketing Messages version, not the app default.
+- Only clients with the Marketing Messages switch on can create one; MP4 only, no `.gif` conversion.
+- Limit is 3,500,000 bytes, the smaller reading of Meta's "3.5MB": a larger file silently shows as a video.
+
 ## 2026-12-26 - Google Sheets
 - Only Google's `drive.file` permission, and Wasi makes the sheet itself. The wider `spreadsheets` permission needs a longer Google review, and a shared "robot" email would let one client write into another's sheet.
 - Google's return page only passes the code on; the logged-in page finishes, and the state must belong to that account.
