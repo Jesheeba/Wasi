@@ -442,7 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
     appShell.style.display = 'none';
     suspendedView.style.display = 'none';
     apiOnlyView.style.display = 'none';
-    authView.style.display = 'flex';
+    authView.style.display = '';
     stopSendabilityBannerPolling();
     stopCallPolling();
     stopNeedsPersonPolling();
@@ -646,6 +646,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const suspendedView = document.getElementById('suspended-view');
   const apiOnlyView = document.getElementById('api-only-view');
   const loginForm = document.getElementById('login-form');
+  // The time of day in India, for the login page and Home.
+  function greetingNow() {
+    const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
+    return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  }
+  document.getElementById('login-greeting').textContent = greetingNow();
   const togglePwdBtn = document.getElementById('toggle-pwd-btn');
   const loginPwdInput = document.getElementById('login-password');
 
@@ -850,9 +856,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('page-help-tour').hidden = off; // the tour shows the WhatsApp pages
     document.getElementById('automation-tab-rules').hidden = off;
     document.getElementById('automation-tab-sequences').hidden = off;
-    document.getElementById('home-subtitle').textContent = off
-      ? 'What needs you now, and getting your Instagram set up.'
-      : 'What needs you now, and how your WhatsApp is doing.';
   }
 
   // actor - item 5.5: { type: 'owner'|'team_member', role, id }. Defaults to
@@ -1035,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const room = el.parentElement.clientWidth || 300; // 0 while the team login is shown
       google.accounts.id.renderButton(el, {
         theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(300, room),
+        size: 'large', text: 'continue_with', shape: 'rectangular', width: Math.min(300, room),
       });
     };
     document.getElementById('google-login').hidden = false; // before drawing: its width is measured
@@ -12355,7 +12358,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = document.createElement('div');
     t.className = 'stat-tile';
     const l = document.createElement('div'); l.className = 'stat-tile-label'; l.textContent = label;
-    const v = document.createElement('div'); v.className = `stat-tile-value${/d/.test(value) ? '' : ' is-text'}`; v.textContent = value;
+    const v = document.createElement('div'); v.className = `stat-tile-value${/\d/.test(value) ? '' : ' is-text'}`; v.textContent = value;
     const d = document.createElement('div'); d.className = `stat-delta ${change.dir}`; d.textContent = change.text;
     t.append(l, v, d);
     if (spark && spark.some((x) => x)) {
@@ -12486,6 +12489,19 @@ document.addEventListener('DOMContentLoaded', () => {
     row.append(i, t, b);
     return row;
   }
+  // One of the two big leaves: a count, what it counts, and the queue it opens.
+  function attentionLeaf(side, count, text, queue) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `now-leaf ${side}${count ? '' : ' is-zero'}`;
+    const number = document.createElement('b'); number.textContent = fmtN(count);
+    if (number.textContent.length > 3) number.className = 'is-long';
+    const label = document.createElement('span'); label.textContent = text;
+    const go = document.createElement('span'); go.className = 'now-go'; go.textContent = 'Open';
+    b.append(number, ' ', label, ' ', go);
+    b.addEventListener('click', () => openChatQueue(queue));
+    return b;
+  }
   function openChatQueue(queue) {
     switchView('chat');
     document.querySelector(`.queue-tab-btn[data-queue-filter="${queue}"]`)?.click();
@@ -12503,30 +12519,41 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!host) return;
     host.innerHTML = '';
     const open = state.chats.filter((c) => c.status !== 'resolved');
-    const unassigned = open.filter((c) => !c.assignedTeamMemberId).length;
-    const mine = state.actorId ? open.filter((c) => c.assignedTeamMemberId === state.actorId).length : 0;
+    // Each chat is counted once: one that needs a person is not also "waiting".
     const needsPerson = open.filter((c) => c.aiHandoverReason).length;
-    if (mine) host.append(attentionItem('user-check', `${ovPlural(mine, 'chat is', 'chats are')} assigned to you`, 'Open', () => openChatQueue('mine')));
-    if (unassigned) host.append(attentionItem('inbox', `${ovPlural(unassigned, 'chat is', 'chats are')} waiting for someone to pick up`, 'Open', () => openChatQueue('unassigned')));
-    if (needsPerson) host.append(attentionItem('hand', `${ovPlural(needsPerson, 'chat needs', 'chats need')} a person (the assistant handed over)`, 'Open', () => openChatQueue('needs-person'), 'warning'));
+    const waiting = open.filter((c) => !c.assignedTeamMemberId && !c.aiHandoverReason).length;
+    const mine = state.actorId ? open.filter((c) => c.assignedTeamMemberId === state.actorId).length : 0;
+    const list = document.createElement('div');
+    list.className = 'now-list';
     const today = daily && daily.series[daily.series.length - 1];
-    if (today && today.failed) host.append(attentionItem('alert-circle', `${ovPlural(today.failed, 'message', 'messages')} could not be delivered today`, 'See why', () => switchView('analytics'), 'danger'));
+    if (today && today.failed) list.append(attentionItem('alert-circle', `${ovPlural(today.failed, 'message', 'messages')} could not be delivered today`, 'See why', () => switchView('analytics'), 'danger'));
+    if (mine) list.append(attentionItem('user-check', `${ovPlural(mine, 'chat is', 'chats are')} assigned to you`, 'Open', () => openChatQueue('mine')));
     undeliveredCodes.slice(0, UNDELIVERED_SHOWN).forEach((c) => {
       const at = new Date(c.sent_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-      host.append(attentionItem('smartphone', `Login code to ${phoneLabel(c.phone)}${c.app_name ? ` from ${c.app_name}` : ''} at ${at} was not delivered. Their phone could not be reached in time.`, 'Open chat', () => openChatById(c.chat_id), 'warning'));
+      list.append(attentionItem('smartphone', `Login code to ${phoneLabel(c.phone)}${c.app_name ? ` from ${c.app_name}` : ''} at ${at} was not delivered. Their phone could not be reached in time.`, 'Open chat', () => openChatById(c.chat_id), 'warning'));
     });
     const moreCodes = undeliveredCodes.length - UNDELIVERED_SHOWN;
     if (moreCodes > 0) {
       const more = document.createElement('p');
       more.className = 'attention-text';
       more.textContent = `and ${ovPlural(moreCodes, 'more login code', 'more login codes')} not delivered in the last 24 hours`;
-      host.append(more);
+      list.append(more);
     }
-    if (googleSheetsStopped) host.append(attentionItem('sheet', 'New rows are not reaching your Google sheet. Connect Google again to continue.', 'Open', () => switchView('integrations'), 'warning'));
+    if (googleSheetsStopped) list.append(attentionItem('sheet', 'New rows are not reaching your Google sheet. Connect Google again to continue.', 'Open', () => switchView('integrations'), 'warning'));
+    if (waiting || needsPerson) {
+      const pair = document.createElement('div');
+      pair.className = 'now-pair';
+      pair.append(
+        attentionLeaf('is-left', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
+        attentionLeaf('is-right', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
+      );
+      host.append(pair);
+    }
+    if (list.children.length) host.append(list);
     if (!host.children.length) {
       const ok = document.createElement('div');
       ok.className = 'attention-empty';
-      ok.textContent = 'You’re all caught up. Nothing is waiting for you.';
+      ok.innerHTML = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
       host.append(ok);
     }
     refreshIcons();
@@ -12621,8 +12648,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function renderHome() {
     const name = state.actorType === 'team_member' ? (state.user && state.user.name) || '' : '';
-    const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
-    const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const greeting = greetingNow();
+    document.getElementById('home-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
     document.getElementById('home-greeting').textContent = name ? `${greeting}, ${name.split(' ')[0]}` : greeting;
     renderTourInvite();
     const codes = hasWhatsapp() ? loadUndeliveredCodes() : null;
@@ -12698,7 +12725,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const done = SETUP_STEPS.filter((s) => status[s.key]).length;
     if (done === SETUP_STEPS.length) { card.hidden = true; return; }
     document.getElementById('home-setup-progress').textContent = `${done} of ${SETUP_STEPS.length} done`;
-    document.getElementById('home-setup-bar').style.width = `${Math.round((done / SETUP_STEPS.length) * 100)}%`;
+    document.getElementById('home-setup-sprig').replaceChildren(...SETUP_STEPS.map((_, i) => {
+      const leaf = document.createElement('span');
+      if (i < done) leaf.className = 'is-done';
+      return leaf;
+    }));
     const list = document.getElementById('home-setup-list');
     list.replaceChildren();
     const next = SETUP_STEPS.find((s) => !status[s.key]);
@@ -12723,9 +12754,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       list.append(li);
     });
+    showAllSetupSteps(list.classList.contains('show-all'));
     card.hidden = false;
     refreshIcons();
   }
+  // Only the next step shows until the whole list is asked for.
+  function showAllSetupSteps(all) {
+    const btn = document.getElementById('home-setup-all');
+    const list = document.getElementById('home-setup-list');
+    list.classList.toggle('show-all', all);
+    btn.setAttribute('aria-expanded', String(all));
+    btn.textContent = all ? 'Show only the next step' : `See all ${list.children.length} steps`;
+  }
+  document.getElementById('home-setup-all')?.addEventListener('click', (e) => showAllSetupSteps(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
   document.getElementById('home-setup-dismiss')?.addEventListener('click', () => {
     setGuideOff('setup-hidden', true);
     document.getElementById('home-setup').hidden = true;

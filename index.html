@@ -67,6 +67,12 @@
     })();
   </script>
   <script>
+    /* The client app wears Calm where admin and the public site wear Signature
+       (build-docs/features/calm-theme.md). Kept out of the script above, which
+       every surface shares word for word. */
+    if (document.documentElement.dataset.brand === 'emerald') document.documentElement.dataset.brand = 'calm';
+  </script>
+  <script>
     /* A stored login resumes behind the loading screen, never the login page
        (build-docs/features/session-switch-and-loading.md). */
     try {
@@ -76,7 +82,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261226a" />
+  <link rel="stylesheet" href="index.css?v=20261230a" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -109,88 +115,89 @@
   </div>
 
   <!-- ================= AUTHENTICATION VIEW ================= -->
-  <div id="auth-view" class="auth-container">
-    <div class="auth-banner">
-      <div class="auth-banner-content">
-        <div class="logo-container">
-          <svg width="34" height="24" viewBox="0 0 40 28" fill="none" aria-hidden="true">
-            <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/>
-            <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/>
-          </svg>
-          <span class="wordmark">Wasi</span>
-        </div>
-        <svg width="280" height="220" viewBox="0 0 315 258" fill="none">
-          <path d="M159.883 48.6539L230.185 158.122C161.754 149.629 135.485 167.929 135.485 167.929L111.194 130.105C111.194 130.105 138.905 114.05 159.883 48.6532V48.6539Z" fill="#4AC959"></path>
-          <path d="M170.489 38.9504L243.484 152.611C245.594 155.897 244.629 160.264 241.329 162.364C238.029 164.464 233.642 163.504 231.532 160.218L158.537 46.5573C156.428 43.272 157.392 38.9052 160.692 36.8049C163.993 34.7046 168.379 35.6651 170.489 38.9504Z" fill="#43B751"></path>
-          <path d="M107.496 124.348L139.182 173.687C141.658 177.541 140.526 182.663 136.654 185.127L91.4518 213.896C87.5803 216.36 82.4355 215.233 79.9602 211.379L48.2741 162.04C45.7988 158.186 46.9306 153.064 50.8022 150.6L96.0047 121.832C99.8762 119.367 105.021 120.494 107.496 124.348Z" fill="#5CBA5B"></path>
-          <circle cx="194" cy="221" r="26" fill="#E1B6D5"/>
-          <path d="M205.444 224.446L194.094 233.502C191.513 235.561 187.687 233.732 187.687 230.44V212.328C187.687 209.035 191.513 207.206 194.094 209.265L205.444 218.321C207.414 219.892 207.414 222.875 205.444 224.446Z" fill="white"></path>
-        </svg>
-        <h2 class="auth-title">Welcome Back to Smart<br/>Conversations</h2>
-      </div>
+  <!-- One line drawing: the ground line is water, a stem rises from it and opens
+       into the form, and the two logo leaves crown it. login-meadow.js draws and
+       moves the plants (build-docs/features/calm-theme.md). -->
+  <div id="auth-view" class="login">
+    <div class="login-tools">
+      <button type="button" class="header-icon-btn" id="login-motion-btn" aria-label="Pause the moving plants" hidden>
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <button type="button" class="theme-icon-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+        <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </button>
     </div>
+    <div class="login-main">
+      <div class="login-frame">
+        <svg class="login-mark" viewBox="0 0 40 28" aria-hidden="true">
+          <path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/>
+          <path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/>
+        </svg>
+        <span class="wordmark">Wasi</span>
+        <h1 class="login-title" id="login-greeting">Welcome back</h1>
 
-    <div class="auth-card-container">
-      <!-- Owner login (unchanged) -->
-      <div class="auth-card" id="owner-login-card">
-        <h3 class="auth-title">Log In</h3>
-        <!-- "Continue with Google" (build-docs/features/google-login.md); shown only
-             when the server has GOOGLE_CLIENT_ID. Never creates an account here. -->
-        <div class="google-login" id="google-login" hidden>
-          <div id="google-login-button"></div>
-          <div class="auth-or-divider"><span>or</span></div>
-        </div>
-        <form id="login-form">
-          <div class="form-group">
-            <label class="form-label" for="login-email">Email</label>
-            <input type="email" id="login-email" class="form-input" placeholder="you@example.com" autocomplete="username" required />
+        <div id="owner-login-card">
+          <p class="login-sub">Log in to see what needs you today.</p>
+          <!-- "Continue with Google" (build-docs/features/google-login.md); shown only
+               when the server has GOOGLE_CLIENT_ID. Never creates an account here. -->
+          <div class="google-login" id="google-login" hidden>
+            <div id="google-login-button"></div>
+            <div class="auth-or-divider"><span>or</span></div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Password</label>
-            <div class="input-password-wrapper">
-              <input type="password" id="login-password" class="form-input" placeholder="Password" autocomplete="current-password" required />
-              <button type="button" id="toggle-pwd-btn" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password">
+          <form id="login-form">
+            <div class="form-group">
+              <label class="form-label" for="login-email">Email</label>
+              <input type="email" id="login-email" class="form-input" autocomplete="username" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="login-password">Password</label>
+              <div class="input-password-wrapper">
+                <input type="password" id="login-password" class="form-input" autocomplete="current-password" required />
+                <button type="button" id="toggle-pwd-btn" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password">
                 <i data-lucide="eye" aria-hidden="true"></i>
               </button>
+              </div>
             </div>
-          </div>
-          <div class="actions-end mb-5">
-            <a class="auth-link fs-caption" href="#" id="forgot-password-link">Forget Password ?</a>
-          </div>
-          <button type="submit" class="btn-primary">Login</button>
-          <div class="auth-foot">
-            New to Wasi? <a class="auth-link auth-link-brand" href="/marketing/signup.html">Signup</a>
-          </div>
-          <div class="text-center mt-3 fs-label">
-            <a class="auth-link" href="#" id="show-team-login-link">Log in as a team member</a>
-          </div>
-        </form>
-      </div>
+            <div class="login-forgot"><a class="login-link" href="#" id="forgot-password-link">Forgot password?</a></div>
+            <button type="submit" class="btn-primary">Log in</button>
+            <div class="login-links">
+              <div>New to Wasi? <a class="login-link" href="/marketing/signup.html">Sign up</a></div>
+              <a class="login-link" href="#" id="show-team-login-link">Log in as a team member</a>
+            </div>
+          </form>
+        </div>
 
-      <!-- Team-member login (PLAN.md item 1 / item 5.5) - POST /api/auth/team/login,
-           needs a tenantSlug alongside email+password since a team member's
-           email is only unique per client, not globally. -->
-      <div class="auth-card" id="team-login-card" style="display: none;">
-        <h3 class="auth-title">Team Member Login</h3>
-        <form id="team-login-form">
-          <div class="form-group">
-            <label class="form-label" for="team-login-tenant-slug">Organization ID</label>
-            <input type="text" id="team-login-tenant-slug" class="form-input" placeholder="your-company" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="team-login-email">Email</label>
-            <input type="email" id="team-login-email" class="form-input" placeholder="you@example.com" autocomplete="username" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="team-login-password">Password</label>
-            <input type="password" id="team-login-password" class="form-input" placeholder="Password" autocomplete="current-password" required />
-          </div>
-          <button type="submit" class="btn-primary">Login</button>
-          <div class="text-center mt-5 fs-label">
-            <a class="auth-link" href="#" id="show-owner-login-link">Back to owner login</a>
-          </div>
-        </form>
+        <!-- Team-member login (PLAN.md item 1 / item 5.5) - POST /api/auth/team/login,
+             needs a tenantSlug alongside email+password since a team member's
+             email is only unique per client, not globally. -->
+        <div id="team-login-card" style="display: none;">
+          <p class="login-sub">Log in as a team member.</p>
+          <form id="team-login-form">
+            <div class="form-group">
+              <label class="form-label" for="team-login-tenant-slug">Organization ID</label>
+              <input type="text" id="team-login-tenant-slug" class="form-input" placeholder="your-company" autocapitalize="none" spellcheck="false" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="team-login-email">Email</label>
+              <input type="email" id="team-login-email" class="form-input" autocomplete="username" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="team-login-password">Password</label>
+              <input type="password" id="team-login-password" class="form-input" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn-primary">Log in</button>
+            <div class="login-links"><a class="login-link" href="#" id="show-owner-login-link">Back to owner login</a></div>
+          </form>
+        </div>
       </div>
+      <div class="login-stem" aria-hidden="true"></div>
+    </div>
+    <div class="login-ground">
+      <svg class="meadow" id="login-meadow" viewBox="0 0 1440 560" aria-hidden="true"></svg>
+      <a href="/marketing/privacy.html">Privacy</a><a href="/marketing/terms.html">Terms</a><a href="mailto:support@sirahdigital.in">Help</a>
     </div>
   </div>
 
@@ -384,8 +391,8 @@
         <div id="view-home" class="view-container home-view view-pad">
           <div class="page-header">
             <div class="page-header-text">
+              <p class="page-subtitle" id="home-date"></p>
               <h1 class="page-title" id="home-greeting">Home</h1>
-              <p class="page-subtitle" id="home-subtitle">What needs you now, and how your WhatsApp is doing.</p>
             </div>
           </div>
           <!-- Tour invitation (phase 4): offered, never forced, until taken or declined. -->
@@ -408,25 +415,37 @@
             </div>
             <button type="button" class="btn-primary btn-auto" id="open-setup-assistant">Set me up</button>
           </section>
-          <section class="home-section setup-card" id="home-setup" aria-labelledby="home-setup-title" hidden>
-            <div class="setup-head">
-              <div>
-                <h2 class="section-title" id="home-setup-title">Get set up</h2>
+          <div class="home-section home-brief">
+            <section class="now-panel" aria-labelledby="home-attention-title">
+              <h2 class="section-title" id="home-attention-title">Needs you now</h2>
+              <div class="home-attention" id="home-attention"></div>
+            </section>
+            <div class="home-side">
+              <section class="home-setup" id="home-setup" aria-labelledby="home-setup-title" hidden>
+                <div class="setup-head">
+                  <h2 class="section-title" id="home-setup-title">Get set up</h2>
+                  <button type="button" class="btn-ghost btn-sm" id="home-setup-dismiss">Hide for now</button>
+                </div>
+                <div class="setup-sprig" id="home-setup-sprig" aria-hidden="true"></div>
                 <p class="setup-progress" id="home-setup-progress"></p>
-              </div>
-              <button type="button" class="btn-ghost btn-sm" id="home-setup-dismiss">Hide for now</button>
+                <ol class="setup-list" id="home-setup-list"></ol>
+                <button type="button" class="btn-ghost btn-sm" id="home-setup-all" aria-expanded="false" aria-controls="home-setup-list"></button>
+              </section>
+              <!-- Hidden inside the Android app itself (html.in-android-app). -->
+              <section class="app-card" id="home-app-card" aria-labelledby="home-app-title">
+                <i data-lucide="smartphone" aria-hidden="true"></i>
+                <div>
+                  <h2 class="app-card-title" id="home-app-title">Wasi on your phone</h2>
+                  <p>Answer chats from the Android app.</p>
+                  <a class="btn-secondary" href="https://play.google.com/store/apps/details?id=in.sirahdigital.wasi" target="_blank" rel="noopener">Get it on Google Play<span class="sr-only"> (opens in a new tab)</span></a>
+                </div>
+              </section>
             </div>
-            <div class="progress" aria-hidden="true"><span id="home-setup-bar"></span></div>
-            <ol class="setup-list" id="home-setup-list"></ol>
-          </section>
-          <section class="home-section" aria-labelledby="home-attention-title">
-            <h2 class="section-title" id="home-attention-title">Needs you now</h2>
-            <div class="home-attention" id="home-attention"></div>
-          </section>
+          </div>
           <section class="home-section" data-manage-only data-whatsapp-only aria-labelledby="home-overview-title">
-            <h2 class="section-title" id="home-overview-title">How your WhatsApp is doing</h2>
             <div class="overview" data-overview="home" aria-live="polite">
               <div class="overview-filter">
+                <h2 class="section-title" id="home-overview-title">How your WhatsApp is doing</h2>
                 <div class="segmented" role="group" aria-label="Period" data-overview-days="home">
                   <button type="button" data-days="7" aria-pressed="false">Last 7 days</button>
                   <button type="button" data-days="30" aria-pressed="true">Last 30 days</button>
@@ -451,19 +470,22 @@
               <div class="error-state" id="home-error" role="alert" hidden><div id="home-error-text">Couldn&rsquo;t load these numbers.</div><button type="button" class="btn-secondary btn-auto" data-overview-retry="home">Try again</button></div>
             </div>
           </section>
-          <section class="home-section" data-manage-only data-whatsapp-only aria-labelledby="home-costs-title">
-            <h2 class="section-title" id="home-costs-title">What your messages cost</h2>
-            <div class="stat-tiles" id="home-costs" aria-live="polite"></div>
-            <p class="form-hint" id="home-costs-note"></p>
-            <div class="row-gap mt-2" id="home-costs-links"></div>
-          </section>
           <div class="overview-grid home-section" data-manage-only data-whatsapp-only>
-            <section class="messaging-limit-card" id="home-limit-card" aria-label="WhatsApp daily sending limit" hidden></section>
-            <section class="chart-card" aria-labelledby="home-campaigns-title">
-              <div class="chart-card-head"><p class="chart-card-sub" id="home-campaigns-title">How did your recent campaigns do?</p><button type="button" class="btn-ghost btn-sm" data-goto-view="campaigns">All campaigns</button></div>
-              <div id="home-campaigns"></div>
+            <section aria-labelledby="home-costs-title">
+              <h2 class="section-title" id="home-costs-title">What your messages cost</h2>
+              <div class="stat-tiles" id="home-costs" aria-live="polite"></div>
+              <p class="form-hint" id="home-costs-note"></p>
+              <div class="row-gap mt-2" id="home-costs-links"></div>
             </section>
+            <section class="messaging-limit-card" id="home-limit-card" aria-label="WhatsApp daily sending limit" hidden></section>
           </div>
+          <section class="home-section" data-manage-only data-whatsapp-only aria-labelledby="home-campaigns-title">
+            <div class="home-section-head">
+              <h2 class="section-title" id="home-campaigns-title">Recent campaigns</h2>
+              <button type="button" class="btn-ghost btn-sm" data-goto-view="campaigns">All campaigns</button>
+            </div>
+            <div id="home-campaigns"></div>
+          </section>
         </div>
 
         <!-- 1. CHAT VIEW (3-Column Workspace) -->
@@ -4409,7 +4431,8 @@
   <script src="/igMatch.js"></script>
   <script src="/qrcode.js"></script>
   <script src="/ig-automations.js?v=20261229a"></script>
-  <script src="app.js?v=20261226a"></script>
+  <script src="/login-meadow.js?v=20261230a"></script>
+  <script src="app.js?v=20261230a"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

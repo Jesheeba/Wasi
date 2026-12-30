@@ -1,4 +1,11 @@
 # Project memory
+## 2026-12-30 - Calm theme (owner: "start to build")
+- Calm replaces Signature in the client app only. `index.html` swaps `emerald` for `calm` in its own small script, because the theme script above it must stay word for word the same as admin and the site. Going back = delete that script.
+- A chat that needs a person is counted once, under "need a person", not also under "waiting to be picked up". The Unassigned queue still lists both.
+- Google Play link: Home only, not login (owner). Hidden inside the Android app. Plain button, not Google's badge.
+- Login motion is slow on purpose (owner asked twice): one sway is about 22 s. It needs its pause button (WCAG 2.2.2).
+- MapAnything makes 3D from photos; it cannot animate a drawing, so it is not used.
+
 ## 2026-12-29 - Routes that free the database connection
 - `await` a function that calls `reacquireDb()` on its own line. In `fn(req.db, await check(req))` the old connection is passed on.
 

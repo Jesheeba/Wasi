@@ -4,6 +4,12 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Built 2026-12-30 - Calm theme: login, Home, app shell (approved 2026-12-30)
+- Goal: a premium, quieter look; Home opens with what needs a person.
+- Owner's pick: concept A "Calm" with the leaf panel from concept C. Out of scope: admin, public site, logic, API, DB.
+- Next (owner, 2026-12-30): doodles in the background. Not started; needs its own design.
+- Design doc, decisions: [calm-theme](features/calm-theme.md).
+
 ## Built 2026-12-29 - GIF header templates (approved 2026-12-29)
 - Goal: Marketing templates that open with a GIF, from the CRM, campaigns, flows and the Hub API.
 - Limits set by Meta: Marketing Messages API only, Marketing category only, MP4 up to 3.5 MB.

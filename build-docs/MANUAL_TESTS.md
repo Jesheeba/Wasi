@@ -53,7 +53,7 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
-## 110. Instagram live comments (migration 174 first, then deploy)
+## 111. Instagram live comments (migration 174 first, then deploy)
 Status: PENDING. Before: in the Meta App Dashboard > Webhooks > Instagram, tick `live_comments`. Use our own Instagram account and a second phone.
 1. Instagram > Automations > New automation > "Comments on my live video". Press "Turn it on" if it is shown. Word "price", write the message, Go live.
 2. Start a live on Instagram. From the second phone comment "price": the message arrives in its DMs within seconds. The automation page says "Live now: 1 sent".
@@ -1248,3 +1248,11 @@ Status: PENDING. The sending format was already confirmed live on 2026-12-29; th
 2. Send it from the chat to 9092766740: the GIF plays by itself.
 3. Choose category Utility: "GIF" cannot be chosen and the reason is shown.
 4. With a client whose Marketing Messages switch is off: "GIF" cannot be chosen and the reason is shown.
+
+## 110. Calm theme (after deploy, no migration)
+Status: PENDING.
+1. Open the app on your phone and computer, logged out: the plants sway slowly. Touch one: it leans away. Tap: a ripple. The pause button stops it.
+2. Log in with email, with Google and as a team member.
+3. Home: the two leaves match your chats; each opens its list. "Get it on Google Play" opens the Wasi listing.
+4. In the Android app: Home has no Google Play card.
+5. Open every page once in light and dark.
