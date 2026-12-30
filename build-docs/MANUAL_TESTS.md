@@ -1239,3 +1239,11 @@ Status: PENDING. The sending format was already confirmed live on 2026-12-29; th
 2. Send it from the chat to 9092766740: the GIF plays by itself.
 3. Choose category Utility: "GIF" cannot be chosen and the reason is shown.
 4. With a client whose Marketing Messages switch is off: "GIF" cannot be chosen and the reason is shown.
+
+## 110. Calm theme (after deploy, no migration)
+Status: PENDING.
+1. Open the app on your phone and computer, logged out: the plants sway slowly. Touch one: it leans away. Tap: a ripple. The pause button stops it.
+2. Log in with email, with Google and as a team member.
+3. Home: the two leaves match your chats; each opens its list. "Get it on Google Play" opens the Wasi listing.
+4. In the Android app: Home has no Google Play card.
+5. Open every page once in light and dark.

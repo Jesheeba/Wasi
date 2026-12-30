@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home - Wasi</title>
+<script>
+(function () { // before first paint, like the app's own head script
+  var t = new URLSearchParams(location.search).get('theme');
+  try { t = t || localStorage.getItem('wasi-theme'); } catch (e) {}
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Newsreader:opsz,wght@6..72,300..500&display=swap">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="leaf" viewBox="0 0 24 24" overflow="visible"><path vector-effect="non-scaling-stroke" transform="translate(1 23) rotate(69) scale(.9) translate(-12.5 -26)" d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12" /> <line x1="4" x2="20" y1="6" y2="6" /> <line x1="4" x2="20" y1="18" y2="18" /></symbol>
+<symbol id="i-life-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m4.93 4.93 4.24 4.24" /> <path d="m14.83 9.17 4.24-4.24" /> <path d="m14.83 14.83 4.24 4.24" /> <path d="m9.17 14.83-4.24 4.24" /> <circle cx="12" cy="12" r="4" /></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="i-message-square" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /> <circle cx="12" cy="13" r="3" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+<symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z" /> <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></symbol>
+<symbol id="i-panels-top-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 9h18" /> <path d="M9 21V9" /></symbol>
+<symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol>
+<symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol>
+<symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2" /> <line x1="2" x2="22" y1="10" y2="10" /></symbol>
+<symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /> <path d="M3 6h18" /> <path d="M16 10a4 4 0 0 1-8 0" /></symbol>
+<symbol id="i-chart-no-axes-column" viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10" /> <line x1="12" x2="12" y1="20" y2="4" /> <line x1="6" x2="6" y1="20" y2="14" /></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5" /> <path d="M9 8V2" /> <path d="M15 8V2" /> <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar">
+  <button type="button" class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <div class="logo"><svg viewBox="0 0 40 28" aria-hidden="true"><path class="a" d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path class="b" d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><svg class="wordmark" viewBox="0 -2 62 21" role="img" aria-label="Wasi"><path d="M24.7 1.2 20.3 18.0H15.3L12.6 6.9L9.8 18.0H4.9L0.6 1.2H5.0L7.4 13.4L10.4 1.2H14.9L17.8 13.4L20.3 1.2ZM31.8 4.4Q33.2 4.4 34.3 5.0Q35.4 5.6 36.0 6.5V4.6H40.1V18.0H36.0V16.1Q35.4 17.0 34.3 17.6Q33.2 18.2 31.8 18.2Q30.2 18.2 28.8 17.3Q27.5 16.5 26.7 14.9Q25.9 13.3 25.9 11.3Q25.9 9.2 26.7 7.7Q27.5 6.1 28.8 5.3Q30.2 4.4 31.8 4.4ZM33.0 8.0Q31.8 8.0 30.9 8.9Q30.1 9.7 30.1 11.3Q30.1 12.8 30.9 13.7Q31.8 14.6 33.0 14.6Q34.2 14.6 35.1 13.7Q36.0 12.8 36.0 11.3Q36.0 9.8 35.1 8.9Q34.2 8.0 33.0 8.0ZM42.3 13.6H46.4Q46.4 14.3 47.0 14.7Q47.6 15.2 48.4 15.2Q49.2 15.2 49.6 14.9Q50.0 14.6 50.0 14.1Q50.0 13.5 49.4 13.2Q48.8 13.0 47.5 12.6Q46.1 12.3 45.1 11.9Q44.1 11.5 43.4 10.7Q42.7 9.9 42.7 8.6Q42.7 7.4 43.4 6.5Q44.0 5.5 45.3 5.0Q46.5 4.4 48.2 4.4Q50.7 4.4 52.2 5.7Q53.6 6.9 53.8 9.0H50.0Q49.9 8.3 49.4 7.9Q48.9 7.5 48.1 7.5Q47.4 7.5 47.0 7.7Q46.6 8.0 46.6 8.5Q46.6 9.1 47.2 9.4Q47.8 9.6 49.1 9.9Q50.6 10.3 51.5 10.7Q52.5 11.1 53.2 11.9Q53.9 12.7 53.9 14.1Q53.9 15.3 53.2 16.2Q52.6 17.1 51.3 17.7Q50.1 18.2 48.5 18.2Q46.7 18.2 45.4 17.6Q44.0 17.0 43.2 15.9Q42.4 14.9 42.3 13.6ZM56.0 1.0Q56.0 0.0 56.7 -0.6Q57.4 -1.2 58.5 -1.2Q59.5 -1.2 60.2 -0.6Q60.9 0.0 60.9 1.0Q60.9 1.9 60.2 2.6Q59.5 3.2 58.5 3.2Q57.4 3.2 56.7 2.6Q56.0 1.9 56.0 1.0ZM60.5 4.6V18.0H56.4V4.6Z"/></svg></div>
+  <button type="button" class="icon-btn" aria-label="Help and support"><svg class="icon" aria-hidden="true"><use href="#i-life-buoy"/></svg></button>
+  <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark theme"><svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+</div>
+<div class="shell">
+<aside id="sidebar" class="sidebar">
+  <div class="sidebar-header"><div class="logo"><svg viewBox="0 0 40 28" aria-hidden="true"><path class="a" d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path class="b" d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><svg class="wordmark" viewBox="0 -2 62 21" role="img" aria-label="Wasi"><path d="M24.7 1.2 20.3 18.0H15.3L12.6 6.9L9.8 18.0H4.9L0.6 1.2H5.0L7.4 13.4L10.4 1.2H14.9L17.8 13.4L20.3 1.2ZM31.8 4.4Q33.2 4.4 34.3 5.0Q35.4 5.6 36.0 6.5V4.6H40.1V18.0H36.0V16.1Q35.4 17.0 34.3 17.6Q33.2 18.2 31.8 18.2Q30.2 18.2 28.8 17.3Q27.5 16.5 26.7 14.9Q25.9 13.3 25.9 11.3Q25.9 9.2 26.7 7.7Q27.5 6.1 28.8 5.3Q30.2 4.4 31.8 4.4ZM33.0 8.0Q31.8 8.0 30.9 8.9Q30.1 9.7 30.1 11.3Q30.1 12.8 30.9 13.7Q31.8 14.6 33.0 14.6Q34.2 14.6 35.1 13.7Q36.0 12.8 36.0 11.3Q36.0 9.8 35.1 8.9Q34.2 8.0 33.0 8.0ZM42.3 13.6H46.4Q46.4 14.3 47.0 14.7Q47.6 15.2 48.4 15.2Q49.2 15.2 49.6 14.9Q50.0 14.6 50.0 14.1Q50.0 13.5 49.4 13.2Q48.8 13.0 47.5 12.6Q46.1 12.3 45.1 11.9Q44.1 11.5 43.4 10.7Q42.7 9.9 42.7 8.6Q42.7 7.4 43.4 6.5Q44.0 5.5 45.3 5.0Q46.5 4.4 48.2 4.4Q50.7 4.4 52.2 5.7Q53.6 6.9 53.8 9.0H50.0Q49.9 8.3 49.4 7.9Q48.9 7.5 48.1 7.5Q47.4 7.5 47.0 7.7Q46.6 8.0 46.6 8.5Q46.6 9.1 47.2 9.4Q47.8 9.6 49.1 9.9Q50.6 10.3 51.5 10.7Q52.5 11.1 53.2 11.9Q53.9 12.7 53.9 14.1Q53.9 15.3 53.2 16.2Q52.6 17.1 51.3 17.7Q50.1 18.2 48.5 18.2Q46.7 18.2 45.4 17.6Q44.0 17.0 43.2 15.9Q42.4 14.9 42.3 13.6ZM56.0 1.0Q56.0 0.0 56.7 -0.6Q57.4 -1.2 58.5 -1.2Q59.5 -1.2 60.2 -0.6Q60.9 0.0 60.9 1.0Q60.9 1.9 60.2 2.6Q59.5 3.2 58.5 3.2Q57.4 3.2 56.7 2.6Q56.0 1.9 56.0 1.0ZM60.5 4.6V18.0H56.4V4.6Z"/></svg></div><div><button type="button" class="icon-btn" aria-label="Help and support"><svg class="icon" aria-hidden="true"><use href="#i-life-buoy"/></svg></button><button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark theme"><svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg></button></div></div>
+  <nav class="sidebar-nav" aria-label="Main navigation">
+    <a class="nav-item" href="#home" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-house"/></svg>Home<svg class="leaf is-full is-left" aria-hidden="true"><use href="#leaf"/></svg></a>
+    <div class="nav-group-label">Inbox</div>
+    <a class="nav-item" href="#chat"><svg class="icon" aria-hidden="true"><use href="#i-message-square"/></svg>Chat<span class="nav-count">3<span class="sr-only"> chats need a person</span></span></a>
+    <a class="nav-item" href="#instagram"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Instagram<span class="nav-soon">Locked</span></a>
+    <div class="nav-group-label">Audience</div>
+    <a class="nav-item" href="#contacts"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Contacts</a>
+    <div class="nav-group-label">Engage</div>
+    <a class="nav-item" href="#campaigns"><svg class="icon" aria-hidden="true"><use href="#i-megaphone"/></svg>Campaigns</a>
+    <a class="nav-item" href="#templates"><svg class="icon" aria-hidden="true"><use href="#i-panels-top-left"/></svg>Templates</a>
+    <a class="nav-item" href="#library"><svg class="icon" aria-hidden="true"><use href="#i-book-open"/></svg>Template Library</a>
+    <a class="nav-item" href="#automation"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg>Automation</a>
+    <a class="nav-item" href="#forms"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-list"/></svg>Forms</a>
+    <a class="nav-item" href="#ads"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Ads<span class="nav-soon">Soon</span></a>
+    <div class="nav-group-label">Business</div>
+    <a class="nav-item" href="#payments"><svg class="icon" aria-hidden="true"><use href="#i-credit-card"/></svg>Payments</a>
+    <a class="nav-item" href="#ecommerce"><svg class="icon" aria-hidden="true"><use href="#i-shopping-bag"/></svg>Ecommerce</a>
+    <a class="nav-item" href="#analytics"><svg class="icon" aria-hidden="true"><use href="#i-chart-no-axes-column"/></svg>Analytics</a>
+    <a class="nav-item" href="#support"><svg class="icon" aria-hidden="true"><use href="#i-life-buoy"/></svg>Support</a>
+    <a class="nav-item" href="#integrations"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg>Integrations</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <a class="nav-item" href="#settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Settings</a>
+    <a class="nav-item" href="#account"><span class="avatar" aria-hidden="true">P</span>Priya<span class="sr-only">, account menu: log out</span></a>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<main id="main" class="home" tabindex="-1">
+  <div class="row"><p class="date" id="date"></p><span class="sample-tag">Sample data</span></div>
+  <div class="greeting"><h1><span id="greeting">Good morning</span>, Priya</h1><button type="button" class="icon-btn" aria-label="Help with this page"><svg class="icon" aria-hidden="true"><use href="#i-circle-help"/></svg></button></div>
+
+  <div class="brief">
+    <section aria-labelledby="needs-title">
+      <div class="now">
+        <h2 id="needs-title">Needs you now</h2>
+        <div class="now-pair" data-busy>
+          <a class="now-leaf is-l" href="#chat"><b>7</b><span>chats waiting to be picked up</span><span class="go">Open</span></a>
+          <a class="now-leaf is-r" href="#chat"><b>3</b><span>chats need a person</span><span class="go">Open</span></a>
+        </div>
+        <ul class="now-list" data-busy>
+          <li class="is-alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.01"/></svg><p>6 messages could not be delivered today</p><a class="btn" href="#analytics">See why</a></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 11l2 2 4-4"/></svg><p>4 chats are assigned to you</p><a class="btn" href="#chat">Open<span class="sr-only"> your chats</span></a></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><p>Login code to 00000 12345 at 9:42 am was not delivered</p><a class="btn" href="#chat">Open<span class="sr-only"> this chat</span></a></li>
+        </ul>
+        <div class="now-clear" id="all-clear" hidden><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#1B7431"/></svg><p>You’re all caught up</p><span>Nothing is waiting for you.</span></div>
+      </div>
+    </section>
+
+    <div class="side">
+    <section class="setup" id="setup" aria-labelledby="setup-title">
+      <div class="setup-head"><h2 id="setup-title">Get set up</h2><button type="button" class="btn btn-ghost" id="setup-hide">Hide for now</button></div>
+      <svg class="setup-sprig" viewBox="0 0 296 34" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><line x1="0" y1="33" x2="296" y2="33"/>
+        <use class="leaf is-full" href="#leaf" x="6" y="9" width="24" height="24"/><use class="leaf is-full" href="#leaf" x="56" y="9" width="24" height="24"/><use class="leaf is-full" href="#leaf" x="106" y="9" width="24" height="24"/><use class="leaf" href="#leaf" x="156" y="9" width="24" height="24"/><use class="leaf" href="#leaf" x="206" y="9" width="24" height="24"/><use class="leaf" href="#leaf" x="256" y="9" width="24" height="24"/></svg>
+      <p class="setup-progress">3 of 6 done</p>
+      <div class="setup-next"><strong>Next: Confirm marketing consent</strong><p>Marketing messages only go to people who agreed to hear from you.</p><a class="btn btn-secondary" href="#consent">Review</a></div>
+      <details><summary>See all 6 steps</summary>
+        <ol class="setup-list">
+          <li class="is-done"><svg class="leaf is-full" aria-hidden="true"><use href="#leaf"/></svg><span><span class="sr-only">Done: </span>Connect your WhatsApp number</span></li>
+          <li class="is-done"><svg class="leaf is-full" aria-hidden="true"><use href="#leaf"/></svg><span><span class="sr-only">Done: </span>Get your first template approved</span></li>
+          <li class="is-done"><svg class="leaf is-full" aria-hidden="true"><use href="#leaf"/></svg><span><span class="sr-only">Done: </span>Add your contacts</span></li>
+          <li><svg class="leaf" aria-hidden="true"><use href="#leaf"/></svg><span><span class="sr-only">To do: </span>Confirm marketing consent</span><a href="#consent">Review<span class="sr-only"> marketing consent</span></a></li>
+          <li><svg class="leaf" aria-hidden="true"><use href="#leaf"/></svg><span><span class="sr-only">To do: </span>Send your first message</span><a href="#campaigns">New<span class="sr-only"> campaign</span></a></li>
+          <li><svg class="leaf" aria-hidden="true"><use href="#leaf"/></svg><span><span class="sr-only">To do: </span>Invite your team</span><a href="#team">Invite<span class="sr-only"> your team</span></a></li>
+        </ol>
+      </details>
+    </section>
+    <section class="app-card" aria-labelledby="app-title">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3"/></svg>
+      <div><h3 id="app-title">Wasi on your phone</h3><p>Answer chats from the Android app.</p>
+      <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=in.sirahdigital.wasi" target="_blank" rel="noopener">Get it on Google Play<span class="sr-only"> (opens in a new tab)</span></a></div>
+    </section>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="overview-title">
+    <div class="section-head"><h2 id="overview-title">How your WhatsApp is doing</h2>
+      <div class="periods" role="group" aria-label="Period"><button type="button" data-days="7" aria-pressed="false">Last 7 days</button><button type="button" data-days="30" aria-pressed="true">Last 30 days</button><button type="button" data-days="90" aria-pressed="false">Last 90 days</button></div>
+    </div>
+    <dl class="tiles" id="tiles" aria-live="polite"></dl>
+    <div class="charts">
+      <figure>
+        <h3>How many messages did you send?</h3>
+        <p class="answer" id="answer-sent"></p>
+        <div class="plot" id="plot" tabindex="0" role="slider" aria-label="Messages sent each day. Use the arrow keys to read each day." aria-valuemin="1"></div>
+        <figcaption class="note" style="margin-top:10px">Days in India time. The dashed end is today, so its number is still going up.</figcaption>
+        <details><summary>Show as a table</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Messages sent each day, table"><table><thead><tr><th scope="col">Day</th><th scope="col">Messages sent</th></tr></thead><tbody id="sent-table"></tbody></table></div></details>
+      </figure>
+      <figure>
+        <h3>Did your messages reach people?</h3>
+        <p class="answer" id="answer-journey"></p>
+        <ul class="journey" id="journey"></ul>
+        <p class="failed" id="failed"></p>
+      </figure>
+    </div>
+  </section>
+
+  <div class="pair">
+    <section class="section" aria-labelledby="costs-title">
+      <h2 id="costs-title">What your messages cost</h2>
+      <dl class="costs" id="costs"></dl>
+      <p class="note">WhatsApp charges are Meta’s own figures, billed by Meta to your WhatsApp account; the last day can still change. The AI cost is worked out from usage and billed by your AI provider to your own API key. Your Wasi plan is not included.</p>
+      <div class="links"><a href="#costs">WhatsApp cost details</a><a href="#ai">AI assistant activity</a></div>
+    </section>
+    <section class="section" aria-labelledby="limit-title">
+      <div class="row"><h2 id="limit-title">Daily sending limit</h2><span class="quality">Quality: High</span></div>
+      <p style="margin-top:14px"><span class="big">~1,836</span> <span class="note">of 2,000 people left today</span></p>
+      <div class="meter" role="meter" aria-label="Daily limit used" aria-valuemin="0" aria-valuemax="2000" aria-valuenow="164"><span style="width:8.2%"></span></div>
+      <p class="note">Meta limits how many people this number can message first in any 24 hours. Replies to customers who wrote to you in the last 24 hours don’t count. This is Wasi’s estimate, from messages sent through Wasi.</p>
+      <details><summary>How to raise the limit</summary><ol class="steps"><li>Complete Meta Business Verification.</li><li>Make sure your display name is approved in WhatsApp Manager.</li><li>Keep quality High: message only people who opted in.</li><li>Keep sending steadily. Meta raises the limit automatically; there is no request button.</li></ol></details>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="campaigns-title">
+    <div class="row"><h2 id="campaigns-title">Recent campaigns</h2><a class="btn btn-ghost" style="margin-right:-10px" href="#campaigns">All campaigns</a></div>
+    <ul class="campaigns" id="campaigns"></ul>
+  </section>
+</main>
+</div>
+<script>
+
+const $ = (s, r = document) => r.querySelector(s);
+const root = document.documentElement;
+document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
+  const label = () => document.querySelectorAll('[data-theme-toggle]').forEach((x) => x.setAttribute('aria-label', 'Switch to ' + (root.dataset.theme === 'dark' ? 'light' : 'dark') + ' theme'));
+  b.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('wasi-theme', root.dataset.theme); } catch (e) {}
+    label();
+  });
+  label();
+});
+const indiaHour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
+const greeting = indiaHour < 12 ? 'Good morning' : indiaHour < 17 ? 'Good afternoon' : 'Good evening';
+
+$('#greeting').textContent = greeting;
+$('#date').textContent = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
+
+// ---- Phone menu ----
+const side = $('#sidebar'), menuBtn = $('#menu-btn');
+function menu(open) {
+  side.classList.toggle('is-open', open); menuBtn.setAttribute('aria-expanded', open);
+  $('#main').inert = open; $('.topbar').inert = open;
+  if (open) requestAnimationFrame(() => side.querySelector('.nav-item').focus()); else menuBtn.focus();
+}
+menuBtn.addEventListener('click', () => menu(true));
+$('#scrim').addEventListener('click', () => menu(false));
+side.addEventListener('click', (e) => { if (e.target.closest('.nav-item') && side.classList.contains('is-open')) menu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && side.classList.contains('is-open')) menu(false); });
+matchMedia('(max-width: 900px)').addEventListener('change', (e) => { if (!e.matches && side.classList.contains('is-open')) menu(false); });
+$('#setup-hide').addEventListener('click', () => { $('#setup').hidden = true; $('#main').focus(); });
+if (new URLSearchParams(location.search).get('state') === 'clear') { document.querySelectorAll('[data-busy]').forEach(e => { e.hidden = true; }); $('#all-clear').hidden = false; document.querySelector('.nav-count').hidden = true; }
+
+// ---- Sample data (90 days, ends today; every total below is added up from it) ----
+const n = (x) => Math.round(x).toLocaleString('en-IN');
+const rupees = (x) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(x);
+const dayName = (ago) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(Date.now() - ago * 864e5);
+const CAMPAIGNS = [{ name: 'New batch starts in January', ago: 3, sent: 640, seen: 74 }, { name: 'Fee reminder, December', ago: 11, sent: 412, seen: 81 }, { name: 'Weekend open house', ago: 19, sent: 388, seen: 63 }];
+const extra = { 3: 640, 11: 412, 19: 388, 34: 460, 48: 350, 63: 520, 77: 290 };
+const SENT = Array.from({ length: 90 }, (_, i) => { const ago = 89 - i; return ago === 0 ? 164 : 96 + ((i * 37) % 53) - (i % 7 === 5 ? 52 : 0) + (extra[ago] || 0); });
+const PERIOD = {
+  7: { deliv: .967, seen: .71, recv: 512, contacts: 38, delta: ['18% more than the 7 days before', 'Was 96% before', 'Was 68% before', '9% more than the 7 days before', '12% fewer than the 7 days before'], cost: 612.4, ai: 21.35, replies: 118 },
+  30: { deliv: .962, seen: .69, recv: 2184, contacts: 164, delta: ['12% more than the 30 days before', 'Same as before', 'Was 66% before', '8% more than the 30 days before', '21% more than the 30 days before'], cost: 2486.75, ai: 92.1, replies: 506 },
+  90: { deliv: .958, seen: .67, recv: 6035, contacts: 421, delta: Array(5).fill('No earlier period to compare yet'), cost: 6918.2, ai: 214.6, replies: 1181 },
+};
+let days = 30, at = -1;
+const pct = (a, b) => Math.round(a / b * 100) + '%';
+
+function render() {
+  const p = PERIOD[days], v = SENT.slice(-days), sent = v.reduce((a, b) => a + b, 0), del = Math.round(sent * p.deliv), seen = Math.round(sent * p.seen);
+  document.querySelectorAll('[data-days]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.days) === days));
+  $('#tiles').innerHTML = [['Messages sent', n(sent)], ['Delivered ✓✓', pct(del, sent)], ['Seen (blue ticks)', pct(seen, sent)], ['Messages from customers', n(p.recv)], ['New contacts', n(p.contacts)]]
+    .map(([k, x], i) => '<div class="tile"><dt>' + k + '</dt><dd>' + x + '</dd><dd>' + p.delta[i] + '</dd></div>').join('');
+  const top = v.indexOf(Math.max(...v));
+  $('#answer-sent').textContent = 'You sent ' + n(sent) + ' messages. Your busiest day was ' + dayName(days - 1 - top) + '.';
+  $('#answer-journey').textContent = pct(del, sent) + ' were delivered, and ' + pct(seen, sent) + ' were seen.';
+  $('#journey').innerHTML = [['Sent', '', sent], ['Delivered ✓✓', 'Reached the customer’s phone', del], ['Seen (blue ticks)', 'Some people hide blue ticks, so this can be higher', seen]]
+    .map(([k, hint, x], i) => '<li><div class="row"><span>' + k + '</span><span class="num"><b>' + n(x) + '</b>' + (i ? ' · ' + pct(x, sent) : '') + '</span></div><div class="bar"><span style="width:' + x / sent * 100 + '%;background:var(--chart-ord-' + (i + 1) + ')"></span></div>' + (hint ? '<small>' + hint + '</small>' : '') + '</li>').join('');
+  $('#failed').innerHTML = '<b>' + n(sent - del) + '</b><span>could not be delivered. <a href="#analytics">See why</a></span>';
+  $('#costs').innerHTML = '<div><dt class="note">WhatsApp charges</dt><dd class="big">' + rupees(p.cost) + '</dd></div><div><dt class="note">AI cost (estimate)</dt><dd class="big">' + rupees(p.ai) + '</dd></div>';
+  $('#sent-table').innerHTML = v.map((x, i) => '<tr><td>' + (i === days - 1 ? 'Today so far' : dayName(days - 1 - i)) + '</td><td class="num">' + n(x) + '</td></tr>').reverse().join('');
+  at = days - 1; chart();
+}
+
+// ---- Line chart: zero baseline, one axis, dashed "so far" end ----
+const plot = $('#plot'), H = 216, B = 26, T = 22, G = 38;
+let X, Y, vals;
+function chart() {
+  vals = SENT.slice(-days);
+  const W = plot.clientWidth, max = Math.max(...vals), step = [50, 100, 200, 250, 500].find((s) => max / s <= 4), roof = Math.ceil(max / step) * step;
+  X = (i) => G + (W - G - 6) * i / (vals.length - 1); Y = (v) => T + (H - T - B) * (1 - v / roof);
+  let s = '';
+  for (let g = 0; g <= roof; g += step) s += '<line x1="' + G + '" x2="' + W + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="var(' + (g ? '--border' : '--border-strong') + ')"/><text x="0" y="' + (Y(g) + 4) + '">' + n(g) + '</text>';
+  const pts = vals.map((v, i) => X(i).toFixed(1) + ' ' + Y(v).toFixed(1)), last = pts.length - 1, top = vals.indexOf(max);
+  s += '<path d="M' + pts.join('L') + 'L' + X(last) + ' ' + Y(0) + 'L' + X(0) + ' ' + Y(0) + 'Z" fill="var(--chart-fill)"/>';
+  s += '<path d="M' + pts.slice(0, -1).join('L') + '" fill="none" stroke="var(--chart-1)" stroke-width="2" stroke-linejoin="round"/><path d="M' + pts[last - 1] + 'L' + pts[last] + '" fill="none" stroke="var(--chart-1)" stroke-width="2" stroke-dasharray="3 3"/>';
+  const tx = X(top), anchor = tx > W - 60 ? 'end' : tx < G + 50 ? 'start' : 'middle';
+  s += '<circle cx="' + tx + '" cy="' + Y(max) + '" r="4" fill="var(--chart-1)" stroke="var(--bg-app)" stroke-width="2"/><text class="peak" x="' + tx + '" y="' + (Y(max) - 10) + '" text-anchor="' + anchor + '">Busiest: ' + n(max) + '</text>';
+  const ticks = days === 7 ? [0, 2, 4] : [0, Math.round(last / 3), Math.round(last * 2 / 3)];
+  ticks.forEach((i) => { s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i ? 'middle' : 'start') + '">' + dayName(last - i) + '</text>'; });
+  s += '<text x="' + W + '" y="' + (H - 6) + '" text-anchor="end">Today</text><g id="cross"></g>';
+  plot.innerHTML = '<svg height="' + H + '" aria-hidden="true">' + s + '</svg><div class="tip" hidden></div>';
+  read(at, false);
+}
+function read(i, show = true) {
+  at = Math.max(0, Math.min(vals.length - 1, i));
+  const text = (at === vals.length - 1 ? 'Today so far' : dayName(vals.length - 1 - at)) + ': ' + n(vals[at]);
+  plot.setAttribute('aria-valuemax', vals.length); plot.setAttribute('aria-valuenow', at + 1); plot.setAttribute('aria-valuetext', text + ' messages');
+  const tip = plot.querySelector('.tip'), x = X(at), W = plot.clientWidth;
+  tip.hidden = !show; tip.textContent = text; tip.style.left = Math.max(62, Math.min(W - 62, x)) + 'px';
+  $('#cross').innerHTML = show ? '<line x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + Y(0) + '" stroke="var(--border-control)"/><circle cx="' + x + '" cy="' + Y(vals[at]) + '" r="4.5" fill="var(--chart-1)" stroke="var(--bg-app)" stroke-width="2"/>' : '';
+}
+plot.addEventListener('pointermove', (e) => { const w = plot.clientWidth; read(Math.round((e.clientX - plot.getBoundingClientRect().left - G) / (w - G - 6) * (vals.length - 1))); });
+plot.addEventListener('pointerleave', () => read(at, false));
+plot.addEventListener('focus', () => { if (plot.matches(':focus-visible')) read(at); });
+plot.addEventListener('blur', () => read(at, false));
+plot.addEventListener('keydown', (e) => {
+  const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: vals.length - 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); read(to); }
+});
+document.querySelector('.periods').addEventListener('click', (e) => { const b = e.target.closest('[data-days]'); if (b) { days = Number(b.dataset.days); render(); } });
+
+$('#campaigns').innerHTML = CAMPAIGNS.map((c) => '<li><span><a href="#campaign">' + c.name + '</a></span><span class="note num">' + dayName(c.ago) + ' · sent to ' + n(c.sent) + '</span><span class="bar" aria-hidden="true"><span style="width:' + c.seen + '%"></span></span><b>' + c.seen + '% saw it</b></li>').join('');
+let w = 0;
+new ResizeObserver(() => { if (plot.clientWidth !== w) { w = plot.clientWidth; chart(); } }).observe(plot);
+render();
+</script>
+</body>
+</html>

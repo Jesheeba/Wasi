@@ -1,3 +1,10 @@
+## feat(calm-theme): new look for login, Home and the whole client app (2026-12-30)
+- New theme "Calm" (light and dark): near-white pages, light sidebar with a leaf on the current page, serif headings.
+- Login: one page with plants that sway slowly like in water, bend away from the mouse or finger and ripple on a click. Pause button; still when the device asks for less motion.
+- Home: "Needs you now" as two big leaves plus cards, setup shows the next step (all six on request), Google Play card.
+- Fixed: number tiles on Home and Analytics showed every number in small grey text (a typo in the check); buttons used the browser's own font; help text in empty lists was off centre; a stray gap beside page titles on tablets.
+- Admin and the public site keep their look. No API or database change, no migration.
+
 ## feat(instagram-links-and-ads): start an automation from a link, QR code or ad (2026-12-30)
 - New starts "My link or QR code" and "My Instagram ad", alone or beside the start an automation already has.
 - Copy link and Download QR on the page. One ad, or any ad; the link or ad wins over words.

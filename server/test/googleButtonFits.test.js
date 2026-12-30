@@ -26,7 +26,7 @@ for (const [name, url, full] of [['login', '/app', 300], ['signup', '/marketing/
       await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'application/javascript', body: GSI }));
       await page.goto(base + url);
       await page.waitForSelector('#gsi');
-      const past = await page.evaluate(() => [...document.querySelectorAll('.auth-card, .wizard-panel, #gsi')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > window.innerWidth).map((e) => e.id || e.className));
+      const past = await page.evaluate(() => [...document.querySelectorAll('.login-frame, .wizard-panel, #gsi')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > window.innerWidth).map((e) => e.id || e.className));
       assert.deepEqual(past, [], `${width}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} scrolls sideways`);
       const drawn = await page.$eval('#gsi', (e) => e.offsetWidth);

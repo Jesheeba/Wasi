@@ -214,6 +214,9 @@ html[data-theme="dark"] {
    dark block above. Every text pair here is >= 4.5:1 (test-enforced). */
 :root {
   --font-display: 'Inter', 'Poppins', sans-serif;
+  /* The two logo leaves, and Home's "Needs you now" panel. */
+  --leaf-a: #4AC959; --leaf-b: #2E9E3B;
+  --now-bg: #DDF2DC; --now-alert: #FFE1D9; --now-alert-ink: #9A2B17;
   --accent-gold: var(--brand-dark); --accent-gold-soft: var(--brand-soft); --gold: var(--brand);
   /* Button craft (premium research): a gently lit primary with a darker
      edge; light top highlight on raised buttons. */
@@ -234,6 +237,8 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] {
   --btn-primary-top: #66D474; --btn-primary-edge: #34A044;
+  --leaf-b: #86DB90;
+  --now-bg: #1A3520; --now-alert: #44221B; --now-alert-ink: #FFB9A8;
   --btn-highlight: rgba(255, 255, 255, 0.22); --btn-raised-highlight: rgba(255, 255, 255, 0.05);
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   --chart-1: #3FB04E; --chart-2: #4C93EC; --chart-3: #C68A2E; --chart-4: #D8649E; --chart-5: #9887EF;
@@ -379,6 +384,39 @@ html[data-brand="graphite"][data-theme="dark"] {
   --text-faint: #8E8E8E;
   --focus-ring: 0 0 0 2px #F1F1F1;
   --focus-color: #F1F1F1;
+}
+
+/* Calm: the client app's theme (owner, 2026-12-30; build-docs/features/calm-theme.md).
+   Light and quiet: near-white canvas, light sidebar, hairlines instead of boxes,
+   the forest green only on the one filled button. Only index.html selects it;
+   admin and the public site stay on Signature. */
+html[data-brand="calm"] {
+  --font-display: 'Newsreader', Georgia, serif;
+  --brand: #2E9E3B; --brand-hover: #2A9437; --brand-soft: #E9F3E8; --brand-dark: #1C5B2A;
+  --brand-strong: #143518; --brand-strong-hover: #21502A; --on-brand: #FFFFFF;
+  --btn-primary-top: #143518; --btn-primary-edge: #143518; --btn-highlight: transparent; --btn-shadow: none;
+  --inverse-bg: #143518; --inverse-text: #EEF5EE;
+  --gold: #2E9E3B; --accent-gold: #1C5B2A; --accent-gold-soft: #E9F3E8;
+  --bg-app: #FCFDFB; --bg-card: #FFFFFF; --bg-raised: #FFFFFF; --bg-subtle: #F6F8F4;
+  --bg-sidebar: #F5F7F3; --bg-muted: #EDF1EA; --bg-input: #FFFFFF;
+  --border: #DFE5DC; --border-strong: #BFCABB; --border-control: #858F86;
+  --text: #17211A; --text-muted: #536057; --text-faint: #5F6B63;
+  --shadow-card: none;
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #143518; --focus-color: #143518;
+  --color-primary-50: var(--brand-soft); --color-dark: var(--brand-dark); --color-heading: var(--text);
+}
+html[data-brand="calm"][data-theme="dark"] {
+  --brand: #4AC959; --brand-hover: #5CD46A; --brand-soft: rgba(74, 201, 89, 0.12); --brand-dark: #9ADBA2;
+  --brand-strong: #A5DDAC; --brand-strong-hover: #BCE8C1; --on-brand: #0E2412;
+  --btn-primary-top: #A5DDAC; --btn-primary-edge: #A5DDAC; --btn-highlight: transparent; --btn-shadow: none;
+  --inverse-bg: #E6ECE7; --inverse-text: #101612;
+  --gold: #4AC959; --accent-gold: #9ADBA2; --accent-gold-soft: rgba(74, 201, 89, 0.12);
+  --bg-app: #101612; --bg-card: #141B16; --bg-raised: #1A221C; --bg-subtle: #171F19;
+  --bg-sidebar: #131A15; --bg-muted: #1D261F; --bg-input: #131A15;
+  --border: #263029; --border-strong: #4A5B4A; --border-control: #6C7A70;
+  --text: #E6ECE7; --text-muted: #A2AEA5; --text-faint: #8F9C93;
+  --shadow-card: none;
+  --focus-ring: 0 0 0 2px var(--bg-app), 0 0 0 4px #A5DDAC; --focus-color: #A5DDAC;
 }
 
 :focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }

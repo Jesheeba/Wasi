@@ -120,16 +120,17 @@ test('AC3: CRM and admin carry the identical theme script, before the first styl
   assert.equal(a.replace(/\r/g, ''), b.replace(/\r/g, ''), 'the two copies drifted');
   assert.ok(crm.indexOf(a) < crm.indexOf('<link rel="stylesheet"'), 'CRM: script runs before CSS (no flash)');
   assert.ok(adm.indexOf(b) < adm.indexOf('<link rel="stylesheet"'), 'admin: script runs before CSS (no flash)');
-  for (const html of [crm, adm]) {
+  // The CRM's login page has its own toggle since calm-theme (2026-12-30).
+  for (const [html, toggles] of [[crm, 2], [adm, 1]]) {
     // One icon button in the sidebar header (top corner), not a row in the sidebar footer.
     const header = html.slice(html.indexOf('<div class="sidebar-header">'), html.indexOf('<nav class="sidebar-nav"'));
     assert.match(header, /<button type="button" class="theme-icon-btn"[^>]*data-theme-toggle[^>]*aria-label=/);
     for (const icon of ["ti-light", "ti-dark", "ti-system"]) assert.ok(header.includes(icon), icon);
-    assert.equal((html.match(/data-theme-toggle/g) || []).length, 3, "one toggle button (+ two selectors in the script)");
+    assert.equal((html.match(/data-theme-toggle/g) || []).length, toggles + 2, "toggle buttons (+ two selectors in the script)");
   }
 });
 
-for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
+for (const [surface, url, canvas] of [['CRM', '/app', 'rgb(16, 22, 18)'], ['admin', '/admin/', 'rgb(14, 21, 16)']]) {
   test(`AC3: ${surface} defaults to light, cycles Light -> Dark -> System, and persists across reload`, async () => {
     const ctx = await browser.newContext({ colorScheme: 'dark' });
     const page = await ctx.newPage();
@@ -145,7 +146,7 @@ for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.theme-icon-btn .ti-light')).display), 'none');
     assert.equal(await page.getAttribute('[data-theme-toggle]', 'aria-label'), 'Theme: Dark. Switch theme');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bg, 'rgb(14, 21, 16)', 'dark canvas applied (Signature, the default brand)');
+    assert.equal(bg, canvas, 'dark canvas applied (Calm in the CRM, Signature in admin)');
 
     await clickToggle(); // System follows the OS (dark here)
     assert.equal(await page.getAttribute('html', 'data-theme-pref'), 'system');

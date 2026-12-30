@@ -1,5 +1,13 @@
 # Testing
 
+## calm-theme, 2026-12-30
+- New `calmTheme.test.js` (13, real browser), named after the acceptance criteria. All pass.
+- Every file that opens a page or reads the page files was run (104 files). Pass, except five that fail the same way on master without this change: settingsRedesign 9 (expects 4 webhook events), adminSummaryRedesign 2 (needs a stuck client in the seed), flowMediaUpload 3, teamInviteFallbackAndRemove 11, errorDialogUI 2.
+- Found by the tests and fixed: a style named `.now` also changed the public home page (now `.now-panel`); the pause button showed under reduced motion.
+- Tests changed because they described the old look: designSystemPhase1, themeAndVisualRefresh, homeDashboard, oneSystem, googleButtonFits.
+- Checked by hand in the design sample only: a plant bends away from the pointer and a click ripples.
+- Not run: server-only suites (one static file route was added). Not verified: a real phone, Safari, Firefox, a screen reader.
+
 ## instagram-links-and-ads, 2026-12-30
 - New `igLinksAndAds.test.js` (17, Meta faked, signed webhooks) and `igLinksAndAdsUI.test.js` (11, real browser): all 7 acceptance criteria.
 - A separate agent reviewed it: five confirmed defects, all fixed, each with a test that failed first: a question carrying the link got silence; a renamed live link looked live; a second link got the same name; the Rules tab could not handle these starts; an ad tap outside 24 hours alerted the team.
