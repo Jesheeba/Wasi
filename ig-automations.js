@@ -19,7 +19,8 @@ const ICONS = {
   redo: 'M16 7l4 4-4 4M20 11H10a5 5 0 0 0 0 10h3', bin: 'M5 7h14M10 4h4M7 7l1 13h8l1-13', play: 'M7 4l12 8-12 8z',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', story: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
   bolt: 'M13 3L5 13h6l-1 8 8-10h-6z', phone: 'M7 2h10v20H7zM11 19h2', pause: 'M8 5v14M16 5v14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
-  flow: 'M12 3v5M12 8l-6 6v6M12 8l6 6v6', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.5 14.5c2 .8 3.5 2.7 3.5 5.5',
+  flow: 'M12 3v5M12 8l-6 6v6M12 8l6 6v6',  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1', ad: 'M4 10v4h3l8 4V6L7 10zM18.5 9.5a4 4 0 0 1 0 5M7 14l1 5h2',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.5 14.5c2 .8 3.5 2.7 3.5 5.5',
 };
 const ic = (n) => `<svg class="iga-i${n === 'dots' ? ' iga-i-dots' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const MAX_BYTES = 1000; const MAX_BUTTONS = 13; const MAX_WORDS = 20; const WORD_LETTERS = 60;
@@ -59,12 +60,14 @@ const textKey = (s) => (s.type === 'send_media' ? 'caption' : 'body');
 const newStep = (type, config = {}) => ({ id: uid(), type, config });
 const newButton = () => ({ id: uid().slice(0, 8), title: '' });
 const startIndex = (doc, kind) => doc.starts.findIndex((s) => s.kind === kind);
+// A link or an ad can be added beside any other start.
+const mainStarts = (doc) => doc.starts.filter((s) => !M.isSource(s.kind));
 const fromComment = (doc) => startIndex(doc, 'comment') >= 0;
 const isAny = (s) => (s?.words || []).includes('*');
 const sameWords = (a, b) => a.length === b.length && a.every((w, i) => fold(w) === fold(b[i]));
 // "Also when someone sends the same word as a message": both starts carry the same words.
 function mirrored(doc) {
-  if (doc.starts.length !== 2) return false;
+  if (mainStarts(doc).length !== 2) return false;
   const c = doc.starts[startIndex(doc, 'comment')]; const m = doc.starts[startIndex(doc, 'dm')];
   return Boolean(c && m && !isAny(c) && sameWords(c.words, m.words));
 }
@@ -78,8 +81,8 @@ const parseWords = (text) => {
 // 2 or more choices with one message or file each.
 function quickOf(doc) {
   const f = stepOf(doc, doc.entry);
-  const kinds = doc.starts.map((s) => s.kind).sort().join();
-  if (!f || (doc.starts.length > 1 && kinds !== 'comment,dm')) return null;
+  const kinds = mainStarts(doc).map((s) => s.kind).sort().join();
+  if (!f || (mainStarts(doc).length > 1 && kinds !== 'comment,dm')) return null;
   const left = new Set(doc.steps.map((s) => s.id));
   left.delete(f.id);
   if (f.type === 'send_interactive_buttons') {
@@ -124,12 +127,13 @@ const FIRST = {
   pick: 'Hi {{customer_name}}! What would you like to know? Reply with one of these.',
   last: 'Hi {{customer_name}}! Thank you for your comment. Write to us here any time.',
   wrote: 'Hi {{customer_name}}! Thanks for writing to us.',
+  came: 'Hi {{customer_name}}! Thanks for coming by.',
   mention: 'Thank you for sharing us in your story, {{customer_name}}!',
 };
 function fitText(doc) {
   const q = quickOf(doc);
   if (!q || !Object.values(FIRST).includes(q.f.config.body)) return;
-  const kind = q.kind === 'choices' ? 'pick' : startIndex(doc, 'story_mention') >= 0 ? 'mention' : !fromComment(doc) ? 'wrote' : q.kind === 'none' ? 'last' : 'ask';
+  const kind = q.kind === 'choices' ? 'pick' : startIndex(doc, 'story_mention') >= 0 ? 'mention' : !mainStarts(doc).length ? 'came' : !fromComment(doc) ? 'wrote' : q.kind === 'none' ? 'last' : 'ask';
   q.f.config.body = FIRST[kind];
 }
 
@@ -173,8 +177,17 @@ function maxSends(doc) {
   return most(doc.entry) + (doc.starts.some((s) => s.kind === 'comment' && s.publicReply.on) ? 1 : 0);
 }
 
+// The name in the link: letters, numbers and "-" only, and not one that another link has.
+const linkKey = (text) => String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+function newSource(kind, name, mine = []) {
+  const taken = new Set([...mine, ...(S.list || []).flatMap((a) => a.starts)].filter((t) => t.kind === 'link').map((t) => t.key));
+  const base = linkKey(name) || 'link';
+  let key = kind === 'link' ? base : null;
+  for (let i = 2; taken.has(key); i++) key = `${base}-${i}`;
+  return { kind, key, mediaId: null, words: ['*'], publicReply: { on: false, texts: [] } };
+}
 function newDoc(kind, mediaId, name) {
-  const doc = { name, entry: null, steps: [], edges: [], starts: [{
+  const doc = { name, entry: null, steps: [], edges: [], starts: [M.isSource(kind) ? newSource(kind, name) : {
     kind, mediaId, words: ['story', 'story_mention'].includes(kind) ? ['*'] : [],
     publicReply: kind === 'comment' ? { on: true, texts: ['Sent you a message. Please check your inbox.', 'Done! Look in your messages.'] } : { on: false, texts: [] },
   }] };
@@ -218,6 +231,7 @@ async function loadList(focus) {
 }
 
 // ------------------------------------------------------------------ words for things
+const adOf = (id) => S.sources?.ads.find((a) => a.id === id);
 function startLine(t, i) {
   const w = isAny(t) || !t.words.length ? '' : `"${t.words.join('" or "')}"`;
   const p = t.mediaId && post(t.mediaId);
@@ -225,6 +239,8 @@ function startLine(t, i) {
   if (t.kind === 'comment') return `${lead} comments ${isAny(t) ? 'anything' : w || '...'} on ${!t.mediaId ? 'any post' : p ? inQuotes(p) : 'one post'}`;
   if (t.kind === 'dm') return `${lead} messages ${isAny(t) ? 'anything' : w || '...'}`;
   if (t.kind === 'story') return `${lead} replies ${isAny(t) ? 'anything' : w || '...'} to your story`;
+  if (t.kind === 'link') return `${lead} opens your link${t.key ? ` "${t.key}"` : ''}`;
+  if (t.kind === 'ad') return `${lead} comes from ${t.key ? `your ad${adOf(t.key)?.title ? ` "${clip(adOf(t.key).title, 60)}"` : ''}` : 'an Instagram ad of yours'}`;
   return `${lead} mentions you in their story`;
 }
 const starts = (list) => list.map(startLine).join(', or ');
@@ -252,8 +268,8 @@ function pill(a) {
   return `<span class="badge ${cls || 'badge-neutral'}">${word}</span>${news && !both ? ' <span class="badge badge-warning">Changes not published</span>' : ''}`;
 }
 const thumb = (kind, mediaId) => {
-  const url = mediaId && post(mediaId)?.thumbnail;
-  return `<span class="iga-thumb">${/^https:\/\//.test(url || '') ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${ic(kind === 'comment' ? 'grid' : kind === 'dm' ? 'msg' : kind ? 'story' : 'bolt')}</span>`;
+  const url = kind === 'ad' ? adOf(mediaId)?.photo : mediaId && post(mediaId)?.thumbnail;
+  return `<span class="iga-thumb">${/^https:\/\//.test(url || '') ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${ic(kind === 'comment' ? 'grid' : kind === 'dm' ? 'msg' : M.isSource(kind) ? kind : kind ? 'story' : 'bolt')}</span>`;
 };
 const isOn = (status) => ['live', 'not_sending', 'nothing_starts'].includes(status);
 const FILTERS = [['all', 'All', () => true], ['live', 'Live', (a) => isOn(a.status)], ['draft', 'Draft', (a) => a.status === 'draft' || a.hasUnpublishedChanges], ['paused', 'Paused', (a) => a.status === 'paused']];
@@ -293,7 +309,7 @@ function listHtml() {
 }
 function rowHtml(a) {
   const t = a.starts[0];
-  return `<li class="iga-row">${thumb(t?.kind, t?.mediaId)}
+  return `<li class="iga-row">${thumb(t?.kind, t?.mediaId || t?.key)}
     <div class="iga-row-main"><div class="iga-row-top"><button type="button" class="iga-open" data-act="open" data-id="${esc(a.id)}">${esc(a.name)}</button>${pill(a)}</div>
       <p class="text-muted">${esc(sentence(a.starts, a.sends))}</p></div>
     ${a.peopleInside ? `<div class="iga-num"><b>${a.peopleInside.toLocaleString(LOCALE)}</b><span>in it now</span></div>` : ''}
@@ -316,6 +332,7 @@ function pickHtml() {
     <div class="iga-posts">${posts}<button type="button" class="iga-post iga-post-any" data-act="pick" data-id="">${thumb('comment')}<span class="iga-post-text"><b>Any post</b><span class="iga-small">Also the ones you post later</span></span></button></div>
     ${changing() ? '' : `<h3 class="iga-h3">Not about a post?</h3><div class="iga-other">${[
       ['dm', 'msg', 'A word in a message', 'Someone writes "price" to you'], ['story', 'story', 'A reply to your story', 'Any story, any words or some'], ['story_mention', 'story', 'A mention in their story', 'Someone shares your shop'],
+      ['link', 'link', 'My link or QR code', 'For your bio, a poster or a bill'], ['ad', 'ad', 'My Instagram ad', 'People who tap "Send message" on it'],
     ].map(([k, i, l, s]) => `<button type="button" data-act="pickother" data-v="${k}">${ic(i)}<span><b>${l}</b><span class="iga-small">${s}</span></span></button>`).join('')}</div>`}`;
 }
 
@@ -336,6 +353,7 @@ function fieldOf(p) {
   const { doc } = d;
   if (p.start !== undefined) {
     if (['public_reply_empty', 'one_public_reply'].includes(p.code) || (p.code === 'unknown_variable' && !p.stepId)) return `pub:${p.start}:0`;
+    if (['no_link_name', 'source_taken', 'same_source'].includes(p.code)) return `key:${p.start}`;
     if (!['no_words', 'stop_word', 'any_with_words', 'any_comment', 'same_word'].includes(p.code)) return null;
     return `words:${mirrored(doc) ? startIndex(doc, 'comment') : p.start}`;
   }
@@ -398,6 +416,48 @@ const wordsField = (i, label) => field({ key: `words:${i}`, label, value: d.raw[
 // " 2" when several starts are about comments, so that every control says which one it is for.
 const commentStarts = () => d.doc.starts.map((t, i) => [t, i]).filter(([t]) => t.kind === 'comment');
 const numberOf = (i) => { const all = commentStarts(); return all.length > 1 ? ` ${all.findIndex(([, x]) => x === i) + 1}` : ''; };
+const igLink = (key) => `https://ig.me/m/${encodeURIComponent(handle())}?ref=${key}`;
+// A name of the owner's choice in English letters; the link follows what is typed.
+function linkHtml(t, i) {
+  const src = S.sources;
+  return `${field({ key: `key:${i}`, label: 'Name of the link', value: d.raw[i] ?? t.key ?? '', max: 50, ph: 'price-list', hint: 'English letters and numbers. If you change it, links and QR codes you already gave out no longer start this.' })}
+    <div data-link="${i}">${linkBox(t, i)}</div>
+    <p class="iga-small">It opens a chat with you in the Instagram app. It does not work on instagram.com in a browser. If you change your Instagram username, share the link and QR code again.</p>
+    ${src && !src.starters ? `<div class="iga-note iga-note-warn">${ic('warn')}<div class="iga-grow"><b>New people do not get this yet.</b> Instagram needs a starter question: a button people see when they open a chat with you for the first time.</div>${readOnly() ? '' : '<button type="button" class="btn-secondary btn-auto" data-act="addstarter">Add one</button>'}</div>` : ''}
+    ${src && !src.hearsLinks ? `<div class="iga-note iga-note-warn">${ic('warn')}<div class="iga-grow"><b>People who already chatted with you do not get this yet.</b> Instagram must be told once to send link visits to Wasi.</div>${readOnly() ? '' : '<button type="button" class="btn-secondary btn-auto" data-act="hearlinks">Turn it on</button>'}</div>` : ''}`;
+}
+function linkBox(t, i) {
+  if (!t.key) return '<p class="text-muted">Your link shows here when it has a name.</p>';
+  const live = isOn(d.view.status) && d.view.liveLinks?.includes(t.key);
+  return `<div class="iga-linkbox"><img src="${qrPng(igLink(t.key), 4)}" alt="QR code of the link" width="96" height="96"><div class="iga-grow"><p class="iga-linktext">${esc(igLink(t.key))}</p>
+      <div class="iga-linkacts"><button type="button" class="btn-secondary btn-auto" data-act="copylink" data-i="${i}">${ic('copy')}Copy link</button><button type="button" class="btn-secondary btn-auto" data-act="qr" data-i="${i}">Download QR</button></div>
+      ${live ? '' : '<p class="iga-small">It answers after you go live. Until then it only opens the chat.</p>'}</div></div>`;
+}
+// Black on white with the empty edge scanners need, in the light and the dark theme.
+function qrPng(text, cell) {
+  const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(); const edge = 4;
+  const c = document.createElement('canvas'); c.width = (n + 2 * edge) * cell; c.height = c.width;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); g.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + edge) * cell, (y + edge) * cell, cell, cell);
+  return c.toDataURL('image/png');
+}
+function adHtml(t, i) {
+  const e = errorOf(`key:${i}`);
+  const ads = [...(S.sources?.ads || [])];
+  if (t.key && !ads.some((a) => a.id === t.key)) ads.unshift({ id: t.key, title: '', people: 0 });
+  const one = (id, name, small) => `<button type="button" class="iga-kind iga-ad" aria-pressed="${(t.key || '') === id}" data-act="pickad" data-i="${i}" data-id="${esc(id)}">${thumb('ad', id)}<span><b>${esc(name)}</b><span class="iga-small">${small}</span></span></button>`;
+  return `<div class="iga-ads" role="group" aria-label="Which ad" tabindex="-1" data-f="key:${i}">${one('', 'Any ad', 'Also the ones you make later')}${ads.map((a) => one(a.id, a.title || 'Ad without a title', a.people ? `${people(a.people)} came from it` : 'One of your ads')).join('')}</div>
+    <p class="iga-err" data-err="key:${i}">${esc(e)}</p>
+    <p class="iga-small">${ads.length ? 'Only ads that open an Instagram chat, and only after the first person came from them.' : 'To answer one ad on its own, come back after the first person came from it. Then it shows here.'}</p>`;
+}
+const sourceHtml = (t, i) => `${d.doc.starts.length > 1 ? `<div class="iga-or"><h4 class="iga-h4">${i ? 'Or when' : 'When'} someone ${t.kind === 'link' ? 'opens my link' : 'comes from my ad'}</h4>${!readOnly() ? `<button type="button" class="icon-btn" data-act="delstart" data-i="${i}" aria-label="Remove ${t.kind === 'link' ? 'the link' : 'the ad'}${t.kind === 'link' && t.key ? ` ${esc(t.key)}` : ''}">${ic('x')}</button>` : ''}</div>` : ''}${t.kind === 'link' ? linkHtml(t, i) : adHtml(t, i)}`;
+const addStartHtml = () => {
+  const { starts: all } = d.doc;
+  if (readOnly() || d.kind === 'rule' || !all.length || all.length >= 10) return '';
+  return `<div class="iga-links iga-addstart"><button type="button" class="iga-link" data-act="addstart" data-v="link">${all.some((t) => t.kind === 'link') ? 'Add another link' : 'Also start from a link or QR code'}</button>${all.some((t) => t.kind === 'ad' && !t.key) ? '' : `<button type="button" class="iga-link" data-act="addstart" data-v="ad">${all.some((t) => t.kind === 'ad') ? 'Add another ad' : 'Also start from an Instagram ad'}</button>`}</div>`;
+};
 function startHtml() {
   const { doc } = d;
   const c = startIndex(doc, 'comment'); const m = startIndex(doc, 'dm');
@@ -408,12 +468,13 @@ function startHtml() {
       return `${numberOf(i) && `<p><b>Post${numberOf(i)}</b></p>`}<div class="iga-postline">${thumb('comment', t.mediaId)}<div class="iga-grow"><b>${!t.mediaId ? 'Any post' : p ? esc(clip(caption(p), 90)) : 'One post'}</b><p class="iga-small">${!t.mediaId ? 'Also the ones you post later' : p?.at ? ago(p.at) : ''}</p></div>
           ${readOnly() ? '' : `<button type="button" class="btn-secondary btn-auto" data-act="changepost" data-i="${i}">Change<span class="sr-only"> the post${numberOf(i)}</span></button>`}</div>
         ${any ? '' : wordsField(i, `Words in the comment${numberOf(i) && ` on post${numberOf(i)}`}`)}${tick(`any:${i}`, any, `Any comment${numberOf(i) && ` on post${numberOf(i)}`}, whatever they write`)}
-        ${doc.starts.length === 1 || (m >= 0 && doc.starts.length === 2) ? tick('alsodm', m >= 0, any ? 'Also when someone sends a word as a message' : 'Also when someone sends the same word as a message') : ''}`;
+        ${mainStarts(doc).length === 1 || (m >= 0 && mainStarts(doc).length === 2) ? tick('alsodm', m >= 0, any ? 'Also when someone sends a word as a message' : 'Also when someone sends the same word as a message') : ''}`;
     }
     if (t.kind === 'dm') return c >= 0 && mirrored(doc) ? '' : `${any ? '' : wordsField(i, 'Words in the message')}${tick(`any:${i}`, any, 'Any message, when nothing else answers it (once a day for each person)')}`;
     if (t.kind === 'story') return `${any ? '' : wordsField(i, 'Words in the reply')}${tick(`any:${i}`, any, 'Any reply to any story')}`;
+    if (M.isSource(t.kind)) return sourceHtml(t, i);
     return '<p class="text-muted">Someone mentions you in their story. This works for public accounts.</p>';
-  }).join('');
+  }).join('') + addStartHtml();
 }
 const publicHtml = () => commentStarts().map(([{ publicReply: t }, n]) => {
   const on = numberOf(n) && ` on post${numberOf(n)}`;
@@ -447,7 +508,7 @@ function nextHtml(q, comment) {
       ${toggle('follow', q.follow, 'Then invite them to follow you')}${q.follow ? textField(q.follow, 'Invitation', { hint: 'People who already follow you do not get this.' }) : ''}` : ''}
     ${q.kind !== 'none' && !readOnly() ? `<div class="iga-links">${q.kind === 'choices' && q.answers.length < MAX_BUTTONS ? '<button type="button" class="iga-link" data-act="addchoice">Add a choice</button>' : ''}<button type="button" class="iga-link" data-act="kind" data-v="none">Send nothing more</button></div>` : ''}</section>`;
 }
-const HEADINGS = { comment: 'When someone comments', dm: 'When someone sends you a word', story: 'When someone replies to your story', story_mention: 'When someone mentions you' };
+const HEADINGS = { comment: 'When someone comments', dm: 'When someone sends you a word', story: 'When someone replies to your story', story_mention: 'When someone mentions you', link: 'When someone opens your link', ad: 'When someone comes from your ad' };
 const JOIN = '<div class="iga-join" aria-hidden="true"></div>';
 function quickHtml() {
   const { doc } = d;
@@ -553,6 +614,7 @@ const mine = (t) => `<div class="iga-b iga-b-me">${esc(t)}</div>`;
 const sys = (t, key) => `<p class="iga-sys${key ? ' iga-sys-key' : ''}">${esc(t)}</p>`;
 const commentBox = (t, text, reply) => `<div class="iga-cmt"><div class="iga-cmt-post">${thumb('comment', t.mediaId)}<span><b>${esc(handle())}</b><br>${esc(!t.mediaId ? 'Any of your posts' : post(t.mediaId) ? clip(caption(post(t.mediaId)), 60) : 'One post')}</span></div>
   <p><b>${EXAMPLE}</b> ${esc(text)}</p>${reply ? `<p class="iga-cmt-re"><b>${esc(handle())}</b> ${seen(reply)}</p>` : ''}</div>`;
+const CAME = { story_mention: 'They mention you in their story', link: 'They open your link', ad: 'They tap your ad' };
 const publicReplyOf = (t) => (t.publicReply.on ? t.publicReply.texts.find((x) => x.trim()) || '...' : '');
 // The first message waits when a comment can start it: the same for whoever starts it by a message.
 const firstWaits = (doc, s) => s.id === doc.entry && fromComment(doc) && SENDS.has(s.type);
@@ -562,7 +624,7 @@ function phoneHtml() {
   if (!t) return `<div class="iga-screen">${sys('Choose what starts it.')}</div>`;
   const w = !isAny(t) && t.words[0];
   let h = t.kind === 'comment' ? commentBox(t, isAny(t) ? 'Lovely!' : w ? `${w[0].toUpperCase()}${w.slice(1)} please` : '...', publicReplyOf(t)) + sys('In their messages')
-    : t.kind === 'dm' ? mine(w || (isAny(t) ? 'Hello!' : '...')) : t.kind === 'story' ? sys('They reply to your story') + mine(w || 'Love this!') : sys('They mention you in their story');
+    : t.kind === 'dm' ? mine(w || (isAny(t) ? 'Hello!' : '...')) : t.kind === 'story' ? sys('They reply to your story') + mine(w || 'Love this!') : sys(CAME[t.kind]);
   const been = new Set();
   for (let s = stepOf(doc, doc.entry); s && !been.has(s.id);) {
     been.add(s.id);
@@ -618,6 +680,15 @@ function derived() {
   root.querySelectorAll('[data-noflow]').forEach((p) => { p.hidden = canOpenFlow(); });
   root.querySelectorAll('[data-count]').forEach((el) => { const s = stepOf(d.doc, el.dataset.count); if (s) { el.textContent = countText(s); el.classList.toggle('iga-over', countOf(s) > MAX_BYTES); } });
   root.querySelectorAll('[data-words]').forEach((el) => { el.innerHTML = wordHint(d.doc.starts[Number(el.dataset.words)]); });
+  root.querySelectorAll('[data-link]').forEach((el) => {
+    const i = Number(el.dataset.link); const t = d.doc.starts[i];
+    if (t?.kind !== 'link') return; // just removed: everything is drawn again next
+    const html = linkBox(t, i);
+    if (el.dataset.html === html) return;
+    const back = el.contains(document.activeElement) && selectorOf(document.activeElement);
+    el.innerHTML = html; el.dataset.html = html;
+    if (back) $(back)?.focus({ preventScroll: true });
+  });
   root.querySelectorAll('[data-err]').forEach((el) => {
     const e = errorOf(el.dataset.err);
     if (el.textContent !== e) el.textContent = e;
@@ -647,6 +718,7 @@ async function openAutomation(id, kind, focus = '.iga-quick') {
     openWith({ id, kind, view, doc: view.doc });
     render(focus);
     loadRuns();
+    needSources();
   } catch (err) {
     if (d !== me) return;
     if (err.body?.automationId) { openAutomation(err.body.automationId, 'automation', focus); return; } // the rule became one meanwhile
@@ -654,11 +726,18 @@ async function openAutomation(id, kind, focus = '.iga-quick') {
     render();
   }
 }
+// What the link and ad starts show besides the document. Without it they still work.
+async function needSources({ again } = {}) {
+  if (!d?.doc?.starts.some((t) => M.isSource(t.kind)) || (S.sources && !again)) return;
+  S.sources = await api('/sources').catch(() => S.sources || null);
+  if (S.view === 'detail' && d?.doc && S.sources) render();
+}
 function newAutomation(kind, mediaId, name) {
   openWith({ doc: newDoc(kind, mediaId, name) });
   Object.assign(d, { rev: 1, state: 'saving' });
   if (!S.settings) H.authFetch('/api/instagram/settings').then((s) => { S.settings = s; derived(); }, () => {});
-  render(kind === 'story_mention' || kind === 'story' ? `[data-f="text:${d.doc.entry}"]` : '[data-f="words:0"]');
+  needSources();
+  render(!['comment', 'dm'].includes(kind) ? `[data-f="text:${d.doc.entry}"]` : '[data-f="words:0"]');
   save();
 }
 
@@ -1019,13 +1098,13 @@ async function openTest() {
   me.others = await api('/matching', { timeoutMs: 5000 }).catch(() => ({ rules: [], blocklist: [], unknown: true }));
   if (d !== me) return;
   sim = { log: [], stage: 'pick', at: null, again: false, n: 0 };
-  if (doc.starts.length === 1 || mirrored(doc)) tryStart(Math.max(0, startIndex(doc, 'comment')));
+  if (doc.starts.length === 1 || (doc.starts.length === 2 && mirrored(doc))) tryStart(Math.max(0, startIndex(doc, 'comment')));
   dialog({ title: 'Test', cls: 'iga-sim', body: '' });
   drawTest();
 }
 function tryStart(i) {
   sim.t = d.doc.starts[i]; sim.stage = 'start';
-  if (sim.t.kind === 'story_mention') { say('sys', 'They mention you in their story.'); run(d.doc.entry); }
+  if (CAME[sim.t.kind]) { say('sys', `${CAME[sim.t.kind]}.`); run(d.doc.entry); }
 }
 // What a real one would also depend on.
 function testNotes() {
@@ -1157,6 +1236,7 @@ function drawTest() {
 }
 
 // ------------------------------------------------------------------ what buttons do
+const STARTER = 'What do you offer?';
 const ACT = {
   new() { S.changing = null; S.view = 'new'; render('#iga-h'); loadMedia().then(() => { if (S.view === 'new') render(); }); },
   list() { if (S.view === 'new' && changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; render(`[data-act="changepost"][data-i="${i}"]`); } else if (S.view === 'detail') leave(); else toList(); },
@@ -1171,7 +1251,39 @@ const ACT = {
     if (changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; change((doc) => { doc.starts[i].mediaId = mediaId; }, `[data-act="changepost"][data-i="${i}"]`); return; }
     newAutomation('comment', mediaId, mediaId ? clip(caption(post(mediaId)), 60) : 'Any post');
   },
-  pickother({ v }) { newAutomation(v, null, { dm: 'Word in a message', story: 'Story reply', story_mention: 'Story mention' }[v]); },
+  pickother({ v }) { newAutomation(v, null, { dm: 'Word in a message', story: 'Story reply', story_mention: 'Story mention', link: 'My link', ad: 'My ad' }[v]); },
+  addstart({ v }) {
+    const i = d.doc.starts.length;
+    change((doc) => { doc.starts.push(newSource(v, doc.name, doc.starts)); }, v === 'link' ? `[data-act="copylink"][data-i="${i}"]` : `[data-act="pickad"][data-i="${i}"]`);
+    needSources();
+  },
+  delstart({ i }) { change((doc) => { [doc.starts, d.raw, d.kept].forEach((list) => list.splice(Number(i), 1)); }, '[data-act="addstart"]'); },
+  pickad({ i, id }) { change((doc) => { doc.starts[i].key = id || null; }, `[data-act="pickad"][data-i="${i}"][data-id="${CSS.escape(id)}"]`); },
+  async copylink({ i }) {
+    try { await navigator.clipboard.writeText(igLink(d.doc.starts[i].key)); H.showToast('Link copied', 'success'); } catch { H.showToast('Could not copy. Select the link and copy it.', 'error'); }
+  },
+  qr({ i }) {
+    const { key } = d.doc.starts[i]; const a = document.createElement('a');
+    a.href = qrPng(igLink(key), 24); a.download = `instagram-qr-${key}.png`; a.click();
+  },
+  async addstarter(_, el) {
+    el.disabled = true;
+    try {
+      const now = await H.authFetch('/api/instagram/profile');
+      await H.authFetch('/api/instagram/profile', { method: 'PUT', body: JSON.stringify({ iceBreakers: [...now.iceBreakers, STARTER].slice(0, 4), menu: now.menu }) });
+      H.showToast(`Added "${STARTER}". You can change it in Settings.`, 'success');
+      await needSources({ again: true });
+    } catch (err) { H.reportError(err); el.disabled = false; }
+  },
+  async hearlinks(_, el) {
+    el.disabled = true;
+    try {
+      await H.authFetch(`/api/instagram/accounts/${encodeURIComponent(S.accounts.find((a) => a.status === 'active')?.igUserId)}/resubscribe`, { method: 'POST' });
+      await needSources({ again: true });
+      if (S.sources?.hearsLinks) H.showToast('Done. People who already chatted with you get it too.', 'success'); else H.showToast('Instagram did not accept this. New people still get it.', 'warning');
+    } catch (err) { H.reportError(err); }
+    el.disabled = false;
+  },
   open({ id }) { const a = itemOf(id); if (a?.draftId) openAutomation(a.draftId, 'automation'); else openAutomation(id, a?.kind || 'automation'); },
   reload() {
     const go = () => { if (d.id) openAutomation(d.id, d.kind); else toList(); };
@@ -1256,6 +1368,7 @@ function typed(el) {
   if (kind === 'text') { const s = stepOf(doc, a); s.config[textKey(s)] = storedText(v); }
   if (kind === 'btn') buttonsOf(stepOf(doc, a)).find((x) => x.id === b).title = v;
   if (kind === 'pub') doc.starts[a].publicReply.texts[Number(b)] = storedText(v);
+  if (kind === 'key') { d.raw[a] = v; doc.starts[a].key = linkKey(v) || null; }
   if (kind === 'words') {
     const both = mirrored(doc);
     d.raw[a] = v;
@@ -1339,7 +1452,8 @@ function init(helpers) {
 function show(accounts) {
   S.accounts = accounts;
   root.hidden = false;
-  if (S.view === 'detail' && d) { render(); loadRuns(); return; }
+  S.sources = null;
+  if (S.view === 'detail' && d) { render(); loadRuns(); needSources(); return; }
   S.view = 'list';
   render();
   loadList();
@@ -1351,5 +1465,8 @@ function hide() {
   root.closest('.view-container').classList.remove('iga-full');
 }
 
-window.igAutomations = { init, show, hide, finish };
+// Opened from another tab. One that is open and not saved yet stays.
+async function open(id) { if (await finish()) openAutomation(id, 'automation'); }
+
+window.igAutomations = { init, show, hide, finish, open };
 }());

@@ -51,6 +51,11 @@ router.get('/matching', anyRole, handle(async (req, res) => {
   res.json(await drafts.matching(req.db, req.clientId, { agent: isAgent(req) }));
 }));
 
+// The ads people came from, and what a link still needs.
+router.get('/sources', anyRole, handle(async (req, res) => {
+  res.json(await drafts.sources(req.db, req.clientId));
+}));
+
 router.get('/:id', anyRole, handle(async (req, res) => {
   res.json(await drafts.view(req.db, req.clientId, req.params.id, { agent: isAgent(req) }));
 }));

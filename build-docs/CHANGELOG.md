@@ -1,3 +1,10 @@
+## feat(instagram-links-and-ads): start an automation from a link, QR code or ad (2026-12-30)
+- New starts "My link or QR code" and "My Instagram ad", alone or beside the start an automation already has.
+- Copy link and Download QR on the page. One ad, or any ad; the link or ad wins over words.
+- Says when something is missing (starter question, link visits not switched on) with one button each.
+- The inbox shows how somebody came. Test can play a link visit or an ad.
+- New dependency `qrcode-generator` (MIT). Migration 173.
+
 ## feat(instagram-automation-screens): new Automations page on Instagram (2026-12-29)
 - List, quick setup, phone preview, Test and Go live are on master (built 2026-12-26, merged with comment clean-up).
 - Fixed: Go live and Turn on again could use a database connection already given back. A refused Go live could then still be live.

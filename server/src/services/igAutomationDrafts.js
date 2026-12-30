@@ -14,9 +14,10 @@ const objectStorage = require('../utils/objectStorage');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
 const flowEdgesRepo = require('../repositories/flowEdgesRepo');
+const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const igPastComments = require('./igPastComments');
-const { startRule, matchesTrigger } = require('../utils/igMatch');
+const { startRule, matchesTrigger, isSource } = require('../utils/igMatch');
 const checks = require('./igAutomationChecks');
 const { validateFlow } = require('./flowValidation');
 
@@ -38,7 +39,8 @@ const words = z.array(z.string().trim().max(60)).max(60).default([])
   .refine((list) => list.length <= checks.MAX_WORDS, `Use at most ${checks.MAX_WORDS} words.`);
 const startSchema = z.object({
   id: uuid.nullish(),
-  kind: z.enum(['comment', 'dm', 'story', 'story_mention']),
+  kind: z.enum(['comment', 'dm', 'story', 'story_mention', 'link', 'ad']),
+  key: z.string().trim().toLowerCase().regex(/^[a-z0-9_=-]{0,60}$/, 'Use only English letters, numbers and - in the name of a link.').nullish(), // the name in the link, or the ad's id (null = any ad)
   mediaId: z.string().regex(/^\d{1,30}$/).nullish(),
   words,
   publicReply: z.object({
@@ -46,10 +48,11 @@ const startSchema = z.object({
     texts: z.array(z.string().trim().max(2200)).max(10).default([]).transform((t) => t.filter(Boolean)),
   }).default({}),
   enabled: z.boolean().optional(), // false only for a start switched off in the Rules tab
-}).transform(({ id, enabled, ...s }) => ({
+}).transform(({ id, enabled, key, ...s }) => ({
   ...(id && { id }), ...s,
   mediaId: (s.kind === 'comment' && s.mediaId) || null, // only comments belong to a post
-  words: s.kind === 'story_mention' ? ['*'] : s.words, // any mention
+  words: s.kind === 'story_mention' || isSource(s.kind) ? ['*'] : s.words, // any mention; whatever they write
+  ...(isSource(s.kind) && { key: key || null }),
   publicReply: s.kind === 'comment' ? s.publicReply : { on: false, texts: [] },
   ...(enabled === false && { enabled }),
 }));
@@ -84,7 +87,7 @@ const docSchema = z.preprocess(clean, z.object({
 }));
 
 const startOf = (r, showOff) => ({
-  id: r.id, kind: r.applies_to, mediaId: r.media_id, words: r.keywords,
+  id: r.id, kind: r.applies_to, mediaId: r.media_id, words: r.keywords, ...(isSource(r.applies_to) && { key: r.source_key }),
   // Only comments have a public reply; a message rule keeps its answer in reply_text.
   publicReply: { on: Boolean(r.applies_to === 'comment' && r.reply_text && r.action !== 'private_reply'), texts: r.applies_to === 'comment' && r.reply_text ? [r.reply_text, ...(r.reply_variants || [])] : [] },
   ...(showOff && !r.enabled && { enabled: false }),
@@ -232,10 +235,11 @@ async function view(db, clientId, id, { agent = false } = {}) {
   const files = await filesOf(db, clientId, doc);
   const { rows: inside } = await db.query(
     `select current_node_id as id, count(*)::int as n from contact_flow_state where client_id = $1 and flow_id = $2 and ${INSIDE} group by 1`, [clientId, id]);
-  const { rowCount: hasStart } = await db.query('select 1 from ig_rules where client_id = $1 and flow_id = $2 and enabled limit 1', [clientId, id]);
+  const { rows: on } = await db.query('select applies_to, source_key from ig_rules where client_id = $1 and flow_id = $2 and enabled', [clientId, id]);
   return {
-    id: flow.id, name: doc.name, status: statusOf(flow, hasStart > 0, await sending(db, clientId)),
+    id: flow.id, name: doc.name, status: statusOf(flow, on.length > 0, await sending(db, clientId)),
     version: flow.draft_version, saveId, publishedAt: flow.published_at, hasUnpublishedChanges: Boolean(flow.draft) && flow.status !== 'draft',
+    liveLinks: on.filter((r) => r.applies_to === 'link').map((r) => r.source_key), // the names that answer now
     fromRuleId: fromRule?.id || null, fromRuleVersion: await stateOf(db, clientId, fromRule),
     ...shownDoc(doc, files, agent),
     peopleInside: inside.reduce((sum, r) => sum + r.n, 0),
@@ -252,10 +256,23 @@ async function matching(db, clientId, { agent = false } = {}) {
   const rules = await igAutomation.enabledRules(clientId, db);
   return {
     blocklist: agent ? [] : (await igAutomation.getSettings(clientId, db)).blocklist,
-    rules: rules.map(({ id, flow_id, name, action, enabled, applies_to, media_id, keywords, priority, created_at, is_new }) => (
-      { id, flow_id, name: agent ? null : name, action, enabled, applies_to, media_id, keywords, priority, created_at, is_new })),
+    rules: rules.map(({ id, flow_id, name, action, enabled, applies_to, media_id, source_key, keywords, priority, created_at, is_new }) => (
+      { id, flow_id, name: agent ? null : name, action, enabled, applies_to, media_id, source_key, keywords, priority, created_at, is_new })),
     sending: await sending(db, clientId),
   };
+}
+
+// What the "link" and "ad" starts need: the ads people already came from (Meta names them only
+// in the event), whether new people have a starter question to tap (without one Instagram does
+// not say which link they opened), and whether links reach Wasi from people it already knows.
+async function sources(db, clientId) {
+  const { rows: [account] } = await db.query("select ice_breakers, webhook_fields from ig_accounts where client_id = $1 and status = 'active' order by connected_at limit 1", [clientId]);
+  const { rows: ads } = await db.query(
+    `select referral->>'key' as id, (array_agg(referral->>'title' order by created_at desc) filter (where referral->>'title' is not null))[1] as title,
+       (array_agg(referral->>'photo' order by created_at desc) filter (where referral->>'photo' is not null))[1] as photo, count(distinct conversation_id)::int as people
+     from ig_events where client_id = $1 and referral is not null and referral->>'type' = 'ad' and referral->>'key' is not null
+     group by 1 order by max(created_at) desc limit 30`, [clientId]);
+  return { ads, starters: account?.ice_breakers?.length || 0, hearsLinks: instagram.hearsLinks(account?.webhook_fields) };
 }
 
 // --- A plain rule as a document ---
@@ -382,7 +399,8 @@ async function duplicate(db, clientId, id) {
   const ids = new Map(doc.steps.map((s) => [s.id, crypto.randomUUID()]));
   const copy = {
     name: `${doc.name.slice(0, 110)} (copy)`,
-    starts: doc.starts.map(({ id: _id, enabled: _off, ...s }) => s),
+    // A link leads to one automation, so the copy gets its own.
+    starts: doc.starts.map(({ id: _id, enabled: _off, ...s }) => (s.kind === 'link' && s.key ? { ...s, key: `${s.key.slice(0, 55)}-copy` } : s)),
     entry: ids.get(doc.entry) || null,
     steps: doc.steps.map((s) => ({ ...s, id: ids.get(s.id) })), // header values stay sealed
     edges: doc.edges.filter((e) => ids.has(e.from)).map((e) => ({ ...e, from: ids.get(e.from), to: ids.get(e.to) || null })),
@@ -467,14 +485,14 @@ async function writeStarts(db, clientId, flowId, doc) {
   const kept = [];
   for (const s of withRows(doc.starts, now, doc.fromRule)) {
     const [first = null, ...more] = s.publicReply.on ? s.publicReply.texts : [];
-    const values = [clientId, flowId, doc.name.slice(0, 80), s.kind, s.mediaId, s.words, first, more.length ? more : null, s.enabled !== false];
+    const values = [clientId, flowId, doc.name.slice(0, 80), s.kind, s.mediaId, s.words, first, more.length ? more : null, s.enabled !== false, s.key || null];
     const { rows: [old] } = s.id && !kept.includes(s.id) ? await db.query(
-      `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, reply_text = $7, reply_variants = $8, enabled = $9, updated_at = now()
-        where client_id = $1 and flow_id = $2 and id = $10 returning id`, [...values, s.id]) : { rows: [] };
+      `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, reply_text = $7, reply_variants = $8, enabled = $9, source_key = $10, updated_at = now()
+        where client_id = $1 and flow_id = $2 and id = $11 returning id`, [...values, s.id]) : { rows: [] };
     // clock_timestamp: two starts keep their order, and "the older one answers" stays clear.
     const { rows: [row] } = old ? { rows: [old] } : await db.query(
-      `insert into ig_rules (client_id, flow_id, name, applies_to, media_id, keywords, reply_text, reply_variants, enabled, action, created_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'start_flow', clock_timestamp()) returning id`, values);
+      `insert into ig_rules (client_id, flow_id, name, applies_to, media_id, keywords, reply_text, reply_variants, enabled, source_key, action, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'start_flow', clock_timestamp()) returning id`, values);
     kept.push(row.id);
   }
   await db.query('delete from ig_rules where client_id = $1 and flow_id = $2 and id <> all($3::uuid[])', [clientId, flowId, kept]);
@@ -593,4 +611,4 @@ async function remove(db, clientId, id) {
   return users;
 }
 
-module.exports = { Refusal, docSchema, list, view, matching, viewRule, convertRule, sendToPast, pastList, create, save, discard, duplicate, filesToCheck, lostFiles, liveDoc, startOf, publish, pause, resume, remove, usedBy };
+module.exports = { Refusal, docSchema, list, view, matching, sources, viewRule, convertRule, sendToPast, pastList, create, save, discard, duplicate, filesToCheck, lostFiles, liveDoc, startOf, publish, pause, resume, remove, usedBy };

@@ -29,6 +29,7 @@
     "multer": "^2.2.0",
     "node-pg-migrate": "^7.6.1",
     "pg": "^8.13.1",
+    "qrcode-generator": "^2.0.4",
     "zod": "^3.23.8"
   },
   "devDependencies": {

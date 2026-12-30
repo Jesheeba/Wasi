@@ -95,7 +95,7 @@ async function answer(account, conversation, event) {
     return null;
   }
   if (!rule.enabled) return 'The automation was switched off while this waited in line.';
-  if (!igAutomation.matchRule([rule], event, { catchAll: true })) return 'The automation was changed while this waited in line and no longer fits this message.';
+  if (!igAutomation.matchRule([rule], event, { catchAll: true }) && !igAutomation.matchSource([rule], event)) return 'The automation was changed while this waited in line and no longer fits this message.';
   const word = igAutomation.blockedWord(settings.blocklist, event.text);
   if (word) return `Contains a blocked word: "${word}".`;
   return (await igAutomation.answerByRule(account, conversation, event, rule, settings)) ? null : 'This person already got this answer today.';

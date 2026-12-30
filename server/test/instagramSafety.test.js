@@ -659,8 +659,8 @@ test('IGB-061/093: migration 164 refuses to roll back while someone is opted out
     direction, count, log: () => {}, noLock: true,
   });
   const { rows: [{ newer }] } = await pool.query("select count(*)::int as newer from pgmigrations where name > '164_ig_opt_out_and_waiting_line'");
+  await dm('IGSID90', 'stop'); // before going down: the app needs the columns of the newer ones
   if (newer) await migrate('down', newer); // 164 is no longer the last one
-  await dm('IGSID90', 'stop');
   await assert.rejects(migrate('down'), /164_ig_opt_out_and_waiting_line/);
   await pool.query('update ig_conversations set opted_out_at = null');
   assert.deepEqual((await migrate('down')).map((m) => m.name), ['164_ig_opt_out_and_waiting_line']);

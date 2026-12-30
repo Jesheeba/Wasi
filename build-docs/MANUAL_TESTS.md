@@ -53,6 +53,18 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
+## 109. Instagram link, QR code and ad (migration 173 first, then deploy)
+Use a second Instagram account on a phone, in the Instagram app.
+1. Instagram > Automations > New automation > "My link or QR code". Name it `test-link`, write a message, Go live.
+2. If the page says "New people do not get this yet", press "Add one". If it says "People who already chatted with you do not get this yet", press "Turn it on".
+3. Copy the link and open it on the phone from an account that already chatted with you. The message arrives without typing anything.
+4. Open it from an account that never chatted with you. Tap the starter question. The same message arrives.
+5. Download the QR code, print it or show it on a screen, and scan it. It opens the same chat.
+6. Open the link again the same day: nothing new arrives. Conversations shows the visit.
+7. If you run an ad that opens an Instagram chat: make an automation "My Instagram ad" > "Any ad", tap your ad and write "hi". The ad's message arrives.
+
+Status: waiting for the owner
+
 ## 108. Instagram automations, new screens (after deploy, no migration)
 1. Instagram > Automations > New automation: choose a post, type a word, write the first message, choose "A file" and add a PDF. The phone on the right shows what they will see.
 2. Test: write the word as a comment, then answer YES. The file shows. Nothing is sent.

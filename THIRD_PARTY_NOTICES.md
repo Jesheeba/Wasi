@@ -35,3 +35,8 @@ SOFTWARE.
 
 `marketing/pdfjs/` holds the unmodified pdfjs-dist 4.10.38 legacy build (`pdf.min.mjs`,
 `pdf.worker.min.mjs`), Copyright Mozilla Foundation, Apache License 2.0. Full text: `marketing/pdfjs/LICENSE`.
+
+## qrcode-generator
+
+The CRM draws QR codes with qrcode-generator 2.0.4 (served at `/qrcode.js`), Copyright (c) 2009 Kazuhiko Arase,
+MIT License (the same terms as above).

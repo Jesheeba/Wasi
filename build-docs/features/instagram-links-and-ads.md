@@ -1,7 +1,6 @@
 # Instagram: start an automation from a link, QR code or ad
 
-Status: approved 2026-12-29, not built, waits for `feat/instagram-screens`. Part of [instagram-engagement-overview](instagram-engagement-overview.md).
-Needs `feat/instagram-screens` merged.
+Status: built and verified locally 2026-12-30 (Meta faked), not deployed. Needs migration 173 before the code; live check is manual test 109. Part of [instagram-engagement-overview](instagram-engagement-overview.md).
 
 ## Purpose
 A shop puts one link in its bio, story, poster or bill and the right automation starts; people from an
@@ -15,7 +14,8 @@ Instagram ad get the answer for that ad.
   with an Add button that fills in one. Note: links do not work on instagram.com in a browser.
 
 ## Architecture
-- Link `https://ig.me/m/{username}?ref={ref}`; ref = letters, digits, `-`, `_`, `=`; unique per client.
+- Link `https://ig.me/m/{username}?ref={ref}`; ref = letters, digits, `-`, `_`, `=`; unique per client
+  among live starts, checked at Go live and Turn on again (no unique index).
 - Two inputs: `messaging_referral` webhook (existing chat) and `referral` inside a message or postback
   (new chat, or ad with `source: ADS`, `ad_id`, `ads_context_data`). Parsed in `instagramService.parseEntry`.
 - `ig_events.kind` gains `link_open` (a click with no text). `ig_events.referral jsonb`.
@@ -23,7 +23,8 @@ Instagram ad get the answer for that ad.
 - Order in `automate`: STOP and blocked words first, then link/ad, then the running flow and word rules.
 - `messaging_referral` is added in front of `FIELD_SETS`; connected accounts are subscribed again by a
   one-time script, and keep their old fields if Meta refuses.
-- QR drawn in the browser; check for an existing helper (WhatsApp QR codes) before adding anything.
+- QR drawn in the browser by `qrcode-generator` (MIT), served at `/qrcode.js`.
+- An ad tap without a message does not open the 24-hour window; a link visit does (Meta says so only for links).
 
 ## Impact map
 | Touches | What could break | Guard |
@@ -35,9 +36,13 @@ Instagram ad get the answer for that ad.
 | WhatsApp ad starts (MC-4) | None, separate tables | WhatsApp trigger suite |
 
 ## Edge cases
-- Click without a message outside the 24-hour window: nothing can be sent; shown as "Opened the link".
+- Click without a message outside the 24-hour window: nothing can be sent; the visit is shown with the reason, and
+  nobody on the team is alerted. Their first message then starts it.
 - Same person, same link: once a day, as other automations. Opted-out person: nothing.
-- Unknown or old ref: treated as an ordinary message. Username changed: link rebuilt, warning on old QR.
+- Unknown or old ref: treated as an ordinary message. Username changed: the link follows, and the
+  page says to share the link and QR code again (no automatic check).
+- A question that carries the link right after its answer is an ordinary message, not a second start.
+- A renamed live link says it answers only after publishing.
 - Ad and word rule both match: the ad wins. Two automations for one ad: refused at Go live.
 - Automation paused: the link opens the chat, no automatic answer; the page says so.
 
@@ -49,3 +54,10 @@ Instagram ad get the answer for that ad.
 5. Missing starters give the warning; Add fixes it.
 6. Outside the window nothing is sent and the reason is shown.
 7. Link ready in at most 4 clicks from an existing automation; 375 px, keyboard, axe.
+
+## Known limits
+- Several connected accounts: the link, the starter question button and "Turn it on" use the first one.
+- Connected accounts hear about link visits from people they already chatted with only after "Turn it on"
+  (or a one-time resubscribe after deploy). The Meta app itself must have `messaging_referral` ticked for Instagram.
+- In the Rules tab a link or ad start is only shown, with a button to its automation.
+- Links do not work on instagram.com in a browser (Meta).

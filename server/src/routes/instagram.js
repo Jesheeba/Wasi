@@ -31,8 +31,7 @@ const managers = requireRole('Admin', 'Manager');
 const accountView = (a) => ({
   igUserId: a.ig_user_id, username: a.username, status: a.status,
   webhookSubscribed: a.webhook_subscribed, lastError: a.last_error, connectedAt: a.connected_at,
-  // False when the account was subscribed before button taps and reactions were asked for.
-  webhookCurrent: a.webhook_fields === instagram.FIELD_SETS[0],
+  webhookCurrent: instagram.fieldsCurrent(a.webhook_fields),
   // Whether the app is installed on the linked Facebook Page. Kept for reference only: comments
   // and DMs arrived for an account with no Page (2026-12-14), so the card no longer warns on it.
   pageCheck: a.page_check,
@@ -83,7 +82,7 @@ router.post('/accounts/:igUserId/resubscribe', managers, asyncHandler(async (req
   const r = await instagram.subscribeAccount(rows[0].id, rows[0].ig_user_id, token);
   const page = await instagram.ensurePage(rows[0], token);
   if (r.error) return res.status(502).json({ error: `Instagram refused: ${r.error}` });
-  res.json({ fields: r.fields, current: r.fields === instagram.FIELD_SETS[0], pageCheck: page.check });
+  res.json({ fields: r.fields, current: instagram.fieldsCurrent(r.fields), pageCheck: page.check });
 }));
 
 router.delete('/accounts/:igUserId', managers, asyncHandler(async (req, res) => {
@@ -158,7 +157,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [events, sends] = await Promise.all([
-    req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
@@ -167,7 +166,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const timeline = [
     ...events.rows.map((e) => ({
       type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments),
-      ourReaction: e.our_reaction, canReact: canReactTo(e),
+      ourReaction: e.our_reaction, canReact: canReactTo(e), from: e.referral ? { type: e.referral.type, name: e.referral.type === 'ad' ? e.referral.title : e.referral.key } : null,
       hidden: e.hidden_at ? { reason: e.hidden_reason, detail: e.hidden_detail } : null, deleted: Boolean(e.deleted_at),
     })),
     ...sends.rows.map((s) => ({
@@ -378,6 +377,7 @@ router.get('/files/:id', anyRole, asyncHandler(async (req, res) => {
 
 // --- IG2/IG3: rules, settings (Owner/Admin/Manager) ---
 const igAutomation = require('../services/igAutomation');
+const { isSource } = require('../utils/igMatch');
 const igReadyMade = require('../services/igReadyMade');
 const igPastComments = require('../services/igPastComments');
 const aiConfig = require('../services/aiAgent/config');
@@ -589,6 +589,7 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
   const old = await oneRule(req, req.params.id);
   if (!old) return res.status(404).json({ error: 'Rule not found' });
+  if (isSource(old.applies_to)) return res.status(409).json(IN_AUTOMATION); // this form has no link or ad
   const { b, error } = await parseRule(req, old);
   if (!b.flowId && await isPublished(req, old.flow_id)) return res.status(409).json(IN_AUTOMATION);
   if (error) return res.status(400).json({ error });

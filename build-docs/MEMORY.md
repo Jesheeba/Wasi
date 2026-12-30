@@ -11,7 +11,9 @@
 ## 2026-12-29 - Instagram engagement (owner: "write the plan and start building it")
 - Clean-up only hides, never deletes by itself; deleting is a person's click. Off until the client turns it on.
 - A comment with a phone number is a lead: answer first, then hide. Offered, but not ticked at first.
-- Live videos will have their own limit of 300 replies per live. Links and live comments wait for `feat/instagram-screens`.
+- Live videos will have their own limit of 300 replies per live.
+- Links and ads (built 2026-12-30): a link visit opens the 24-hour window (Meta), an ad tap without a message is treated as not opening it (Meta does not say). Link names are checked at Go live only, no unique index.
+- Meta spells the webhook field `messaging_referral` on some pages and `messaging_referrals` on others: Wasi tries both and falls back to the old fields.
 - "Try it" and live use the same function, so the preview cannot promise something else.
 - Likes need `instagram_manage_engagement`, App Review and a live test with our token. Follow-to-get-it breaks Meta's rules.
 

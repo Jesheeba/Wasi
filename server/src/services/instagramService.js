@@ -44,7 +44,7 @@ function checkFile(file) {
   if (magic && !magic.every((b, i) => file.buffer[i] === b)) return { error: `This file is not a real .${ext} file.` };
   return { kind, ext, mime: EXT_MIME[ext] };
 }
-const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention']);
+const MESSAGING_KINDS = new Set(['dm', 'story_reply', 'story_mention', 'link_open']);
 // Rich DMs (phase D; Meta docs read 2026-12-12). Quick replies and cards do not show on
 // Instagram on a computer, so a rule with cards also sends its text.
 const QUICK_REPLY = { max: 13, title: 20 };
@@ -84,6 +84,30 @@ function toDate(v) {
   return null;
 }
 
+// How they got here: a link with a name in it (ig.me/m/<username>?ref=<name>) or an ad.
+// Returns { type, key, ... } or null. An ad without an id still counts as "any ad".
+function parseReferral(r) {
+  if (!r || typeof r !== 'object') return null;
+  const adId = str(r.ad_id);
+  if (adId || r.source === 'ADS') {
+    const ad = r.ads_context_data || {};
+    return { type: 'ad', key: adId, title: str(ad.ad_title)?.slice(0, 200) || null, photo: str(ad.photo_url) || str(ad.video_url) };
+  }
+  const ref = str(r.ref);
+  return ref ? { type: 'link', key: ref.toLowerCase().slice(0, 200) } : null;
+}
+// The link or ad was opened in a chat that already exists, and nothing was written (yet).
+function parseLinkOpen(igUserId, m, fallbackTime) {
+  const sender = str(m.sender?.id);
+  const referral = parseReferral(m.referral);
+  if (!sender || sender === igUserId || !referral) return null;
+  const at = m.timestamp ?? fallbackTime;
+  return {
+    kind: 'link_open', providerId: `open:${sender}:${at}`, authorId: sender, authorHandle: null,
+    text: null, attachments: null, mediaId: null, parentId: null, occurredAt: toDate(at), raw: m, referral,
+  };
+}
+
 function parseMessage(igUserId, m, fallbackTime) {
   const message = m?.message;
   if (!message || message.is_echo === true) return null; // echoes are our own sends
@@ -102,6 +126,7 @@ function parseMessage(igUserId, m, fallbackTime) {
     parentId: null,
     occurredAt: toDate(m.timestamp ?? fallbackTime),
     raw: m,
+    referral: parseReferral(message.referral || m.referral),
   };
 }
 
@@ -116,6 +141,7 @@ function parsePostback(igUserId, m, fallbackTime) {
   return {
     kind: 'dm', providerId: str(pb.mid) || `postback:${sender}:${at}`, authorId: sender, authorHandle: null,
     text, attachments: null, mediaId: null, parentId: null, occurredAt: toDate(at), raw: m,
+    referral: parseReferral(pb.referral || m.referral),
   };
 }
 
@@ -170,7 +196,8 @@ function parseEntry(entry) {
   if (!igUserId) return [];
   const out = [];
   for (const m of Array.isArray(entry.messaging) ? entry.messaging : []) {
-    const ev = m?.postback ? parsePostback(igUserId, m, entry.time) : parseMessage(igUserId, m, entry.time);
+    const ev = m?.postback ? parsePostback(igUserId, m, entry.time)
+      : m?.referral && !m.message ? parseLinkOpen(igUserId, m, entry.time) : parseMessage(igUserId, m, entry.time);
     if (ev) out.push(ev);
   }
   for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
@@ -243,7 +270,9 @@ async function isFollower(account, igsid) {
 
 async function upsertConversation(account, ev) {
   if (!ev.authorId) return null;
-  const messaging = MESSAGING_KINDS.has(ev.kind);
+  // Opening a link opens Instagram's 24 hours too (Meta's ig.me page says so). For an ad opened
+  // without a message Meta does not, so that alone allows no DM.
+  const messaging = MESSAGING_KINDS.has(ev.kind) && !(ev.kind === 'link_open' && ev.referral.type === 'ad');
   const { rows } = await pool.query(
     `insert into ig_conversations (client_id, account_id, ig_user_id, handle, last_inbound_at, last_activity_at)
      values ($1, $2, $3, $4, $5, now())
@@ -295,12 +324,13 @@ async function handleInstagramEntry(entry) {
     const conversation = isOwn ? null : await upsertConversation(account, ev);
     const inserted = await pool.query(
       `insert into ig_events (client_id, account_id, conversation_id, kind, provider_id, author_id, author_handle, text,
-         media_id, parent_id, is_own, occurred_at, raw, attachments, auto_state)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+         media_id, parent_id, is_own, occurred_at, raw, attachments, auto_state, referral)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        on conflict (account_id, provider_id) do nothing returning *`,
       [account.client_id, account.id, conversation?.id || null, ev.kind, ev.providerId, ev.authorId, ev.authorHandle,
         ev.text, ev.mediaId, ev.parentId, Boolean(isOwn), ev.occurredAt, JSON.stringify(ev.raw ?? null),
-        ev.attachments ? JSON.stringify(ev.attachments) : null, conversation ? 'new' : null]
+        ev.attachments ? JSON.stringify(ev.attachments) : null, conversation ? 'new' : null,
+        ev.referral ? JSON.stringify(ev.referral) : null]
     );
     const row = inserted.rows[0];
     if (!row || row.is_own) continue;
@@ -524,14 +554,23 @@ async function setProfile(account, { iceBreakers, menu }) {
   return {};
 }
 
-// Webhook fields to ask for, best first. Meta's docs name the reactions field two ways,
-// so each step drops one field; whatever Meta accepts is stored on the account.
+// Webhook fields to ask for, best first. Meta's docs name the reactions field and the one for
+// links and ads (referral) two ways, so each step changes or drops one field; whatever Meta
+// accepts is stored on the account.
 const FIELD_SETS = [
+  'comments,mentions,messages,messaging_postbacks,message_reactions,messaging_referral',
+  'comments,mentions,messages,messaging_postbacks,message_reactions,messaging_referrals',
+  'comments,mentions,messages,messaging_postbacks,messaging_reactions,messaging_referral',
+  'comments,mentions,messages,messaging_postbacks,messaging_reactions,messaging_referrals',
   'comments,mentions,messages,messaging_postbacks,message_reactions',
   'comments,mentions,messages,messaging_postbacks,messaging_reactions',
   'comments,mentions,messages,messaging_postbacks',
   'comments,mentions,messages',
 ];
+// False when the account was subscribed before button taps and reactions were asked for.
+const fieldsCurrent = (fields) => /message_reactions/.test(fields || '');
+// Whether opening a link in a chat that already exists reaches Wasi.
+const hearsLinks = (fields) => /messaging_referral/.test(fields || '');
 async function subscribeAccount(accountId, igUserId, token) {
   let lastError = null;
   for (const fields of FIELD_SETS) {
@@ -600,6 +639,6 @@ async function ensurePage(account, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, optedOut, OPTED_OUT, finishEvent, BACKGROUND, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, fieldsCurrent, hearsLinks, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, optedOut, OPTED_OUT, finishEvent, BACKGROUND, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

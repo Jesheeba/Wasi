@@ -10,7 +10,7 @@ const { checkMediaConfig } = require('../utils/flowSteps');
 const { renderVariables, variablesIn } = require('../utils/renderVariables');
 const { ruleVersion } = require('./igPastComments');
 const { isOptOutMessage } = require('../utils/optOutKeywords');
-const { alwaysStops } = require('../utils/igMatch');
+const { alwaysStops, isSource } = require('../utils/igMatch');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
@@ -20,6 +20,7 @@ const MAX_BYTES = instagram.LIMITS.dm;
 const MAX_WAIT_MIN = 23 * 60; // Instagram blocks messages 24 hours after the person's last one
 const NAME_BYTES = 30; // {{customer_name}} is their Instagram handle, at most 30 letters
 const MAX_WORDS = 20;
+const NO_STARTERS = 'People who never wrote to you do not get this from your link yet. Add a starter question first: Instagram needs one.';
 
 // Steps with text that wait for an answer, and every step that sends something.
 const QUESTIONS = new Set(['send_interactive_buttons', 'capture_reply', 'ask_whatsapp_number']);
@@ -59,7 +60,9 @@ function startProblems(starts, add) {
   for (const s of live) {
     const at = (code, message) => add(null, code, message, { start: s.i });
     const any = s.words.includes('*');
-    if (s.kind !== 'story_mention') {
+    if (s.kind === 'link' && !s.key) at('no_link_name', 'Give your link a name.');
+    if (isSource(s.kind) && live.some((o) => o.i < s.i && o.kind === s.kind && (o.key || null) === (s.key || null))) at('same_source', s.kind === 'link' ? 'This link is here twice. Remove one.' : 'This ad is here twice. Remove one.');
+    if (s.kind !== 'story_mention' && !isSource(s.kind)) {
       if (!s.words.length) at('no_words', s.kind === 'comment' ? 'Add at least one word, or choose "Any comment".' : 'Add at least one word for messages.');
       if (s.kind !== 'comment') { // igAutomation: STOP is read before anything starts
         for (const word of s.words.filter(isOptOutMessage)) at('stop_word', `"${word}" means "no more messages" here, so it cannot start anything. Choose another word.`);
@@ -254,7 +257,7 @@ const ruleChangedText = (rule) => `Your rule "${rule.name}" was ${rule.enabled ?
 // Rules and other automations that listen for the same word at the same place. Who answers
 // follows the live order: higher priority first, then the older one. `fromRule`: the plain
 // rule whose place this one takes; it is this one, not another.
-async function overlapAdvice(db, clientId, flowId, live, fromRule, advise) {
+async function overlapAdvice(db, clientId, flowId, live, fromRule, add, advise) {
   const { rows } = await db.query(
     `select r.*, coalesce(f.name, r.name) as shown_name,
          f.id is not null and f.status <> 'active' as asleep
@@ -269,7 +272,11 @@ async function overlapAdvice(db, clientId, flowId, live, fromRule, advise) {
     advise(null, 'replaces_rule', `Going live replaces your rule "${name}"${row.enabled ? '' : ', which is off now, and people get answers again'}.`);
     if (ruleState(row) !== fromRule.version) advise(null, 'rule_changed', ruleChangedText(row));
   }
-  for (const s of live) {
+  for (const s of live.filter((x) => isSource(x.kind))) {
+    const other = rows.find((r) => !own(r) && r.enabled && r.applies_to === s.kind && (r.source_key || null) === (s.key || null));
+    if (other) add(null, 'source_taken', s.kind === 'link' ? `"${other.shown_name}" already uses a link with this name. Choose another name.` : `"${other.shown_name}" already answers ${s.key ? 'this ad' : 'people from any ad'}. Choose another ad, or pause that one first.`, { start: s.i });
+  }
+  for (const s of live.filter((x) => !isSource(x.kind))) {
     const mine = rows.find((r) => own(r) && r.id === s.id) || { priority: 0, created_at: new Date() };
     const words = new Set(s.words.map(fold));
     for (const r of rows) {
@@ -299,7 +306,7 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
   const allOut = (id) => doc.edges.filter((e) => e.from === id).map((e) => (byId.has(e.to) ? e : { ...e, to: null }));
   const outOf = (id) => allOut(id).filter((e) => e.to);
 
-  const { rows: [accounts] } = await db.query("select count(*)::int as all, count(*) filter (where status = 'active')::int as active from ig_accounts where client_id = $1", [clientId]);
+  const { rows: [accounts] } = await db.query("select count(*)::int as all, count(*) filter (where status = 'active')::int as active, bool_or(status = 'active' and ice_breakers is not null) as starters from ig_accounts where client_id = $1", [clientId]);
   if (!accounts.active) add(null, 'not_connected', accounts.all ? 'Reconnect Instagram first.' : 'Connect Instagram first.');
 
   const live = startProblems(doc.starts, add);
@@ -353,7 +360,8 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
     const unknown = unknownVariableProblem(s.publicReply.texts, fields);
     if (unknown) add(null, 'unknown_variable', unknown, { start: s.i });
   }
-  await overlapAdvice(db, clientId, flowId, live, raw.fromRule, advise);
+  await overlapAdvice(db, clientId, flowId, live, raw.fromRule, add, advise);
+  if (live.some((s) => s.kind === 'link') && !accounts.starters) advise(null, 'no_starters', NO_STARTERS);
   return { problems, advice };
 }
 

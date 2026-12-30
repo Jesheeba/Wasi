@@ -4117,6 +4117,18 @@ button.iga-post:hover { border-color: var(--brand-dark); transform: translateY(-
 .iga-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .iga-limit, .iga-more { margin-top: 16px !important; font-size: 0.8125rem; line-height: 1.5; text-align: center; color: var(--text-muted); }
 
+.iga-or { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+.iga-or:first-of-type { padding-top: 0; border-top: 0; }
+.iga-h4 { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--text); }
+.iga-linkbox { display: flex; align-items: flex-start; gap: 14px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-subtle); }
+.iga-linkbox .iga-grow { display: grid; gap: 10px; }
+.iga-linkbox img { flex: none; border-radius: var(--r-sm); }
+.iga-linktext { font-size: 0.8125rem; overflow-wrap: anywhere; user-select: all; }
+.iga-linkacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.iga-ads { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.iga-ad { display: flex; align-items: center; gap: 12px; }
+.iga-ad .iga-thumb { width: 40px; height: 40px; }
+
 /* The phone */
 .iga-side { flex: none; width: 384px; display: flex; flex-direction: column; padding: 20px 24px; border-left: 1px solid var(--border); background: var(--bg-subtle); overflow-y: auto; }
 .iga-side > .iga-small { margin-bottom: 14px; text-align: center; }

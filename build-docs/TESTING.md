@@ -1,5 +1,13 @@
 # Testing
 
+## instagram-links-and-ads, 2026-12-30
+- New `igLinksAndAds.test.js` (17, Meta faked, signed webhooks) and `igLinksAndAdsUI.test.js` (11, real browser): all 7 acceptance criteria.
+- A separate agent reviewed it: five confirmed defects, all fixed, each with a test that failed first: a question carrying the link got silence; a renamed live link looked live; a second link got the same name; the Rules tab could not handle these starts; an ad tap outside 24 hours alerted the team.
+- A downloaded QR code was read back by a QR reader and gave the right link.
+- Regression, all pass: every `ig*`, `instagram*` and `mc6*` suite, tenantDisconnect, api, optInKeywordPhase4, csvContacts, accessibility, comingSoonPages, firstTimeGuidance, oneSystem.
+- Adapted, not weakened: instagramRich (new field names), instagramSafety (order around rolling back a migration).
+- Not verified: real Instagram (manual test 109). The whole suite was not run.
+
 ## instagram-automation-screens merged into master, 2026-12-29
 - A separate agent reviewed the whole branch: one serious finding (Go live on a released connection) and one small (past comments and clean-up). Both got a test that failed first, then the fix.
 - All pass: every `ig*`, `instagram*`, `mc6*`, `automation*` suite, tenantDisconnect, accessibility, firstTimeGuidance, oneSystem, csvContacts, optInKeywordPhase4, api.

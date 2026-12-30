@@ -55,10 +55,20 @@ function matchRule(rules, event, { catchAll = false } = {}) {
   return catchAll ? firstOf(candidates.filter((r) => r.keywords.some(isStar))) : null;
 }
 
+// People who opened a link or an ad: the automation made for it, whatever they write. This ad
+// comes before "any ad". An unknown name is null: then it is an ordinary message.
+const isSource = (kind) => kind === 'link' || kind === 'ad';
+function matchSource(rules, event) {
+  const came = event.referral;
+  if (!came) return null;
+  const mine = rules.filter((r) => r.enabled && isSource(r.applies_to) && r.applies_to === came.type);
+  return mine.find((r) => r.source_key && r.source_key === came.key) || (came.type === 'ad' && mine.find((r) => !r.source_key)) || null;
+}
+
 // A start of an automation document as the rule it becomes when it goes live.
 const startRule = (start, more = {}) => ({
   priority: 0, ...more, is_new: true, action: 'start_flow', enabled: start.enabled !== false,
-  applies_to: start.kind, media_id: start.mediaId || null, keywords: start.words || [],
+  applies_to: start.kind, media_id: start.mediaId || null, keywords: start.words || [], source_key: start.key || null,
   reply_text: (start.publicReply?.on && start.publicReply.texts[0]) || null,
 });
 
@@ -136,7 +146,7 @@ function parseWhatsappNumber(text) {
 }
 
 const igMatch = {
-  matchesTrigger, blockedWord, matchRule, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
+  matchesTrigger, blockedWord, matchRule, matchSource, isSource, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
   isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode,
 };
 if (node) module.exports = igMatch; else window.igMatch = igMatch;

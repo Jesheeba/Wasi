@@ -24,7 +24,7 @@ const flowEngine = require('./flowEngine');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
-const { matchesTrigger, blockedWord, matchRule, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
+const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
 const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
@@ -35,7 +35,7 @@ async function getSettings(clientId, db = pool) {
   return rows[0] || { client_id: clientId, ...DEFAULT_SETTINGS };
 }
 
-const isCatchAll = (rule, event) => event.kind !== 'comment' && rule.applies_to !== 'story_mention' && !hasWord(rule, event.text);
+const isCatchAll = (rule, event) => event.kind !== 'comment' && !['story_mention', 'link', 'ad'].includes(rule.applies_to) && !hasWord(rule, event.text);
 
 // The DM '*' rule runs once per conversation per 24 h; claimed atomically so two
 // DMs arriving together can't both use it.
@@ -296,6 +296,19 @@ async function gotItToday(conversation, event, flowId) {
   )).rowCount > 0;
 }
 
+// The same person, the same link or ad: once a day, like a comment on one post.
+async function cameToday(conversation, event, flowId) {
+  return (await pool.query(
+    `select 1 from contact_flow_state r join ig_events e on e.id = r.start_event_id
+      where r.client_id = $1 and r.ig_conversation_id = $2 and r.created_at > now() - interval '24 hours'
+        and e.referral->>'type' = $4 and e.referral->>'key' is not distinct from $5
+        and (r.flow_id = $3 or exists (select 1 from flow_events f where f.client_id = $1 and f.flow_id = $3 and f.run_id = r.id))
+        and (r.status in ('active', 'processing') or exists (select 1 from ig_sends s where s.client_id = $1 and s.conversation_id = $2 and s.source = 'flow'
+               and s.created_at >= r.created_at and (s.status = 'sent' or s.extra ? 'noAnswer'))) limit 1`,
+    [conversation.client_id, conversation.id, flowId, event.referral.type, event.referral.key]
+  )).rowCount > 0;
+}
+
 // The same person and the same automation by message: at most once in 10 minutes, like a plain
 // rule (limitStop), so three times "price" is one answer. Somebody still inside is not held back
 // here: their message went to the step they are on.
@@ -376,13 +389,16 @@ async function runRule(account, conversation, ...rest) {
   }
 }
 
+const windowClosed = (conversation) => instagram.refusal({ channel: 'dm', body: 'x', conversation });
 async function replyByRule(account, conversation, event, matched, settings) {
   let rule = matched;
   // A published automation has its own rules for the same person (gotItToday, justGotIt).
-  const why = rule.is_new && await gotItToday(conversation, event, rule.flow_id)
+  const why = rule.is_new && await (isSource(rule.applies_to) ? cameToday : gotItToday)(conversation, event, rule.flow_id)
     ? { reason: 'This person already got this automation in the last 24 hours.', code: 'already_got_it' }
     : rule.is_new && event.kind !== 'comment' && await justGotIt(conversation, rule.flow_id)
       ? { reason: 'This person already got this automation in the last 10 minutes.', code: 'just_answered' }
+    : event.kind === 'link_open' && await windowClosed(conversation) // a tap on an ad is no message: nobody has to look at it
+      ? { reason: await windowClosed(conversation), code: 'window_closed' }
     : await inLine(await limitStop(account.client_id, settings, conversation.id, { perAuthor: !rule.is_new }), event, rule.id);
   if (rule.action === 'start_flow') return startFlowFromRule(account, conversation, event, rule, why);
   if (!why) rule = await withTurn(rule); // a reply that is held back uses no turn
@@ -639,6 +655,13 @@ async function answerEvent({ account, conversation, event }) {
   }
   const tapped = tappedOffer(event);
   if (tapped) return sendOfferedFile(account, conversation, event, tapped, settings, { tapped: true });
+  // The link or ad they came from says what they want, before any word does. Their next message
+  // may carry it too: then it is an answer to that automation, or an ordinary message.
+  if (event.referral) {
+    const rule = matchSource(await enabledRules(account.client_id), event);
+    const inIt = async () => (await contactFlowStateRepo.findActiveForIg(pool, account.client_id, conversation.id))?.flow_id === rule.flow_id;
+    if (rule && (event.kind === 'link_open' || !(await inIt() || await cameToday(conversation, event, rule.flow_id) || await justGotIt(conversation, rule.flow_id)))) return answerByRule(account, conversation, event, rule, settings);
+  }
   // An active flow takes the DM first; if it waits for something else, rules
   // may still run (no '*'), the AI stays silent (same rule as WhatsApp).
   let flowActive = false;
@@ -675,4 +698,4 @@ async function answerEvent({ account, conversation, event }) {
 
 instagram.NEW_EVENT_HOOKS.push(automate);
 
-module.exports = { automate, enabledRules, findRule, withTurn, pdfPage, onItsPost, runRule, answerByRule, sendOfferedFile, tappedOffer, flagForHuman, closeWaiting, STOPPED_TEXT, pendingOffer, matchRule, fileOffer, sendDueReminders, blockedWord, getSettings, limitReason, limitStop, replyWithAi, settle, DEFAULT_SETTINGS };
+module.exports = { automate, enabledRules, findRule, withTurn, pdfPage, onItsPost, runRule, answerByRule, sendOfferedFile, tappedOffer, flagForHuman, closeWaiting, STOPPED_TEXT, pendingOffer, matchRule, matchSource, fileOffer, sendDueReminders, blockedWord, getSettings, limitReason, limitStop, replyWithAi, settle, DEFAULT_SETTINGS };
