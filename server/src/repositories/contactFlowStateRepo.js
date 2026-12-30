@@ -97,6 +97,8 @@ async function claimDueBatch(db, limit) {
          -- A blocked account's runs are held, not run (automation-fix-plan.md
          -- A2): they stay due and continue once the account is active again.
          and client_id not in (select id from clients where status = any($2::text[]))
+         -- WhatsApp switched off holds WhatsApp runs only, not Instagram ones.
+         and (ig_conversation_id is not null or client_id not in (select id from clients where not whatsapp_enabled))
        order by due_at asc nulls last, updated_at asc
        limit $1
        for update skip locked

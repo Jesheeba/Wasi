@@ -176,10 +176,12 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
       target: `${client.id}: ${existing.status} -> ${data.status}`,
     });
   }
-  if (data.instagram_enabled !== undefined && data.instagram_enabled !== existing.instagram_enabled) {
+  for (const channel of ['instagram', 'whatsapp']) {
+    const enabled = data[`${channel}_enabled`];
+    if (enabled === undefined || enabled === existing[`${channel}_enabled`]) continue;
     await auditLogRepo.record({
       actor_type: 'admin', actor_id: req.adminId,
-      action: data.instagram_enabled ? 'instagram_enabled' : 'instagram_disabled', target: client.id,
+      action: `${channel}_${enabled ? 'enabled' : 'disabled'}`, target: client.id,
     });
   }
 

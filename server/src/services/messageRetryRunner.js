@@ -35,8 +35,11 @@ async function processRow(row) {
     return 'failed';
   }
   // A queued message is not sent once the account is blocked (A2, TC-0748).
-  if (await accountBlockReason(pool, clientId)) {
-    await chatsRepo.markFailed(pool, clientId, id, 'Not sent: this account is not active (payment required or service suspended).');
+  const blocked = await accountBlockReason(pool, clientId);
+  if (blocked) {
+    await chatsRepo.markFailed(pool, clientId, id, blocked === 'whatsapp_off'
+      ? 'Not sent: WhatsApp is switched off for this account.'
+      : 'Not sent: this account is not active (payment required or service suspended).');
     return 'failed';
   }
   const waba = await wabasRepo.findByClientId(clientId);

@@ -44,11 +44,13 @@ async function instagramAllowed(clientId) {
 // Why WhatsApp automation (flows, keyword rules, "*") does not run for this
 // account, or null when it does (automation-fix-plan.md A2): a blocked
 // account sends nothing, and an API-only partner tenant has no CRM to see or
-// switch off old flows (TC-0747), so they stop.
+// switch off old flows (TC-0747), so they stop. Also when an admin switched
+// WhatsApp off (whatsapp-admin-switch.md).
 async function automationBlockReason(clientId) {
-  const { rows: [client] } = await pool.query('select status from clients where id = $1', [clientId]);
+  const { rows: [client] } = await pool.query('select status, whatsapp_enabled from clients where id = $1', [clientId]);
   const blocked = client ? serviceBlockReason(client.status) : 'payment_required';
   if (blocked) return blocked;
+  if (client.whatsapp_enabled === false) return 'whatsapp_off';
   return (await isApiOnly(clientId)) ? 'api_only_plan' : null;
 }
 

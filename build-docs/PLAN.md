@@ -4,6 +4,9 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Built 2026-12-30 - WhatsApp on/off per account (owner request 2026-12-30)
+- `features/whatsapp-admin-switch.md`: an admin switch beside Instagram, for accounts that buy only Instagram. Migration 175.
+
 ## Built 2026-12-30 - Calm theme: login, Home, app shell (approved 2026-12-30)
 - Goal: a premium, quieter look; Home opens with what needs a person.
 - Owner's pick: concept A "Calm" with the leaf panel from concept C. Out of scope: admin, public site, logic, API, DB.

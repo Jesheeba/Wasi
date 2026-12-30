@@ -131,16 +131,16 @@ async function markStatus(db, id, status) {
 async function listDueScheduled(db) {
   const { rows } = await db.query(
     `select * from broadcasts where status = 'Scheduled' and (scheduled_date is null or scheduled_date <= current_date)
-       and client_id not in (select id from clients where status = any($1::text[]))`,
+       and client_id not in (select id from clients where status = any($1::text[]) or not whatsapp_enabled)`,
     [BLOCKED_STATUSES]
   );
   return rows;
 }
 
 async function listActive(db) {
-  // A blocked account's campaigns are held where they are (automation-fix-plan.md A2).
+  // A blocked account's campaigns (or one with WhatsApp off) are held where they are (automation-fix-plan.md A2).
   const { rows } = await db.query(
-    "select * from broadcasts where status = 'Sending' and client_id not in (select id from clients where status = any($1::text[]))",
+    "select * from broadcasts where status = 'Sending' and client_id not in (select id from clients where status = any($1::text[]) or not whatsapp_enabled)",
     [BLOCKED_STATUSES]
   );
   return rows;

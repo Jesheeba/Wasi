@@ -1115,7 +1115,7 @@ function renderClientsTable() {
   const rows = pageSlice('clients', clients, 25, 'clients-pager', renderClientsTable);
   tbody.innerHTML = rows.map((c) => `
     <tr data-client-id="${esc(c.id)}">
-      <td data-label="Name">${esc(c.name)}${c.instagram_enabled ? ' <span class="badge badge-neutral">Instagram</span>' : ''}</td>
+      <td data-label="Name">${esc(c.name)}${c.instagram_enabled ? ' <span class="badge badge-neutral">Instagram</span>' : ''}${c.whatsapp_enabled ? '' : ' <span class="badge badge-neutral">WhatsApp off</span>'}</td>
       <td data-label="Email">${esc(c.email)}</td>
       <td data-label="Status">${statusBadge(c.status)}${c.status === 'trial' && c.trial_ends_at ? ` <small>until ${formatDate(c.trial_ends_at)}</small>` : ''}</td>
       <td data-label="Billing">${billingBadgeHtml(c)}</td>
@@ -1525,6 +1525,15 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
         </span>
       </div>
       <div class="detail-row">
+        <span class="detail-row-label">WhatsApp</span>
+        <span class="detail-row-value">
+          <label class="wasi-toggle">
+            <input type="checkbox" id="whatsapp-toggle" aria-label="WhatsApp on or off" ${client.whatsapp_enabled ? 'checked' : ''}>
+            <span class="wasi-toggle-label">${client.whatsapp_enabled ? 'On' : 'Off'}</span>
+          </label>
+        </span>
+      </div>
+      <div class="detail-row">
         <span class="detail-row-label">Instagram</span>
         <span class="detail-row-value">
           <label class="wasi-toggle">
@@ -1816,7 +1825,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
     <div class="kpi-grid kpi-grid-compact client-summary-strip">
       ${kpiTileHtml({ icon: 'activity', label: 'Status', value: titleCase(String(client.status || '-').replace(/_/g, ' ')), tone: client.status === 'suspended' ? 'danger' : client.status === 'active' ? '' : 'warning' })}
       ${kpiTileHtml({ icon: 'badge-indian-rupee', label: 'Plan', value: subscription?.plan || 'No plan' })}
-      ${kpiTileHtml({ icon: 'message-circle', label: 'WhatsApp', value: waba ? (waba.display_phone_number || titleCase(String(waba.status || '').replace(/_/g, ' '))) : 'Not connected', tone: flags.whatsapp ? 'warning' : (waba ? '' : 'warning') })}
+      ${kpiTileHtml({ icon: 'message-circle', label: 'WhatsApp', value: !client.whatsapp_enabled ? 'Off' : waba ? (waba.display_phone_number || titleCase(String(waba.status || '').replace(/_/g, ' '))) : 'Not connected', tone: client.whatsapp_enabled && (flags.whatsapp || !waba) ? 'warning' : '' })}
       ${kpiTileHtml({ icon: 'file-text', label: 'Templates', value: String((templates || []).length) })}
       ${kpiTileHtml({ icon: 'log-in', label: 'Last login', value: client.last_login_at ? formatDate(client.last_login_at) : 'Never' })}
     </div>
@@ -1919,7 +1928,8 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
 
   document.getElementById('status-editor-save-btn').addEventListener('click', () => saveClientStatus(client.id));
   document.getElementById('service-toggle')?.addEventListener('change', (e) => toggleClientService(client, e.target));
-  document.getElementById('instagram-toggle')?.addEventListener('change', (e) => toggleClientInstagram(client, e.target));
+  document.getElementById('instagram-toggle')?.addEventListener('change', (e) => toggleClientChannel(client, e.target, 'Instagram'));
+  document.getElementById('whatsapp-toggle')?.addEventListener('change', (e) => toggleClientWhatsapp(client, e.target, waba?.status === 'connected'));
   document.getElementById('payment-toggle')?.addEventListener('change', (e) => toggleClientPayment(client, e.target));
   // Not rendered for the two needs_manual_resolution/incomplete_meta_linked
   // states (see renderWabaResolutionHtml/wabaCardsHtml above) - optional-chained
@@ -2056,22 +2066,34 @@ function toggleClientService(client, checkboxEl) {
 }
 
 // No confirm step: nothing is lost, switching it back on restores everything
-// (build-docs/features/instagram-admin-switch.md).
-function toggleClientInstagram(client, checkboxEl) {
-  const enabled = checkboxEl.checked;
+// (build-docs/features/instagram-admin-switch.md, whatsapp-admin-switch.md).
+function toggleClientChannel(client, checkboxEl, channel, enabled = checkboxEl.checked) {
   const resultEl = document.getElementById('service-billing-result');
   resultEl.innerHTML = '';
-  apiFetch(`/api/clients/${client.id}`, { method: 'PATCH', body: JSON.stringify({ instagram_enabled: enabled }) })
+  return apiFetch(`/api/clients/${client.id}`, { method: 'PATCH', body: JSON.stringify({ [`${channel.toLowerCase()}_enabled`]: enabled }) })
     .then(() => {
-      showToast(`Instagram turned ${enabled ? 'on' : 'off'} for ${client.name} (${client.email}).`, 'success');
+      showToast(`${channel} turned ${enabled ? 'on' : 'off'} for ${client.name} (${client.email}).`, 'success');
       loadClientDetail(client.id, { quiet: true });
     })
     .catch((err) => {
       if (err.status === 401) return;
       checkboxEl.checked = !enabled;
       resultEl.innerHTML = `<div class="inline-error" role="alert">${esc(err.message)}</div>`;
-      reportError(err, 'Failed to update Instagram');
+      reportError(err, `Failed to update ${channel}`);
     });
+}
+
+// Asks first only when a connected number would stop sending.
+function toggleClientWhatsapp(client, checkboxEl, connected) {
+  if (checkboxEl.checked || !connected) return toggleClientChannel(client, checkboxEl, 'WhatsApp');
+  checkboxEl.checked = true; // hold the visual state until confirmed
+  return showConfirm({
+    title: 'Turn WhatsApp off?',
+    body: `<p><strong>${esc(client.name)}</strong> has a WhatsApp number connected. Messages, campaigns and automations stop until you turn it back on. The number stays connected and new messages from customers are kept.</p>`,
+    confirmLabel: 'Turn Off',
+    danger: true,
+    onConfirm: () => toggleClientChannel(client, checkboxEl, 'WhatsApp', false),
+  });
 }
 
 function toggleMmApi(client, checkboxEl) {

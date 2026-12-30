@@ -37,6 +37,14 @@ class MessagingError extends Error {
   }
 }
 
+async function assertAccountCanSend(db, clientId) {
+  const reason = await accountBlockReason(db, clientId);
+  if (reason === 'whatsapp_off') {
+    throw new MessagingError('WhatsApp is switched off for this account, so no message is sent. Message the Wasi team to switch it on.', reason);
+  }
+  if (reason) throw new MessagingError('This account is not active (payment required or service suspended), so no message is sent.', 'account_blocked');
+}
+
 async function getSendableWaba(clientId) {
   const waba = await wabasRepo.findByClientId(clientId);
   if (!waba || waba.status !== 'connected' || !waba.access_token_encrypted) {
@@ -184,9 +192,7 @@ async function sendChatMessage(db, clientId, chat, { type, body, mediaUrl, capti
   // A blocked account (unpaid, suspended, trial over) sends nothing, from any
   // caller: flows, rules, sequences, campaigns, the Hub API, WooCommerce
   // (automation-fix-plan.md A2). The HTTP routes already answer 402.
-  if (await accountBlockReason(db, clientId)) {
-    throw new MessagingError('This account is not active (payment required or service suspended), so no message is sent.', 'account_blocked');
-  }
+  await assertAccountCanSend(db, clientId);
   // A contact the business blocked on WhatsApp gets nothing from any caller
   // (automation-fix-plan.md A5); unblock it in the inbox first.
   if (chat.contact_id) {
@@ -525,6 +531,7 @@ async function retryMessage(db, clientId, chat, message, connectionHooks = {}) {
       'cannot_retry_form'
     );
   }
+  await assertAccountCanSend(db, clientId);
   if (!(await canSendFreeform(db, clientId, chat.id))) {
     throw new MessagingError(
       'This chat is outside the 24-hour customer service window - send a template message instead.',
@@ -568,6 +575,7 @@ async function retryMessage(db, clientId, chat, message, connectionHooks = {}) {
 // exempt from it. `messageId` is the LOCAL message row being reacted to;
 // its own meta_message_id (the wamid) is what Meta actually needs.
 async function sendReactionToMessage(db, clientId, chat, messageId, emoji) {
+  await assertAccountCanSend(db, clientId);
   if (!(await canSendFreeform(db, clientId, chat.id))) {
     throw new MessagingError(
       'This chat is outside the 24-hour customer service window - reactions can only be sent inside it.',

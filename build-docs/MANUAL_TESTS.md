@@ -5,6 +5,14 @@ automated tests (which fake them) can't close them. Status changes to
 PASSED only when the owner confirms. Test sends: **demo account only, to
 9092766740 only.**
 
+## 112. WhatsApp switch per account (migration 175 first, then deploy)
+Status: PENDING.
+1. Admin > Clients > Zeedra Digital > Billing & Service: switch WhatsApp off. One click, no question. The tile says "Off".
+2. Log in as that client (or reload): no Chat, Campaigns or Templates; Instagram works.
+3. Clients list: the account shows "WhatsApp off".
+4. Demo account (number connected): switching off asks first. Then a message from the inbox or API is refused, and a message from 9092766740 is still stored.
+5. Switch it on again: sending works, and the message from step 4 is in the inbox.
+
 ## Step 0 - put the code on the live server (needed for everything below)
 
 1. Merge `design/v1-stage1-tokens` into `master` (it also contains the UI

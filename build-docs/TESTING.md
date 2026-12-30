@@ -1,5 +1,13 @@
 # Testing
 
+## whatsapp-admin-switch, 2026-12-30
+- New `whatsappAdminSwitch.test.js` (9, Meta faked, real browser): all 9 acceptance criteria.
+- Found by regression and fixed in the code: Retry checked the account before the message type, so a failed media message got the wrong reason.
+- Adapted, not weakened: `instagramPlans` and `instagramPlansUI` set the new switch in the helper that stands in for paying.
+- Regression, all pass: instagramAdminSwitch, instagramPlans(+UI), automationBlockedAccount, automationRunSafety, clientSuspensionPaywall, unpaidSignupBlock, partnerPlan, sendRetryQueue, broadcastPauseResume, publicApiDocs, adminRoleEnforcement, hubApiMediaMessages, mc5Sequences, mc6InstagramFlows, needsPersonAlert, whatsappCalling, teamMemberAuth, api.
+- `instagramPlansUI` hung once while three groups ran at the same time; it passes alone in 33 s.
+- Not verified: production (manual test 112). The whole suite was not run.
+
 ## instagram-live-comments, 2026-12-30
 - New `igLiveComments.test.js` (18, Meta faked, signed webhooks) and `igLiveCommentsUI.test.js` (6, real browser): all 6 acceptance criteria, with a burst of 500 comments.
 - The burst showed that Wasi's webhook refused more than 120 requests a minute. Fixed.

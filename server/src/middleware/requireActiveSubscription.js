@@ -13,9 +13,9 @@
 // the partner at the partner price. Disconnect lives in /api/partner, which
 // does not use this middleware. Billing is mounted without this middleware, so it is open too.
 //
-// An Instagram-only plan (build-docs/features/instagram-plans.md) may read
-// everywhere (the lists are simply empty) but cannot change anything on the
-// WhatsApp-only routes below.
+// An account with WhatsApp off (an Instagram-only plan, or an admin's switch:
+// build-docs/features/whatsapp-admin-switch.md) may read everywhere but cannot
+// change anything on the WhatsApp-only routes below.
 const { serviceBlockReason } = require('../services/serviceAccess');
 const partnerPlan = require('../services/partnerPlan');
 
@@ -35,12 +35,12 @@ async function requireActiveSubscription(req, res, next) {
   if (reason) return res.status(402).json({ error: reason });
   try {
     const apiOnlyChecked = !API_ONLY_OPEN.has(req.baseUrl);
-    const whatsappChange = WHATSAPP_ONLY.has(req.baseUrl) && req.method !== 'GET';
+    const whatsappChange = WHATSAPP_ONLY.has(req.baseUrl) && req.method !== 'GET' && req.clientWhatsapp === false;
     const plan = apiOnlyChecked || whatsappChange ? await partnerPlan.activePlan(req.clientId) : null;
-    if (whatsappChange && plan && !plan.whatsapp) {
+    if (whatsappChange) {
       return res.status(403).json({
-        error: 'Your Instagram plan does not include WhatsApp. Choose Growth + Instagram in Settings, Subscription to use it.',
-        code: 'plan_no_whatsapp',
+        error: !plan || plan.whatsapp ? 'WhatsApp is switched off for this account. Message the Wasi team to switch it on.' : 'Your Instagram plan does not include WhatsApp. Choose Growth + Instagram in Settings, Subscription to use it.',
+        code: !plan || plan.whatsapp ? 'whatsapp_off' : 'plan_no_whatsapp',
       });
     }
     if (apiOnlyChecked && plan?.api_only) {

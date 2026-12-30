@@ -19,11 +19,13 @@ function serviceBlockReason(status) {
 // (automation-fix-plan.md A2) by leaving it out of their claims.
 const BLOCKED_STATUSES = Object.keys(BLOCKED);
 
-// The send-time check (messagingService.sendChatMessage). db is the caller's
-// connection; wasi_app may read clients.status.
+// The WhatsApp send-time check (messagingService, messageRetryRunner): blocked,
+// or WhatsApp switched off by an admin (whatsapp-admin-switch.md). db is the
+// caller's connection; wasi_app may read both columns.
 async function accountBlockReason(db, clientId) {
-  const { rows } = await db.query('select status from clients where id = $1', [clientId]);
-  return rows[0] ? serviceBlockReason(rows[0].status) : 'payment_required';
+  const { rows: [client] } = await db.query('select status, whatsapp_enabled from clients where id = $1', [clientId]);
+  if (!client) return 'payment_required';
+  return serviceBlockReason(client.status) || (client.whatsapp_enabled === false ? 'whatsapp_off' : null);
 }
 
 module.exports = { serviceBlockReason, accountBlockReason, BLOCKED_STATUSES };

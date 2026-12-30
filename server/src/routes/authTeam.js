@@ -3,7 +3,6 @@ const { pool } = require('../db/pool');
 const teamMembersRepo = require('../repositories/teamMembersRepo');
 const clientsRepo = require('../repositories/clientsRepo');
 const authTokensRepo = require('../repositories/authTokensRepo');
-const partnerPlan = require('../services/partnerPlan');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { hashPassword, comparePassword, signTeamMemberToken } = require('../utils/auth');
 const { teamAcceptInviteSchema, teamLoginSchema } = require('../utils/validate');
@@ -86,7 +85,7 @@ router.get('/me', sessionCheckLimiter, requireClientOrTeamAuth, asyncHandler(asy
   }
   const teamMember = await teamMembersRepo.findById(pool, req.clientId, req.actorId);
   if (!teamMember) return res.status(404).json({ error: 'Not found' });
-  const [client, plan] = await Promise.all([clientsRepo.findById(pool, req.clientId), partnerPlan.activePlan(req.clientId)]);
+  const client = await clientsRepo.findById(pool, req.clientId);
   res.json({
     id: teamMember.id,
     name: teamMember.name,
@@ -96,7 +95,7 @@ router.get('/me', sessionCheckLimiter, requireClientOrTeamAuth, asyncHandler(asy
     clientName: client?.name || null,
     tenantSlug: client?.tenant_slug || null,
     clientStatus: client?.status || null,
-    whatsapp: plan ? plan.whatsapp : true, // false = Instagram-only plan (instagram-plans.md)
+    whatsapp: client?.whatsapp_enabled !== false, // false = Instagram only (whatsapp-admin-switch.md)
   });
 }));
 

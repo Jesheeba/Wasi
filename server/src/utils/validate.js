@@ -30,7 +30,7 @@ const clientCreateSchema = z.object({
 });
 
 const clientUpdateSchema = clientCreateSchema.omit({ password: true }).partial()
-  .extend({ instagram_enabled: z.boolean().optional() }); // instagram-admin-switch.md
+  .extend({ instagram_enabled: z.boolean().optional(), whatsapp_enabled: z.boolean().optional() }); // {instagram,whatsapp}-admin-switch.md
 
 const contactCreateSchema = z.object({
   name: z.string().min(1),

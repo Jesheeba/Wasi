@@ -23,7 +23,7 @@ async function create(db, clientId, appName) {
 
 async function findActiveByHash(db, rawKey) {
   const { rows } = await db.query(
-    `select k.*, c.status as client_status from api_keys k join clients c on c.id = k.client_id
+    `select k.*, c.status as client_status, c.whatsapp_enabled as client_whatsapp from api_keys k join clients c on c.id = k.client_id
       where k.key_hash = $1 and k.revoked_at is null`,
     [hashKey(rawKey)]
   );

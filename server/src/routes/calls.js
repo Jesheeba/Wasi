@@ -89,6 +89,7 @@ async function loadCall(req, res) {
 // closes calls nobody answered whose terminate webhook never arrived.
 router.get('/ringing', anyRole, asyncHandler(async (req, res) => {
   await whatsappCallsRepo.expireStale(req.db, req.clientId);
+  if (req.clientWhatsapp === false) return res.json([]); // switched off: nobody can answer it here
   const rows = await whatsappCallsRepo.listRinging(req.db, req.clientId);
   // A call Meta sent without an offer cannot be answered; it ends as missed.
   res.json(rows.filter((c) => c.offer_sdp));

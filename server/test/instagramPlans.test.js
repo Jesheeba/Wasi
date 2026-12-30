@@ -55,7 +55,7 @@ async function client({ status = 'pending_setup', plan } = {}) {
   }).then((x) => x.json());
   await pool.query('update clients set status = $2 where id = $1', [r.client.id, status]);
   if (plan) await pool.query("insert into subscriptions (client_id, plan, status, renews_at) values ($1, $2, 'active', now() + interval '20 days')", [r.client.id, plan]);
-  await pool.query('update clients set instagram_enabled = exists (select 1 from plans where id = $2 and instagram) where id = $1', [r.client.id, plan || null]); // what paying does
+  await pool.query('update clients set instagram_enabled = exists (select 1 from plans where id = $2 and instagram), whatsapp_enabled = not exists (select 1 from plans where id = $2 and not whatsapp) where id = $1', [r.client.id, plan || null]); // what paying does
   return { id: r.client.id, token: r.token, email: `igplan-${n}@wasi.local` };
 }
 async function call(c, method, url, body) {

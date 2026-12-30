@@ -841,9 +841,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Instagram-only plan (build-docs/features/instagram-plans.md): the WhatsApp
+  // WhatsApp off (Instagram-only plan, or an admin's switch: instagram-plans.md,
+  // whatsapp-admin-switch.md): the WhatsApp
   // pages, settings and Home sections are hidden. The server refuses WhatsApp
-  // changes for that plan too (requireActiveSubscription.js).
+  // changes too (requireActiveSubscription.js).
   const WHATSAPP_VIEWS = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
   const WHATSAPP_SETTINGS = ['whatsapp', 'ai-assistant', 'marketing-consent', 'canned-responses', 'developer', 'webhook'];
   const hasWhatsapp = () => state.user?.whatsapp !== false;

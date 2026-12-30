@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-30 - WhatsApp switch per account (owner)
+- `clients.whatsapp_enabled` (default true, migration 175) decides WhatsApp access, not the plan. Paying changes it only when the plan changes it.
+- Off holds campaigns, sequences and WhatsApp flows; it does not cancel them. Customer messages are still stored and forwarded.
+
 ## 2026-12-30 - Calm theme (owner: "start to build")
 - Calm replaces Signature in the client app only. `index.html` swaps `emerald` for `calm` in its own small script, because the theme script above it must stay word for word the same as admin and the site. Going back = delete that script.
 - A chat that needs a person is counted once, under "need a person", not also under "waiting to be picked up". The Unassigned queue still lists both.

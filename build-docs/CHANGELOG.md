@@ -1,3 +1,9 @@
+## feat(whatsapp-admin-switch): WhatsApp on/off per account (2026-12-30)
+- Admin > Client Detail > Service & Payment has a WhatsApp switch, beside Instagram. For accounts that buy only Instagram.
+- Off: the client sees only the Instagram app, nothing is sent on WhatsApp, campaigns and flows wait. The number stays connected and customer messages are kept.
+- Asks first only when a number is connected. The Clients list shows "WhatsApp off".
+- New API error `whatsapp_off`. Migration 175.
+
 ## feat(instagram-live-comments): answer comments on a live video (2026-12-30)
 - New start "Comments on my live video": a word or any comment, one private message per person per live.
 - During the live: "Live now: 84 sent, 3 waiting". Afterwards: how many, who was missed and why.

@@ -40,6 +40,11 @@ const apiKeyAuth = ({ allowBlocked = false } = {}) => asyncHandler(async (req, r
       : 'This Wasi account is suspended. Renew the subscription in Wasi to use the API.');
   }
 
+  // WhatsApp switched off (whatsapp-admin-switch.md): reading still works.
+  if (record.client_whatsapp === false && req.method !== 'GET' && ['/api/v1/messages', '/api/v1/templates'].includes(req.baseUrl)) {
+    return sendApiError(res, 403, 'whatsapp_off', 'WhatsApp is switched off for this Wasi account. Contact the Wasi team to switch it on.');
+  }
+
   req.clientId = record.client_id;
   req.apiKeyId = record.id;
   // Not awaited: last_used_at is a diagnostic, not part of the auth

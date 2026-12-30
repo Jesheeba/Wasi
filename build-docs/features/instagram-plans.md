@@ -1,5 +1,7 @@
 # Instagram plans
 
+> Since 2026-12-30 `clients.whatsapp_enabled` decides WhatsApp access, not `plans.whatsapp` directly (`whatsapp-admin-switch.md`). Paying for this plan switches it off.
+
 ## Purpose
 Sell Instagram automation without an env change per client: Instagram on its
 own, or together with Growth.

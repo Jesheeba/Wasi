@@ -49,6 +49,7 @@ router.get('/needs-person', requireRole('Admin', 'Manager', 'Agent'), asyncHandl
     `select * from (
        select 'whatsapp' as channel, id, coalesce(nullif(name, ''), phone) as name, ai_handover_reason as reason, ai_handover_at as at
          from chats where client_id = $1 and ai_handover_reason is not null and status <> 'resolved'
+          and exists (select 1 from clients where id = $1 and whatsapp_enabled)
        union all
        select 'instagram', id, coalesce('@' || handle, 'Instagram user'), ai_handover_reason, ai_handover_at
          from ig_conversations where client_id = $1 and ai_handover_reason is not null

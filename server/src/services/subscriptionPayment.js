@@ -36,6 +36,10 @@ async function confirmSubscriptionPayment(orderId, paymentId, { actorType, actio
   if (order.status === 'pending_payment') {
     await pool.query('update clients set instagram_enabled = p.instagram from plans p where clients.id = $1 and p.id = $2 and (p.instagram or $3)',
       [subscription.client_id, subscription.plan, Boolean(before?.instagram)]);
+    // WhatsApp follows the plan when the plan changes it (or is the first one);
+    // a renewal leaves an admin's switch alone (whatsapp-admin-switch.md).
+    await pool.query('update clients set whatsapp_enabled = p.whatsapp from plans p where clients.id = $1 and p.id = $2 and p.whatsapp is distinct from $3::boolean',
+      [subscription.client_id, subscription.plan, before ? before.whatsapp : null]);
   }
 
   const client = await clientsRepo.findById(pool, subscription.client_id);

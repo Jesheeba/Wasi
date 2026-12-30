@@ -150,8 +150,8 @@ async function claimDue(db, limit) {
     `with due as (
        select id, next_due_at from sequence_enrolments
        where status = 'active' and next_due_at <= now()
-         -- held while the account is blocked (automation-fix-plan.md A2)
-         and client_id not in (select id from clients where status = any($2::text[]))
+         -- held while the account is blocked (automation-fix-plan.md A2) or has WhatsApp off
+         and client_id not in (select id from clients where status = any($2::text[]) or not whatsapp_enabled)
        order by next_due_at limit $1 for update skip locked
      )
      update sequence_enrolments e set next_due_at = now() + ${LEASE}
