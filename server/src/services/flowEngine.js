@@ -174,7 +174,7 @@ function subjectOf(contact, chat) {
 // state: the run ({ flowId, id }).
 async function recordStall(db, clientId, contact, chat, state, nodeId, detail) {
   await flowEventsRepo.record(db, { clientId, ...subjectOf(contact, chat), runId: state.id, flowId: state.flowId, nodeId, eventType: 'stalled', detail });
-  await flagChat(db, clientId, chat, `Flow stopped: ${detail.error}`);
+  if (!chat?.quietStart) await flagChat(db, clientId, chat, `Flow stopped: ${detail.error}`);
   return { nodeId, status: 'stalled' };
 }
 

@@ -21,6 +21,17 @@ const webhookLimiter = rateLimit({
   message: { error: 'Too many requests.' },
 });
 
+// Instagram and Facebook: a live video brings hundreds of comments a minute, so what Meta
+// signed (answered with 200) is not counted; anything refused still is.
+const socialWebhookLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 600, // also the most at the same moment: a request counts until it is answered
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests.' },
+});
+
 // Hub API (build plan Phase 5) - server-to-server, so a much higher ceiling
 // than a browser-facing limiter, but still bounded: a leaked/compromised API
 // key shouldn't be able to hammer this without limit just because it's a
@@ -143,6 +154,7 @@ const adminLoginLimiter = rateLimit({
 module.exports = {
   authLimiter,
   webhookLimiter,
+  socialWebhookLimiter,
   apiLimiter,
   apiKeyCreationLimiter,
   supportTicketLimiter,

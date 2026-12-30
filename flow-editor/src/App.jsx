@@ -34,7 +34,7 @@ function IssuesBanner({ issues }) {
 
 // An Instagram flow is started by Instagram rules (Instagram > Rules), never by
 // a WhatsApp keyword rule, so this box lists them and leads there.
-const IG_STARTS = { comment: 'Comment', dm: 'DM', story: 'Story reply', story_mention: 'Story mention' };
+const IG_STARTS = { comment: 'Comment', dm: 'DM', story: 'Story reply', story_mention: 'Story mention', link: 'Link', ad: 'Instagram ad', live: 'Live video' };
 function InstagramTriggers({ rules }) {
   const openRules = () => {
     if (window.parent !== window) window.parent.postMessage({ type: 'wasi-open-instagram-rules' }, window.location.origin);

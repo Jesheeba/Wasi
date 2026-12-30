@@ -9,6 +9,8 @@ const { decrypt } = require('../utils/encryption');
 const crypto = require('crypto');
 const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('./igInboundMedia');
+const igLive = require('./igLive');
+const { isComment } = require('../utils/igMatch');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 
 const DM_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -206,11 +208,12 @@ function parseEntry(entry) {
     if (change.field === 'messages') {
       const ev = parseMessage(igUserId, value, entry.time);
       if (ev) out.push(ev);
-    } else if (change.field === 'comments') {
+    } else if (change.field === 'comments' || change.field === 'live_comments') {
       const id = str(value.id) || str(value.comment_id);
       if (!id) continue;
       out.push({
-        kind: 'comment', providerId: id, authorId: str(value.from?.id), authorHandle: str(value.from?.username),
+        // Some setups send live comments under "comments" too (Meta's docs).
+        kind: change.field === 'live_comments' || value.media?.media_product_type === 'LIVE' ? 'live_comment' : 'comment', providerId: id, authorId: str(value.from?.id), authorHandle: str(value.from?.username),
         text: str(value.text), mediaId: str(value.media?.id), parentId: str(value.parent_id),
         occurredAt: toDate(entry.time), raw: value,
       });
@@ -335,17 +338,20 @@ async function handleInstagramEntry(entry) {
     const row = inserted.rows[0];
     if (!row || row.is_own) continue;
     inboundMedia.startCopy(row); // background: Meta's media links expire
-    // Taken once: if the process stops before this, igWaitingLine picks the event up.
-    if (conversation && !(await pool.query("update ig_events set auto_state = 'handling', auto_at = now() where id = $1 and auto_state = 'new'", [row.id])).rowCount) continue;
-    let background = false;
-    for (const hook of NEW_EVENT_HOOKS) {
-      // A failing automation must never lose the event or make Meta retry it.
-      try { if ((await hook({ account, conversation, event: row })) === BACKGROUND) background = true; } catch (err) {
-        console.error('instagram: automation hook failed', { eventId: row.id, error: err.message });
-      }
-    }
-    if (!background) await finishEvent(row.id);
+    if (row.kind === 'live_comment') { if (conversation) igLive.later(row, () => handleNew(account, conversation, row)); } else await handleNew(account, conversation, row);
   }
+}
+async function handleNew(account, conversation, row) {
+  // Taken once: if the process stops before this, igWaitingLine picks the event up.
+  if (conversation && !(await pool.query("update ig_events set auto_state = 'handling', auto_at = now() where id = $1 and auto_state = 'new'", [row.id])).rowCount) return;
+  let background = false;
+  for (const hook of NEW_EVENT_HOOKS) {
+    // A failing automation must never lose the event or make Meta retry it.
+    try { if ((await hook({ account, conversation, event: row })) === BACKGROUND) background = true; } catch (err) {
+      console.error('instagram: automation hook failed', { eventId: row.id, error: err.message });
+    }
+  }
+  if (!background) await finishEvent(row.id);
 }
 
 // Why a send is not allowed right now, or null. Checked again at send time.
@@ -370,10 +376,12 @@ async function refusal({ channel, body, event, conversation, file, heart, mediaS
   }
   if (channel === 'private' || channel === 'public') {
     if (event?.deleted_at) return 'This comment was deleted.';
-    if (!event || !['comment', 'mention'].includes(event.kind)) return 'Pick a comment to reply to.';
+    if (!event || !(isComment(event.kind) || event.kind === 'mention')) return 'Pick a comment to reply to.';
+    if (channel === 'public' && event.kind === 'live_comment') return 'Wasi answers a comment on a live video only with a private message.';
   }
   if (channel === 'private') {
-    if (event.kind !== 'comment') return 'A private reply works only on a comment on your own post.';
+    if (!isComment(event.kind)) return 'A private reply works only on a comment on your own post.';
+    if (event.kind === 'live_comment' && igLive.isOver(event.media_id)) return igLive.ENDED;
     const at = new Date(event.occurred_at || event.created_at).getTime();
     if (now.getTime() - at >= PRIVATE_REPLY_WINDOW_MS) return 'More than 7 days since this comment. Instagram no longer allows a private reply.';
     const sent = await pool.query("select 1 from ig_sends where event_id = $1 and channel = 'private' and status = 'sent'", [event.id]);
@@ -406,7 +414,9 @@ async function record(account, req, status, extra = {}) {
   // noAnswer: Meta never replied (timeout, network), so the message may be out.
   // waiting: held back by a sending limit; igWaitingLine replaces this row by the outcome.
   // code: the reason, for programs.
-  const rich = { ...richExtra(req), ...(extra.noAnswer ? { noAnswer: true } : {}), ...(extra.waiting ? { waiting: true } : {}), ...(extra.code ? { code: extra.code } : {}) };
+  // live: the live video this belongs to, apart from the hourly and daily limits.
+  const live = req.live || (event?.kind === 'live_comment' ? igLive.keyOf(event) : null);
+  const rich = { ...richExtra(req), ...(live ? { live } : {}), ...(extra.noAnswer ? { noAnswer: true } : {}), ...(extra.waiting ? { waiting: true } : {}), ...(extra.code ? { code: extra.code } : {}) };
   const { rows } = await pool.query(
     `insert into ig_sends (client_id, account_id, conversation_id, event_id, channel, body, source, rule_id, status, reason, provider_id, sent_by, model, cost_paise, file_id, extra)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
@@ -483,6 +493,7 @@ async function send(account, original) {
   } catch (err) {
     await markIfTokenDead(account, err);
     if (err.code === '23505') return record(account, req, 'skipped', { reason: 'This comment already got its one private reply.' });
+    if (event?.kind === 'live_comment' && err.metaError && await igLive.checkOver(account, event.media_id, igGraph, token)) return record(account, req, 'failed', { reason: igLive.ENDED, code: 'live_ended' });
     return record(account, req, 'failed', { reason: err.message.slice(0, 500), noAnswer: !err.metaError });
   }
 }
@@ -557,20 +568,26 @@ async function setProfile(account, { iceBreakers, menu }) {
 // Webhook fields to ask for, best first. Meta's docs name the reactions field and the one for
 // links and ads (referral) two ways, so each step changes or drops one field; whatever Meta
 // accepts is stored on the account.
-const FIELD_SETS = [
+const LINK_SETS = [
   'comments,mentions,messages,messaging_postbacks,message_reactions,messaging_referral',
   'comments,mentions,messages,messaging_postbacks,message_reactions,messaging_referrals',
   'comments,mentions,messages,messaging_postbacks,messaging_reactions,messaging_referral',
   'comments,mentions,messages,messaging_postbacks,messaging_reactions,messaging_referrals',
+];
+const PLAIN_SETS = [
   'comments,mentions,messages,messaging_postbacks,message_reactions',
   'comments,mentions,messages,messaging_postbacks,messaging_reactions',
   'comments,mentions,messages,messaging_postbacks',
   'comments,mentions,messages',
 ];
+const withLive = (sets) => sets.map((s) => `${s},live_comments`);
+const FIELD_SETS = [...withLive(LINK_SETS), ...LINK_SETS, ...withLive(PLAIN_SETS), ...PLAIN_SETS];
 // False when the account was subscribed before button taps and reactions were asked for.
 const fieldsCurrent = (fields) => /message_reactions/.test(fields || '');
 // Whether opening a link in a chat that already exists reaches Wasi.
 const hearsLinks = (fields) => /messaging_referral/.test(fields || '');
+// Whether comments on a live video reach Wasi.
+const hearsLive = (fields) => /live_comments/.test(fields || '');
 async function subscribeAccount(accountId, igUserId, token) {
   let lastError = null;
   for (const fields of FIELD_SETS) {
@@ -639,6 +656,6 @@ async function ensurePage(account, token) {
 }
 
 module.exports = {
-  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, fieldsCurrent, hearsLinks, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, optedOut, OPTED_OUT, finishEvent, BACKGROUND, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
+  parseEntry, parseReactions, parseEchoes, ECHO_CHECK, dmMessage, markIfTokenDead, isFollower, react, subscribeAccount, ensurePage, senderAction, setProfile, profileBody, PROFILE, FIELD_SETS, fieldsCurrent, hearsLinks, hearsLive, QUICK_REPLY, CARDS, handleInstagramEntry, send, record, refusal, optedOut, OPTED_OUT, finishEvent, BACKGROUND, igGraph, NEW_EVENT_HOOKS, checkFile, storeFile, fileForSend,
   DM_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS, LIMITS, FILE_KINDS,
 };

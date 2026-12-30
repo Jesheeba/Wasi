@@ -239,7 +239,7 @@ test('webhook fields: falls back when Meta rejects a field name, stores what was
   const acc = await one('select id from ig_accounts where ig_user_id = $1', [IG]);
   rejectFields = ['message_reactions'];
   const r1 = await ig.subscribeAccount(acc.id, IG, 'token');
-  assert.equal(r1.fields, 'comments,mentions,messages,messaging_postbacks,messaging_reactions,messaging_referral');
+  assert.equal(r1.fields, 'comments,mentions,messages,messaging_postbacks,messaging_reactions,messaging_referral,live_comments');
   let st = await (await api('/api/instagram/status', tokenA)).json();
   assert.equal(st.accounts[0].webhookCurrent, false);
   rejectFields = [];

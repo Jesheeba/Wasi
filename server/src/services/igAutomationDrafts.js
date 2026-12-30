@@ -39,7 +39,7 @@ const words = z.array(z.string().trim().max(60)).max(60).default([])
   .refine((list) => list.length <= checks.MAX_WORDS, `Use at most ${checks.MAX_WORDS} words.`);
 const startSchema = z.object({
   id: uuid.nullish(),
-  kind: z.enum(['comment', 'dm', 'story', 'story_mention', 'link', 'ad']),
+  kind: z.enum(['comment', 'dm', 'story', 'story_mention', 'link', 'ad', 'live']),
   key: z.string().trim().toLowerCase().regex(/^[a-z0-9_=-]{0,60}$/, 'Use only English letters, numbers and - in the name of a link.').nullish(), // the name in the link, or the ad's id (null = any ad)
   mediaId: z.string().regex(/^\d{1,30}$/).nullish(),
   words,
@@ -272,7 +272,7 @@ async function sources(db, clientId) {
        (array_agg(referral->>'photo' order by created_at desc) filter (where referral->>'photo' is not null))[1] as photo, count(distinct conversation_id)::int as people
      from ig_events where client_id = $1 and referral is not null and referral->>'type' = 'ad' and referral->>'key' is not null
      group by 1 order by max(created_at) desc limit 30`, [clientId]);
-  return { ads, starters: account?.ice_breakers?.length || 0, hearsLinks: instagram.hearsLinks(account?.webhook_fields) };
+  return { ads, starters: account?.ice_breakers?.length || 0, hearsLinks: instagram.hearsLinks(account?.webhook_fields), hearsLive: instagram.hearsLive(account?.webhook_fields) };
 }
 
 // --- A plain rule as a document ---

@@ -25,7 +25,7 @@ sees what happened, without learning a tool. Uses only `instagram_basic`,
 |---|---|---|---|---|
 | 1 | Hide, unhide, delete + automatic clean-up | Works alone, no wait for the open branch | [instagram-comment-clean-up](instagram-comment-clean-up.md) | L |
 | 2 | Start from a link, QR or Instagram ad | Brings new people in | [instagram-links-and-ads](instagram-links-and-ads.md) | M |
-| 3 | Live video comments | Reuses 2's start picker | [instagram-live-comments](instagram-live-comments.md) | M |
+| 3 | Live video comments | Reuses 2's start picker (built 2026-12-30) | [instagram-live-comments](instagram-live-comments.md) | M |
 | 4 | "What happened" on every comment + results per automation | Joins the planned history step of the new builder; no second history | written before build | M |
 | 5 | Reply to @mentions; comments on/off per post | Needs two live checks first | written before build | S |
 | 6 | AI public replies to comments: suggested, a person sends | Same AI legal gate as DMs | written before build | M |

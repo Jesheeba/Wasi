@@ -589,7 +589,7 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Rule not found' });
   const old = await oneRule(req, req.params.id);
   if (!old) return res.status(404).json({ error: 'Rule not found' });
-  if (isSource(old.applies_to)) return res.status(409).json(IN_AUTOMATION); // this form has no link or ad
+  if (isSource(old.applies_to) || old.applies_to === 'live') return res.status(409).json(IN_AUTOMATION); // this form has none of these
   const { b, error } = await parseRule(req, old);
   if (!b.flowId && await isPublished(req, old.flow_id)) return res.status(409).json(IN_AUTOMATION);
   if (error) return res.status(400).json({ error });

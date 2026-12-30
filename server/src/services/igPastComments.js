@@ -523,7 +523,7 @@ async function usage(clientId, rule, settings) {
                     exists (select 1 from ig_events e join ig_past_run_items i on i.event_id = e.id
                              where e.client_id = $1 and e.conversation_id = s.conversation_id and i.client_id = $1
                                and i.status in ('sending', 'sent', 'failed') and (i.claimed_at <= s.created_at or e.id = s.event_id)) as past
-               from ig_sends s where s.client_id = $1 and s.source in ('rule', 'ai', 'flow') and s.status = 'sent' and s.created_at > now() - interval '1 day') x`,
+               from ig_sends s where s.client_id = $1 and s.source in ('rule', 'ai', 'flow') and s.status = 'sent' and s.created_at > now() - interval '1 day' and (s.extra ? 'live') is not true) x`,
     [clientId]
   );
   const of = (cap, used, past) => ({ cap, used, share: share(cap, rule), left: Math.max(0, Math.min(share(cap, rule) - past, cap - used)) });

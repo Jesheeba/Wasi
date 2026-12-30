@@ -23,7 +23,10 @@ const blockedWord = (blocklist, text) => (text ? (blocklist || []).find((w) => m
 // live order: higher priority first, then the older one. Events are ig_events rows
 // ({ kind, text, media_id }).
 
-const RULE_TARGET = { comment: 'comment', dm: 'dm', story_reply: 'story', story_mention: 'story_mention' };
+const RULE_TARGET = { comment: 'comment', live_comment: 'live', dm: 'dm', story_reply: 'story', story_mention: 'story_mention' };
+// On a post, or on a live video.
+const isComment = (kind) => kind === 'comment' || kind === 'live_comment';
+const LIVE_LIMIT = 300; // people answered per live video
 const isStar = (k) => k.trim() === '*';
 
 // Pure: the first enabled rule for this event (rules already in priority order).
@@ -49,7 +52,7 @@ function matchRule(rules, event, { catchAll = false } = {}) {
   if (!target) return null;
   const candidates = rules.filter((r) => r.enabled && r.applies_to === target && onItsPost(r, event));
   if (target === 'story_mention') return firstOf(candidates);
-  if (target === 'comment') return firstOf(candidates.filter((r) => r.keywords.some(isStar) || hasWord(r, event.text)));
+  if (isComment(event.kind)) return firstOf(candidates.filter((r) => r.keywords.some(isStar) || hasWord(r, event.text)));
   const keyword = firstOf(candidates.filter((r) => hasWord(r, event.text)));
   if (keyword) return keyword;
   return catchAll ? firstOf(candidates.filter((r) => r.keywords.some(isStar))) : null;
@@ -146,7 +149,7 @@ function parseWhatsappNumber(text) {
 }
 
 const igMatch = {
-  matchesTrigger, blockedWord, matchRule, matchSource, isSource, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
+  matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, LIVE_LIMIT, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
   isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode,
 };
 if (node) module.exports = igMatch; else window.igMatch = igMatch;

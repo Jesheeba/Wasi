@@ -11,7 +11,9 @@
 ## 2026-12-29 - Instagram engagement (owner: "write the plan and start building it")
 - Clean-up only hides, never deletes by itself; deleting is a person's click. Off until the client turns it on.
 - A comment with a phone number is a lead: answer first, then hide. Offered, but not ticked at first.
-- Live videos will have their own limit of 300 replies per live.
+- Live videos have their own limit of 300 people per live (built 2026-12-30), not counted in the hourly and daily limits.
+- A live comment waits at most 10 minutes. Nobody is alerted about missed ones: they are counted on the automation's page.
+- Live work is a list in memory after the webhook has answered; a restart is covered by the waiting line, so no queue library.
 - Links and ads (built 2026-12-30): a link visit opens the 24-hour window (Meta), an ad tap without a message is treated as not opening it (Meta does not say). Link names are checked at Go live only, no unique index.
 - Meta spells the webhook field `messaging_referral` on some pages and `messaging_referrals` on others: Wasi tries both and falls back to the old fields.
 - "Try it" and live use the same function, so the preview cannot promise something else.

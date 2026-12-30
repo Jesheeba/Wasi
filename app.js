@@ -13275,7 +13275,7 @@ document.addEventListener('DOMContentLoaded', () => {
     params.delete('n');
     history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
   })();
-  const IG_KIND_LABEL = { comment: 'Comment', mention: 'Mention', dm: 'DM', story_reply: 'Story reply', story_mention: 'Story mention', link_open: 'Visit' };
+  const IG_KIND_LABEL = { comment: 'Comment', live_comment: 'Live comment', mention: 'Mention', dm: 'DM', story_reply: 'Story reply', story_mention: 'Story mention', link_open: 'Visit' };
   const igFromText = ({ type, name }) => (type === 'ad' ? `Came from ${name ? `your ad "${name}"` : 'your ad'}` : `Opened your link "${name}"`);
   const IG_SOURCE_LABEL = { human: 'You', rule: 'Rule', ai: 'AI' };
   const IG_CHANNEL_LABEL = { dm: 'DM', public: 'Public reply', private: 'Private reply' };
@@ -13455,7 +13455,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function igTimelineItem(t) {
     if (t.type === 'in') {
-      const replyable = (t.kind === 'comment' || t.kind === 'mention') && !t.deleted;
+      const replyable = ['comment', 'live_comment', 'mention'].includes(t.kind) && !t.deleted;
       return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
         <span class="ig-msg-meta">${esc(IG_KIND_LABEL[t.kind] || t.kind)} · ${esc(formatShortDate(t.at))} ${t.hidden ? `<span class="badge badge-neutral">Hidden${t.hidden.reason === 'person' ? '' : ` · ${esc(igHideWhy(t.hidden))}`}</span>` : ''}</span>
         ${(t.attachments || []).map(igAttachmentHtml).join('')}
@@ -13463,8 +13463,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ${t.text || (!t.attachments?.length && t.kind !== 'link_open') ? `<p>${esc(t.text || '(no text)')}</p>` : ''}
         ${t.ourReaction ? '<span class="ig-reaction" title="You reacted">&#10084;&#65039;</span>' : ''}
         ${replyable ? `<span class="ig-msg-actions">
-          <button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>
-          ${t.kind === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
+          ${t.kind === 'live_comment' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>`}
+          ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
         ${t.kind === 'comment' ? igCommentActionsHtml(t) : ''}
         ${t.canReact ? `<span class="ig-msg-actions">
@@ -13733,7 +13733,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Instagram Rules + Settings tabs (IG2/IG3), Owner/Admin/Manager ---
-  const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply', story_mention: 'Story mention', link: 'Link', ad: 'Instagram ad' };
+  const IG_APPLIES_LABEL = { comment: 'Comment', dm: 'DM', story: 'Story reply', story_mention: 'Story mention', link: 'Link', ad: 'Instagram ad', live: 'Live video' };
   const IG_ACTION_LABEL = { public_reply: 'Public reply', private_reply: 'DM', both: 'Public reply + DM', dm_reply: 'DM', start_flow: 'Starts a bot flow' };
   const igRules = { list: [], editing: null, media: null, file: null, cards: [] };
   const splitWords = (v) => [...new Set(String(v || '').split(',').map((w) => w.trim()).filter(Boolean))];
@@ -13835,7 +13835,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
         <td>${['link', 'ad'].includes(r.appliesTo) ? '' : esc(r.keywords.join(', '))}</td>
         <td>${esc(IG_ACTION_LABEL[r.action])}${r.flow ? `<br><span class="settings-muted">${esc(r.flow.name)}${r.flow.status === 'active' ? '' : ` (${esc(r.flow.status)}, will not run)`}</span>` : ''}${r.file ? `<br><span class="settings-muted">+ ${esc(r.file.name)}</span>` : ''}${r.inviteFollow ? '<br><span class="settings-muted">Invites to follow</span>' : ''}${r.reminderHours ? '<br><span class="settings-muted">Reminder if quiet</span>' : ''}${r.askWhatsapp ? '<br><span class="settings-muted">Asks for WhatsApp number</span>' : ''}${r.replyVariants || r.dmVariants ? `<br><span class="settings-muted">${1 + Math.max(r.replyVariants?.length || 0, r.dmVariants?.length || 0)} replies take turns</span>` : ''}${r.quickReplies?.length ? `<br><span class="settings-muted">+ ${r.quickReplies.length} button${r.quickReplies.length === 1 ? '' : 's'}</span>` : ''}${r.cards?.length ? `<br><span class="settings-muted">+ ${r.cards.length} card${r.cards.length === 1 ? '' : 's'}</span>` : ''}</td>
-        ${['link', 'ad'].includes(r.appliesTo) ? `<td>${r.enabled ? 'On' : 'Off'}</td>
+        ${['link', 'ad', 'live'].includes(r.appliesTo) ? `<td>${r.enabled ? 'On' : 'Off'}</td>
         <td class="ig-row-actions"><button type="button" class="btn-secondary btn-sm" data-ig-rule-open>Open automation</button></td>` : `<td><input type="checkbox" data-ig-rule-toggle ${r.enabled ? 'checked' : ''} aria-label="${esc(`Rule ${r.name} is on`)}"></td>
         <td class="ig-row-actions">${r.appliesTo === 'comment' ? `<button type="button" class="btn-secondary btn-sm" data-ig-past-open aria-label="${esc(`Send to past comments: ${r.name}`)}">Send to past comments</button> ` : ''}<button type="button" class="btn-secondary btn-sm" data-ig-rule-edit>Edit</button> <button type="button" class="btn-secondary btn-sm" data-ig-rule-delete>Delete</button></td>`}
       </tr>`).join('') || '<tr><td colspan="6" class="settings-muted">No rules yet. Example: comments with "price" get a DM with your price list.</td></tr>';

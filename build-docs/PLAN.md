@@ -15,9 +15,9 @@ This file tracks features built under the global build workflow going forward.
 - Goal: keep comments clean, and answer people from links, ads and live videos, with the reason shown
   whenever something did not happen. Existing permissions only.
 - Out of scope: follow-to-get-it (Meta forbids), automatic deleting, publishing, insights.
-- Build order: 1 hide/delete + clean-up (built 2026-12-29); 2 links, QR, ads (built 2026-12-30); 3 live comments; 4 what happened
+- Build order: 1 hide/delete + clean-up (built 2026-12-29); 2 links, QR, ads (built 2026-12-30); 3 live comments (built 2026-12-30); 4 what happened
   + results; 5 mentions, comments on/off; 6 AI comment suggestions; 7 likes (needs App Review).
-- `feat/instagram-screens` merged 2026-12-29. Next: 3.
+- `feat/instagram-screens` merged 2026-12-29. Next: 4.
 - Design doc: [instagram-engagement-overview](features/instagram-engagement-overview.md).
 
 ## In progress - Sales leads, demo calls and follow-ups in Admin (approved 2026-12-26; all 6 steps built 2026-12-28)

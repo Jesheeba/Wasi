@@ -19,6 +19,7 @@ const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const flowEngine = require('./flowEngine');
 const flowFiles = require('./flowFiles');
+const igLive = require('./igLive');
 const contactsRepo = require('../repositories/contactsRepo');
 const { parseWhatsappNumber } = require('../utils/igMatch');
 const { cleanParam } = require('../utils/renderVariables');
@@ -108,8 +109,10 @@ async function alreadyAskedAgain(db, clientId, flowState) {
   return r.n > 0;
 }
 
+// quietStart: hundreds may miss the first message of a live at once. They are counted on the
+// automation's page (igLive) and the team is not alerted for each.
 function igChat(account, conversation, startEvent = null) {
-  return { channel: 'instagram', account, conversation, startEvent };
+  return { channel: 'instagram', account, conversation, startEvent, quietStart: startEvent?.kind === 'live_comment' };
 }
 
 // The team takes over, and the AI stays quiet as after its own handover.
@@ -122,19 +125,22 @@ async function flag(conversationId, reason) {
 // One message out, or throw why not. flowEngine.runSteps sets chat.step while it
 // executes a step: a limit then throws 'ig_limit' and the run waits at that step
 // for room, without a person being called, unless Instagram's window has closed.
-async function send(chat, req) {
+const isLive = (event) => event?.kind === 'live_comment';
+const send = (chat, req) => (isLive(req.event) ? igLive.reserved(req.event, (others) => sendNow(chat, req, others)) : sendNow(chat, req));
+async function sendNow(chat, req, others) {
   const { account, conversation, step } = chat;
-  const full = { ...req, conversation, source: 'flow' };
+  const live = await igLive.ofRun(account.client_id, conversation.id);
+  const full = { ...req, conversation, source: 'flow', live };
   // Which step the buttons belong to, so an old tap can't answer a later one.
   if (step && full.quickReplies) full.quickReplies = full.quickReplies.map((q) => ({ ...q, payload: `wf:${step.nodeId}:${q.payload}` }));
   // The second message of one step (a file's caption) goes with the first.
-  const stop = step?.sent ? null : await igAutomation.limitStop(account.client_id, await igAutomation.getSettings(account.client_id), conversation.id, { perAuthor: false });
+  const stop = step?.sent ? null : await igAutomation.limitStop(account.client_id, await igAutomation.getSettings(account.client_id), conversation.id, { perAuthor: false, event: isLive(req.event) ? req.event : null, live, others });
   if (stop?.reason === instagram.OPTED_OUT) throw Object.assign(new Error(stop.reason), { code: 'ig_opted_out' });
   if (stop?.wait && step && !(await instagram.refusal(full))) throw Object.assign(new Error(stop.reason), { code: 'ig_limit' });
   if (stop) {
     const why = (stop.wait && await instagram.refusal(full)) || stop.reason;
     await instagram.record(account, full, 'skipped', { reason: why });
-    await flag(conversation.id, `Bot flow stopped: ${why}`);
+    if (!isLive(req.event)) await flag(conversation.id, `Bot flow stopped: ${why}`);
     throw new Error(why);
   }
   const row = await instagram.send(account, full);
@@ -189,7 +195,7 @@ async function firstToCommenter(chat, contact, body, event) {
   const row = await send(chat, { channel: 'private', body, event });
   if (!chat.isNew) return {};
   if (row.status !== 'sent') {
-    await flag(chat.conversation.id, 'Instagram did not confirm the first message. Check whether it arrived.');
+    if (!isLive(event)) await flag(chat.conversation.id, 'Instagram did not confirm the first message. Check whether it arrived.');
     return { first: true, unknown: true };
   }
   await replyUnderComment(chat, contact, event);

@@ -53,6 +53,15 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
+## 110. Instagram live comments (migration 174 first, then deploy)
+Status: PENDING. Before: in the Meta App Dashboard > Webhooks > Instagram, tick `live_comments`. Use our own Instagram account and a second phone.
+1. Instagram > Automations > New automation > "Comments on my live video". Press "Turn it on" if it is shown. Word "price", write the message, Go live.
+2. Start a live on Instagram. From the second phone comment "price": the message arrives in its DMs within seconds. The automation page says "Live now: 1 sent".
+3. Comment "price" again: nothing more arrives. Comment "hello": nothing.
+4. Answer the message from the second phone: the automation goes on.
+5. End the live. Comment on the replay, if Instagram allows it: note what Wasi shows as the reason.
+6. The page now says "Your last live": 1 person, and who was missed.
+
 ## 109. Instagram link, QR code and ad (migration 173 first, then deploy)
 Use a second Instagram account on a phone, in the Instagram app.
 1. Instagram > Automations > New automation > "My link or QR code". Name it `test-link`, write a message, Go live.

@@ -9,6 +9,8 @@
 const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
+const igLive = require('./igLive');
+const { isComment } = require('../utils/igMatch');
 const { hiddenAsUnwanted } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
@@ -20,12 +22,20 @@ const STUCK_AFTER = '10 minutes'; // longer than any handling takes
 const INTERRUPTED = 'Answering was interrupted. Check whether a reply went out.';
 const AT = 'coalesce(e.occurred_at, e.created_at)';
 
-// Too late for Instagram: 7 days for a comment, 24 hours for a message.
+// Counted on the page of the automation that would have answered; nobody is alerted.
+async function liveMissed(event, reason) {
+  const rule = igAutomation.matchRule(await igAutomation.enabledRules(event.client_id), event);
+  if (rule) await instagram.record({ id: event.account_id, client_id: event.client_id }, { channel: 'private', body: '', event, source: 'rule', ruleId: rule.id }, 'skipped', { reason });
+}
+
+// Too late for Instagram: 7 days for a comment, 24 hours for a message. A live comment is of
+// use for minutes; whoever missed an answer that way is counted on the automation's page.
 async function expire() {
   const { rows } = await pool.query(
     `update ig_events e set auto_state = null where e.auto_state in ('new', 'waiting')
-       and ${AT} <= now() - case when e.kind = 'comment' then interval '7 days' else interval '24 hours' end returning e.id, e.kind`
+       and ${AT} <= now() - case when e.kind = 'comment' then interval '7 days' when e.kind = 'live_comment' then interval '${igLive.WAIT}' else interval '24 hours' end returning e.*`
   );
+  for (const event of rows.filter((e) => e.kind === 'live_comment')) await liveMissed(event, 'It waited too long. Wasi was restarted or too busy.');
   const ids = (comment) => rows.filter((e) => (e.kind === 'comment') === comment).map((e) => e.id);
   await igAutomation.closeWaiting(ids(true), 'More than 7 days passed while this waited in line. Instagram no longer allows the reply.');
   await igAutomation.closeWaiting(ids(false), 'More than 24 hours passed while this waited in line. Instagram no longer allows the reply.');
@@ -40,12 +50,12 @@ async function settleInterrupted() {
          from ig_events e where e.auto_state = 'handling' and e.auto_at < now() - $1::interval for update of e skip locked
      )
      update ig_events e set auto_state = case when stuck.sent then null else 'interrupted' end from stuck where e.id = stuck.id
-     returning e.id, e.conversation_id, stuck.sent`,
+     returning e.*, stuck.sent`,
     [STUCK_AFTER]
   );
   for (const e of rows) {
     await igAutomation.closeWaiting([e.id], e.sent ? null : INTERRUPTED);
-    if (!e.sent) await igAutomation.flagForHuman(e.conversation_id, INTERRUPTED);
+    if (!e.sent) await (e.kind === 'live_comment' ? liveMissed(e, INTERRUPTED) : igAutomation.flagForHuman(e.conversation_id, INTERRUPTED));
   }
 }
 
@@ -82,7 +92,7 @@ const flowMovedOn = async (event) => (await pool.query(
   [event.conversation_id, event.created_at]
 )).rowCount > 0;
 // STOP and START count whatever happened since.
-const isConsentWord = (event) => event.kind !== 'comment' && !event.raw?.message?.quick_reply?.payload && (isOptOutMessage(event.text) || isOptInMessage(event.text));
+const isConsentWord = (event) => !isComment(event.kind) && !event.raw?.message?.quick_reply?.payload && (isOptOutMessage(event.text) || isOptInMessage(event.text));
 
 // The rule that was held back answers now. Returns why not, or null.
 async function answer(account, conversation, event) {
@@ -90,7 +100,7 @@ async function answer(account, conversation, event) {
   if (!rule) return 'The automation was deleted while this waited in line.';
   const settings = await igAutomation.getSettings(event.client_id);
   // A DM waiting for a comment rule: the file that rule promised (sent also when the rule is off, as live).
-  if (event.kind !== 'comment' && rule.applies_to === 'comment') {
+  if (!isComment(event.kind) && rule.applies_to === 'comment') {
     await igAutomation.sendOfferedFile(account, conversation, event, rule.id, settings, { tapped: Boolean(igAutomation.tappedOffer(event)) });
     return null;
   }
@@ -108,7 +118,7 @@ async function handle(event, was) {
     let why = conversation && account ? null : 'This conversation is no longer in Wasi.';
     if (!why && !(was === 'new' && isConsentWord(event))) {
       why = await overtaken(conversation, event);
-      if (!why && was === 'new' && event.kind !== 'comment' && await flowMovedOn(event)) why = 'This person is already further in a flow.';
+      if (!why && was === 'new' && !isComment(event.kind) && await flowMovedOn(event)) why = 'This person is already further in a flow.';
     }
     let result;
     if (!why && was === 'new') result = await igAutomation.automate({ account, conversation, event });

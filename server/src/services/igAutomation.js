@@ -12,6 +12,7 @@ const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const { publicFileUrl, fileTitle } = require('../routes/publicFile');
 const cleanup = require('./igCommentCleanup');
+const igLive = require('./igLive');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
 const gates = require('./aiAgent/gates');
@@ -24,7 +25,7 @@ const flowEngine = require('./flowEngine');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
-const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
+const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
 const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
@@ -35,7 +36,7 @@ async function getSettings(clientId, db = pool) {
   return rows[0] || { client_id: clientId, ...DEFAULT_SETTINGS };
 }
 
-const isCatchAll = (rule, event) => event.kind !== 'comment' && !['story_mention', 'link', 'ad'].includes(rule.applies_to) && !hasWord(rule, event.text);
+const isCatchAll = (rule, event) => !isComment(event.kind) && !['story_mention', 'link', 'ad'].includes(rule.applies_to) && !hasWord(rule, event.text);
 
 // The DM '*' rule runs once per conversation per 24 h; claimed atomically so two
 // DMs arriving together can't both use it.
@@ -221,7 +222,9 @@ function actionsFor(rule) {
 
 // Why no automatic reply may go out now ({ reason, code, wait }), or null. wait: a sending limit,
 // so there will be room later. Caps count rule + AI + flow sends.
-async function limitStop(clientId, settings, conversationId, { perAuthor }) {
+// Live videos have a limit of their own (igLive). `event`: the one that would start an answer;
+// `live`: this belongs to an automation that a live comment started.
+async function limitStop(clientId, settings, conversationId, { perAuthor, event = null, live = null, others = 0 }) {
   if (await instagram.optedOut(conversationId)) return { reason: instagram.OPTED_OUT, code: 'opted_out' };
   if (settings.auto_paused) return { reason: 'Automatic replies are paused.', code: 'paused' };
   // Before the caps: a second comment within 10 minutes is not worth a place in line.
@@ -232,9 +235,12 @@ async function limitStop(clientId, settings, conversationId, { perAuthor }) {
     );
     if (r.rowCount) return { reason: 'Already auto-replied to this person in the last 10 minutes.', code: 'just_answered' };
   }
+  if (event?.kind === 'live_comment') return igLive.stop(clientId, event, others);
+  if (live) return null;
   const { rows: [n] } = await pool.query(
     `select count(*) filter (where created_at > now() - interval '1 hour')::int as hour, count(*)::int as day
-       from ig_sends where client_id = $1 and source in ('rule', 'ai', 'flow') and status = 'sent' and created_at > now() - interval '1 day'`,
+       from ig_sends where client_id = $1 and source in ('rule', 'ai', 'flow') and status = 'sent' and created_at > now() - interval '1 day'
+        and (extra ? 'live') is not true`,
     [clientId]
   );
   if (n.hour >= settings.hourly_cap) return { reason: `Hourly limit reached (${settings.hourly_cap} automatic replies).`, code: 'hourly_limit', wait: true };
@@ -279,10 +285,10 @@ async function flagForHuman(conversationId, reason, { cooldown = false } = {}) {
 // get one message. A start whose first message never went out does not count.
 // What the plain rule sent before this automation took its place counts too.
 async function gotItToday(conversation, event, flowId) {
-  if (event.kind !== 'comment') return false;
+  if (!isComment(event.kind)) return false;
   return (await pool.query(
     `select 1 from contact_flow_state r join ig_events e on e.id = r.start_event_id
-      where r.client_id = $1 and r.ig_conversation_id = $2 and e.kind = 'comment' and r.created_at > now() - interval '24 hours'
+      where r.client_id = $1 and r.ig_conversation_id = $2 and e.kind = $5 and r.created_at > now() - interval '24 hours'
         and coalesce(e.raw->'media'->>'original_media_id', e.media_id) is not distinct from $4
         and (r.flow_id = $3 or exists (select 1 from flow_events f where f.client_id = $1 and f.flow_id = $3 and f.run_id = r.id))
         and (r.status in ('active', 'processing') or exists (select 1 from ig_sends s where s.client_id = $1 and s.event_id = e.id
@@ -290,9 +296,9 @@ async function gotItToday(conversation, event, flowId) {
      union all
      select 1 from ig_sends s join ig_rules r on r.id = s.rule_id join ig_events e on e.id = s.event_id
       where s.client_id = $1 and s.conversation_id = $2 and s.source = 'rule' and r.flow_id = $3 and (s.status = 'sent' or s.extra ? 'noAnswer')
-        and e.kind = 'comment' and s.created_at > now() - interval '24 hours'
+        and e.kind = $5 and s.created_at > now() - interval '24 hours'
         and coalesce(e.raw->'media'->>'original_media_id', e.media_id) is not distinct from $4 limit 1`,
-    [conversation.client_id, conversation.id, flowId, originalPost(event) || event.media_id]
+    [conversation.client_id, conversation.id, flowId, originalPost(event) || event.media_id, event.kind]
   )).rowCount > 0;
 }
 
@@ -330,7 +336,7 @@ async function justGotIt(conversation, flowId) {
 // automation they are in changes nothing. Returns the run to leave.
 async function runToLeave(clientId, conversation, event, flow) {
   const run = await contactFlowStateRepo.findActiveForIg(pool, clientId, conversation.id);
-  if (!run || (run.flow_id === flow.id && event.kind !== 'comment')) return null;
+  if (!run || (run.flow_id === flow.id && !isComment(event.kind))) return null;
   const other = await automationFlowsRepo.findById(pool, clientId, run.flow_id);
   return other?.published_at ? run.id : null;
 }
@@ -339,7 +345,7 @@ async function runToLeave(clientId, conversation, event, flow) {
 // message as the private reply. Anything that stops the start is recorded as
 // a skipped send with the reason, like a rule reply.
 async function startFlowFromRule(account, conversation, event, rule, why = null) {
-  const req = { channel: event.kind === 'comment' ? 'private' : 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
+  const req = { channel: isComment(event.kind) ? 'private' : 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
   if (why) return [await instagram.record(account, req, 'skipped', why)];
   const flow = await automationFlowsRepo.findById(pool, account.client_id, rule.flow_id);
   const [reason, code] = !flow ? ['The flow this rule starts no longer exists.', 'flow_deleted']
@@ -347,12 +353,12 @@ async function startFlowFromRule(account, conversation, event, rule, why = null)
       : flow.status !== 'active' ? [`The flow "${flow.name}" is not active.`, 'not_active'] : [];
   if (reason) return [await instagram.record(account, req, 'skipped', { reason, code })];
   const contact = await igFlowSteps().contactFor(account.client_id, conversation);
-  const chat = igFlowSteps().igChat(account, conversation, event.kind === 'comment' ? event : null);
+  const chat = igFlowSteps().igChat(account, conversation, isComment(event.kind) ? event : null);
   chat.startedBy = event.id;
   if (flow.published_at) {
     chat.left = await runToLeave(account.client_id, conversation, event, flow);
     chat.startRuleId = rule.id;
-    chat.firstWaits = event.kind !== 'comment' && (await pool.query("select 1 from ig_rules where client_id = $1 and flow_id = $2 and applies_to = 'comment' and enabled limit 1", [account.client_id, flow.id])).rowCount > 0;
+    chat.firstWaits = !isComment(event.kind) && (await pool.query("select 1 from ig_rules where client_id = $1 and flow_id = $2 and applies_to in ('comment', 'live') and enabled limit 1", [account.client_id, flow.id])).rowCount > 0;
   }
   const started = await flowEngine.startFlow(pool, account.client_id, contact, chat, flow);
   // Refused by Instagram (e.g. the comment was deleted): that send is already recorded with the reason.
@@ -395,11 +401,11 @@ async function replyByRule(account, conversation, event, matched, settings) {
   // A published automation has its own rules for the same person (gotItToday, justGotIt).
   const why = rule.is_new && await (isSource(rule.applies_to) ? cameToday : gotItToday)(conversation, event, rule.flow_id)
     ? { reason: 'This person already got this automation in the last 24 hours.', code: 'already_got_it' }
-    : rule.is_new && event.kind !== 'comment' && await justGotIt(conversation, rule.flow_id)
+    : rule.is_new && !isComment(event.kind) && await justGotIt(conversation, rule.flow_id)
       ? { reason: 'This person already got this automation in the last 10 minutes.', code: 'just_answered' }
     : event.kind === 'link_open' && await windowClosed(conversation) // a tap on an ad is no message: nobody has to look at it
       ? { reason: await windowClosed(conversation), code: 'window_closed' }
-    : await inLine(await limitStop(account.client_id, settings, conversation.id, { perAuthor: !rule.is_new }), event, rule.id);
+    : await inLine(await limitStop(account.client_id, settings, conversation.id, { perAuthor: !rule.is_new, event }), event, rule.id);
   if (rule.action === 'start_flow') return startFlowFromRule(account, conversation, event, rule, why);
   if (!why) rule = await withTurn(rule); // a reply that is held back uses no turn
   const out = [];
@@ -637,6 +643,7 @@ async function answerEvent({ account, conversation, event }) {
     }
   }
   const blocked = blockedWord(settings.blocklist, event.text);
+  if (blocked && event.kind === 'live_comment') return undefined; // it is in the inbox; hundreds of alerts help nobody
   if (blocked) return flagForHuman(conversation.id, `Contains a blocked word: "${blocked}"`);
   // A tap on the handover offer's buttons: never reaches flows or rules.
   const offerAnswer = handoverOffer.answerOf(event.raw?.message?.quick_reply?.payload);

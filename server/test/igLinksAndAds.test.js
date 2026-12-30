@@ -244,12 +244,12 @@ test('A visit held back by the hourly limit goes out later from the waiting line
 test('4. Instagram refusing the link field keeps comments and messages', async () => {
   refuse = (p, s) => (/messaging_referral/.test(s.subscribed_fields || '') ? { message: 'Invalid field', code: 100 } : null);
   let r = await api(`/accounts/${IG}/resubscribe`, { method: 'POST' });
-  assert.equal(r.body.fields, 'comments,mentions,messages,messaging_postbacks,message_reactions');
+  assert.equal(r.body.fields, 'comments,mentions,messages,messaging_postbacks,message_reactions,live_comments');
   assert.equal(r.body.current, true, 'no notice that nobody can solve');
   assert.equal((await api('/automations/sources')).body.hearsLinks, false);
   refuse = () => null;
   r = await api(`/accounts/${IG}/resubscribe`, { method: 'POST' });
-  assert.match(r.body.fields, /,messaging_referral$/);
+  assert.match(r.body.fields, /,messaging_referral,live_comments$/);
   assert.equal((await api('/automations/sources')).body.hearsLinks, true);
 });
 

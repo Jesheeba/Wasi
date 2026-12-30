@@ -1,5 +1,14 @@
 # Testing
 
+## instagram-live-comments, 2026-12-30
+- New `igLiveComments.test.js` (18, Meta faked, signed webhooks) and `igLiveCommentsUI.test.js` (6, real browser): all 6 acceptance criteria, with a burst of 500 comments.
+- The burst showed that Wasi's webhook refused more than 120 requests a minute. Fixed.
+- A separate agent reviewed it: nine findings, all fixed: a slow query in the ordinary limit check; the 300 limit passed when a Webhook step came first; past comments held back by a live; people from a live without any limit for a day; team alerts for missed people; live comments not switched on where links are refused; a full table read per comment; the live line missing after Go live; no name in the flow editor.
+- Regression, all pass: every `ig*`, `instagram*` and `mc6*` suite, flowEngine (3), flowValidation, tenantDisconnect, accessibility, comingSoonPages, firstTimeGuidance, oneSystem. Flow editor builds.
+- Under full load one instagramPastCommentsUI test timed out once; alone it passes.
+- Adapted, not weakened: igLinksAndAds and instagramRich (the list of webhook fields now has live comments).
+- Not verified: real Instagram (manual test 110). The whole suite was not run.
+
 ## instagram-links-and-ads, 2026-12-30
 - New `igLinksAndAds.test.js` (17, Meta faked, signed webhooks) and `igLinksAndAdsUI.test.js` (11, real browser): all 7 acceptance criteria.
 - A separate agent reviewed it: five confirmed defects, all fixed, each with a test that failed first: a question carrying the link got silence; a renamed live link looked live; a second link got the same name; the Rules tab could not handle these starts; an ad tap outside 24 hours alerted the team.

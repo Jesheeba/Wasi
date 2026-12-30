@@ -63,8 +63,8 @@ function startProblems(starts, add) {
     if (s.kind === 'link' && !s.key) at('no_link_name', 'Give your link a name.');
     if (isSource(s.kind) && live.some((o) => o.i < s.i && o.kind === s.kind && (o.key || null) === (s.key || null))) at('same_source', s.kind === 'link' ? 'This link is here twice. Remove one.' : 'This ad is here twice. Remove one.');
     if (s.kind !== 'story_mention' && !isSource(s.kind)) {
-      if (!s.words.length) at('no_words', s.kind === 'comment' ? 'Add at least one word, or choose "Any comment".' : 'Add at least one word for messages.');
-      if (s.kind !== 'comment') { // igAutomation: STOP is read before anything starts
+      if (!s.words.length) at('no_words', ['comment', 'live'].includes(s.kind) ? 'Add at least one word, or choose "Any comment".' : 'Add at least one word for messages.');
+      if (!['comment', 'live'].includes(s.kind)) { // igAutomation: STOP is read before anything starts
         for (const word of s.words.filter(isOptOutMessage)) at('stop_word', `"${word}" means "no more messages" here, so it cannot start anything. Choose another word.`);
       }
       if (any && s.words.length > 1) at('any_with_words', '"*" is not a word. Choose "Any comment" or keep only the words.');
@@ -310,7 +310,7 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
   if (!accounts.active) add(null, 'not_connected', accounts.all ? 'Reconnect Instagram first.' : 'Connect Instagram first.');
 
   const live = startProblems(doc.starts, add);
-  const comment = live.some((s) => s.kind === 'comment');
+  const comment = live.some((s) => ['comment', 'live'].includes(s.kind)); // the first message is a private reply
   if (!doc.steps.length) add(null, 'no_steps', 'Nothing is sent yet. Add a message.');
   else if (!byId.has(doc.entry)) add(null, 'no_first_step', 'Choose the first step.');
   else {
@@ -350,7 +350,7 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
     for (const s of doc.steps) if (!reached.has(s.id)) advise(s.id, 'not_reached', 'No step leads here, so nobody gets this one.');
   }
 
-  for (const s of live.filter((x) => x.kind === 'comment')) {
+  for (const s of live.filter((x) => ['comment', 'live'].includes(x.kind))) {
     if (s.words.includes('*')) advise(null, 'any_comment', 'Every comment gets a message, also "Nice!" and complaints. Words are safer.', { start: s.i });
     if (s.publicReply.on && s.publicReply.texts.length === 1) advise(null, 'one_public_reply', 'Write 2 or 3 versions of the public reply. The same reply many times can look like spam.', { start: s.i });
   }

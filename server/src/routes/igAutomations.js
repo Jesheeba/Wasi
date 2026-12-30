@@ -8,6 +8,7 @@ const { requireRole } = require('../middleware/requireRole');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const drafts = require('../services/igAutomationDrafts');
 const igPastComments = require('../services/igPastComments');
+const igLive = require('../services/igLive');
 
 const router = express.Router();
 const anyRole = requireRole('Admin', 'Manager', 'Agent');
@@ -58,6 +59,12 @@ router.get('/sources', anyRole, handle(async (req, res) => {
 
 router.get('/:id', anyRole, handle(async (req, res) => {
   res.json(await drafts.view(req.db, req.clientId, req.params.id, { agent: isAgent(req) }));
+}));
+
+// The latest live video: how many got an answer, who missed it and why.
+router.get('/:id/live', anyRole, handle(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(404).json({ error: 'Automation not found.' });
+  res.json({ live: await igLive.summary(req.db, req.clientId, req.params.id) });
 }));
 
 // A plain rule opened here, and the draft that takes its place when it goes live.

@@ -1,3 +1,10 @@
+## feat(instagram-live-comments): answer comments on a live video (2026-12-30)
+- New start "Comments on my live video": a word or any comment, one private message per person per live.
+- During the live: "Live now: 84 sent, 3 waiting". Afterwards: how many, who was missed and why.
+- Own limit of 300 people per live; ordinary replies keep theirs.
+- Fixed on the way: Wasi refused Instagram events above 120 a minute, which a busy live reaches.
+- Migration 174.
+
 ## feat(instagram-links-and-ads): start an automation from a link, QR code or ad (2026-12-30)
 - New starts "My link or QR code" and "My Instagram ad", alone or beside the start an automation already has.
 - Copy link and Download QR on the page. One ad, or any ad; the link or ad wins over words.

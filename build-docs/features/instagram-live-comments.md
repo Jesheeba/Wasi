@@ -1,7 +1,7 @@
 # Instagram: answer comments on a live video
 
-Status: approved 2026-12-29, not built, waits for `feat/instagram-screens`. Part of [instagram-engagement-overview](instagram-engagement-overview.md).
-Needs `feat/instagram-screens` merged.
+Status: built and tested locally 2026-12-30 (real Instagram: manual test 110). Part of [instagram-engagement-overview](instagram-engagement-overview.md).
+Needs migration 174, and `live_comments` ticked for Instagram in the Meta App Dashboard > Webhooks.
 
 ## Purpose
 In a live sale, people comment "price" by the hundred. Each gets the details in a DM while watching.
@@ -19,6 +19,13 @@ In a live sale, people comment "price" by the hundred. Each gets the details in 
 - Own limit (D4), counted per live video, paced; first come, first served. An item waits at most 10 minutes
   and is dropped when Meta says the live has ended. Never enters the 7-day line of ordinary comments.
 - One DM per person per live, whatever number of comments. Webhook answers Meta first, work after.
+
+- As built: `services/igLive.js` (a list in memory, 4 at a time; limit; "ended" check; numbers for the page).
+  Meta names no error for "live ended": after a refusal `/{ig}/live_media` is asked, and the answer kept for a minute.
+- Every send of a live is marked (`ig_sends.extra.live` = the live video). The 300 limit and the numbers read the mark; the
+  hourly and daily limits, also those of past comments, leave marked sends out.
+- The numbers are `GET /automations/:id/live`: the newest live of the last 7 days, read every 10 seconds while it runs.
+- The webhook's limit of 120 requests a minute no longer counts what Meta signed: a live goes over it.
 
 ## Impact map
 | Touches | What could break | Guard |
@@ -41,3 +48,8 @@ In a live sale, people comment "price" by the hundred. Each gets the details in 
 4. 500 comments in a minute: webhook answers under 1 s, no duplicates, limit kept.
 5. Ordinary comments are still answered during a live.
 6. Set up in at most 6 clicks; 375 px, keyboard, axe.
+
+## Known limits
+- Not tried on real Instagram: that a live comment arrives, and Meta's refusal after the live.
+- Near the limit a few less than 300 may be answered, never more.
+- Four live answers go out at a time for all accounts together; two very large lives at once would wait for each other.

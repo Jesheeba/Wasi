@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const path = require('path');
-const { authLimiter, webhookLimiter, apiLimiter } = require('./middleware/rateLimit');
+const { authLimiter, webhookLimiter, socialWebhookLimiter, apiLimiter } = require('./middleware/rateLimit');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { apiV1NotFoundHandler, apiV1ErrorHandler } = require('./middleware/apiV1ErrorHandler');
 const { requireClientAuth } = require('./middleware/requireClientAuth');
@@ -236,7 +236,7 @@ function createApp() {
   app.use('/webhooks/meta/data-deletion', webhookLimiter, metaDataDeletionRouter);
   // Social Meta app (Lead Ads + Instagram): its own URL and secret, so the
   // WhatsApp webhook below never sees or verifies these deliveries.
-  app.use('/webhooks/meta-social', webhookLimiter, socialWebhookRouter);
+  app.use('/webhooks/meta-social', socialWebhookLimiter, socialWebhookRouter);
   app.use('/webhooks/meta', webhookLimiter, metaWebhookRouter);
   app.use('/webhooks/razorpay', webhookLimiter, razorpayWebhookRouter);
   app.use('/webhooks/woocommerce', webhookLimiter, wooWebhookRouter);
