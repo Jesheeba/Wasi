@@ -130,7 +130,7 @@ test('AC3: CRM and admin carry the identical theme script, before the first styl
   }
 });
 
-for (const [surface, url, canvas] of [['CRM', '/app', 'rgb(16, 22, 18)'], ['admin', '/admin/', 'rgb(14, 21, 16)']]) {
+for (const [surface, url] of [['CRM', '/app'], ['admin', '/admin/']]) {
   test(`AC3: ${surface} defaults to light, cycles Light -> Dark -> System, and persists across reload`, async () => {
     const ctx = await browser.newContext({ colorScheme: 'dark' });
     const page = await ctx.newPage();
@@ -146,7 +146,7 @@ for (const [surface, url, canvas] of [['CRM', '/app', 'rgb(16, 22, 18)'], ['admi
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.theme-icon-btn .ti-light')).display), 'none');
     assert.equal(await page.getAttribute('[data-theme-toggle]', 'aria-label'), 'Theme: Dark. Switch theme');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    assert.equal(bg, canvas, 'dark canvas applied (Calm in the CRM, Signature in admin)');
+    assert.equal(bg, 'rgb(14, 21, 16)', 'dark canvas applied (Signature, the default brand)');
 
     await clickToggle(); // System follows the OS (dark here)
     assert.equal(await page.getAttribute('html', 'data-theme-pref'), 'system');

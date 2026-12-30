@@ -86,7 +86,7 @@ const TEXT_PAIRS = [
   ['--on-brand', '--brand-strong'], ['--on-brand', '--btn-primary-top'], ['--brand-dark', '--brand-soft'],
   ['--accent-gold', '--accent-gold-soft'], ['--inverse-text', '--inverse-bg'],
 ];
-for (const brand of ['emerald', 'graphite', 'calm']) {
+for (const brand of ['emerald', 'graphite']) {
   for (const theme of ['light', 'dark']) {
     test(`AC contrast: ${brand} ${theme} - every text pair >= 4.5:1, accent >= 3:1`, () => {
       const t = effective(brand, theme);
@@ -101,7 +101,7 @@ for (const brand of ['emerald', 'graphite', 'calm']) {
 }
 
 test('AC brands: each preview defines the same token set in light and dark', () => {
-  for (const brand of ['emerald', 'graphite', 'calm']) {
+  for (const brand of ['emerald', 'graphite']) {
     const light = Object.keys(tokens(block(`html[data-brand="${brand}"]`)));
     const dark = new Set(Object.keys(tokens(block(`html[data-brand="${brand}"][data-theme="dark"]`))));
     // Aliases and the display font are theme-independent.
@@ -131,16 +131,11 @@ test('AC preview: brand applies before first paint, persists, and the CRM reads 
   assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald');
   assert.equal(await page.getAttribute('[data-brand-option="emerald"]', 'aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(247, 249, 247)', 'Wasi green-tinted canvas');
-  // The CRM wears Calm in place of Signature (calm-theme, 2026-12-30); the
-  // other previews still reach it.
   await page.goto(base + '/app');
-  assert.equal(await page.getAttribute('html', 'data-brand'), 'calm', 'CRM shows Calm where Signature is chosen');
-  await page.evaluate(() => localStorage.setItem('wasi-brand', 'graphite'));
-  await page.reload();
-  assert.equal(await page.getAttribute('html', 'data-brand'), 'graphite', 'CRM uses the previewed brand');
+  assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald', 'CRM uses the previewed brand');
   await page.evaluate(() => localStorage.setItem('wasi-brand', 'neon'));
   await page.reload();
-  assert.equal(await page.getAttribute('html', 'data-brand'), 'calm', 'bad value falls back to the default');
+  assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald', 'bad value falls back to the default');
   await ctx.close();
 });
 
@@ -212,7 +207,7 @@ test('AC credit: Astryx MIT notice is kept', () => {
 
 // ---- premium direction (owner, 2026-12-01: "the buttons must be worked on") ----
 test('AC premium: primary button text passes 4.5:1 on both gradient stops, every brand and theme', () => {
-  for (const brand of ['classic', 'emerald', 'graphite', 'calm']) {
+  for (const brand of ['classic', 'emerald', 'graphite']) {
     for (const theme of ['light', 'dark']) {
       const t = effective(brand, theme);
       for (const stop of ['--brand-strong', '--btn-primary-top']) {

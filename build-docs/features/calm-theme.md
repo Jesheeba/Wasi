@@ -8,14 +8,12 @@ Login looks dated and does not match the app; on Home, "Needs you now" does not 
 Owner's pick (2026-12-30): concept A "Calm", with the "Needs you now" leaf panel from concept C "Warm".
 
 ## Scope
-- In: login (owner and team), Home, sidebar, and the shared colours, type and lines every CRM page uses.
+- In: login (owner and team) and Home. Narrowed 2026-12-30 (owner): the menu and all other pages keep Signature.
 - Out: login logic, API, database, page layouts other than Home, admin panel, public site, flow editor.
 
 ## Architecture
-- New brand block `html[data-brand="calm"]` (light + dark) in `breakpoints.css`; Signature stays as is.
-  Only `index.html`'s default changes, so going back is one line. The head script is shared word for word with
-  admin and the site (test-enforced), so the CRM default is set outside the shared copy.
-- `design-system.css`: calm sidebar, headings, hairlines, leaf marker, `.now-*` panel. `index.css`: login.
+- Login and Home follow the shared design system (owner, 2026-12-30): Signature tokens, Instrument Serif + Inter, shared buttons, cards, number tiles and period switch. Own tokens: only `--leaf-*` and `--now-bg` (light + dark).
+- `design-system.css`: Home's own pieces (`.now-*` panel, setup leaves, `.app-card`). `index.css`: login.
 - `index.html`: login markup (same ids), Home order. `app.js` `renderHomeAttention`: draws the panel.
 - Login plants sway slowly as if under water, the ground line moves like a water surface, plants bend away from
   the mouse or finger, and a click or tap sends a ripple (owner, 2026-12-30): our own small script, no library.
@@ -25,7 +23,6 @@ Owner's pick (2026-12-30): concept A "Calm", with the "Needs you now" leaf panel
   `https://play.google.com/store/apps/details?id=in.sirahdigital.wasi` in a new tab (live, checked 2026-12-30).
   Hidden inside the Android app (existing Android check at the top of `app.js`). Plain button, not Google's badge.
 - `charts.js`: tokens only.
-- Fonts: Inter (already loaded) and Newsreader.
 
 ## Decisions for the owner
 - D1 (built as proposed): a chat that needs a person and is unassigned is counted today in both numbers.
@@ -38,7 +35,6 @@ Owner's pick (2026-12-30): concept A "Calm", with the "Needs you now" leaf panel
 | `breakpoints.css`, `design-system.css` | every CRM page in both themes; admin and site must not change |
 | Login markup | Google login, team login, show password, forgot password, every UI test that logs in |
 | `renderHomeAttention` | Agent view, undelivered login codes, needs-a-person alert counts |
-| Light sidebar | badges, Locked/Soon tags, phone menu |
 | Head script | `marketingBrand`, `themeAndVisualRefresh`, `designSystemPhase1` tests |
 
 ## Edge cases

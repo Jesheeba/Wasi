@@ -16,6 +16,11 @@
 - Fixed on the way: Wasi refused Instagram events above 120 a minute, which a busy live reaches.
 - Migration 174.
 
+## fix(calm-theme): only login and Home are redesigned, on the shared design system (2026-12-30)
+- Login and Home keep their new layouts but use the shared design system: same colours, fonts, buttons, cards and number tiles as every other page.
+- The menu and every other page are back on the earlier forest green theme (owner). Checked by comparing pictures with the version before the redesign.
+- Kept: readable number tiles on Analytics, centred help text in empty lists, no stray gap beside titles on tablets.
+
 ## feat(calm-theme): new look for login, Home and the whole client app (2026-12-30)
 - New theme "Calm" (light and dark): near-white pages, light sidebar with a leaf on the current page, serif headings.
 - Login: one page with plants that sway slowly like in water, bend away from the mouse or finger and ripple on a click. Pause button; still when the device asks for less motion.

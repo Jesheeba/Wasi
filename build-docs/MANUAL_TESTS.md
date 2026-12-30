@@ -1263,4 +1263,4 @@ Status: PENDING.
 2. Log in with email, with Google and as a team member.
 3. Home: the two leaves match your chats; each opens its list. "Get it on Google Play" opens the Wasi listing.
 4. In the Android app: Home has no Google Play card.
-5. Open every page once in light and dark.
+5. Open every other page once in light and dark: they and the menu look as before the redesign.

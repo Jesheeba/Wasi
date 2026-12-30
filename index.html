@@ -67,12 +67,6 @@
     })();
   </script>
   <script>
-    /* The client app wears Calm where admin and the public site wear Signature
-       (build-docs/features/calm-theme.md). Kept out of the script above, which
-       every surface shares word for word. */
-    if (document.documentElement.dataset.brand === 'emerald') document.documentElement.dataset.brand = 'calm';
-  </script>
-  <script>
     /* A stored login resumes behind the loading screen, never the login page
        (build-docs/features/session-switch-and-loading.md). */
     try {
@@ -82,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261230a" />
+  <link rel="stylesheet" href="index.css?v=20261230c" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -484,7 +478,7 @@
               <h2 class="section-title" id="home-campaigns-title">Recent campaigns</h2>
               <button type="button" class="btn-ghost btn-sm" data-goto-view="campaigns">All campaigns</button>
             </div>
-            <div id="home-campaigns"></div>
+            <div class="card" id="home-campaigns"></div>
           </section>
         </div>
 

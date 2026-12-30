@@ -5,7 +5,7 @@
 - Off holds campaigns, sequences and WhatsApp flows; it does not cancel them. Customer messages are still stored and forwarded.
 
 ## 2026-12-30 - Calm theme (owner: "start to build")
-- Calm replaces Signature in the client app only. `index.html` swaps `emerald` for `calm` in its own small script, because the theme script above it must stay word for word the same as admin and the site. Going back = delete that script.
+- Corrected the same day (owner: "i just wanted to redesign the login and the home page"): only the layouts of login and Home are new. Then "make sure they also follow the design system": both use the shared Signature colours, typefaces, buttons, cards and number tiles. Calm has no palette or font of its own any more. Ask before a page design is spread to other pages.
 - A chat that needs a person is counted once, under "need a person", not also under "waiting to be picked up". The Unassigned queue still lists both.
 - Google Play link: Home only, not login (owner). Hidden inside the Android app. Plain button, not Google's badge.
 - Login motion is slow on purpose (owner asked twice): one sway is about 22 s. It needs its pause button (WCAG 2.2.2).

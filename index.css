@@ -1,5 +1,5 @@
 /* WASI WhatsApp CRM - Design System & Styling */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Newsreader:opsz,wght@6..72,300..500&family=Poppins:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Poppins:wght@400;500;600;700&display=swap');
 
 :root {
   --color-primary: #4AC959;
@@ -125,32 +125,30 @@ body {
 .login-tools { position: absolute; top: 20px; right: 24px; z-index: 2; display: flex; gap: 8px; }
 .login-tools [hidden] { display: none; }
 .login-main { align-self: end; position: relative; z-index: 1; width: 100%; max-width: 420px; padding-top: 72px; display: flex; flex-direction: column; align-items: center; }
-.login-frame { position: relative; width: 100%; padding: 24px 44px 26px; border: 1.25px solid var(--border-strong); border-radius: 44px; background: var(--bg-card); }
+.login-frame { position: relative; width: 100%; padding: 24px 44px 26px; border: 1.25px solid var(--border-strong); border-radius: var(--r-xl); background: var(--bg-card); box-shadow: var(--shadow-card); }
 .login-mark { position: absolute; left: 50%; bottom: calc(100% - 4px); width: 60px; height: 42px; margin-left: -30px; overflow: visible; }
 .login-mark path { transform-box: fill-box; }
 .login-mark path:first-child { fill: var(--leaf-a); transform-origin: 80% 100%; }
 .login-mark path:last-child { fill: var(--leaf-b); transform-origin: 20% 100%; }
 .login-frame > .wordmark { display: block; text-align: center; line-height: 1.3; }
-.login-title { margin: 6px 0 0; font: 400 34px/1.1 var(--font-display); letter-spacing: -0.015em; text-align: center; color: var(--text); }
+.login-title { margin: 6px 0 0; font: 400 2.25rem/1.15 var(--font-display); letter-spacing: -0.01em; text-align: center; color: var(--text); }
 .login-sub { margin: 6px 0 20px; text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 .login .form-group { position: relative; margin-bottom: 14px; gap: 5px; }
-.login .form-label { font-size: 13px; font-weight: 500; }
-.login .form-input { height: 44px; font-size: 16px; border-color: var(--border-control); }
+.login .form-input, .login .btn-primary { height: var(--h-lg); }
 .login .input-password-wrapper .form-input { padding-right: 48px; }
-.login .password-toggle-btn { right: 0; width: 44px; height: 44px; display: grid; place-items: center; }
+.login .password-toggle-btn { right: 0; width: var(--h-lg); height: var(--h-lg); display: grid; place-items: center; }
 .login .password-toggle-btn svg { width: 18px; height: 18px; }
 /* A leaf grows on the field being filled in. */
-.login .form-group::after { content: ''; position: absolute; right: 26px; bottom: 43px; width: 18px; height: 15px; background: var(--leaf-b); -webkit-mask: var(--leaf-shape) center / contain no-repeat; mask: var(--leaf-shape) center / contain no-repeat; transform: scale(0); transform-origin: 0 100%; transition: transform 0.28s var(--ease); pointer-events: none; }
+.login .form-group::after { content: ''; position: absolute; right: 26px; bottom: calc(var(--h-lg) - 1px); width: 18px; height: 15px; background: var(--leaf-b); -webkit-mask: var(--leaf-shape) center / contain no-repeat; mask: var(--leaf-shape) center / contain no-repeat; transform: scale(0); transform-origin: 0 100%; transition: transform 0.28s var(--ease); pointer-events: none; }
 .login .form-group:has(.form-input:focus)::after { transform: scale(1); }
-.login .btn-primary { height: 44px; font-size: 15px; }
 .login-link { color: var(--brand-dark); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .login-link:hover { text-decoration-color: currentColor; }
-.login-forgot, .login-links { font-size: 13.5px; color: var(--text-muted); }
+.login-forgot, .login-links { font-size: var(--fs-label); color: var(--text-muted); }
 .login-forgot { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
 .login-links { margin-top: 12px; text-align: center; }
 .login-forgot a, .login-links a, .login-ground a { display: inline-flex; align-items: center; min-height: 28px; }
 .login-stem { width: 1.25px; height: clamp(24px, 26vh - 155px, 180px); background: var(--border-strong); }
-.login-ground { position: relative; width: 100%; padding: 14px 24px 18px; display: flex; justify-content: center; gap: 4px 20px; font-size: 12.5px; color: var(--text-muted); }
+.login-ground { position: relative; width: 100%; padding: 14px 24px 18px; display: flex; justify-content: center; gap: 4px 20px; font-size: var(--fs-caption); color: var(--text-muted); }
 .login-ground a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .meadow { position: absolute; left: 50%; bottom: 100%; width: 1440px; height: 560px; margin-left: -720px; pointer-events: none; overflow: visible; }
 .meadow path { fill: none; stroke: var(--border-strong); stroke-width: 1.25; stroke-linecap: round; }
@@ -170,6 +168,9 @@ body {
   .login-tools { top: 8px; right: 8px; }
   .login-main { width: calc(100% - 32px); }
   .login-frame { padding: 20px 22px 14px; }
+  /* 44px touch targets, and 16px text so iPhones do not zoom in on a field. */
+  .login { --h-lg: 44px; }
+  .login .form-input { font-size: 1rem; }
   .login-forgot a, .login-links a, .login-ground a { min-height: 44px; }
 }
 @media (max-width: 640px), (max-height: 760px) {

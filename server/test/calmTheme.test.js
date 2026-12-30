@@ -1,4 +1,4 @@
-// Calm theme: login, Home and app shell (build-docs/features/calm-theme.md).
+// Calm theme: login and Home only (build-docs/features/calm-theme.md).
 // Test names carry the acceptance criterion they cover. Uses :4000 like every
 // UI suite; run serially, against a LOCAL Postgres.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -58,13 +58,21 @@ async function home(options = {}) {
 const leaf = (page, side) => page.$eval(`.now-leaf.${side}`, (e) => ({ n: e.querySelector('b').textContent, text: e.querySelector('span').textContent, zero: e.classList.contains('is-zero') }));
 const tip = (page) => page.$eval('#login-meadow path:nth-child(2)', (p) => p.getAttribute('d'));
 
-test('AC4: the CRM wears Calm; admin and the public site stay on Signature', async () => {
-  const page = await browser.newPage();
-  for (const [url, brand] of [['/app', 'calm'], ['/admin/', 'emerald'], ['/marketing/index.html', 'emerald']]) {
-    await page.goto(BASE + url);
-    assert.equal(await page.getAttribute('html', 'data-brand'), brand, url);
-  }
-  await page.close();
+test('AC4: login and Home use the design system: same colours and typefaces as every other page, no palette of their own', async () => {
+  await setChats([]);
+  const { ctx, page } = await home();
+  const names = ['--bg-app', '--bg-card', '--text', '--text-muted', '--border', '--border-strong', '--brand', '--brand-strong', '--btn-primary-top', '--font-display'];
+  const wrong = await page.evaluate((list) => {
+    const root = getComputedStyle(document.documentElement);
+    return ['#auth-view', '#view-home'].flatMap((sel) => list.filter((n) => getComputedStyle(document.querySelector(sel)).getPropertyValue(n) !== root.getPropertyValue(n)).map((n) => `${sel} ${n}`));
+  }, names);
+  assert.deepEqual(wrong, []);
+  assert.equal(await page.getAttribute('html', 'data-brand'), 'emerald');
+  await ctx.close();
+  // Only tokens in the login and Home rules, never a literal colour.
+  const rules = (file, re) => read(file).replace(/\r/g, '').split('\n').filter((l) => re.test(l) && /#[0-9A-Fa-f]{3,8}\b(?!-)/.test(l.replace(/url\([^)]*\)|#[a-z]+-[a-z-]+/g, '')));
+  assert.deepEqual(rules('index.css', /^\s*\.(login|meadow)/), []);
+  assert.deepEqual(rules('design-system.css', /^\s*\.(home-|now-|app-card|attention-|setup-)/), []);
 });
 
 test('login-meadow.js is served and copied into the production image', async () => {
