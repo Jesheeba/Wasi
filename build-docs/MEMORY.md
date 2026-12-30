@@ -1,7 +1,7 @@
 # Project memory
 ## 2026-12-30 - WhatsApp switch per account (owner)
 - `clients.whatsapp_enabled` (default true, migration 175) decides WhatsApp access, not the plan. Paying changes it only when the plan changes it.
-- The client app shows every WhatsApp page as Locked, not hidden; using one shows the plans (owner, same day, after seeing the hidden version live).
+- WhatsApp pages are not hidden: they sit under one "WhatsApp" heading with one "Add" button, lighter, and using one shows the plans (owner chose this over a "Locked" word on every page).
 - Off holds campaigns, sequences and WhatsApp flows; it does not cancel them. Customer messages are still stored and forwarded.
 
 ## 2026-12-30 - Doodle background (owner: "clustered doodles on the login screen and the chat screen")

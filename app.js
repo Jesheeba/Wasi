@@ -843,8 +843,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // WhatsApp off (Instagram-only plan, or an admin's switch: instagram-plans.md,
   // whatsapp-admin-switch.md): the WhatsApp pages, settings and automation tabs
-  // stay in the menus, marked Locked. They open, and using anything on them
-  // shows the plans. Only the Home sections are hidden. The server refuses WhatsApp changes too
+  // stay, in a lighter colour; the menu groups the pages under "WhatsApp". They
+  // open, and using anything on them shows the plans. Only the Home sections are hidden. The server refuses WhatsApp changes too
   // (requireActiveSubscription.js).
   const WHATSAPP_VIEWS = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
   const WHATSAPP_SETTINGS = ['whatsapp', 'ai-assistant', 'marketing-consent', 'canned-responses', 'developer', 'webhook'];
@@ -861,10 +861,22 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll(locked.join()).forEach((el) => {
       el.classList.toggle('is-locked', off);
       el.querySelector('[data-wa-lock]')?.remove();
-      if (off) el.insertAdjacentHTML('beforeend', ' <span class="nav-soon" data-wa-lock>Locked</span>');
+      if (off) el.insertAdjacentHTML('beforeend', '<span class="sr-only" data-wa-lock>, needs WhatsApp</span>');
     });
+    if (off) groupWhatsappMenu();
     document.querySelectorAll('[data-whatsapp-only]').forEach((el) => el.classList.toggle('plan-hidden', off));
     document.getElementById('page-help-tour').hidden = off; // the tour shows the WhatsApp pages
+  }
+
+  // What works first, then every WhatsApp page under one heading with one "Add"
+  // button. Never undone in place: the page reloads when WhatsApp is switched on.
+  function groupWhatsappMenu() {
+    if (document.getElementById('nav-wa-add')) return;
+    const nav = document.querySelector('.sidebar-nav');
+    nav.querySelectorAll('.nav-group-label').forEach((label) => label.classList.add('plan-hidden'));
+    nav.insertAdjacentHTML('beforeend', '<div class="nav-group-label nav-wa-label">WhatsApp <button type="button" class="btn-secondary btn-auto" id="nav-wa-add" aria-label="Add WhatsApp">Add</button></div>');
+    nav.append(...WHATSAPP_VIEWS.map((v) => nav.querySelector(`[data-view="${v}"]`)));
+    document.getElementById('nav-wa-add').addEventListener('click', offerWhatsapp);
   }
 
   // Everything a client works with that belongs to WhatsApp.
@@ -10738,6 +10750,7 @@ document.addEventListener('DOMContentLoaded', () => {
               window.location.reload(); // unblocked: load the app properly
               return;
             }
+            if (!hasWhatsapp()) { window.location.reload(); return; } // the new plan may switch WhatsApp on
             renderSubscriptionTab();
           } catch (err) {
             reportError(err);

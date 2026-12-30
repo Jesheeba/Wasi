@@ -4,8 +4,9 @@
 - Each automation shows its last 30 days: people reached, wrote back, gave their number, reached the end, not reached and why.
 - Migration 176.
 
-## feat(whatsapp-admin-switch): show WhatsApp pages as Locked, with the plans (2026-12-30)
-- WhatsApp off: the client sees the whole menu again. WhatsApp pages say "Locked" and open; using anything on them shows the plans.
+## feat(whatsapp-admin-switch): WhatsApp pages grouped in the menu, with the plans (2026-12-30)
+- WhatsApp off: what works comes first, then all WhatsApp pages under one heading with an "Add" button. They open; using anything on them shows the plans.
+- After paying, the page reloads so the new plan's pages work at once.
 - A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.
 - No migration.
 

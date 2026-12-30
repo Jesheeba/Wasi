@@ -3940,7 +3940,11 @@ a.ig-file { text-decoration: none; }
 .ig-card-edit { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--border-light); border-radius: var(--r-sm); }
 .ig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ig-page-tabs { margin-bottom: 1rem; }
-.nav-item.is-locked .nav-soon:not([data-wa-lock]), .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
+/* WhatsApp off (whatsapp-admin-switch.md): pages that need it are lighter. */
+.is-locked:not(.active) { color: var(--text-faint); }
+.nav-wa-label { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-3); border-top: 1px solid var(--border); }
+#nav-wa-add { min-height: 28px; height: 28px; padding: 0 var(--sp-3); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
+.nav-item.is-locked .nav-soon, .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
 .ig-locked { max-width: 520px; margin: 0 auto; }
 .ig-locked .plan-card-features { display: inline-block; text-align: left; margin: var(--sp-4) 0; }
 .ig-locked-price { font-weight: 600; color: var(--text); }
