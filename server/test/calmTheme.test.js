@@ -1,4 +1,4 @@
-// Calm theme: login and Home only (build-docs/features/calm-theme.md).
+// Login and Home (build-docs/features/login-home-dark-green.md, which replaced calm-theme.md).
 // Test names carry the acceptance criterion they cover. Uses :4000 like every
 // UI suite; run serially, against a LOCAL Postgres.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -55,8 +55,7 @@ async function home(options = {}) {
   await page.waitForFunction(() => location.hash === '#home' && document.querySelector('#home-attention > *'));
   return { ctx, page };
 }
-const leaf = (page, side) => page.$eval(`.now-leaf.${side}`, (e) => ({ n: e.querySelector('b').textContent, text: e.querySelector('span').textContent, zero: e.classList.contains('is-zero') }));
-const tip = (page) => page.$eval('#login-meadow path:nth-child(2)', (p) => p.getAttribute('d'));
+const tile = (page, kind) => page.$eval(`.now-tile.${kind}`, (e) => ({ n: e.querySelector('b').textContent, text: e.querySelector('span').textContent, zero: e.classList.contains('is-zero') }));
 
 test('AC4: login and Home use the design system: same colours and typefaces as every other page, no palette of their own', async () => {
   await setChats([]);
@@ -71,13 +70,12 @@ test('AC4: login and Home use the design system: same colours and typefaces as e
   await ctx.close();
   // Only tokens in the login and Home rules, never a literal colour.
   const rules = (file, re) => read(file).replace(/\r/g, '').split('\n').filter((l) => re.test(l) && /#[0-9A-Fa-f]{3,8}\b(?!-)/.test(l.replace(/url\([^)]*\)|#[a-z]+-[a-z-]+/g, '')));
-  assert.deepEqual(rules('index.css', /^\s*\.(login|meadow)/), []);
+  assert.deepEqual(rules('index.css', /^\s*\.login/), []);
   assert.deepEqual(rules('design-system.css', /^\s*\.(home-|now-|app-card|attention-|setup-)/), []);
 });
 
-test('login-meadow.js is served and copied into the production image', async () => {
-  assert.equal((await fetch(`${BASE}/login-meadow.js`)).status, 200);
-  assert.match(read('Dockerfile'), /COPY [^\n]*login-meadow\.js/);
+test('AC1: no plants and no leaves left: markup, styles, script and image list', () => {
+  for (const f of ['index.html', 'index.css', 'design-system.css', 'app.js', 'Dockerfile', 'server/src/app.js']) assert.doesNotMatch(read(f), /meadow|now-leaf|setup-sprig|login-motion/, f);
 });
 
 test('AC1: login fits every width, in both themes, with the owner and the team form', async () => {
@@ -99,60 +97,44 @@ test('AC1: login fits every width, in both themes, with the owner and the team f
   }
 });
 
-test('AC1: the plants move, pause on request, and the choice is remembered', async () => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(`${BASE}/app`);
-  const still = await tip(page);
-  await page.waitForFunction((d) => { const p = document.querySelector('#login-meadow path:nth-child(2)'); return p.getAttribute('d') !== d; }, still);
-  await page.click('#login-motion-btn');
-  assert.equal(await page.getAttribute('#login-motion-btn', 'aria-label'), 'Play the moving plants');
-  const paused = await tip(page);
-  await page.waitForTimeout(300);
-  assert.equal(await tip(page), paused, 'paused');
-  await page.reload();
-  await page.waitForTimeout(400);
-  assert.equal(await page.getAttribute('html', 'data-login-motion'), 'off', 'still paused after a reload');
-  await page.close();
+test('AC1: the dark green panel is beside the form on a computer and above it on a phone, in both themes; nothing moves', async () => {
+  for (const theme of ['light', 'dark']) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
+    await page.goto(`${BASE}/app`);
+    const look = () => page.evaluate(() => {
+      const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      return { side: r('.login-side'), form: r('.login-frame'), bg: getComputedStyle(document.querySelector('.login-side')).backgroundColor, moving: document.querySelector('#auth-view').getAnimations({ subtree: true }).length };
+    });
+    const wide = await look();
+    assert.equal(wide.bg, 'rgb(7, 21, 9)');
+    assert.equal(wide.moving, 0);
+    assert.ok(wide.side.r <= wide.form.l, 'beside');
+    await page.setViewportSize({ width: 375, height: 812 });
+    const phone = await look();
+    assert.ok(phone.side.t === 0 && phone.side.b < 220, 'above, and short');
+    assert.ok(await page.$eval('#login-form button[type="submit"]', (b) => b.getBoundingClientRect().bottom < 812), 'Log in is on the first screen');
+    assert.equal(await page.isVisible('.login-sample'), false);
+    await page.close();
+  }
 });
 
-test('AC1: with reduced motion the plants stand still and there is no pause button', async () => {
-  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
-  await page.goto(`${BASE}/app`);
-  const a = await tip(page);
-  await page.waitForTimeout(500);
-  assert.equal(await tip(page), a);
-  assert.equal(await page.isVisible('#login-motion-btn'), false);
-  await ctx.close();
-});
-
-test('AC1: the animation stops once signed in', async () => {
-  await setChats([]);
-  const { ctx, page } = await home();
-  await page.waitForFunction(() => document.documentElement.dataset.loginMotion === 'off');
-  const a = await tip(page);
-  await page.waitForTimeout(300);
-  assert.equal(await tip(page), a);
-  assert.deepEqual(page.errors, []);
-  await ctx.close();
-});
-
-test('AC2: a chat that needs a person is counted once, and each leaf opens its queue', async () => {
+test('AC2: a chat that needs a person is counted once, and each tile opens its queue', async () => {
   await setChats([true, true, true, false, false]);
   const { ctx, page } = await home();
-  assert.deepEqual(await leaf(page, 'is-left'), { n: '2', text: 'chats waiting to be picked up', zero: false });
-  assert.deepEqual(await leaf(page, 'is-right'), { n: '3', text: 'chats need a person', zero: false });
-  await page.click('.now-leaf.is-right');
+  assert.deepEqual(await tile(page, 'is-waiting'), { n: '2', text: 'chats waiting to be picked up', zero: false });
+  assert.deepEqual(await tile(page, 'is-person'), { n: '3', text: 'chats need a person', zero: false });
+  await page.click('.now-tile.is-person');
   await page.waitForFunction(() => location.hash === '#chat');
   assert.match(await page.getAttribute('.queue-tab-btn[data-queue-filter="needs-person"]', 'class'), /active/);
   await ctx.close();
 });
 
-test('AC2: one chat reads as one, and an empty leaf turns pale', async () => {
+test('AC2: one chat reads as one, and an empty tile goes quiet', async () => {
   await setChats([true]);
   const { ctx, page } = await home();
-  assert.deepEqual(await leaf(page, 'is-right'), { n: '1', text: 'chat needs a person', zero: false });
-  assert.deepEqual(await leaf(page, 'is-left'), { n: '0', text: 'chats waiting to be picked up', zero: true });
+  assert.deepEqual(await tile(page, 'is-person'), { n: '1', text: 'chat needs a person', zero: false });
+  assert.deepEqual(await tile(page, 'is-waiting'), { n: '0', text: 'chats waiting to be picked up', zero: true });
   await ctx.close();
 });
 
@@ -160,7 +142,7 @@ test('AC2: nothing waiting says so', async () => {
   await setChats([]);
   const { ctx, page } = await home();
   assert.match(await page.textContent('#home-attention'), /You’re all caught up/);
-  assert.equal(await page.locator('.now-leaf').count(), 0);
+  assert.equal(await page.locator('.now-tile').count(), 0);
   await ctx.close();
 });
 

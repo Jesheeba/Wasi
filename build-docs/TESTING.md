@@ -1,5 +1,10 @@
 # Testing
 
+## login-home-dark-green (2026-12-30)
+- calmTheme 11/11, doodleBackground 3/3, homeDashboard 10/10, designSystemPhase1 19/19, themeAndVisualRefresh 13/13, oneSystem 8/8, accessibility 11/11, chatUiPass 15/15, googleButtonFits 2/2; 33 more page test files run.
+- Fixed: `--night-card` had split the dark button block that designSystemPhase1 reads.
+- Fail with and without this change: campaignVariableCheck 7, gifTemplatesUI 2, crossTabTenantIsolation 2, errorDialogUI 1, flowMediaUpload AC3.
+
 ## instagram-what-happened, 2026-12-30
 - New `igWhatHappened.test.js` (19, Meta faked, signed webhooks) and `igWhatHappenedUI.test.js` (4, real browser): all 6 acceptance criteria.
 - A separate agent reviewed it: eight findings, all lines that could be untrue, all fixed with tests: a live automation called "switched off"; a stopped run shown as answered; an unclear next message shown as "Went on"; the next run's messages counted in the earlier one; a lost file hidden by a later text; AI handovers counted as answers; STOP noted before the opt-out was saved; "Go to" credited to the wrong automation.

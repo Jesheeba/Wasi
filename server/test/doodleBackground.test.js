@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark']) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
     await page.goto(`${BASE}/app`);
-    const login = await wall(page, '#auth-view');
+    const login = await wall(page, '.login-side');
     assert.match(login.mask, /doodle-tile\.svg/);
     assert.deepEqual([login.z, login.clicks], ['-1', 'none']);
     await page.fill('#login-email', EMAIL);

@@ -4,6 +4,9 @@
 - Each automation shows its last 30 days: people reached, wrote back, gave their number, reached the end, not reached and why.
 - Migration 176.
 
+## 2026-12-30 - login-home-dark-green (branch, waiting for the owner)
+- Login is the signup page's twin; Home "Needs you now" is a dark green panel with number tiles; leaves, plants and movement removed. See `features/login-home-dark-green.md`.
+
 ## feat(whatsapp-admin-switch): show WhatsApp pages as Locked, with the plans (2026-12-30)
 - WhatsApp off: the client sees the whole menu again. WhatsApp pages say "Locked" and open; using anything on them shows the plans.
 - A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.

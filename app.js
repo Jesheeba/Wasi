@@ -12539,10 +12539,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return row;
   }
   // One of the two big leaves: a count, what it counts, and the queue it opens.
-  function attentionLeaf(side, count, text, queue) {
+  function attentionTile(kind, count, text, queue) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `now-leaf ${side}${count ? '' : ' is-zero'}`;
+    b.className = `now-tile ${kind}${count ? '' : ' is-zero'}`;
     const number = document.createElement('b'); number.textContent = fmtN(count);
     if (number.textContent.length > 3) number.className = 'is-long';
     const label = document.createElement('span'); label.textContent = text;
@@ -12593,8 +12593,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const pair = document.createElement('div');
       pair.className = 'now-pair';
       pair.append(
-        attentionLeaf('is-left', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
-        attentionLeaf('is-right', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
+        attentionTile('is-waiting', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
+        attentionTile('is-person', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
       );
       host.append(pair);
     }
@@ -12602,7 +12602,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!host.children.length) {
       const ok = document.createElement('div');
       ok.className = 'attention-empty';
-      ok.innerHTML = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
+      ok.innerHTML = '<i data-lucide="check" aria-hidden="true"></i><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
       host.append(ok);
     }
     refreshIcons();
@@ -12774,10 +12774,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const done = SETUP_STEPS.filter((s) => status[s.key]).length;
     if (done === SETUP_STEPS.length) { card.hidden = true; return; }
     document.getElementById('home-setup-progress').textContent = `${done} of ${SETUP_STEPS.length} done`;
-    document.getElementById('home-setup-sprig').replaceChildren(...SETUP_STEPS.map((_, i) => {
-      const leaf = document.createElement('span');
-      if (i < done) leaf.className = 'is-done';
-      return leaf;
+    document.getElementById('home-setup-steps').replaceChildren(...SETUP_STEPS.map((_, i) => {
+      const step = document.createElement('span');
+      if (i < done) step.className = 'is-done';
+      return step;
     }));
     const list = document.getElementById('home-setup-list');
     list.replaceChildren();
