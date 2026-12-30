@@ -3,7 +3,7 @@
 ## whatsapp-admin-switch: locked pages, 2026-12-30
 - AC9 rewritten for the owner's new rule (locked, not hidden): opens all 10 pages, uses a control on each, checks the plans, checks no page load is refused.
 - `instagramPlansUI` changed for the same reason: it now checks which pages are not locked.
-- Regression, all pass: whatsappAdminSwitch 9, instagramPlansUI 7, instagramAdminSwitch 7, accessibility , oneSystem , firstTimeGuidance, comingSoonPages.
+- Regression, all pass: whatsappAdminSwitch 9, instagramPlansUI 7, instagramAdminSwitch 7, accessibility 11, oneSystem 8, firstTimeGuidance, comingSoonPages.
 - Not verified: production (manual test 112). The whole suite was not run.
 
 ## whatsapp-admin-switch, 2026-12-30
