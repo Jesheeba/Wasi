@@ -202,8 +202,8 @@ test('the inbox uses Wasi colours; WhatsApp colours are kept for customer previe
   const out = css.slice(css.indexOf('.msg-out {'), css.indexOf('}', css.indexOf('.msg-out {')));
   assert.match(out, /background: var\(--chat-bubble-out\)/);
   assert.doesNotMatch(out, /--wa-bubble-out/);
-  const area = css.slice(css.indexOf('background-color: var(--chat-wallpaper)') - 400, css.indexOf('background-color: var(--chat-wallpaper)') + 50);
-  assert.ok(area.length > 50, 'chat area uses --chat-wallpaper');
+  // On the conversation, not the scrolling list, since the doodle wall (2026-12-30).
+  assert.match(css, /\.chat-conversation \{[^}]*background: var\(--chat-wallpaper\)/, 'chat area uses --chat-wallpaper');
   const ds = fs.readFileSync(path.join(__dirname, '..', '..', 'design-system.css'), 'utf8');
   assert.match(ds, /\.wa-preview \{ background: var\(--wa-wallpaper\)/, 'previews stay WhatsApp-faithful');
 });

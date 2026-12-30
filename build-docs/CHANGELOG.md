@@ -16,6 +16,11 @@
 - Fixed on the way: Wasi refused Instagram events above 120 a minute, which a busy live reaches.
 - Migration 174.
 
+## feat(doodle-background): our own doodles behind the login and chat screens (2026-12-30)
+- A clustered line pattern: the logos of Wasi, Auratel, NUSI, DifAi, Sirah Digital and TNPSC Mentors, and what each product does. Not on Home or any other page.
+- One picture (`img/doodle-tile.svg`, 58 KB) coloured by the theme, light and dark. It stays still while messages scroll.
+- Message bubbles and the session bar are now solid in dark mode, so the pattern never shows through words. No migration.
+
 ## fix(calm-theme): only login and Home are redesigned, on the shared design system (2026-12-30)
 - Login and Home keep their new layouts but use the shared design system: same colours, fonts, buttons, cards and number tiles as every other page.
 - The menu and every other page are back on the earlier forest green theme (owner). Checked by comparing pictures with the version before the redesign.

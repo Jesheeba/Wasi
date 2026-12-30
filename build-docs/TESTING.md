@@ -23,6 +23,11 @@
 - Adapted, not weakened: igLinksAndAds and instagramRich (the list of webhook fields now has live comments).
 - Not verified: real Instagram (manual test 111). The whole suite was not run.
 
+## doodle-background, 2026-12-30
+- New `doodleBackground.test.js` (3, real browser, light and dark). Found on the way: dark message bubbles and the session bar were see-through; now solid and tested.
+- The logo drawings were checked by laying them over the original logos.
+- Not verified: scrolling speed on a real phone, Safari, Firefox.
+
 ## calm-theme, 2026-12-30
 - New `calmTheme.test.js` (13, real browser), named after the acceptance criteria. All pass.
 - Every file that opens a page or reads the page files was run (104 files). Pass, except five that fail the same way on master without this change: settingsRedesign 9 (expects 4 webhook events), adminSummaryRedesign 2 (needs a stuck client in the seed), flowMediaUpload 3, teamInviteFallbackAndRemove 11, errorDialogUI 2.

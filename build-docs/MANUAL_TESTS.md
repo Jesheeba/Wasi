@@ -1264,3 +1264,9 @@ Status: PENDING.
 3. Home: the two leaves match your chats; each opens its list. "Get it on Google Play" opens the Wasi listing.
 4. In the Android app: Home has no Google Play card.
 5. Open every other page once in light and dark: they and the menu look as before the redesign.
+
+## 113. Doodle background (after deploy, no migration)
+Status: PENDING.
+1. Login page and Chat on your phone and computer, light and dark: the doodles show behind, all words are easy to read.
+2. Scroll a long chat on your phone: it stays smooth and the doodles do not move.
+3. Home and the other pages have no doodles.

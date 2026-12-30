@@ -4,6 +4,10 @@
 - The client app shows every WhatsApp page as Locked, not hidden; using one shows the plans (owner, same day, after seeing the hidden version live).
 - Off holds campaigns, sequences and WhatsApp flows; it does not cancel them. Customer messages are still stored and forwarded.
 
+## 2026-12-30 - Doodle background (owner: "clustered doodles on the login screen and the chat screen")
+- Only those two screens. Drawn by us; WhatsApp's own pattern is not copied, and the colours stay Wasi's.
+- Auratel and NUSI were redrawn over the original logos the owner sent; Sirah Digital and TNPSC Mentors were checked the same way. Change a drawing in `make-tile.js` (build-docs/design-concepts/login-dashboard/e-doodles), run it, and raise `?v=` in `index.css`.
+
 ## 2026-12-30 - Calm theme (owner: "start to build")
 - Corrected the same day (owner: "i just wanted to redesign the login and the home page"): only the layouts of login and Home are new. Then "make sure they also follow the design system": both use the shared Signature colours, typefaces, buttons, cards and number tiles. Calm has no palette or font of its own any more. Ask before a page design is spread to other pages.
 - A chat that needs a person is counted once, under "need a person", not also under "waiting to be picked up". The Unassigned queue still lists both.

@@ -216,7 +216,7 @@ html[data-theme="dark"] {
   --font-display: 'Inter', 'Poppins', sans-serif;
   /* The two logo leaves, and Home's "Needs you now" panel. */
   --leaf-a: #4AC959; --leaf-b: #2E9E3B; --leaf-ink: #0D2B13; --leaf-deep: #1B7431; --leaf-deep-ink: #F6FBF6;
-  --now-bg: #DDF2DC;
+  --now-bg: #DDF2DC; --doodle: rgba(20, 53, 24, 0.13);
   --accent-gold: var(--brand-dark); --accent-gold-soft: var(--brand-soft); --gold: var(--brand);
   /* Button craft (premium research): a gently lit primary with a darker
      edge; light top highlight on raised buttons. */
@@ -230,7 +230,7 @@ html[data-theme="dark"] {
   --chart-ord-1: #74C07F; --chart-ord-2: #3FA94D; --chart-ord-3: #2A7F36; --chart-ord-4: #143518;
   /* Inbox (Wasi colours). --wa-* below stay WhatsApp-faithful for previews
      of what the customer sees on their phone. */
-  --chat-wallpaper: #F2F5F1; --chat-dots: rgba(20, 53, 24, 0.05);
+  --chat-wallpaper: #F2F5F1;
   --chat-bubble-in: #FFFFFF; --chat-bubble-out: #E3F5E6; --chat-ink: var(--text);
   --chart-fail: #D64545; --chart-muted: #A9AEA9;
   --chart-grid: #ECEAE4; --chart-axis: #C9C6BD;
@@ -238,13 +238,13 @@ html[data-theme="dark"] {
 html[data-theme="dark"] {
   --btn-primary-top: #66D474; --btn-primary-edge: #34A044;
   --leaf-b: #86DB90;
-  --now-bg: #1A3520;
+  --now-bg: #1A3520; --doodle: rgba(200, 230, 205, 0.085);
   --btn-highlight: rgba(255, 255, 255, 0.22); --btn-raised-highlight: rgba(255, 255, 255, 0.05);
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   --chart-1: #3FB04E; --chart-2: #4C93EC; --chart-3: #C68A2E; --chart-4: #D8649E; --chart-5: #9887EF;
   --chart-ord-1: #1E5A28; --chart-ord-2: #2E8A3B; --chart-ord-3: #4AC959; --chart-ord-4: #9BE0A4;
-  --chat-wallpaper: var(--bg-app); --chat-dots: rgba(255, 255, 255, 0.03);
-  --chat-bubble-in: var(--bg-raised); --chat-bubble-out: rgba(74, 201, 89, 0.16); --chat-ink: var(--text);
+  --chat-wallpaper: var(--bg-app);
+  --chat-bubble-in: var(--bg-raised); --chat-bubble-out: #18321C; --chat-ink: var(--text);
   --chart-fail: #E8605F; --chart-muted: #5B635E;
   --chart-grid: #222B26; --chart-axis: #3A4640;
 }
