@@ -74,12 +74,12 @@ const app = async (token, actor, hash = '', width) => {
   return page;
 };
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }) : null);
-const menu = (page) => page.locator('.nav-item[data-view]:visible').evaluateAll((els) => els.map((e) => e.dataset.view));
+// The pages that work: WhatsApp pages stay visible but locked (whatsapp-admin-switch.md AC9).
+const menu = (page) => page.locator('.nav-item[data-view]:not(.is-locked):visible').evaluateAll((els) => els.map((e) => e.dataset.view));
 
 test('AC9 Instagram only: menu, Home steps, Settings and flows are about Instagram', async () => {
-  const page = await app(igOnly.token, 'owner', '#campaigns');
+  const page = await app(igOnly.token, 'owner', '#home');
   await page.waitForSelector('#home-setup-list li');
-  assert.equal(await page.evaluate(() => location.hash), '#home', 'a link to a WhatsApp page opens Home');
   assert.deepEqual(await menu(page), ['home', 'instagram', 'contacts', 'automation', 'support', 'settings']);
   assert.deepEqual(await page.locator('#home-setup-list .setup-label').evaluateAll((e) => e.map((x) => x.lastChild.textContent)),
     ['Connect your Instagram account', 'Add your first rule', 'Send your first reply', 'Invite your team']);
@@ -89,7 +89,7 @@ test('AC9 Instagram only: menu, Home steps, Settings and flows are about Instagr
   await page.click('#home-setup-list li.is-next button');
   await page.waitForSelector('#ig-connect-btn', { state: 'visible' });
   await page.click('.nav-item[data-view="automation"]');
-  assert.deepEqual(await page.locator('.automation-tab:visible').allInnerTexts(), ['Flows']);
+  assert.deepEqual(await page.locator('.automation-tab:not(.is-locked):visible').allInnerTexts(), ['Flows']);
   await page.click('#open-create-bot-flow-btn');
   assert.equal(await page.isVisible('#new-bot-flow-channel-group'), false);
   await page.fill('#new-bot-flow-name', 'DM menu');
@@ -102,7 +102,7 @@ test('AC9 Instagram only: menu, Home steps, Settings and flows are about Instagr
 test('AC9 + AC10 Instagram only: Settings and Billing show the plan with GST', async () => {
   const page = await app(igOnly.token, 'owner', '#settings');
   await page.waitForSelector('#sec-view-team', { state: 'visible' });
-  assert.deepEqual(await page.locator('.sec-nav-item:visible').evaluateAll((e) => e.map((x) => x.dataset.secView)),
+  assert.deepEqual(await page.locator('.sec-nav-item:not(.is-locked):visible').evaluateAll((e) => e.map((x) => x.dataset.secView)),
     ['team', 'subscription', 'billing', 'tags', 'attributes']);
   await page.click('.sec-nav-item[data-sec-view="subscription"]');
   await page.waitForSelector('.plan-card');

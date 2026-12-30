@@ -65,6 +65,6 @@ own, or together with Growth.
 - AC6 Instagram-only: WhatsApp changes 403, reads work, Instagram works.
 - AC7 Instagram-only checkout refused with a connected WhatsApp number.
 - AC8 suspended: Instagram events ignored; paid again: processed.
-- AC9 UI: Instagram-only menu, Home steps, Settings, team member; Growth unchanged.
+- AC9 UI: Instagram-only menu (WhatsApp pages locked since 2026-12-30, `whatsapp-admin-switch.md`), Home steps, Settings, team member; Growth unchanged.
 - AC10 UI: Billing, signup and landing page show price and GST.
 - AC11 the migration goes down and up; down refuses while a plan is in use.

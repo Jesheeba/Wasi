@@ -1,3 +1,8 @@
+## feat(whatsapp-admin-switch): show WhatsApp pages as Locked, with the plans (2026-12-30)
+- WhatsApp off: the client sees the whole menu again. WhatsApp pages say "Locked" and open; using anything on them shows the plans.
+- A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.
+- No migration.
+
 ## feat(whatsapp-admin-switch): WhatsApp on/off per account (2026-12-30)
 - Admin > Client Detail > Service & Payment has a WhatsApp switch, beside Instagram. For accounts that buy only Instagram.
 - Off: the client sees only the Instagram app, nothing is sent on WhatsApp, campaigns and flows wait. The number stays connected and customer messages are kept.

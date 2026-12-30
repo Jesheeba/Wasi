@@ -245,15 +245,78 @@ test('AC8 Client Detail switch: one click without a number, asks first with one;
   await page.context().close();
 });
 
-test('AC9 a client with WhatsApp off and Instagram on sees only the Instagram app', async () => {
+test('AC9 WhatsApp off: every page stays in the menu and opens; using a WhatsApp page shows the plans', async () => {
   const c = await register('IG Only Shop');
+  await openChat(c.id);
   await call(admins.super_admin, 'PATCH', `/api/clients/${c.id}`, { whatsapp_enabled: false, instagram_enabled: true });
   const page = await openPage('/app#campaigns', { client_token: c.token, actor_type: 'owner' });
-  await page.waitForSelector('#home-setup-list li');
-  const menu = await page.locator('.nav-item[data-view]:visible').evaluateAll((els) => els.map((e) => e.dataset.view));
-  assert.ok(menu.includes('instagram'));
-  for (const v of ['chat', 'campaigns', 'template']) assert.ok(!menu.includes(v), v);
-  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/client-ig-only.png` });
+  const refused = [];
+  page.on('response', (r) => { if (r.status() === 403) refused.push(r.url()); });
+  await page.waitForSelector('#view-campaigns.active');
+  const LOCKED = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
+  const menu = await page.locator('.nav-item[data-view]:visible').evaluateAll((els) => els.map((e) => [e.dataset.view, e.classList.contains('is-locked')]));
+  assert.equal(menu.length, 16, 'nothing is hidden');
+  assert.deepEqual(menu.filter(([, l]) => l).map(([v]) => v).sort(), [...LOCKED].sort());
+
+  const plans = page.locator('#modal-choose-plan.open');
+  const offered = async (what) => {
+    await plans.waitFor({ timeout: 5000 }).catch(() => assert.fail(`no plans shown: ${what}`));
+    await page.locator('#choose-plan-options .plan-option.selected', { hasText: 'Growth + Instagram' }).waitFor();
+    assert.match(await plans.innerText(), /part of WhatsApp, which is not on for your account/);
+    if (process.env.SHOT_DIR && what === 'campaigns') { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOT_DIR}/client-plans.png` }); }
+    await page.click('#modal-choose-plan .close-modal-btn');
+    await page.waitForFunction(() => !document.querySelector('.modal-overlay.open'));
+  };
+  // Every page opens, and the first thing you can use on it shows the plans.
+  for (const v of LOCKED) {
+    await page.click(`.nav-item[data-view="${v}"]`);
+    await page.waitForSelector(`#view-${v}.active`);
+    await page.waitForTimeout(300);
+    const used = await page.evaluate((view) => {
+      const el = [...document.querySelectorAll(`#view-${view} :is(button, a, input, select)`)]
+        .find((x) => x.checkVisibility() && !x.disabled && !x.closest('[role="tab"], .page-help-btn'));
+      el?.click();
+      return Boolean(el);
+    }, v);
+    if (used) await offered(v); else assert.fail(`nothing to use on ${v}`);
+  }
+  await page.click('.nav-item[data-view="chat"]');
+  await page.locator('#view-chat', { hasText: 'Asha' }).waitFor();
+  await page.locator('#view-chat').getByText('Asha').first().click();
+  await offered('opening a chat');
+
+  await page.click('.nav-item[data-view="automation"]');
+  assert.ok(await page.isVisible('#automation-panel-flows'), 'opens on Flows, which works');
+  await page.click('#automation-tab-sequences');
+  await page.click('#open-create-sequence-btn');
+  await offered('new sequence');
+
+  await page.click('.nav-item[data-view="settings"]');
+  assert.ok(await page.isVisible('#sec-view-team'), 'Settings opens on a section that works');
+  await page.click('.sec-nav-item[data-sec-view="developer"]');
+  await page.locator('#sec-view-developer button:visible').first().click();
+  await offered('developer');
+  await page.click('.sec-nav-item[data-sec-view="tags"]');
+  await page.locator('#sec-view-tags input:visible').first().click();
+  assert.equal(await plans.count(), 0, 'what works is left alone');
+  assert.deepEqual(refused, [], 'opening the pages asks for nothing that is refused');
+
+  // Paid for but switched off: contact Wasi, never buy again.
+  await pool.query("insert into subscriptions (client_id, plan, status) values ($1, 'Growth', 'active')", [c.id]);
+  await page.goto(`${BASE}/app#campaigns`);
+  await page.reload();
+  await page.waitForSelector('#view-campaigns.active');
+  await page.waitForTimeout(300);
+  await page.locator('#view-campaigns button:visible:not(.page-help-btn)').first().click();
+  await page.locator('#modal-confirm.open', { hasText: 'Message the Wasi team to switch it on' }).waitFor();
+  await page.click('#modal-confirm-action-btn');
+  await page.waitForFunction(() => document.getElementById('new-ticket-subject').value === 'Switch on WhatsApp for my account');
+
+  // Switched on again: coming back to the tab unlocks it.
+  await set(true, { id: c.id });
+  await Promise.all([page.waitForNavigation(), page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))]);
+  await page.waitForSelector('#view-campaigns.active');
+  assert.equal(await page.locator('.is-locked, .wa-locked-area').count(), 0);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

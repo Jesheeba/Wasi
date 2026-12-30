@@ -1,5 +1,11 @@
 # Testing
 
+## whatsapp-admin-switch: locked pages, 2026-12-30
+- AC9 rewritten for the owner's new rule (locked, not hidden): opens all 10 pages, uses a control on each, checks the plans, checks no page load is refused.
+- `instagramPlansUI` changed for the same reason: it now checks which pages are not locked.
+- Regression, all pass: whatsappAdminSwitch 9, instagramPlansUI 7, instagramAdminSwitch 7, accessibility , oneSystem , firstTimeGuidance, comingSoonPages.
+- Not verified: production (manual test 112). The whole suite was not run.
+
 ## whatsapp-admin-switch, 2026-12-30
 - New `whatsappAdminSwitch.test.js` (9, Meta faked, real browser): all 9 acceptance criteria.
 - Found by regression and fixed in the code: Retry checked the account before the message type, so a failed media message got the wrong reason.

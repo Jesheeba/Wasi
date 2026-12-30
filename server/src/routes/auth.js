@@ -31,6 +31,7 @@ async function withPlanFlags(client) {
     ...client,
     apiOnly,
     whatsapp: client.whatsapp_enabled, // false = Instagram only (whatsapp-admin-switch.md)
+    whatsappInPlan: Boolean(plan?.whatsapp), // switched off although paid for: do not offer to buy it again
     partnerName: apiOnly ? plan.partner_name : null,
     partnerUrl: apiOnly ? partnerOrigin(plan) : null,
     renewal,

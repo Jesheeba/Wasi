@@ -31,6 +31,15 @@ turn on and off".
 - The number stays connected. Customer messages are still stored and forwarded
   to the client's webhook. Unlike Instagram, nothing that arrives is lost.
 - No "needs a person" alert and no ringing call for WhatsApp.
+- Client app (owner, 2026-12-30): nothing is hidden. WhatsApp pages, Settings
+  sections and the Rules and Sequences tabs say "Locked". They open and show what
+  they are; using any control there opens "Choose a Plan" with the plan that adds
+  WhatsApp selected (Growth + Instagram, or Growth). One capture listener on
+  `.wa-locked-area` in `app.js` does it, so a new control is covered by itself. A
+  new WhatsApp page or Settings section must be added to `WHATSAPP_VIEWS` or
+  `WHATSAPP_SETTINGS`.
+- Not offered to buy: a plan that already includes WhatsApp (`whatsappInPlan` in
+  `/me`), team members, the Android app. They get "Message the Wasi team".
 
 ## Impact map
 - `serviceAccess`, `partnerPlan`, `requireActiveSubscription`, `requireApiKey`,
@@ -40,9 +49,9 @@ turn on and off".
   `routes/{clients,auth,authTeam,chats,calls}.js`, `admin/app.js`, `/developers`.
 
 ## Edge cases
-- A CRM tab already open keeps its menu until it is reloaded; the server refuses changes at once.
+- A CRM tab already open: switched off, it keeps its menu until it is reloaded, and the server refuses changes at once. Switched on, it reloads when the client comes back to the tab.
 - A message already queued for retry is marked failed, not sent later.
-- Both switches off: the client sees Home, Contacts, Support and Settings.
+- Both switches off: only Home, Contacts, Support and part of Settings work; the rest is locked.
 
 ## Acceptance criteria
 - AC1 on for a new account; each change is saved and audited once.
@@ -53,6 +62,6 @@ turn on and off".
 - AC6 paying follows a plan change; a renewal keeps the switch.
 - AC7 migration 175 switches off only accounts on a plan without WhatsApp.
 - AC8 one click without a number, asks first with one; the Clients list shows "WhatsApp off".
-- AC9 a client with WhatsApp off and Instagram on sees only the Instagram app.
+- AC9 with WhatsApp off every page stays in the menu and opens; using a WhatsApp page shows the plans (or "Message the Wasi team"), and Instagram pages work as before.
 
 Tests: `server/test/whatsappAdminSwitch.test.js`.

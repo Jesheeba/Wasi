@@ -3928,7 +3928,7 @@ a.ig-file { text-decoration: none; }
 .ig-card-edit { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--border-light); border-radius: var(--r-sm); }
 .ig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ig-page-tabs { margin-bottom: 1rem; }
-.nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
+.nav-item.is-locked .nav-soon:not([data-wa-lock]), .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
 .ig-locked { max-width: 520px; margin: 0 auto; }
 .ig-locked .plan-card-features { display: inline-block; text-align: left; margin: var(--sp-4) 0; }
 .ig-locked-price { font-weight: 600; color: var(--text); }

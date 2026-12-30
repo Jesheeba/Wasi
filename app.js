@@ -842,22 +842,71 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // WhatsApp off (Instagram-only plan, or an admin's switch: instagram-plans.md,
-  // whatsapp-admin-switch.md): the WhatsApp
-  // pages, settings and Home sections are hidden. The server refuses WhatsApp
-  // changes too (requireActiveSubscription.js).
+  // whatsapp-admin-switch.md): the WhatsApp pages, settings and automation tabs
+  // stay in the menus, marked Locked. They open, and using anything on them
+  // shows the plans. Only the Home sections are hidden. The server refuses WhatsApp changes too
+  // (requireActiveSubscription.js).
   const WHATSAPP_VIEWS = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
   const WHATSAPP_SETTINGS = ['whatsapp', 'ai-assistant', 'marketing-consent', 'canned-responses', 'developer', 'webhook'];
   const hasWhatsapp = () => state.user?.whatsapp !== false;
   function applyPlanGating() {
     const off = !hasWhatsapp();
-    WHATSAPP_VIEWS.forEach((v) => { document.querySelector(`.nav-item[data-view="${v}"]`).hidden = off; });
-    WHATSAPP_SETTINGS.forEach((s) => { document.querySelector(`.sec-nav-item[data-sec-view="${s}"]`).hidden = off; });
-    document.querySelectorAll('.sec-nav-group').forEach((g) => g.classList.toggle('plan-hidden', !g.querySelector('.sec-nav-item:not([hidden])')));
+    const locked = [
+      ...WHATSAPP_VIEWS.map((v) => `.nav-item[data-view="${v}"]`),
+      ...WHATSAPP_SETTINGS.map((s) => `.sec-nav-item[data-sec-view="${s}"]`),
+      '#automation-tab-rules', '#automation-tab-sequences',
+    ];
+    if (off) automationView.tab = 'flows'; // the one tab that works without WhatsApp
+    document.querySelectorAll(WHATSAPP_AREAS).forEach((el) => el.classList.toggle('wa-locked-area', off));
+    document.querySelectorAll(locked.join()).forEach((el) => {
+      el.classList.toggle('is-locked', off);
+      el.querySelector('[data-wa-lock]')?.remove();
+      if (off) el.insertAdjacentHTML('beforeend', ' <span class="nav-soon" data-wa-lock>Locked</span>');
+    });
     document.querySelectorAll('[data-whatsapp-only]').forEach((el) => el.classList.toggle('plan-hidden', off));
     document.getElementById('page-help-tour').hidden = off; // the tour shows the WhatsApp pages
-    document.getElementById('automation-tab-rules').hidden = off;
-    document.getElementById('automation-tab-sequences').hidden = off;
   }
+
+  // Everything a client works with that belongs to WhatsApp.
+  const WHATSAPP_AREAS = [
+    ...WHATSAPP_VIEWS.map((v) => `#view-${v}`), ...WHATSAPP_SETTINGS.map((s) => `#sec-view-${s}`),
+    '#automation-panel-rules', '#automation-panel-sequences', '#open-create-rule-btn', '#open-create-sequence-btn',
+  ].join();
+  // Using a control there shows the plans instead. Tabs and page help still work.
+  ['mousedown', 'click', 'submit'].forEach((type) => document.addEventListener(type, (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest('.wa-locked-area') || e.target.closest('[role="tab"], .page-help-btn')) return;
+    const control = e.target.closest('button, a, input, select, textarea, label, summary, form, [role="button"], [role="switch"]');
+    if (type !== 'submit' && (!control || control.tagName === 'FORM') && getComputedStyle(e.target).cursor !== 'pointer') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (type !== 'mousedown') offerWhatsapp();
+  }, true));
+  function offerWhatsapp() {
+    const isTeam = state.actorType === 'team_member';
+    if (!isTeam && !state.user.whatsappInPlan && !IS_ANDROID_APP) {
+      openPlanPicker(waPlan(), 'This is part of WhatsApp, which is not on for your account. Choose a plan with WhatsApp to use it.');
+      return;
+    }
+    showConfirm({
+      title: 'WhatsApp is not switched on for your account',
+      body: isTeam ? 'Ask the account owner to add it, or message the Wasi team.' : 'Message the Wasi team to switch it on.',
+      confirmLabel: 'Message the Wasi team',
+      danger: false,
+      onConfirm: () => {
+        const subject = document.getElementById('new-ticket-subject');
+        if (!subject.value) subject.value = 'Switch on WhatsApp for my account';
+        openTicketForm();
+      },
+    });
+  }
+  // The plan that adds WhatsApp without losing Instagram.
+  const waPlan = () => (state.user.instagram_enabled ? 'Growth + Instagram' : 'Growth');
+  // An admin switched WhatsApp on while this tab was open: start again with it.
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !state.user || hasWhatsapp()) return;
+    const me = await authFetch(state.actorType === 'team_member' ? '/api/auth/team/me' : '/api/auth/me').catch(() => null);
+    if (me?.whatsapp) window.location.reload();
+  });
 
   // actor - item 5.5: { type: 'owner'|'team_member', role, id }. Defaults to
   // an owner session so every pre-existing call site (nothing before this
@@ -1242,7 +1291,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let isProgrammaticHashChange = false;
 
   const switchView = (targetView) => {
-    if (!hasWhatsapp() && WHATSAPP_VIEWS.includes(targetView)) targetView = 'home'; // an old link or reload
     state.currentView = targetView;
     // Keeps the URL hash in sync with whatever view is showing, so a reload
     // (or the browser's own back/forward) lands back here instead of always
@@ -1371,7 +1419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // client hasn't clicked into a different sub-tab (its target selector
     // only matches inside #sec-view-whatsapp).
     if (targetView === 'settings') {
-      if (document.querySelector('.sec-nav-item.active')?.hidden) document.querySelector('.sec-nav-item[data-sec-view="team"]').click();
+      if (document.querySelector('.sec-nav-item.active.is-locked')) document.querySelector('.sec-nav-item[data-sec-view="team"]').click();
       else renderWhatsAppSettings();
     }
 
@@ -4612,7 +4660,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function setAutomationTab(tab) {
     automationView.tab = ['flows', 'sequences'].includes(tab) ? tab : 'rules';
-    if (!hasWhatsapp()) automationView.tab = 'flows'; // Instagram rules live on the Instagram page
     document.querySelectorAll('.automation-tab').forEach((btn) => {
       const active = btn.dataset.automationTab === automationView.tab;
       btn.classList.toggle('active', active);
@@ -10603,6 +10650,7 @@ document.addEventListener('DOMContentLoaded', () => {
     selectedPlanId = null;
     appliedCouponCode = null;
     currentPlansForModal = plans;
+    document.getElementById('choose-plan-reason').textContent = '';
     const optionsEl = document.getElementById('choose-plan-options');
     const confirmBtn = document.getElementById('choose-plan-confirm-btn');
     const couponInput = document.getElementById('choose-plan-coupon-input');
@@ -13352,13 +13400,15 @@ document.addEventListener('DOMContentLoaded', () => {
       el('ig-locked-price').hidden = false;
     }
   }
-  document.getElementById('ig-add-plan').addEventListener('click', async () => {
+  document.getElementById('ig-add-plan').addEventListener('click', () => openPlanPicker(IG_PLAN));
+  async function openPlanPicker(planId, reason = '') {
     try {
       const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
       openChoosePlanModal(plans, subscription?.plan);
-      document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(IG_PLAN)}"]`)?.click();
+      document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(planId)}"]`)?.click();
+      document.getElementById('choose-plan-reason').textContent = reason;
     } catch (err) { reportError(err); }
-  });
+  }
   document.getElementById('ig-ask-team').addEventListener('click', () => {
     const subject = document.getElementById('new-ticket-subject');
     if (!subject.value) subject.value = 'Switch on Instagram for my account';
