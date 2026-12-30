@@ -50,8 +50,9 @@ for (const theme of ['light', 'dark']) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
+    await page.addInitScript(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : o.call(this, k, ...a); }; }); // a device without the 3D scene
     await page.goto(`${BASE}/app`);
-    const login = await wall(page, '.login-side');
+    const login = await wall(page, '#auth-view');
     assert.match(login.mask, /doodle-tile\.svg/);
     assert.deepEqual([login.z, login.clicks], ['-1', 'none']);
     await page.fill('#login-email', EMAIL);

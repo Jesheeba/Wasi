@@ -652,6 +652,34 @@ document.addEventListener('DOMContentLoaded', () => {
     return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   }
   document.getElementById('login-greeting').textContent = greetingNow();
+  // The website's 3D messages behind the login form, slower. Built the first time
+  // the login page is on screen, asleep once signed in; the doodles stay when the
+  // device cannot draw it or saves data.
+  (function initLoginScene() {
+    const canvas = document.getElementById('login-scene');
+    const btn = document.getElementById('login-motion-btn');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!window.wasiBubbles || navigator.connection?.saveData || navigator.deviceMemory < 2) return;
+    new IntersectionObserver(([en], watch) => {
+      if (!en.isIntersecting) return;
+      watch.disconnect();
+      const small = window.innerWidth <= 900;
+      const scene = window.wasiBubbles(canvas, { count: small ? 130 : 320, ratio: 1.5, still, speed: 0.45 });
+      if (!scene) return;
+      document.getElementById('auth-view').classList.add('has-scene');
+      if (still) return;
+      const pause = (on) => {
+        scene.pause(on);
+        btn.setAttribute('aria-pressed', String(on));
+        try { localStorage.setItem('wasi-login-motion', on ? 'off' : 'on'); } catch { /* private window */ }
+      };
+      btn.hidden = false;
+      btn.addEventListener('click', () => pause(btn.getAttribute('aria-pressed') !== 'true'));
+      let saved = null;
+      try { saved = localStorage.getItem('wasi-login-motion'); } catch { /* private window */ }
+      if (saved === 'off') pause(true);
+    }).observe(canvas);
+  })();
   const togglePwdBtn = document.getElementById('toggle-pwd-btn');
   const loginPwdInput = document.getElementById('login-password');
 
@@ -12551,6 +12579,28 @@ document.addEventListener('DOMContentLoaded', () => {
     b.addEventListener('click', () => openChatQueue(queue));
     return b;
   }
+  // The customers behind the numbers: who needs a person first, then the newest.
+  const NEXT_SHOWN = 4;
+  function nextInLine(chats) {
+    const box = document.createElement('div');
+    box.className = 'now-next';
+    const title = document.createElement('p'); title.className = 'now-next-title'; title.textContent = 'Next in line';
+    const ul = document.createElement('ul');
+    [...chats].sort((a, b) => Boolean(b.aiHandoverReason) - Boolean(a.aiHandoverReason) || String(b.time || '').localeCompare(String(a.time || '')))
+      .slice(0, NEXT_SHOWN).forEach((c) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'now-chat';
+        const part = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; b.append(x, ' '); return x; };
+        part('span', 'now-chat-avatar', initialsFor(c.name)).setAttribute('aria-hidden', 'true');
+        part('b', 'now-chat-name', c.name);
+        part('span', 'now-chat-time', chatListTimeLabel(c.time));
+        part('span', `now-chat-why${c.aiHandoverReason ? ' is-person' : ''}`, c.aiHandoverReason ? 'Needs a person' : 'Waiting to be picked up');
+        b.addEventListener('click', () => openChatById(c.id));
+        li.append(b); ul.append(li);
+      });
+    box.append(title, ul);
+    return box;
+  }
   function openChatQueue(queue) {
     switchView('chat');
     document.querySelector(`.queue-tab-btn[data-queue-filter="${queue}"]`)?.click();
@@ -12596,7 +12646,7 @@ document.addEventListener('DOMContentLoaded', () => {
         attentionTile('is-waiting', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
         attentionTile('is-person', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
       );
-      host.append(pair);
+      host.append(pair, nextInLine(open.filter((c) => c.aiHandoverReason || !c.assignedTeamMemberId)));
     }
     if (list.children.length) host.append(list);
     if (!host.children.length) {

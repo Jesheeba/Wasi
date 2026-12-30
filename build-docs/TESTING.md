@@ -1,7 +1,8 @@
 # Testing
 
 ## login-home-dark-green (2026-12-30)
-- calmTheme 11/11, doodleBackground 3/3, homeDashboard 10/10, designSystemPhase1 19/19, themeAndVisualRefresh 13/13, oneSystem 8/8, accessibility 11/11, chatUiPass 15/15, googleButtonFits 2/2; 33 more page test files run.
+- Version 2: calmTheme 13/13 (scene, pause, no-WebGL, next in line); the counts below were run again.
+- calmTheme 11/11 (version 1), doodleBackground 3/3, homeDashboard 10/10, designSystemPhase1 19/19, themeAndVisualRefresh 13/13, oneSystem 8/8, accessibility 11/11, chatUiPass 15/15, googleButtonFits 2/2; 33 more page test files run.
 - Fixed: `--night-card` had split the dark button block that designSystemPhase1 reads.
 - Fail with and without this change: campaignVariableCheck 7, gifTemplatesUI 2, crossTabTenantIsolation 2, errorDialogUI 1, flowMediaUpload AC3.
 

@@ -119,31 +119,28 @@ body {
   margin-bottom: 1.5rem;
 }
 
-/* ---- Login (build-docs/features/login-home-dark-green.md): the signup page's
-   twin. Brand panel on the --night tokens, form on the app's own. ---- */
-.login { position: relative; display: grid; grid-template: 1fr auto / minmax(0, 45fr) minmax(0, 55fr); min-height: 100vh; min-height: 100svh; background: var(--bg-app); }
-.login-side { --doodle: var(--night-doodle); grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 600px; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; padding: 40px 48px 0; background: var(--night) var(--night-lit); color: var(--night-ink); }
-.login-brand { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
-.login-brand:focus-visible { outline: 3px solid var(--night-accent); outline-offset: 3px; box-shadow: none; }
+/* ---- Login (build-docs/features/login-home-dark-green.md): the website's opening
+   scene over the whole page, the form on a raised card. Without the scene the
+   doodle wall shows instead. ---- */
+.login { --doodle: var(--night-doodle); --h-lg: 46px; --login-edge: max(56px, calc(50vw - 640px)); position: relative; isolation: isolate; overflow: clip; display: grid; grid-template: 1fr auto / minmax(0, 1fr) 440px; gap: 0 48px; min-height: 100vh; min-height: 100svh; padding: 0 var(--login-edge); background: var(--night) var(--night-scene); color: var(--night-ink); }
+.login.has-scene::before { display: none; }
+.login-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; -webkit-mask: linear-gradient(transparent 76px, var(--night) 150px); mask: linear-gradient(transparent 76px, var(--night) 150px); }
+.login-side { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 104px 0 72px; }
+/* Quiet dark behind the headline, so flying messages never cross the words. */
+.has-scene .login-side::before { content: ''; position: absolute; z-index: -1; top: 50%; left: -48%; width: 176%; height: 620px; translate: 0 -50%; background: radial-gradient(closest-side, var(--night-veil) 52%, transparent); }
+.login-brand { position: absolute; top: 32px; left: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
 .login-brand svg { width: 32px; height: 23px; }
 .login-brand path:first-child { fill: var(--night-accent); }
 .login-brand path:last-child { fill: var(--night-accent-2); }
-.login-line { text-wrap: balance; margin: 40px 0 auto; font: 400 clamp(2.75rem, 4.4vw, 4.5rem)/1 var(--font-display); letter-spacing: -0.025em; }
+.login-line { margin: 0; font: 400 clamp(3.25rem, 5.6vw, 5.25rem)/0.95 var(--font-display); letter-spacing: -0.03em; }
 .login-line em { display: block; font-style: normal; color: var(--night-accent); }
-.login-sample { width: 100%; max-width: 480px; margin: 32px auto 0; padding: 0 20px 12px; border: 1px solid var(--night-line); border-bottom: 0; border-radius: 20px 20px 0 0; background: var(--night-up); }
-.login-sample-head { margin: 0; padding: 14px 0 10px; font-size: var(--fs-label); color: var(--night-soft); }
-.login-row { display: grid; grid-template-columns: 40px auto 1fr auto; column-gap: 8px; align-items: center; padding: 14px 0; border-top: 1px solid var(--night-line); font-size: var(--fs-body); }
-.login-row i { grid-row: 1 / 3; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--night-line); font-style: normal; font-weight: 600; }
-.login-row b { font-weight: 600; }
-.login-row small { font-size: var(--fs-caption); color: var(--night-soft); }
-.login-row span { grid-area: 2 / 2 / 3 / 5; color: var(--night-soft); }
-.login-row em { grid-area: 1 / 4; font-style: normal; font-size: var(--fs-caption); color: var(--night-soft); }
-.login-row .is-now { padding: 2px 9px; border-radius: 999px; background: var(--night-accent); color: var(--night-on-accent); font-weight: 600; }
-.login-tools { position: absolute; top: 24px; right: 32px; z-index: 2; }
-.login-main { display: grid; align-items: center; justify-items: center; padding: 88px 32px 32px; }
-.login-frame { width: 100%; max-width: 400px; }
+.login-tools { position: absolute; top: 32px; right: var(--login-edge); z-index: 2; }
+.login-tools .theme-icon-btn { color: var(--night-ink); background: var(--night-up); border-color: var(--night-line); }
+.login-brand:focus-visible, .login-tools :focus-visible, .login-foot :focus-visible { outline: 3px solid var(--night-accent); outline-offset: 3px; box-shadow: none; }
+.login-main { display: grid; align-items: center; padding: 88px 0 16px; }
+.login-frame { width: 100%; padding: 40px; border-radius: 24px; background: var(--bg-card); color: var(--text); box-shadow: var(--night-shadow); }
 .login-title { margin: 0; font: 400 2.75rem/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--text); }
-.login-sub { margin: 10px 0 24px; color: var(--text-muted); font-size: var(--fs-body); }
+.login-sub { margin: 8px 0 24px; color: var(--text-muted); font-size: var(--fs-body); }
 .login .form-group { margin-bottom: 16px; }
 .login .form-input, .login .btn-primary { height: var(--h-lg); }
 .login .input-password-wrapper .form-input { padding-right: 48px; }
@@ -155,24 +152,33 @@ body {
 .login-forgot { display: flex; justify-content: flex-end; margin: -8px 0 12px; }
 .login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 16px; }
 .login-forgot a, .login-links > *, .login-links a, .login-foot a { display: inline-flex; align-items: center; min-height: 28px; }
-.login-foot { display: flex; justify-content: center; gap: 4px 20px; padding: 14px 24px 20px; font-size: var(--fs-caption); color: var(--text-muted); }
-.login-foot a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.login-foot { grid-column: 1 / -1; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 20px; margin: 8px 0 16px; padding: 4px 18px; border-radius: 999px; background: var(--night-veil); font-size: var(--fs-caption); color: var(--night-ink); }
+.login-foot a, .login-foot button { color: inherit; text-decoration: underline; text-decoration-color: var(--night-soft); text-underline-offset: 3px; }
+.login-foot button { min-height: 28px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.login-foot button[hidden] { display: none; }
+.login-foot button[aria-pressed="true"] { color: var(--night-accent); }
+@media (max-width: 1100px) {
+  .login { --login-edge: 32px; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 32px; }
+  .login-frame { padding: 32px; }
+}
 @media (max-width: 900px) {
-  .login { grid-template: auto 1fr auto / minmax(0, 1fr); }
-  .login-side { grid-row: auto; position: relative; height: auto; min-height: 0; padding: 14px 20px 48px; }
-  .login-line { margin: 20px 0 0; font-size: 2.125rem; line-height: 1.05; }
-  .login-sample { display: none; }
-  .login-tools { top: 14px; right: 16px; }
-  .login-tools .theme-icon-btn { color: var(--night-ink); background: transparent; border-color: var(--night-line); }
-  /* The form is a sheet over the panel. */
-  .login-main { position: relative; align-items: start; margin-top: -24px; padding: 32px 20px 24px; border-radius: 24px 24px 0 0; background: var(--bg-app); }
-  .login-title { font-size: 2.25rem; }
+  .login { --login-edge: 16px; grid-template: auto 1fr auto / minmax(0, 1fr); }
+  .login-side { padding: 80px 4px 24px; }
+  /* Clear of the logo and the headline, which sit at the top here. */
+  .login-scene { -webkit-mask-image: linear-gradient(transparent 150px, var(--night) 230px); mask-image: linear-gradient(transparent 150px, var(--night) 230px); }
+  .has-scene .login-side::before { display: none; }
+  .login-brand { top: 14px; left: 4px; }
+  .login-tools { top: 14px; }
+  .login-line { font-size: 2.25rem; line-height: 1; }
+  .login-main { align-items: start; justify-items: center; padding: 0; }
+  .login-frame { max-width: 460px; padding: 24px 20px 16px; }
+  .login-title { font-size: 2.125rem; }
+  .login-sub { margin-bottom: 18px; }
 }
 @media (max-width: 640px) {
   /* 44px touch targets, and 16px text so iPhones do not zoom in on a field. */
-  .login { --h-lg: 44px; }
   .login .form-input { font-size: 1rem; }
-  .login-forgot a, .login-links > *, .login-links a, .login-foot a { min-height: 44px; }
+  .login-forgot a, .login-links > *, .login-links a, .login-foot a, .login-foot button { min-height: 44px; }
   .login-links { margin-top: 8px; }
 }
 
@@ -1291,19 +1297,19 @@ html.booting #app-shell { visibility: hidden; }
   gap: 12px;
 }
 
-/* Doodle wall (build-docs/features/doodle-background.md): on the login panel and
+/* Doodle wall (build-docs/features/doodle-background.md): behind the login page (when its 3D scene cannot run) and
    behind the chat, nowhere else. One tile used as a mask, so --doodle colours it in both
    themes; it sits behind the scrolling messages and never moves. The inbox wears
    Wasi colours; WhatsApp-faithful --wa-* colours are for previews only. */
 .chat-conversation, .chat-empty-placeholder { position: relative; isolation: isolate; }
-.login-side::before, .chat-conversation::before, .chat-empty-placeholder::before {
+.login::before, .chat-conversation::before, .chat-empty-placeholder::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--doodle);
   -webkit-mask: url(/img/doodle-tile.svg?v=1) center top / 570px; mask: url(/img/doodle-tile.svg?v=1) center top / 570px;
 }
 /* Clear paper behind the words of the empty screen. */
 .chat-empty-placeholder::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 380px 260px at center, var(--chat-wallpaper) 62%, transparent); }
-@media (max-width: 640px) { .login-side::before, .chat-conversation::before { -webkit-mask-size: 460px; mask-size: 460px; } }
-@media print { .login-side::before, .chat-conversation::before { display: none; } }
+@media (max-width: 640px) { .login::before, .chat-conversation::before { -webkit-mask-size: 460px; mask-size: 460px; } }
+@media print { .login::before, .chat-conversation::before { display: none; } }
 
 .msg-bubble {
   position: relative;

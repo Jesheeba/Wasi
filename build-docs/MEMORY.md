@@ -1,6 +1,6 @@
 # Project memory
 ## Decision 2026-12-30: login and Home in dark green, no leaves
-- Owner's team rejected the leaves (plants on login, leaf shapes on Home). Login follows the signup page. No plant or leaf decoration again; the logo stays.
+- Owner's team rejected the leaves (plants on login, leaf shapes on Home). A plain split login and flat Home panel were "basic" to the owner: use the website's own quality (3D scene, depth, real data). No plant or leaf decoration again; the logo stays.
 
 ## 2026-12-30 - WhatsApp switch per account (owner)
 - `clients.whatsapp_enabled` (default true, migration 175) decides WhatsApp access, not the plan. Paying changes it only when the plan changes it.

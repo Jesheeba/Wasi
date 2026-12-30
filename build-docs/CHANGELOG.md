@@ -5,7 +5,7 @@
 - Migration 176.
 
 ## 2026-12-30 - login-home-dark-green (branch, waiting for the owner)
-- Login is the signup page's twin; Home "Needs you now" is a dark green panel with number tiles; leaves, plants and movement removed. See `features/login-home-dark-green.md`.
+- Login: the website's 3D message scene behind a raised form card. Home: dark green header with number tiles and "Next in line" (real chats, one click to open). Leaves and plants removed. See `features/login-home-dark-green.md`.
 
 ## feat(whatsapp-admin-switch): show WhatsApp pages as Locked, with the plans (2026-12-30)
 - WhatsApp off: the client sees the whole menu again. WhatsApp pages say "Locked" and open; using anything on them shows the plans.

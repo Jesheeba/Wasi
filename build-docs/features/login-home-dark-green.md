@@ -2,21 +2,25 @@
 
 **Status:** built and tested locally on branch `login-home-dark-green`. Waiting for the owner's yes before it goes to master or live. Replaces the look in `calm-theme.md`; other pages are unchanged.
 
-**Why:** the owner's team did not like the leaves and wanted a professional look that matches the design system and the website, in dark green.
+**Why:** the owner's team did not like the leaves; the owner wanted dark green matching the design system and the website. The first version (signup-style split login, flat panel) was "basic", so version 2 uses the website's own 3D scene and a richer Home header.
 
 ## Design
-- **Login** is the twin of the signup page: dark green panel (website headline, faint doodles, a labelled sample inbox) beside a plain form. Phone: short panel on top, form as a sheet. Nothing moves, so no pause button.
-- **Home "Needs you now"**: solid dark green panel (the menu's green), one number tile per queue. "Need a person" is bright green when above zero. Other jobs are rows below. Empty state: a tick.
-- **Get set up**: six-part progress bar.
+- **Login:** the website's opening scene (`marketing/bubbles.js`, reused, new `speed` option at 0.45) over the whole page, headline on the left, form on a raised card. Phone: headline above the card.
+  - Pause button (WCAG 2.2.2), choice kept in `wasi-login-motion`. Still under reduced motion. Sleeps after sign-in.
+  - Data saver, under 2 GB memory or no WebGL2: no scene, the doodle wall shows instead.
+  - Messages are masked away from the logo and headline.
+- **Home header:** greeting, one number tile per queue, "Next in line" (up to four real chats, who needs a person first, then newest; a click opens the chat), then a row per other job. Empty state: a tick. On phones it reaches the screen edges.
+- **Below it:** Get set up (six-part bar) beside the Android app card.
 - The logo keeps its two leaves; it is the brand mark.
-- Tokens `--night*` in `breakpoints.css`, same values as `marketing/site.css`. No colours in the login or Home rules.
+- Tokens `--night*` in `breakpoints.css`. No colours in the login or Home rules.
 
 ## Impact
 - Removed: `login-meadow.js`, its route and Dockerfile entry, `--leaf-*`, `--now-bg`.
+- `marketing/bubbles.js`: `speed` defaults to 1, so the website is unchanged.
 - Same ids for forms and Home sections; `#home-setup-sprig` is now `#home-setup-steps`.
-- Chat doodles unchanged. No API or database change.
+- Chat doodles unchanged. No API or database change; "Next in line" uses chats already loaded.
 
 ## Acceptance (`server/test/calmTheme.test.js`, `doodleBackground`, `homeDashboard`)
-- AC1 login: panel beside the form on a computer, above on a phone, both themes, no movement, no sideways scroll from 320px, Log in on the first phone screen.
-- AC2 Home: each chat counted once, each tile opens its queue, zero is quiet, empty state.
+- AC1 login: scene behind the form, nothing over logo, headline or fields, pause remembered, still under reduced motion, doodles without WebGL, no sideways scroll from 320px, Log in on the first phone screen.
+- AC2 Home: each chat counted once, tiles open their queue, next in line order and click, empty state.
 - AC3 Home never scrolls sideways. AC4 only shared tokens.

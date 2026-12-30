@@ -75,7 +75,7 @@ test('AC4: login and Home use the design system: same colours and typefaces as e
 });
 
 test('AC1: no plants and no leaves left: markup, styles, script and image list', () => {
-  for (const f of ['index.html', 'index.css', 'design-system.css', 'app.js', 'Dockerfile', 'server/src/app.js']) assert.doesNotMatch(read(f), /meadow|now-leaf|setup-sprig|login-motion/, f);
+  for (const f of ['index.html', 'index.css', 'design-system.css', 'app.js', 'Dockerfile', 'server/src/app.js']) assert.doesNotMatch(read(f), /meadow|now-leaf|setup-sprig/, f);
 });
 
 test('AC1: login fits every width, in both themes, with the owner and the team form', async () => {
@@ -97,26 +97,61 @@ test('AC1: login fits every width, in both themes, with the owner and the team f
   }
 });
 
-test('AC1: the dark green panel is beside the form on a computer and above it on a phone, in both themes; nothing moves', async () => {
+test('AC1: the 3D scene is behind the form, never over the logo or headline; it pauses on request and remembers it', async () => {
   for (const theme of ['light', 'dark']) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
     await page.goto(`${BASE}/app`);
+    await page.waitForSelector('#auth-view.has-scene');
     const look = () => page.evaluate(() => {
       const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-      return { side: r('.login-side'), form: r('.login-frame'), bg: getComputedStyle(document.querySelector('.login-side')).backgroundColor, moving: document.querySelector('#auth-view').getAnimations({ subtree: true }).length };
+      const at = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return document.elementFromPoint(b.left + 5, b.top + b.height / 2).closest(sel) !== null; };
+      return { line: r('.login-line'), form: r('.login-frame'), clear: at('.login-line') && at('.login-brand') && at('#login-email') };
     });
     const wide = await look();
-    assert.equal(wide.bg, 'rgb(7, 21, 9)');
-    assert.equal(wide.moving, 0);
-    assert.ok(wide.side.r <= wide.form.l, 'beside');
+    assert.ok(wide.line.r <= wide.form.l && wide.clear, 'headline beside the form, nothing on top');
+    await page.click('#login-motion-btn');
+    assert.equal(await page.getAttribute('#login-motion-btn', 'aria-pressed'), 'true');
+    await page.reload();
+    await page.waitForSelector('#login-motion-btn[aria-pressed="true"]');
     await page.setViewportSize({ width: 375, height: 812 });
     const phone = await look();
-    assert.ok(phone.side.t === 0 && phone.side.b < 220, 'above, and short');
+    assert.ok(phone.line.b <= phone.form.t && phone.clear, 'headline above the form');
     assert.ok(await page.$eval('#login-form button[type="submit"]', (b) => b.getBoundingClientRect().bottom < 812), 'Log in is on the first screen');
-    assert.equal(await page.isVisible('.login-sample'), false);
+    assert.deepEqual(errors, []);
     await page.close();
   }
+});
+
+test('AC1: with reduced motion the scene stands still with no pause button; without WebGL the doodles show', async () => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/app`);
+  await page.waitForSelector('#auth-view.has-scene');
+  assert.equal(await page.isVisible('#login-motion-btn'), false);
+  await ctx.close();
+  const plain = await browser.newPage();
+  await plain.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await plain.goto(`${BASE}/app`);
+  await plain.waitForTimeout(500);
+  assert.match(await plain.$eval('#auth-view', (e) => getComputedStyle(e, '::before').maskImage), /doodle-tile/);
+  assert.equal(await plain.isVisible('#login-motion-btn'), false);
+  assert.ok(await plain.isVisible('#login-email'));
+  await plain.close();
+});
+
+test('AC2: next in line lists who needs a person first, four at most, and a name opens that chat', async () => {
+  await setChats([false, false, true, false, false, false]);
+  const { ctx, page } = await home();
+  const rows = await page.$$eval('.now-chat', (els) => els.map((e) => [e.querySelector('.now-chat-name').textContent, e.querySelector('.now-chat-why').textContent]));
+  assert.equal(rows.length, 4);
+  assert.deepEqual(rows[0], ['Calm 2', 'Needs a person']);
+  assert.ok(rows.slice(1).every((r) => r[1] === 'Waiting to be picked up'));
+  await page.click('.now-chat');
+  await page.waitForFunction(() => location.hash === '#chat' && /Calm 2/.test(document.querySelector('.chat-header')?.textContent || ''));
+  await ctx.close();
 });
 
 test('AC2: a chat that needs a person is counted once, and each tile opens its queue', async () => {

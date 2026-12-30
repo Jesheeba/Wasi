@@ -969,18 +969,31 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 
 /* Home's own pieces (build-docs/features/login-home-dark-green.md), on the shared tokens.
    Needs you now: the brand panel, a number tile per queue, a row per other job. */
-.home-brief { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: var(--sp-5); }
-.home-brief:not(:has(.home-side > section:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
-.in-android-app .home-brief:has(#home-setup[hidden]) { grid-template-columns: minmax(0, 1fr); }
-.now-panel { display: flex; flex-direction: column; padding: var(--sp-5); border-radius: var(--r-xl); background: var(--night-card); color: var(--night-ink); }
-.now-panel .section-title { margin-bottom: var(--sp-4); color: inherit; }
-.home-attention { flex: 1; display: grid; gap: var(--sp-3); }
-.home-attention:has(.now-list:nth-child(2)) { grid-template-rows: 1fr auto; }
+.now-panel { display: grid; gap: var(--sp-5); padding: var(--sp-6); border-radius: 24px; background: var(--night-card) var(--night-hero); color: var(--night-ink); box-shadow: inset 0 1px 0 var(--night-line), var(--night-lift); }
+.home-view .now-panel .page-header { margin: 0; }
+.now-panel ~ .home-section { margin-top: var(--sp-6); }
+.now-panel .page-header .page-title { font-size: 3rem; line-height: 1.05; color: inherit; }
+.now-panel .page-subtitle, .now-panel .page-help-btn { color: var(--night-soft); }
+.now-panel .page-help-btn:hover { color: var(--night-ink); background: var(--night-raised); }
+.home-attention { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); }
+.home-attention > :only-child, .home-attention > .now-list { grid-column: 1 / -1; }
 .now-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
-.now-tile { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--night-line); border-radius: var(--r-lg); background: var(--night-raised); color: inherit; font-family: inherit; font-size: var(--fs-body); line-height: 1.4; text-align: left; cursor: pointer; transition: border-color 0.15s var(--ease), filter 0.15s var(--ease); }
+/* The customers behind the numbers. */
+.now-next { min-width: 0; padding: var(--sp-3); border: 1px solid var(--night-line); border-radius: 18px; background: var(--night-raised); }
+.now-next-title { margin: 0; padding: 2px var(--sp-2) var(--sp-2); font-size: var(--fs-label); font-weight: 600; color: var(--night-soft); }
+.now-next ul { list-style: none; margin: 0; padding: 0; }
+.now-next li + li { border-top: 1px solid var(--night-line); }
+.now-chat { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; width: 100%; padding: 9px var(--sp-2); border: 0; border-radius: var(--r-md); background: none; color: inherit; font: inherit; font-size: var(--fs-body); line-height: 1.35; text-align: left; cursor: pointer; transition: background-color 0.15s var(--ease); }
+.now-chat:hover { background: var(--night-raised); }
+.now-chat-avatar { grid-row: 1 / 3; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--night-line); font-size: var(--fs-label); font-weight: 600; }
+.now-chat-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-chat-time { font-size: var(--fs-caption); color: var(--night-soft); }
+.now-chat-why { grid-column: 2 / 4; font-size: var(--fs-label); color: var(--night-soft); }
+.now-chat-why.is-person { color: var(--night-accent-text); }
+.now-tile { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: var(--sp-5); border: 1px solid var(--night-line); border-radius: 18px; background: var(--night-raised); color: inherit; font-family: inherit; font-size: var(--fs-body); line-height: 1.4; text-align: left; cursor: pointer; transition: border-color 0.15s var(--ease), filter 0.15s var(--ease); }
 .now-tile:hover { border-color: var(--night-soft); }
-.now-tile b { font-size: 3rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.now-tile.is-person:not(.is-zero) { border-color: transparent; background: var(--night-accent); color: var(--night-on-accent); }
+.now-tile b { margin-bottom: 6px; font-size: 4.5rem; font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.now-tile.is-person:not(.is-zero) { border-color: transparent; background: linear-gradient(160deg, var(--night-accent-hi), var(--night-accent) 55%); color: var(--night-on-accent); }
 .now-tile.is-person:not(.is-zero):hover { filter: brightness(1.06); }
 .now-tile.is-zero { color: var(--night-soft); }
 .now-panel :focus-visible { outline: 3px solid var(--night-ink); outline-offset: 3px; box-shadow: none; }
@@ -997,7 +1010,8 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 .attention-empty { display: grid; align-content: center; justify-items: center; padding: 20px 12px 32px; text-align: center; color: var(--night-soft); }
 .attention-empty svg { box-sizing: border-box; width: 48px; height: 48px; margin-bottom: 14px; padding: 12px; border-radius: 50%; background: var(--night-accent); color: var(--night-on-accent); }
 .attention-empty p { margin: 0; font: 400 1.75rem/1.2 var(--font-display); color: var(--night-ink); }
-.home-side { display: grid; align-content: start; gap: var(--sp-4); min-width: 0; }
+.home-side { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--sp-4); }
+.home-side > [hidden] + *, .in-android-app .home-side > * { grid-column: 1 / -1; }
 .home-setup, .app-card { padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-card); box-shadow: var(--shadow-card); }
 .app-card { display: flex; gap: var(--sp-3); }
 .app-card > svg { flex-shrink: 0; width: 24px; height: 24px; color: var(--brand-dark); }
@@ -1013,18 +1027,21 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 .home-campaign-result { font-size: var(--fs-body); font-weight: 600; color: var(--text); white-space: nowrap; }
 .home-campaign-meta { font-size: var(--fs-caption); color: var(--text-muted); margin: 2px 0 6px; }
 .home-view .messaging-limit-card { margin: 0; }
-@media (max-width: 1180px) { .home-brief { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .home-attention { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
-  .now-panel { padding: var(--sp-4); }
-  .now-tile { padding: var(--sp-3) var(--sp-4); }
-  .now-tile b { font-size: 2.5rem; }
+  .home-side { grid-template-columns: minmax(0, 1fr); }
+  /* The header reaches the edges of the phone, under the menu button. */
+  .now-panel { margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) 0; padding: var(--sp-4); border-radius: 0 0 24px 24px; }
+  .now-panel .page-header .page-title { font-size: 2.25rem; }
+  .now-tile { padding: var(--sp-4); }
+  .now-tile b { font-size: 3.25rem; }
   .attention-item .btn-secondary { min-height: 44px; }
   .home-view .segmented button { min-height: 44px; }
 }
 @media (max-width: 359px) {
   .attention-item { grid-template-columns: 20px 1fr; }
   .attention-item .btn-secondary { grid-column: 2; }
-  .now-tile b { font-size: 1.875rem; }
+  .now-tile b { font-size: 2.5rem; }
 }
 
 .broadcast-outcome { margin: var(--sp-4) 0; }

@@ -216,8 +216,12 @@ html[data-theme="dark"] {
   --font-display: 'Inter', 'Poppins', sans-serif;
   /* The brand's dark green panel, same in both themes: the login side and Home's
      "Needs you now". Values match the public site (marketing/site.css). */
-  --night: #071509; --night-up: #0F2A14; --night-card: #143518; --night-lit: radial-gradient(ellipse at 62% 0%, #17421F 0%, #0B2210 46%, #071509 82%);
+  --night: #071509; --night-up: #0F2A14; --night-card: #143518;
   --night-ink: #F1F8F0; --night-soft: #B4C8B6; --night-line: rgba(233, 246, 234, 0.16); --night-raised: rgba(233, 246, 234, 0.06);
+  --night-scene: radial-gradient(ellipse at 40% 40%, #1C5027 0%, #0D2913 45%, #071509 82%);
+  --night-hero: radial-gradient(120% 170% at 88% -10%, #2F7A3B 0%, #1D5128 34%, transparent 72%);
+  --night-veil: rgba(9, 32, 14, 0.94); --night-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --night-lift: 0 18px 40px -22px rgba(20, 53, 24, 0.6); --night-accent-hi: #7BE087; --night-accent-text: #86DB90;
   --night-accent: #4AC959; --night-accent-2: #2E9E3B; --night-on-accent: #06200B;
   --night-danger: #FF8272; --night-warning: #F2C15B; --night-doodle: rgba(200, 230, 205, 0.09);
   --doodle: rgba(20, 53, 24, 0.13);
