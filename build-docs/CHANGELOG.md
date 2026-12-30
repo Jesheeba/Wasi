@@ -1,3 +1,9 @@
+## feat(instagram-what-happened): see what Wasi did with every comment and message (2026-12-30)
+- Inbox: one line under each comment and message, e.g. "Answered by "Brick prices"." or "Not answered: no automation listens for these words."
+- Automations > What happened: the newest ones, All / Not answered / Answered. A row opens the chat.
+- Each automation shows its last 30 days: people reached, wrote back, gave their number, reached the end, not reached and why.
+- Migration 176.
+
 ## feat(whatsapp-admin-switch): show WhatsApp pages as Locked, with the plans (2026-12-30)
 - WhatsApp off: the client sees the whole menu again. WhatsApp pages say "Locked" and open; using anything on them shows the plans.
 - A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.

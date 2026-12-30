@@ -58,6 +58,9 @@ function matchRule(rules, event, { catchAll = false } = {}) {
   return catchAll ? firstOf(candidates.filter((r) => r.keywords.some(isStar))) : null;
 }
 
+// Is anything listening to this kind of event, on this post, whatever the words?
+const hasStart = (rules, event) => rules.some((r) => r.enabled && r.applies_to === RULE_TARGET[event.kind] && onItsPost(r, event));
+
 // People who opened a link or an ad: the automation made for it, whatever they write. This ad
 // comes before "any ad". An unknown name is null: then it is an ordinary message.
 const isSource = (kind) => kind === 'link' || kind === 'ad';
@@ -149,7 +152,7 @@ function parseWhatsappNumber(text) {
 }
 
 const igMatch = {
-  matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, LIVE_LIMIT, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
+  matchesTrigger, blockedWord, matchRule, hasStart, matchSource, isSource, isComment, LIVE_LIMIT, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
   isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode,
 };
 if (node) module.exports = igMatch; else window.igMatch = igMatch;

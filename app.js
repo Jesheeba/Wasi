@@ -13367,7 +13367,9 @@ document.addEventListener('DOMContentLoaded', () => {
   })();
   const IG_KIND_LABEL = { comment: 'Comment', live_comment: 'Live comment', mention: 'Mention', dm: 'DM', story_reply: 'Story reply', story_mention: 'Story mention', link_open: 'Visit' };
   const igFromText = ({ type, name }) => (type === 'ad' ? `Came from ${name ? `your ad "${name}"` : 'your ad'}` : `Opened your link "${name}"`);
-  const IG_SOURCE_LABEL = { human: 'You', rule: 'Rule', ai: 'AI' };
+  const IG_SOURCE_LABEL = { human: 'You', rule: 'Rule', flow: 'Automation', ai: 'AI' };
+  const IG_DID_ICON = { answered: 'check', team: 'users', waiting: 'clock', missed: 'triangle-alert', other: 'info' };
+  const igDidHtml = (o) => (o ? `<p class="ig-did ig-did-${esc(o.state)}"><i data-lucide="${IG_DID_ICON[o.state] || 'info'}" class="icon-14"></i> <span>${esc(o.text)}</span></p>` : '');
   const IG_CHANNEL_LABEL = { dm: 'DM', public: 'Public reply', private: 'Private reply' };
 
   async function connectInstagram() {
@@ -13554,6 +13556,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ${t.from ? `<p class="settings-muted">${esc(igFromText(t.from))}</p>` : ''}
         ${t.text || (!t.attachments?.length && t.kind !== 'link_open') ? `<p>${esc(t.text || '(no text)')}</p>` : ''}
         ${t.ourReaction ? '<span class="ig-reaction" title="You reacted">&#10084;&#65039;</span>' : ''}
+        ${igDidHtml(t.outcome)}
         ${replyable ? `<span class="ig-msg-actions">
           ${t.kind === 'live_comment' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>`}
           ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
@@ -13895,6 +13898,7 @@ document.addEventListener('DOMContentLoaded', () => {
     isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
+    openPerson: (id) => { setIgTab('inbox'); openIgConversation(id).then(() => document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' })); },
     // A rule the new page cannot show opens in its own form.
     openRule: async (id, why) => {
       try {

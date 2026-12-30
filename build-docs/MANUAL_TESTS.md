@@ -61,6 +61,14 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
+## 114. Instagram "What happened" (migration 176 first, then deploy)
+Status: PENDING. Use our own Instagram account and a second phone, with one live automation for the word "price".
+1. Comment "price". Instagram > Conversations: under the comment it says which automation answered.
+2. Comment "hello": it says no automation listens for these words.
+3. Comment "price" again: it says this person already got it.
+4. Instagram > Automations > What happened: all three are there. "Not answered" shows only the second. Press a row: the chat opens.
+5. Open the automation: "People reached" is 1. The list says "Reached 1 person in 30 days".
+
 ## 111. Instagram live comments (migration 174 first, then deploy)
 Status: PENDING. Before: in the Meta App Dashboard > Webhooks > Instagram, tick `live_comments`. Use our own Instagram account and a second phone.
 1. Instagram > Automations > New automation > "Comments on my live video". Press "Turn it on" if it is shown. Word "price", write the message, Go live.

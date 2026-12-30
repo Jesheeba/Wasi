@@ -1334,7 +1334,7 @@ async function evaluateInstagram(db, clientId, contact, chat, event) {
     : { kind: 'text', text: event?.text || '' };
   chat.tapped = Boolean(payload); // on a phone: cards show there
   const outcome = await continueActiveFlow(db, clientId, contact, chat, flowState, inboundEvent, null);
-  return { active: true, outcome: outcome || { handled: false, how: 'unmatched_input' } };
+  return { active: true, flowId: flowState.flow_id, runId: flowState.id, outcome: outcome || { handled: false, how: 'unmatched_input' } };
 }
 
 // evaluate() for the webhook: never throws, and never returns an outcome the

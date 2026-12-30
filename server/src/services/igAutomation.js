@@ -13,6 +13,7 @@ const instagram = require('./instagramService');
 const { publicFileUrl, fileTitle } = require('../routes/publicFile');
 const cleanup = require('./igCommentCleanup');
 const igLive = require('./igLive');
+const { note } = require('./igOutcome');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
 const gates = require('./aiAgent/gates');
@@ -25,7 +26,7 @@ const flowEngine = require('./flowEngine');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
-const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses } = require('../utils/igMatch');
+const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, hasStart, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
 const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
@@ -156,9 +157,9 @@ async function offeredFile(rule) {
 }
 async function sendOfferedFile(account, conversation, event, ruleId, settings, { tapped }) {
   const { rows: [rule] } = await pool.query('select * from ig_rules where client_id = $1 and id::text = $2 and file_id is not null', [account.client_id, ruleId]);
-  if (!rule) return flagForHuman(conversation.id, 'Asked for a file whose rule was removed');
+  if (!rule) { await note(event.id, 'file_gone'); return flagForHuman(conversation.id, 'Asked for a file whose rule was removed'); }
   const fileId = await offeredFile(rule);
-  if (!fileId) return flagForHuman(conversation.id, 'Asked for a file the automation no longer sends');
+  if (!fileId) { await note(event.id, 'file_gone'); return flagForHuman(conversation.id, 'Asked for a file the automation no longer sends'); }
   const req = { channel: 'dm', body: '', event, conversation, source: 'rule', ruleId: rule.id };
   // Not limited per person: this answers the offer sent a moment ago.
   const why = await inLine(await limitStop(account.client_id, settings, conversation.id, { perAuthor: false }), event, rule.id);
@@ -247,7 +248,7 @@ async function limitStop(clientId, settings, conversationId, { perAuthor, event 
   if (n.day >= settings.daily_cap) return { reason: `Daily limit reached (${settings.daily_cap} automatic replies).`, code: 'daily_limit', wait: true };
   return null;
 }
-const noCode = ({ code, ...stop }) => stop; // codes are for starts of a flow
+const noCode = ({ code, ...stop }) => (code === 'just_answered' ? { ...stop, code } : stop); // the others are for starts of a flow
 const limitReason = async (...args) => (await limitStop(...args))?.reason || null;
 
 // Puts a live event in the waiting line when a limit stopped its answer; igWaitingLine sends
@@ -548,8 +549,14 @@ async function replyWithAi({ account, conversation, event }, now = new Date()) {
 
 // Background AI replies; tests await settle() instead of sleeping.
 const inFlight = new Set();
-function startAi(ctx) {
+// why: the note of an event no automation answers; it gets the reason of the AI's silence too.
+const AI_NOTES = { refused_out_of_scope: 'ai_refused', no_knowledge: 'ai_empty' };
+function startAi(ctx, why = null) {
   const p = replyWithAi(ctx)
+    .then((r) => {
+      const code = r.offered ? 'ai_offered' : AI_NOTES[r.outcome];
+      return code ? note(ctx.event.id, code) : why && note(ctx.event.id, why.code, { ...why, ai: r.outcome === 'model_error' ? 'error' : r.gate });
+    })
     .catch((err) => console.error('igAutomation: AI reply failed', { eventId: ctx.event.id, error: err.message }))
     .then(() => instagram.finishEvent(ctx.event.id))
     .catch((err) => console.error('igAutomation: finishing the event failed', { eventId: ctx.event.id, error: err.message }))
@@ -578,7 +585,7 @@ async function optOut(account, conversation, event, settings) {
 // The step a running flow waits at, or undefined.
 async function currentStep(conversation) {
   const { rows: [step] } = await pool.query(
-    `select n.type, n.config, s.context, f.published_at from contact_flow_state s join flow_nodes n on n.id = s.current_node_id join automation_flows f on f.id = s.flow_id
+    `select n.type, n.config, s.context, s.flow_id, f.published_at from contact_flow_state s join flow_nodes n on n.id = s.current_node_id join automation_flows f on f.id = s.flow_id
       where s.ig_conversation_id = $1 and s.status in ('active', 'processing')`, [conversation.id]);
   if (step?.published_at && step.config?.buttons) { // the names as they were sent
     const steps = igFlowSteps();
@@ -601,6 +608,24 @@ async function handToTeam(account, conversation, event) {
   await pool.query('update ig_conversations set pending_offer = null, remind_at = null, remind_rule_id = null where id = $1', [conversation.id]);
   await flagForHuman(conversation.id, 'Asked to talk to a person', { cooldown: true });
   return true;
+}
+
+// Notes why no rule answers this event, for "What happened". A failure here costs nobody an answer.
+async function noteNone(...args) {
+  try { const why = await whyNone(...args); await note(args[0].id, why.code, why); return why; } catch (err) {
+    console.error('igAutomation: note failed', { eventId: args[0].id, error: err.message });
+    return null;
+  }
+}
+async function whyNone(event, rules, { used = false, flowId = null, optedOut = false, catchAll = true } = {}) {
+  if (used) return { code: 'star_today' };
+  if (optedOut) return { code: 'opted_out' };
+  if (flowId) return { code: 'unfit', flowId };
+  if (!catchAll && matchRule(rules, event, { catchAll: true })) return { code: 'star_today' };
+  const off = (await pool.query(`${RULES_SQL} order by r.priority desc, r.created_at`, [event.client_id])).rows.filter((r) => !rules.some((x) => x.id === r.id)).map((r) => ({ ...r, enabled: true }));
+  const quiet = (event.referral && matchSource(off, event)) || matchRule(off, event, { catchAll: true });
+  if (quiet) return { code: 'off', name: quiet.name, ...(quiet.is_new && { flowId: quiet.flow_id }) };
+  return { code: event.kind !== 'link_open' && hasStart(rules, event) ? 'no_words' : 'none' };
 }
 
 // Runs the matched rule. Returns null when its "*" was already used today.
@@ -635,28 +660,32 @@ async function answerEvent({ account, conversation, event }) {
   // Direct messages only: "stop!" under a post is usually a joke, not a request.
   if (FLOW_KINDS.has(event.kind)) {
     // A plain STOP needs no look at the step, so that nothing can come between it and the opt-out.
-    if (isOptOutMessage(event.text) && (alwaysStops(event.text) || meansStop(event.text, await currentStep(conversation), event.raw?.message?.quick_reply?.payload))) return optOut(account, conversation, event, settings);
+    if (isOptOutMessage(event.text) && (alwaysStops(event.text) || meansStop(event.text, await currentStep(conversation), event.raw?.message?.quick_reply?.payload))) { await optOut(account, conversation, event, settings); await note(event.id, 'stop'); return undefined; }
     if (conversation.opted_out_at && isOptInMessage(event.text)) {
       // Not a START that was written before the STOP and handled late.
-      await pool.query('update ig_conversations set opted_out_at = null where id = $1 and opted_out_at <= (select created_at from ig_events where id = $2)', [conversation.id, event.id]);
+      const { rowCount: on } = await pool.query('update ig_conversations set opted_out_at = null where id = $1 and opted_out_at <= (select created_at from ig_events where id = $2)', [conversation.id, event.id]);
+      await note(event.id, on ? 'start' : 'opted_out');
       return undefined;
     }
   }
   const blocked = blockedWord(settings.blocklist, event.text);
+  if (blocked) await note(event.id, 'blocked', { word: blocked });
   if (blocked && event.kind === 'live_comment') return undefined; // it is in the inbox; hundreds of alerts help nobody
   if (blocked) return flagForHuman(conversation.id, `Contains a blocked word: "${blocked}"`);
   // A tap on the handover offer's buttons: never reaches flows or rules.
   const offerAnswer = handoverOffer.answerOf(event.raw?.message?.quick_reply?.payload);
   if (offerAnswer) {
+    await note(event.id, 'offer');
     if (offerAnswer === 'no' || conversation.opted_out_at) return undefined;
     const r = await pool.query('update ig_conversations set ai_cooldown_until = null where id = $1 and ai_offer_sent_at is not null', [conversation.id]);
     return r.rowCount && settings.ai_enabled && event.text ? startAi({ account, conversation, event }) : undefined;
   }
   if (FLOW_KINDS.has(event.kind)) {
-    if (wantsPerson(event.text) && await handToTeam(account, conversation, event)) return undefined;
+    if (wantsPerson(event.text) && await handToTeam(account, conversation, event)) { await note(event.id, 'person'); return undefined; }
     const step = saysNo(event.text) && await currentStep(conversation);
     if (step && refuses(event.text, step, step.context?.first)) {
       await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: conversation.id }, 'said_no');
+      await note(event.id, 'said_no', { flowId: step.flow_id });
       return undefined;
     }
   }
@@ -672,6 +701,7 @@ async function answerEvent({ account, conversation, event }) {
   // An active flow takes the DM first; if it waits for something else, rules
   // may still run (no '*'), the AI stays silent (same rule as WhatsApp).
   let flowActive = false;
+  let flowId = null;
   if (FLOW_KINDS.has(event.kind)) {
     const steps = igFlowSteps();
     const contact = await steps.contactFor(account.client_id, conversation);
@@ -685,7 +715,12 @@ async function answerEvent({ account, conversation, event }) {
     };
     const r = await flowEngine.evaluateInstagram(pool, account.client_id, contact, chat, event);
     flowActive = r.active;
-    if (r.active && r.outcome.handled) return undefined;
+    if (r.active) flowId = r.flowId;
+    if (r.active && r.outcome.handled) {
+      const stuck = { flow_not_understood: 'unfit', flow_step_removed: 'step_gone' }[r.outcome.how];
+      await note(event.id, stuck || 'in_flow', { flowId, ...(!stuck && { runId: r.runId }) });
+      return undefined;
+    }
   }
   // Waiting for their number: whatever they type next is the answer.
   const pending = pendingOffer(conversation);
@@ -699,8 +734,9 @@ async function answerEvent({ account, conversation, event }) {
   const rule = matchRule(rules, event, { catchAll: catchAllDue }); // an opted-out person's match is recorded, not sent
   const out = rule && await answerByRule(account, conversation, event, rule, settings);
   if (out) return out;
+  const why = await noteNone(event, rules, { used: Boolean(rule), flowId, optedOut: Boolean(conversation.opted_out_at), catchAll: catchAllDue });
   if (flowActive || conversation.opted_out_at) return undefined; // before any model call is paid
-  return settings.ai_enabled && AI_KINDS.has(event.kind) && event.text ? startAi({ account, conversation, event }) : undefined;
+  return settings.ai_enabled && AI_KINDS.has(event.kind) && event.text ? startAi({ account, conversation, event }, why) : undefined;
 }
 
 instagram.NEW_EVENT_HOOKS.push(automate);

@@ -14,6 +14,7 @@ const instagram = require('../services/instagramService');
 const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
+const igOutcome = require('../services/igOutcome');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
@@ -156,7 +157,8 @@ async function ownConversation(req) {
 router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
-  const [events, sends] = await Promise.all([
+  const [outcomes, events, sends] = await Promise.all([
+    igOutcome.forConversation(req.db, req.clientId, c.id),
     req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
@@ -167,9 +169,10 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     ...events.rows.map((e) => ({
       type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments),
       ourReaction: e.our_reaction, canReact: canReactTo(e), from: e.referral ? { type: e.referral.type, name: e.referral.type === 'ad' ? e.referral.title : e.referral.key } : null,
-      hidden: e.hidden_at ? { reason: e.hidden_reason, detail: e.hidden_detail } : null, deleted: Boolean(e.deleted_at),
+      hidden: e.hidden_at ? { reason: e.hidden_reason, detail: e.hidden_detail } : null, deleted: Boolean(e.deleted_at), outcome: outcomes.get(e.id) || null,
     })),
-    ...sends.rows.map((s) => ({
+    // A message that never went out and has no text: the line at the comment says it.
+    ...sends.rows.filter((s) => s.body || s.file_id || s.extra?.cards || s.status !== 'skipped' || !outcomes.get(s.event_id)).map((s) => ({
       type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at,
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
       extra: s.extra || null, customerReaction: s.customer_reaction,

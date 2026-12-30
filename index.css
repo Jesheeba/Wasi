@@ -4222,6 +4222,23 @@ button.iga-post:hover { border-color: var(--brand-dark); transform: translateY(-
 .iga-cmt-re { margin: 6px 0 0 14px !important; padding-left: 10px; border-left: 2px solid var(--border-strong); }
 .iga .iga-preview-btn, .iga-bottom { display: none; }
 
+/* What happened, and results */
+.iga-row-main .iga-did { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; color: var(--text); }
+.iga-did .iga-i { width: 16px; height: 16px; margin-top: 2px; color: var(--text-muted); }
+.iga-did-answered .iga-i { color: var(--success); }
+.iga-did-missed .iga-i { color: var(--warning); }
+.iga-older { margin-top: 16px; }
+.iga-results { margin-bottom: 20px; }
+.iga-results-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.iga-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px 20px; margin: 12px 0 0; }
+.iga-tiles dt { font-size: 0.8125rem; color: var(--text-muted); }
+.iga-tiles dd { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.3; color: var(--text); font-variant-numeric: tabular-nums; }
+.iga-results .iga-details { margin-top: 12px; font-size: 0.875rem; overflow-wrap: anywhere; }
+.ig-msg p.ig-did { display: flex; align-items: flex-start; gap: 5px; margin-top: 6px; font-size: var(--fs-caption); line-height: 1.45; color: var(--text-muted); text-decoration: none; }
+.ig-did svg, .ig-did i { flex: none; margin-top: 2px; }
+.ig-did-answered svg { color: var(--success); }
+.ig-did-missed svg { color: var(--warning); }
+
 /* Dialogs: native <dialog>, so focus and Escape are the browser's */
 .iga-dialog { width: min(580px, calc(100vw - 32px)); max-height: min(88dvh, 860px); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--bg-raised); color: var(--text); font-size: 0.875rem; line-height: 1.55; box-shadow: var(--shadow-overlay); overflow: hidden; }
 .iga-dialog[open] { display: flex; flex-direction: column; }

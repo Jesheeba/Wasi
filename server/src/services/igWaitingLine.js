@@ -10,6 +10,7 @@ const { pool } = require('../db/pool');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const igLive = require('./igLive');
+const { note } = require('./igOutcome');
 const { isComment } = require('../utils/igMatch');
 const { hiddenAsUnwanted } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
@@ -36,6 +37,7 @@ async function expire() {
        and ${AT} <= now() - case when e.kind = 'comment' then interval '7 days' when e.kind = 'live_comment' then interval '${igLive.WAIT}' else interval '24 hours' end returning e.*`
   );
   for (const event of rows.filter((e) => e.kind === 'live_comment')) await liveMissed(event, 'It waited too long. Wasi was restarted or too busy.');
+  for (const event of rows) await note(event.id, 'late', { why: 'Wasi was stopped or too busy until Instagram no longer allowed a reply.' });
   const ids = (comment) => rows.filter((e) => (e.kind === 'comment') === comment).map((e) => e.id);
   await igAutomation.closeWaiting(ids(true), 'More than 7 days passed while this waited in line. Instagram no longer allows the reply.');
   await igAutomation.closeWaiting(ids(false), 'More than 24 hours passed while this waited in line. Instagram no longer allows the reply.');
@@ -119,6 +121,7 @@ async function handle(event, was) {
     if (!why && !(was === 'new' && isConsentWord(event))) {
       why = await overtaken(conversation, event);
       if (!why && was === 'new' && !isComment(event.kind) && await flowMovedOn(event)) why = 'This person is already further in a flow.';
+      if (why) await note(event.id, 'moot', { why });
     }
     let result;
     if (!why && was === 'new') result = await igAutomation.automate({ account, conversation, event });

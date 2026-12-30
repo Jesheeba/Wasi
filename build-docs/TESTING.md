@@ -1,5 +1,13 @@
 # Testing
 
+## instagram-what-happened, 2026-12-30
+- New `igWhatHappened.test.js` (19, Meta faked, signed webhooks) and `igWhatHappenedUI.test.js` (4, real browser): all 6 acceptance criteria.
+- A separate agent reviewed it: eight findings, all lines that could be untrue, all fixed with tests: a live automation called "switched off"; a stopped run shown as answered; an unclear next message shown as "Went on"; the next run's messages counted in the earlier one; a lost file hidden by a later text; AI handovers counted as answers; STOP noted before the opt-out was saved; "Go to" credited to the wrong automation.
+- Found by regression and fixed on the page: "1 person not reached" stood twice on a live automation (the live, and the 30 days).
+- Regression, all pass: every `ig*`, `instagram*` and `mc6*` suite, flowEngine (3), accessibility, comingSoonPages, firstTimeGuidance, oneSystem, api. Migration 176 goes down and up.
+- Accessibility failed once and passed on the next run: the admin Statistics loading placeholder has a label without a role (`#statistics-loading`), seen only while loading. Older than this feature, not fixed.
+- Not verified: real Instagram (manual test 114). The whole suite was not run.
+
 ## whatsapp-admin-switch: locked pages, 2026-12-30
 - AC9 rewritten for the owner's new rule (locked, not hidden): opens all 10 pages, uses a control on each, checks the plans, checks no page load is refused.
 - `instagramPlansUI` changed for the same reason: it now checks which pages are not locked.

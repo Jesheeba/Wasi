@@ -9,6 +9,7 @@ const auditLogRepo = require('../repositories/auditLogRepo');
 const drafts = require('../services/igAutomationDrafts');
 const igPastComments = require('../services/igPastComments');
 const igLive = require('../services/igLive');
+const igOutcome = require('../services/igOutcome');
 
 const router = express.Router();
 const anyRole = requireRole('Admin', 'Manager', 'Agent');
@@ -55,6 +56,30 @@ router.get('/matching', anyRole, handle(async (req, res) => {
 // The ads people came from, and what a link still needs.
 router.get('/sources', anyRole, handle(async (req, res) => {
   res.json(await drafts.sources(req.db, req.clientId));
+}));
+
+// What happened with the newest comments and messages (services/igOutcome.js).
+const activitySchema = z.object({
+  show: z.enum(['all', 'missed', 'answered']).default('all'), automation: z.string().uuid().optional(),
+  before: z.string().datetime().optional(), beforeId: z.string().uuid().optional(),
+}).refine((q) => !q.before === !q.beforeId, 'before and beforeId go together');
+router.get('/activity', anyRole, handle(async (req, res) => {
+  const { show, automation, before, beforeId } = activitySchema.parse(req.query);
+  res.json(await igOutcome.recent(req.db, req.clientId, { show, automation, before: before ? { at: before, id: beforeId } : null }));
+}));
+
+// How many people each automation or rule reached, for the list; and everything about one.
+router.get('/results', anyRole, handle(async (req, res) => {
+  const { rows } = await req.db.query("select id from automation_flows where client_id = $1 and channel = 'instagram' union select id from ig_rules where client_id = $1 and action <> 'start_flow'", [req.clientId]);
+  const all = await igOutcome.results(req.db, req.clientId, rows.map((r) => r.id));
+  res.json({ reached: Object.fromEntries([...all].map(([id, r]) => [id, r.reached])) });
+}));
+router.get('/:id/results', anyRole, handle(async (req, res) => {
+  const { id } = req.params;
+  const known = z.string().uuid().safeParse(id).success
+    && (await req.db.query("select 1 from automation_flows where client_id = $1 and id = $2 and channel = 'instagram' union all select 1 from ig_rules where client_id = $1 and id = $2", [req.clientId, id])).rowCount;
+  if (!known) return res.status(404).json({ error: 'Automation not found.' });
+  res.json((await igOutcome.results(req.db, req.clientId, [id])).get(id));
 }));
 
 router.get('/:id', anyRole, handle(async (req, res) => {

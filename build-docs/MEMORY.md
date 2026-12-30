@@ -33,6 +33,8 @@
 - Links and ads (built 2026-12-30): a link visit opens the 24-hour window (Meta), an ad tap without a message is treated as not opening it (Meta does not say). Link names are checked at Go live only, no unique index.
 - Meta spells the webhook field `messaging_referral` on some pages and `messaging_referrals` on others: Wasi tries both and falls back to the old fields.
 - "Try it" and live use the same function, so the preview cannot promise something else.
+- "What happened" (built 2026-12-30) is worked out from the stored sends and runs, not kept as a second history. Only a reason that leaves no trace is noted on the event. Older events show no line rather than a guess.
+- Results count people, not messages, over 30 days.
 - Likes need `instagram_manage_engagement`, App Review and a live test with our token. Follow-to-get-it breaks Meta's rules.
 
 ## 2026-12-26 - Google Sheets

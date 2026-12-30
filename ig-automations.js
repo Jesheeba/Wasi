@@ -20,6 +20,7 @@ const ICONS = {
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', story: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
   bolt: 'M13 3L5 13h6l-1 8 8-10h-6z', phone: 'M7 2h10v20H7zM11 19h2', pause: 'M8 5v14M16 5v14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   flow: 'M12 3v5M12 8l-6 6v6M12 8l6 6v6',  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1', ad: 'M4 10v4h3l8 4V6L7 10zM18.5 9.5a4 4 0 0 1 0 5M7 14l1 5h2',
+  list: 'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   live: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2',
   people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M17.5 14.5c2 .8 3.5 2.7 3.5 5.5',
 };
@@ -232,6 +233,11 @@ async function loadList(focus) {
     S.list = r.automations.map((a) => (a.draftId ? { ...a, hasUnpublishedChanges: true } : a)); S.sending = r.sending;
   } catch (err) { if (seq !== S.seq) return; S.listError = err.message || 'error'; }
   if (S.view === 'list') render(document.activeElement?.id === 'iga-h' ? focus : null); // a new one was not in the list before
+  // The numbers come on their own: without them the list still works.
+  const reached = await api('/results').then((r) => r.reached, () => null);
+  if (seq !== S.seq || !reached) return;
+  S.reached = reached;
+  if (S.view === 'list') render();
 }
 
 // ------------------------------------------------------------------ words for things
@@ -309,16 +315,58 @@ function listHtml() {
       ${shown.length ? `<ul class="iga-list">${shown.map(rowHtml).join('')}</ul>` : '<div class="iga-list iga-none">None here.</div>'}`;
   }
   return `<div class="iga-head"><div class="iga-grow"><h2 class="iga-title" id="iga-h" tabindex="-1">Automations</h2><p class="text-muted">Replies Wasi sends for @${esc(handle())}.</p></div>
-    ${loaded && !readOnly() && S.list.length ? `<button type="button" class="btn-primary btn-auto" data-act="new">${ic('plus')}New automation</button>` : ''}</div>
+    ${loaded && S.list.length ? `<button type="button" class="btn-secondary btn-auto" data-act="activity">${ic('list')}What happened</button>` : ''}${loaded && !readOnly() && S.list.length ? `<button type="button" class="btn-primary btn-auto" data-act="new">${ic('plus')}New automation</button>` : ''}</div>
     ${readOnly() ? '<div class="iga-note">You can look, but not change anything. Ask an owner, admin or manager.</div>' : ''}${sendingNote()}${body}`;
 }
 function rowHtml(a) {
   const t = a.starts[0];
   return `<li class="iga-row">${thumb(t?.kind, t?.mediaId || t?.key)}
     <div class="iga-row-main"><div class="iga-row-top"><button type="button" class="iga-open" data-act="open" data-id="${esc(a.id)}">${esc(a.name)}</button>${pill(a)}</div>
-      <p class="text-muted">${esc(sentence(a.starts, a.sends))}</p></div>
+      <p class="text-muted">${esc(sentence(a.starts, a.sends))}</p>${S.reached?.[a.id] ? `<p class="iga-small">Reached ${people(S.reached[a.id])} in 30 days</p>` : ''}</div>
     ${a.peopleInside ? `<div class="iga-num"><b>${a.peopleInside.toLocaleString(LOCALE)}</b><span>in it now</span></div>` : ''}
     ${readOnly() ? '' : `<button type="button" class="icon-btn" data-act="more" data-id="${esc(a.id)}" aria-haspopup="dialog" aria-label="${esc(`More for ${a.name}`)}">${ic('dots')}</button>`}</li>`;
+}
+
+// ------------------------------------------------------------------ "What happened"
+// Every comment and message with what Wasi did, or why it did nothing. S.act: { show, of, items, next, error, busy };
+// of: { id, name } when it is about one automation, which stays open behind it.
+const SHOWS = [['all', 'All'], ['missed', 'Not answered'], ['answered', 'Answered']];
+const CAME_AS = { comment: 'Comment', live_comment: 'Comment on a live', dm: 'Message', story_reply: 'Story reply', story_mention: 'Story mention', link_open: 'Opened a link or ad' };
+const DID = { answered: 'ok', team: 'people', waiting: 'clock', missed: 'warn', other: 'info' };
+const didHtml = (o) => (o ? `<p class="iga-did iga-did-${o.state}">${ic(DID[o.state])}<span>${esc(o.text)}</span></p>` : '');
+function activityHtml() {
+  const a = S.act;
+  const rowsHtml = () => a.items.map((e) => `<li class="iga-row"><div class="iga-row-main"><div class="iga-row-top"><button type="button" class="iga-open" data-act="person" data-id="${esc(e.id)}" data-v="${esc(e.conversationId)}">${e.handle ? `@${esc(e.handle)}` : 'Instagram user'}</button><span class="iga-small">${CAME_AS[e.kind] || ''}, ${ago(e.at)}</span></div>
+      ${e.text ? `<p class="text-muted">${esc(clip(e.text, 160))}</p>` : ''}${didHtml(e.outcome)}</div></li>`).join('');
+  const none = a.next ? 'None in the newest ones. Look further back.' : { all: 'No comments or messages in the last 30 days.', missed: 'Nothing was left without an answer in the last 30 days.', answered: 'Nothing was answered in the last 30 days.' }[a.show];
+  const body = a.error && !a.items ? '<div class="empty-state iga-empty" role="alert"><h3 class="iga-title">This could not be loaded</h3><p>Your automations are still running. Check your internet and try again.</p><button type="button" class="btn-primary btn-auto" data-act="actretry">Try again</button></div>'
+    : !a.items ? `<div class="iga-list" aria-busy="true"><span class="sr-only" role="status">Loading what happened</span>${'<div class="iga-row"><span class="skeleton iga-sk"></span></div>'.repeat(4)}</div>`
+      : `${a.items.length ? `<ul class="iga-list">${rowsHtml()}</ul>` : `<div class="iga-list iga-none" role="status">${none}</div>`}
+        ${a.next ? `<div class="iga-center iga-older"><button type="button" class="btn-secondary btn-auto" data-act="actmore"${a.busy ? ' aria-busy="true"' : ''}>Show older</button></div>` : ''}`;
+  return `<div class="iga-head"><button type="button" class="icon-btn" data-act="actback" aria-label="${a.of ? 'Back to the automation' : 'Back to automations'}">${ic('back')}</button>
+      <div class="iga-grow"><h2 class="iga-title" id="iga-h" tabindex="-1">What happened</h2><p class="text-muted">${a.of ? `People who came to "${esc(a.of.name)}"` : 'Comments and messages'}, last 30 days. Press one to open the chat.</p></div></div>
+    <div class="segmented iga-seg" role="group" aria-label="Show">${SHOWS.map(([k, l]) => `<button type="button" aria-pressed="${a.show === k}" data-act="actshow" data-v="${k}">${l}</button>`).join('')}</div>${body}`;
+}
+async function loadActivity({ more = false } = {}) {
+  const a = S.act; const seq = (a.seq = (a.seq || 0) + 1);
+  a.busy = more; a.error = null;
+  const q = new URLSearchParams({ show: a.show, ...(a.of && { automation: a.of.id }), ...(more && { before: a.next.at, beforeId: a.next.id }) });
+  let first = null;
+  try {
+    const r = await api(`/activity?${q}`);
+    if (a !== S.act || seq !== a.seq) return;
+    first = more && r.items[0]; a.items = more ? [...a.items, ...r.items] : r.items; a.next = r.next;
+  } catch (err) {
+    if (a !== S.act || seq !== a.seq) return;
+    a.error = err.message || 'error';
+    if (a.items) H.showToast('Could not load more. Try again.', 'error');
+  }
+  a.busy = false;
+  if (S.view === 'activity') render(first ? `[data-act="person"][data-id="${first.id}"]` : null);
+}
+function openActivity(show, of = null) {
+  S.act = { show, of, items: null, next: null };
+  S.view = 'activity'; render('#iga-h'); loadActivity();
 }
 
 // ------------------------------------------------------------------ "Which post is it for?"
@@ -591,6 +639,23 @@ function liveNote() {
   return `<div class="iga-note${l.now || lost ? '' : ' iga-note-good'}">${ic(l.now || lost ? 'live' : 'ok')}<div class="iga-grow"><b role="status">${said}</b>
     ${lost ? `<details class="iga-details" id="iga-live-missed"${d.liveOpen ? ' open' : ''}><summary id="iga-live-missed-h">${people(lost)} not reached</summary><ul>${l.missed.map((m) => `<li>${people(m.people)}: ${esc(m.reason || 'Not sent.')}</li>`).join('')}</ul><p class="iga-small">Their comments are in the Inbox.</p></details>` : ''}</div></div>`;
 }
+// What it brought in 30 days, in people.
+function resultsHtml() {
+  const r = d.results;
+  if (!r || (d.view.status === 'draft' && !r.reached && !r.missed.length)) return '';
+  const lost = r.missed.reduce((sum, m) => sum + m.people, 0); const has = (types) => d.doc.steps.some((s) => types.has(s.type));
+  const tiles = [['People reached', r.reached], ['Wrote back', r.wroteBack], ...(r.numbers || has(new Set(['ask_whatsapp_number'])) ? [['Gave their number', r.numbers]] : []), ...(has(QUESTIONS) ? [['Reached the end', r.finished]] : [])];
+  return `<section class="iga-card iga-results"><div class="iga-results-head"><h3 class="iga-h3">Results, last ${r.days} days</h3>${r.reached || lost ? '<button type="button" class="iga-link" data-act="activityof">See each comment and message</button>' : ''}</div>
+    ${r.reached || lost ? `<dl class="iga-tiles">${tiles.map(([l, v]) => `<div><dt>${l}</dt><dd>${v.toLocaleString(LOCALE)}</dd></div>`).join('')}</dl>
+    ${lost ? `<details class="iga-details" id="iga-lost"${d.lostOpen ? ' open' : ''}><summary id="iga-lost-h">Not reached in 30 days: ${people(lost)}</summary><ul>${r.missed.map((m) => `<li>${people(m.people)}: ${esc(m.reason)}</li>`).join('')}</ul></details>` : ''}` : '<p class="text-muted">Nobody has started it yet. As soon as someone does, you see it here.</p>'}</section>`;
+}
+async function loadResults() {
+  const me = d;
+  if (!me?.id) return;
+  const r = await api(`/${encodeURIComponent(me.id)}/results`).catch(() => null);
+  if (!r || d !== me) return;
+  me.results = r; derived();
+}
 async function loadLive() {
   const me = d;
   clearTimeout(S.liveTimer);
@@ -602,7 +667,7 @@ async function loadLive() {
   S.liveTimer = setTimeout(() => { if (d === me) loadLive(); }, me.onLive?.now ? RUN_MS : 6 * RUN_MS);
 }
 async function loadRuns() {
-  loadLive();
+  loadLive(); loadResults();
   const me = d;
   clearTimeout(S.runTimer);
   if (readOnly() || !me?.id) return;
@@ -624,7 +689,7 @@ function detailHtml() {
         <button type="button" class="btn-secondary btn-auto iga-preview-btn" data-act="preview">${ic('phone')}Preview</button><button type="button" class="btn-secondary btn-auto" data-act="test">${ic('play')}Test</button>
         ${ro ? '' : `${pauseButton()}${goButton()}`}
         ${ro ? '' : `<button type="button" class="icon-btn" data-act="more" data-id="" aria-haspopup="dialog" aria-label="More">${ic('dots')}</button>`}</div></div>
-    <div class="iga-body"><div class="iga-quick" role="region" aria-label="Quick setup" tabindex="-1"><div class="iga-col"><div data-part="notes">${sendingNote()}${statusNote()}</div><div data-part="live">${liveNote()}</div><div data-part="run">${runNote()}</div>${quickHtml()}</div></div>
+    <div class="iga-body"><div class="iga-quick" role="region" aria-label="Quick setup" tabindex="-1"><div class="iga-col"><div data-part="notes">${sendingNote()}${statusNote()}</div><div data-part="live">${liveNote()}</div><div data-part="run">${runNote()}</div><div data-part="results">${resultsHtml()}</div>${quickHtml()}</div></div>
       <aside class="iga-side" aria-label="Preview"><p class="iga-small"><b>What they see.</b> Answers on the right are examples.</p><div class="iga-phone" data-part="phone">${phoneHtml()}</div></aside></div>
     <div class="iga-bottom"><button type="button" class="btn-secondary btn-auto" data-act="preview">${ic('phone')}Preview</button><button type="button" class="btn-secondary btn-auto" data-act="test">${ic('play')}Test</button>${ro ? '' : `${pauseButton()}${goButton()}`}</div>`;
 }
@@ -688,7 +753,7 @@ function render(focus) {
   const back = inside && selectorOf(was);
   const top = $('.iga-quick')?.scrollTop; const same = render.last === `${S.view}${d?.key || ''}`;
   render.last = `${S.view}${d?.key || ''}`;
-  root.innerHTML = S.view === 'detail' ? (d.doc ? detailHtml() : openingHtml()) : `<div class="iga-page">${S.view === 'new' ? pickHtml() : listHtml()}</div>`;
+  root.innerHTML = S.view === 'detail' ? (d.doc ? detailHtml() : openingHtml()) : `<div class="iga-page">${S.view === 'new' ? pickHtml() : S.view === 'activity' ? activityHtml() : listHtml()}</div>`;
   root.closest('.view-container').classList.toggle('iga-full', S.view !== 'list');
   if (!same) { root.scrollTop = 0; root.closest('.view-container').scrollTop = 0; }
   if (same && top && $('.iga-quick')) $('.iga-quick').scrollTop = top;
@@ -701,8 +766,8 @@ function derived() {
   const put = (part, html) => root.querySelectorAll(`[data-part="${part}"]`).forEach((el) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } });
   put('pill', pill(d.view)); put('saved', SAVE_TEXT[d.state]); put('limit', limitText()); put('phone', phoneHtml());
   put('notes', sendingNote() + statusNote());
-  const at = document.activeElement?.closest('[data-part="run"], [data-part="live"]') && selectorOf(document.activeElement);
-  put('run', runNote()); put('live', liveNote());
+  const at = document.activeElement?.closest('[data-part="run"], [data-part="live"], [data-part="results"]') && selectorOf(document.activeElement);
+  put('run', runNote()); put('live', liveNote()); put('results', resultsHtml());
   if (at && document.activeElement === document.body) ($(at) || $('.iga-quick')).focus({ preventScroll: true });
   root.querySelectorAll('[data-act="golive"]').forEach((b) => { b.hidden = !wantsLive(); b.disabled = !canGoLive(); b.textContent = goLabel(); b.toggleAttribute('aria-busy', d.going); if (d.going) b.setAttribute('aria-busy', 'true'); });
   root.querySelectorAll('[data-act="pause"]').forEach((b) => { b.hidden = !canPause(); });
@@ -1272,6 +1337,13 @@ const ACT = {
   new() { S.changing = null; S.view = 'new'; render('#iga-h'); loadMedia().then(() => { if (S.view === 'new') render(); }); },
   list() { if (S.view === 'new' && changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; render(`[data-act="changepost"][data-i="${i}"]`); } else if (S.view === 'detail') leave(); else toList(); },
   filter({ v }) { S.filter = v; render(); },
+  activity() { openActivity('all'); },
+  activityof() { openActivity('all', { id: d.id, name: d.doc.name }); },
+  actshow({ v }) { Object.assign(S.act, { show: v, items: null, next: null }); render(); loadActivity(); },
+  actmore() { if (S.act.busy) return; loadActivity({ more: true }); render(); },
+  actretry() { S.act.items = null; loadActivity(); render('#iga-h'); },
+  actback() { if (S.act.of && d) { S.view = 'detail'; render('[data-act="activityof"]'); loadRuns(); needSources(); } else toList('[data-act="activity"]'); },
+  person({ v }) { H.openPerson(v); },
   'retry-list'() { S.list = null; loadList(); render('#iga-h'); },
   'retry-media'() { S.media = null; S.mediaError = null; render('#iga-h'); loadMedia({ again: true }).then(() => { if (S.view === 'new') render(); }); },
   reconnect() { closeDialogs(); H.connectInstagram(); },
@@ -1473,7 +1545,7 @@ function init(helpers) {
     (S.opener.isConnected ? S.opener : [...root.querySelectorAll(selectorOf(S.opener))].find((b) => b.getClientRects().length))?.focus({ preventScroll: true });
   });
   [dlg, menuBox].forEach((x) => x.addEventListener('click', (e) => { if (e.target === x && x === menuBox) x.close(); }));
-  root.addEventListener('toggle', (e) => { if (e.target.id === 'iga-missed' && d) d.missedOpen = e.target.open; if (e.target.id === 'iga-live-missed' && d) d.liveOpen = e.target.open; }, true);
+  root.addEventListener('toggle', (e) => { if (e.target.id === 'iga-missed' && d) d.missedOpen = e.target.open; if (e.target.id === 'iga-lost' && d) d.lostOpen = e.target.open; if (e.target.id === 'iga-live-missed' && d) d.liveOpen = e.target.open; }, true);
   // A picture Instagram no longer serves: the icon behind it shows.
   root.addEventListener('error', (e) => { if (e.target.matches?.('.iga-thumb img')) e.target.remove(); }, true);
   window.addEventListener('online', () => { if (d?.state === 'offline') save(); });
@@ -1486,6 +1558,7 @@ function show(accounts) {
   root.hidden = false;
   S.sources = null;
   if (S.view === 'detail' && d) { render(); loadRuns(); needSources(); return; }
+  if (S.view === 'activity') { render(); loadActivity(); return; } // back from a chat
   S.view = 'list';
   render();
   loadList();
