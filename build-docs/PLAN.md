@@ -4,6 +4,13 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2026-12-31 - AI Assistant v2 (awaiting approval)
+- Goal: the LLM assistant answers every question about the business, never talks over a person, and an owner can set it up alone.
+- Out of scope: general questions, bookings/payments, voice transcription, vector search.
+- Respects: business scope only, consent by Owner/Admin, client's own key, legal gate before real customers.
+- Build order: A safety bugs; B better answers + evaluation; C guided setup + teach an answer + file import; D per-account switch, consent, privacy.
+- Design doc, decisions D1-D5: [ai-assistant-v2](features/ai-assistant-v2.md).
+
 ## Built 2026-12-30 - WhatsApp on/off per account (owner request 2026-12-30)
 - `features/whatsapp-admin-switch.md`: an admin switch beside Instagram, for accounts that buy only Instagram. Migration 175.
 
