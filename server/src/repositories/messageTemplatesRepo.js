@@ -109,16 +109,31 @@ async function create(db, {
 // All templates across every tenant, joined with client identity - powers
 // the admin Templates Review queue (spec §5 "Templates Review" row).
 // Admin-only, always the privileged connection.
-async function listAll(db, status) {
+async function listAll(db, status, categoryChanged = false) {
   const { rows } = await db.query(
     `select t.*, c.name as client_name, c.tenant_slug
      from message_templates t
      join clients c on c.id = t.client_id
-     where $1::text is null or t.status = $1
-     order by t.created_at desc`,
-    [status || null]
+     where ($1::text is null or t.status = $1)
+       and (not $2::boolean or (t.orphaned_at is null and (t.previous_category <> t.category or t.upcoming_category <> t.category)))
+     order by case when $2::boolean then (t.upcoming_category is not null) end desc nulls last,
+              case when $2::boolean then t.category_changed_at end desc nulls last, t.created_at desc`,
+    [status || null, categoryChanged]
   );
   return rows;
+}
+
+// Admin Dashboard tile: Meta changed the category in the last 7 days, or said
+// it will. An announced date more than 2 days old no longer counts. The CRM's
+// Home uses the same rule (app.js templateCategoryNews).
+async function countRecentCategoryChanges(db) {
+  const { rows } = await db.query(
+    `select count(*)::int as count from message_templates
+     where orphaned_at is null and (
+       (previous_category <> category and category_changed_at > now() - interval '7 days')
+       or (upcoming_category <> category and coalesce(upcoming_category_at, now()) > now() - interval '2 days'))`
+  );
+  return rows[0].count;
 }
 
 
@@ -287,6 +302,7 @@ module.exports = {
   listByClientId,
   create,
   listAll,
+  countRecentCategoryChanges,
   findById,
   findByNameAndClient,
   findActiveByNameAndLanguage,

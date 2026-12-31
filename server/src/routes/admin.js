@@ -64,17 +64,19 @@ function maskWaba(waba) {
 
 // --- Overview / KPIs ---
 router.get('/overview', asyncHandler(async (req, res) => {
-  const [{ rows: clientCounts }, { rows: msgToday }, { rows: failedOnboardings }] = await Promise.all([
+  const [{ rows: clientCounts }, { rows: msgToday }, { rows: failedOnboardings }, templateCategoryChanges] = await Promise.all([
     pool.query(`select status, count(*)::int as count from clients group by status`),
     pool.query(`select coalesce(sum(messages_sent), 0)::int as sent, coalesce(sum(messages_received), 0)::int as received
                 from usage_logs where date = current_date`),
     pool.query(`select count(*)::int as count from wabas where status = 'failed'`),
+    messageTemplatesRepo.countRecentCategoryChanges(pool),
   ]);
 
   res.json({
     clientsByStatus: clientCounts,
     messagesToday: msgToday[0],
     failedOnboardings: failedOnboardings[0].count,
+    templateCategoryChanges,
   });
 }));
 
@@ -451,7 +453,7 @@ const TEMPLATE_STATUSES = ['approved', 'pending', 'rejected', 'paused', 'disable
 
 router.get('/templates', supportOrFull, asyncHandler(async (req, res) => {
   const status = TEMPLATE_STATUSES.includes(req.query.status) ? req.query.status : null;
-  res.json(await messageTemplatesRepo.listAll(pool, status));
+  res.json(await messageTemplatesRepo.listAll(pool, status, req.query.categoryChanged === 'true'));
 }));
 
 // --- Support / Tickets (spec §5 "Support / Tickets" row) ---

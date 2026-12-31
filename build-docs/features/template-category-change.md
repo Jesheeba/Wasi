@@ -41,7 +41,12 @@ template now costs Marketing rates and only goes to opted-in contacts.
 ## Acceptance criteria
 AC1-AC8 in `server/test/templateCategoryChange.test.js`.
 
-## Not done / owner action
-- `template_category_update` is not in the app's webhook subscription list
-  (App Dashboard > WhatsApp > Configuration). Until it is, changes show up
-  after a sync or at creation time only.
+## Notifications (2026-12-31)
+- Purpose: a note on a card is easy to miss, and Wasi's own team runs most accounts. Owner chose Home + admin, no email.
+- Meta field `template_category_update` turned on 2026-12-31, so a change arrives by itself, usually about a day ahead.
+- Home > Needs you now (Owner, Admin, Manager; not Agents): one line per template with the date, more than three become one line. The button opens Templates filtered to "Changed by Meta". Templates are read again each time Home opens.
+- Admin Dashboard tile "Template Category Changes (7 days)" opens Templates Review with the new filter "Category changed by Meta": every change of every client, announced ones first.
+- Counted: changed in the last 7 days, or announced (until 2 days after the announced date). Templates gone from Meta are left out. The rule stands in `messageTemplatesRepo.countRecentCategoryChanges` and `app.js` `templateCategoryNews`: change both.
+- Impact: `GET /api/admin/overview` (new number), `GET /api/admin/templates?categoryChanged=true`, Home, Templates Review. No migration.
+- AC9-AC13 in `server/test/templateCategoryNotify.test.js`.
+- Not live-checked: no real event from Meta seen yet.

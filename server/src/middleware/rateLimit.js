@@ -97,6 +97,18 @@ const apiKeyCreationLimiter = rateLimit({
   message: { error: 'Too many API keys created recently. Try again later, or contact support if you need more.' },
 });
 
+// Trying coupon codes (routes/billing.js), per account: the check and a
+// checkout with a code share one count. A checkout without a code is free.
+const couponLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === '/checkout' && !req.body?.couponCode,
+  keyGenerator: (req) => req.clientId || req.ip,
+  message: { error: 'Too many coupon tries. Please wait 15 minutes, or continue without a coupon.' },
+});
+
 // Each ticket emails and messages the Wasi team (ticketNotifier), so one
 // account cannot flood them.
 const supportTicketLimiter = rateLimit({
@@ -157,6 +169,7 @@ module.exports = {
   socialWebhookLimiter,
   apiLimiter,
   apiKeyCreationLimiter,
+  couponLimiter,
   supportTicketLimiter,
   sessionCheckLimiter,
   adminLoginLimiter,

@@ -1,3 +1,21 @@
+## fix(fair-plan-changes): never pay twice for a channel (2026-12-31)
+- Adding WhatsApp to paid Instagram (or the other way): pay only for the new one, only for the days left. The end date stays.
+- A channel that is on without a Wasi payment is not charged: the new channel is paid on its own and ends on its own.
+- A plan that would drop a paid channel is refused until 3 days before the end.
+- The plan window says what is paid and why; the button shows the amount.
+- Razorpay window: logo, "Wasi", readable green, client details filled in. Migration 178.
+
+## fix(needs-person-alert): "Mark done" on WhatsApp chats (2026-12-31)
+- After 24 hours nobody can type a reply, so a chat handled by phone kept its "Needs a person" tag. The full reason now shows under the chat header with a "Mark done" button that closes it and leaves the chat open, as on Instagram. All roles. No migration.
+
+## fix(phone-replies): reactions say who reacted (2026-12-31)
+- The badge on a message says "Customer" or "You".
+- A reaction made on the client's phone goes on the message it belongs to, instead of a separate "[reaction]" line; taking it off removes it. Older "[reaction]" lines stay: their emoji was never stored. No migration.
+
+## feat(template-category-change): Home and the admin Dashboard say when Meta changes a category (2026-12-31)
+- Home names the template and the date; the admin Dashboard counts changes of the last 7 days and opens the list across clients.
+- Meta now tells Wasi by itself (`template_category_update` on). No migration.
+
 ## feat(login-one-page): one login page for everyone, with doodles (2026-12-31, live)
 - Owner, team, forgot password, Wasi admin, reset password and team invite share one card: green panel left, form right.
 - Doodles on the dark green around the card; on phones on the green panel.
@@ -217,11 +235,11 @@
 - "Upload file" in both flow editors, next to the link. No database change.
 - Fixed: empty blue bar and stale messages at the top of the Visual Editor.
 
-
 ## fix(automation-variables): {{variables}} are filled everywhere, or caught before go live (2026-12-25)
 - Keyword rule replies, flow messages, buttons, lists, captions, forms, Notify team and Set field now fill {{customer_name}}, {{customer_phone}} and any contact field by its name ({{order_id}} for "Order ID", any capitals). Names with "$" print as typed. {{customer_name|there}} uses "there" when the contact has no real name.
 - Flow templates can take their values from contact fields; values are cleaned of new lines and long spaces for Meta; a link button ending in {{1}} gets its value too.
 - Before a flow goes live (CRM and Hub API) it is refused when a {{variable}} is not a contact field, a template parameter has no value, or a number / yes-no / date field would be filled from text. A rule reply with an unknown variable is refused. A live flow whose template later gained a variable shows the problem and stops with a clear reason instead of sending blank. No migration.
+
 ## fix(instagram-safety): STOP, one next step, a waiting line and a steadier flow editor (2026-12-25)
 - Instagram DMs: STOP and START work, "talk to a person" goes to the team, answers over the sending limit wait in line. Migration 164.
 - Bot flows on both channels: a run nobody answers ends after 7 days, two messages at once give one next step, a restart never sends a step twice, an old button does not answer the current question.
@@ -262,6 +280,7 @@
 
 ## feat(instagram-comment-rule-files): send a PDF from a comment rule (2026-12-24)
 - An Instagram comment rule that replies by DM can carry a PDF, photo, video or audio file. The DM goes with a "Send me the PDF" button; the file follows when the person taps it or replies "PDF". No migration.
+
 ## fix(automation-human-takeover): a person replying, assigning or resolving stops the flow (2026-12-24)
 - When someone on the team replies from the inbox, assigns the chat, resolves it, or replies from their own phone (WhatsApp Business app) or from Instagram, any running flow for that customer ends at once. The customer's next message is not taken as an answer to the flow.
 - The "*" catch-all rule stays quiet while a person is on the chat (assigned, or replied in the last 15 minutes).
@@ -775,6 +794,7 @@
   scheduled for 9190...".
 
 # Changelog
+
 ## feat(whatsapp-calling): answer customer WhatsApp calls in the browser (phase 1)
 - A customer calling the business number rings in Wasi on every page; one
   person answers in the browser (mute, hang up), others can decline.
@@ -978,7 +998,6 @@
   warning when a rule's flow is not active. Audit row per switch. No migration.
   For Sirah Digital's own CRM to switch the NUSI rules.
 
-
 ## feat(mm-activity-sharing): client chooses whether Meta gets marketing message activity
 - Settings > WhatsApp: "Share marketing message activity with Meta" switch.
   Owner/Admin only, default Off, sent as `message_activity_sharing` on every
@@ -1110,6 +1129,7 @@
   Meta Verified guidance (paid, bought in the app) instead of a dead end.
 - Fixed: booking dates were shown a day early in India.
 - Migration 105 (renumbered from 104 at merge: master took 104 for Google login).
+
 ## fix(hub-api-template-media, messaging-limit, template-preview): 2026-11-24
 - Hub API `POST /api/v1/templates` accepts image/video/document headers
   (multipart `file` + `data`, or `headerMediaUrl`); stores Meta's id,
@@ -1153,6 +1173,7 @@ New form type "Booking with live slots".
 - Customers' carts show in the chat as readable items and a total.
 - Failed product sends can't be retried as plain text.
 - Migration 100.
+
 ## feat(ai-agent): AI assistant - Settings screen and inbox markers
 Settings > AI Assistant: consent statement, bring-your-own Anthropic key
 (encrypted, last 4 shown), business profile, staff hours, handover and
@@ -1476,7 +1497,6 @@ Files: `server/src/middleware/requireActiveSubscription.js` (new),
 `requireClientAuth.js`, `requireClientOrTeamAuth.js`, `app.js` (server),
 `routes/authTeam.js`, `app.js` (client), `index.html`.
 Tests: `server/test/clientSuspensionPaywall.test.js` (7/7 pass).
-
 
 ## 2026-12-08 - feat(display-name-change): show the real WhatsApp name, change it from Wasi
 Settings > WhatsApp showed "WhatsApp Business" for numbers with no saved

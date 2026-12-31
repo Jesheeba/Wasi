@@ -11,6 +11,8 @@ const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
 const { findConnectApp } = require('./partner');
 const coupons = require('../services/coupons');
 const partnerTrial = require('../services/partnerTrial');
+const planQuote = require('../services/planQuote');
+const { couponLimiter } = require('../middleware/rateLimit');
 
 const router = Router();
 
@@ -41,33 +43,38 @@ router.post('/verify-payment', asyncHandler(async (req, res) => {
   res.json({ ok: true, status: client.status });
 }));
 
-router.post('/coupon', asyncHandler(async (req, res) => {
+router.post('/coupon', couponLimiter, asyncHandler(async (req, res) => {
   const { plan, couponCode } = couponCheckSchema.parse(req.body);
+  await req.commitAndRelease(); // plans and coupons are read on the pool: never hold two connections
   const planRow = await plansRepo.findById(plan);
   if (!planRow) return res.status(400).json({ error: `Unknown plan: ${plan}` });
 
-  // The coupon tables are read on the privileged pool: do not hold this
-  // request's own connection meanwhile.
-  await req.commitAndRelease();
-  const result = await coupons.preview(req.clientId, planRow, couponCode);
+  const quote = await planQuote.quote(req.clientId, planRow);
+  const result = await coupons.preview(req.clientId, planRow, couponCode, quote);
   if (result.refusal) return res.status(400).json({ error: result.refusal });
   res.json(result);
 }));
 
 // Public plans, plus the partner plan this client is on (so it can renew it).
-router.get('/plans', asyncHandler(async (req, res) => {
-  const [plans, latest] = await Promise.all([plansRepo.listPublic(), subscriptionsRepo.findByClientId(req.db, req.clientId)]);
+async function offeredPlans(req) {
+  const latest = await subscriptionsRepo.findByClientId(req.db, req.clientId);
+  await req.commitAndRelease();
+  const plans = await plansRepo.listPublic();
   const own = latest && !plans.some((p) => p.id === latest.plan) ? await plansRepo.findById(latest.plan) : null;
-  res.json(own?.partner_app_id ? [own, ...plans] : plans);
-}));
+  return own?.partner_app_id ? [own, ...plans] : plans;
+}
+router.get('/plans', asyncHandler(async (req, res) => res.json(await offeredPlans(req))));
+
+// What this client would pay for each plan now, and why (fair-plan-changes.md).
+router.get('/quotes', asyncHandler(async (req, res) => res.json(await planQuote.quotesFor(req.clientId, await offeredPlans(req)))));
 
 // A partner plan is sold only through its partner's connect page (which sends
 // the connect request's partner + registered redirect URI) or as a renewal by
 // a client already on it.
-async function partnerPlanAllowed(req, planRow, partner, redirectUri) {
+async function partnerPlanAllowed(clientId, planRow, partner, redirectUri) {
   if (!planRow.partner_app_id) return true;
   if (partner === planRow.partner_app_id && await findConnectApp(partner, redirectUri)) return true;
-  const latest = await subscriptionsRepo.findByClientId(req.db, req.clientId);
+  const latest = await subscriptionsRepo.findByClientId(pool, clientId);
   return latest?.plan === planRow.id;
 }
 
@@ -98,24 +105,18 @@ router.get('/invoices', asyncHandler(async (req, res) => {
   res.json(await invoicesRepo.listByClientId(req.db, req.clientId));
 }));
 
-router.post('/checkout', asyncHandler(async (req, res) => {
+router.post('/checkout', couponLimiter, asyncHandler(async (req, res) => {
   const { plan, couponCode, partner, partnerRedirectUri } = checkoutSchema.parse(req.body);
+  await req.commitAndRelease(); // everything below uses the pool, and Razorpay is called
   const planRow = await plansRepo.findById(plan);
   if (!planRow) return res.status(400).json({ error: `Unknown plan: ${plan}` });
-  if (!(await partnerPlanAllowed(req, planRow, partner, partnerRedirectUri))) {
+  if (!(await partnerPlanAllowed(req.clientId, planRow, partner, partnerRedirectUri))) {
     return res.status(400).json({ error: `The ${plan} plan is only available through its partner app.` });
   }
 
-  // The Instagram-only plan would cut off a connected WhatsApp number.
-  if (!planRow.whatsapp) {
-    const { rows } = await req.db.query("select 1 from wabas where client_id = $1 and status = 'connected' limit 1", [req.clientId]);
-    if (rows[0]) {
-      return res.status(409).json({ error: 'This account has a WhatsApp number connected. Choose Growth + Instagram to keep it working.', code: 'whatsapp_connected' });
-    }
-  }
-
-  await req.commitAndRelease(); // openCheckout calls Razorpay
+  // openCheckout works out the price: it never comes from the browser.
   const checkout = await openCheckout({ clientId: req.clientId, planRow, couponCode });
+  if (checkout.conflict) return res.status(409).json(checkout.conflict);
   if (checkout.refusal) return res.status(400).json({ error: checkout.refusal });
   if (checkout.busy) return res.status(409).json({ error: 'This payment is already being opened. Try again in a few seconds.', code: 'checkout_busy' });
   if (checkout.failed) {

@@ -6,10 +6,18 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 9092766740 only.**
 
 ## 115. Phone replies in the inbox
-Status: first real ones stored 2026-12-31 (two clients); the owner's own check PENDING. Send only to the test numbers.
+Status: step 1 PASSED (owner, 2026-12-31). Steps 2 to 4 PENDING. Send only to the test numbers.
 1. From the WhatsApp Business app on the client's phone, write to the test number. It appears in the Wasi chat as "Sent from phone".
 2. Open a chat older than 24 hours: no "Send from WhatsApp" button.
 3. Set an away message in that app, then write from the test number: does it appear as "Sent from phone"? If yes, tell Claude (it would quiet the AI).
+4. React to a message from Wasi, from the phone, and from the test number. The badge says "You" or "Customer", and a phone reaction is on the message, not a new "[reaction]" line.
+
+## 118. Adding a channel charges only that channel (migration 178, then deploy)
+Status: PENDING.
+1. Zeedra Digital (Instagram on, no payment in Wasi): press Add beside WhatsApp. One plan, Growth, "Pay ₹2,999", and "Instagram stays on and is not charged here". Close without paying.
+2. Sirah Digital main account: open Instagram, Add Instagram. "Pay ₹944", "WhatsApp stays on and is not charged here". Close.
+3. Press Pay once and look at the Razorpay window: Wasi logo, green, name and email filled in. Close without paying.
+4. First real client who adds a channel: both channels work at once, and Settings > Billing shows the amount from the window.
 
 ## 112. WhatsApp switch per account (migration 175 first, then deploy)
 Status: PENDING.
@@ -67,7 +75,7 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
-## 116. Instagram Comments page (migration 177 first, then deploy)
+## 116. Instagram Comments page (live since 2026-12-31)
 Status: PENDING. Use our own Instagram account and a second phone.
 1. From the second phone, comment on a post. Instagram > Comments > To answer: it is there. Press Reply, write, Send: it appears on Instagram once, and the next comment opens.
 2. From the second phone, mention our account in the caption of a post, and in a comment on another post. Both are under Mentions. Answer both: each answer appears under the right post.
@@ -577,6 +585,7 @@ Deploy first (migration 109).
    ask them to) so the notes appear.
 4. If Meta later recategorises one, the card first says "Meta will change
    the category to Marketing on <date>", then the changed note.
+5. 2026-12-31: step 1 done. Admin > Dashboard: "Template Category Changes (7 days)" opens the list. A client changed in the last 7 days has a line under Home > Needs you now.
 
 Status: PENDING
 
@@ -1302,3 +1311,8 @@ Status: PENDING. Replaces step 1 of 110 (the plants are gone).
 4. Press Forgot password, send the link, open it from the email and set a new password.
 5. Log in to Wasi admin.
 6. Invite a team member and open the invite link.
+
+## 118. Mark done on a WhatsApp chat (after deploy, no migration)
+Status: PENDING.
+1. Open a chat with the "Needs a person" tag you have already handled. Press Mark done.
+2. The tag goes, the number on the Chat menu drops by one, the chat stays open.

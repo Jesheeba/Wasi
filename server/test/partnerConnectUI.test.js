@@ -20,7 +20,7 @@ const REDIRECT = 'https://zeedra.test/wasi/callback';
 const PASSWORD = 'test-suite-password-12345';
 const SUITE = '__test_suite__partnerconnectui_';
 const connectUrl = (redirect = REDIRECT) => `/marketing/signup.html?partner=zeedra&redirect_uri=${encodeURIComponent(redirect)}&state=abc123`;
-let server, browser, base, savedApp, client;
+let server, browser, base, savedApp, savedEnd, client;
 const newClients = [];
 
 before(async () => {
@@ -30,6 +30,9 @@ before(async () => {
   savedApp = (await pool.query("select secret_hash, redirect_uris, webhook_hosts from partner_apps where id = 'zeedra'")).rows[0];
   await pool.query("update partner_apps set secret_hash = $1, redirect_uris = array[$2], webhook_hosts = array['hooks.zeedra.test'] where id = 'zeedra'",
     [crypto.createHash('sha256').update(SECRET).digest('hex'), REDIRECT]);
+  // The coupon really ends on 31 Dec 2026; the test must work on any day.
+  savedEnd = (await pool.query("select ends_at from coupons where code = 'SIRAH1YEAR'")).rows[0].ends_at;
+  await pool.query("update coupons set ends_at = now() + interval '1 day' where code = 'SIRAH1YEAR'");
   const email = `test-suite-partnerconnectui-${Date.now()}@wasi.local`;
   const reg = await fetch(`${base}/api/auth/register`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -45,6 +48,7 @@ after(async () => {
   await browser?.close();
   await pool.query('update partner_apps set secret_hash = $1, redirect_uris = $2, webhook_hosts = $3 where id = $4',
     [savedApp.secret_hash, savedApp.redirect_uris, savedApp.webhook_hosts, 'zeedra']);
+  await pool.query("update coupons set ends_at = $1 where code = 'SIRAH1YEAR'", [savedEnd]);
   const ids = [client.id, ...newClients];
   const { rows } = await pool.query('select id from clients where id = any($1) or name like $2', [ids, `${SUITE}%`]);
   for (const { id } of rows) {
@@ -118,7 +122,7 @@ test('a new account in partner mode is offered only the Zeedra plan and checks o
   await page.fill('#coupon-code', 'sirah1year');
   await page.click('#coupon-apply-btn');
   await page.waitForSelector('#coupon-status.ok');
-  assert.match(await page.textContent('#coupon-status'), /SIRAH1YEAR applied: ₹1\/month instead of ₹2500/);
+  assert.match(await page.textContent('#coupon-status'), /SIRAH1YEAR applied: ₹1 for this payment\. Later months are ₹2,500\./);
   const checkout = page.waitForRequest((r) => r.url().endsWith('/api/billing/checkout'));
   await page.click('#step2-checkout-btn');
   const sent = JSON.parse((await checkout).postData());

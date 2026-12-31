@@ -177,6 +177,7 @@ async function tick(now = new Date()) {
     trials: () => partnerTrial.expireTrials(),
     grants: () => featureGrants.endDue(),
     renewals: () => renewalCheck.suspendLapsed(now),
+    'one channel paid on its own': () => renewalCheck.endLapsedAddons(now),
     schedules: () => runDueSchedules(now),
     'joining day': () => sendJoiningDayReminders(now),
     'follow-ups': () => runFollowUps(now),

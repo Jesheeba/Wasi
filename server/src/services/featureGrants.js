@@ -35,6 +35,7 @@ async function endDue() {
           'update feature_grants set closed_at = now() where client_id = $1 and closed_at is null and ends_at <= now() returning turned_on', [clientId]);
         if (!ended.some((g) => g.turned_on)) return false;
         if ((await subscriptionsRepo.currentPlan(db, clientId))?.instagram) return false;
+        if (await subscriptionsRepo.isPaidAlone(db, clientId, 'instagram')) return false;
         return (await db.query('update clients set instagram_enabled = false where id = $1 and instagram_enabled', [clientId])).rowCount > 0;
       });
       if (switchedOff) {

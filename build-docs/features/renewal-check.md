@@ -32,6 +32,8 @@ Found while building partner-trial.md; owner asked for this next.
 - No WhatsApp/email sent by Wasi in v1 (no automatic sends to clients without
   the owner's OK).
 
+- A channel paid on its own (`subscriptions.addon_channel`, `fair-plan-changes.md`) never suspends the account: only that channel is switched off, after the same 3 days.
+
 ## Impact map
 paymentReminderRunner, subscriptionPayment (period start), serviceAccess (none:
 reuses `suspended`), apiV1Account, app.js banner, admin (badge exists),

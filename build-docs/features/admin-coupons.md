@@ -30,7 +30,7 @@ track them.
 no per-account switch, so a coupon cannot include them one by one.
 
 ## Architecture
-- Migration (next free number, 178 today):
+- Migration (`179_admin_billing.js`):
   - `coupons`: code pk, note, offer_type, offer_value, plans text[],
     extra_feature, extra_days, starts_at, ends_at, once_per_client, max_uses,
     enabled, created_by, timestamps. Seeded with the two current codes.

@@ -1,20 +1,21 @@
 // The current subscription: the newest one that was paid for (or a trial). A
 // checkout opened but not paid only counts when there is nothing else, so it
-// never hides the plan the client is on (partnerPlan.activePlan agrees).
+// never hides the plan the client is on (partnerPlan.activePlan agrees). A
+// channel paid on its own comes after a real plan (fair-plan-changes.md).
 async function findByClientId(db, clientId) {
   const { rows } = await db.query(
-    "select * from subscriptions where client_id = $1 order by (status in ('active', 'trial', 'cancelled')) desc, created_at desc limit 1",
+    "select * from subscriptions where client_id = $1 order by (status in ('active', 'trial', 'cancelled')) desc, (addon_channel is null) desc, created_at desc limit 1",
     [clientId]
   );
   return rows[0] || null;
 }
 
-async function create(db, { client_id, plan, status, payment_provider_ref }) {
+async function create(db, { client_id, plan, status, payment_provider_ref, renews_at = null, addon_channel = null }) {
   const { rows } = await db.query(
-    `insert into subscriptions (client_id, plan, status, payment_provider_ref)
-     values ($1, $2, coalesce($3, 'pending_payment'), $4)
+    `insert into subscriptions (client_id, plan, status, payment_provider_ref, renews_at, addon_channel)
+     values ($1, $2, coalesce($3, 'pending_payment'), $4, $5, $6)
      returning *`,
-    [client_id, plan, status, payment_provider_ref || null]
+    [client_id, plan, status, payment_provider_ref || null, renews_at, addon_channel]
   );
   return rows[0];
 }
@@ -56,9 +57,16 @@ async function markFailed(db, orderId) {
 async function currentPlan(db, clientId) {
   const { rows } = await db.query(
     `select p.* from subscriptions s join plans p on p.id = s.plan
-      where s.client_id = $1 and (s.status in ('active', 'trial') or (s.status = 'cancelled' and s.renews_at is not null))
+      where s.client_id = $1 and s.addon_channel is null and (s.status in ('active', 'trial') or (s.status = 'cancelled' and s.renews_at is not null))
       order by s.created_at desc limit 1`, [clientId]);
   return rows[0] || null;
+}
+
+// Is this channel paid on its own? Until renewalCheck.endLapsedAddons ends it.
+async function isPaidAlone(db, clientId, channel) {
+  const { rowCount } = await db.query(
+    "select 1 from subscriptions where client_id = $1 and addon_channel = $2 and status in ('active', 'cancelled') limit 1", [clientId, channel]);
+  return rowCount > 0;
 }
 
 // Current subscription per client (same choice as findByClientId), joined with client identity - powers the
@@ -69,9 +77,9 @@ async function listAllWithClient(db) {
       s.*, c.name as client_name, c.email as client_email, c.tenant_slug
     from subscriptions s
     join clients c on c.id = s.client_id
-    order by s.client_id, (s.status in ('active', 'trial', 'cancelled')) desc, s.created_at desc
+    order by s.client_id, (s.status in ('active', 'trial', 'cancelled')) desc, (s.addon_channel is null) desc, s.created_at desc
   `);
   return rows;
 }
 
-module.exports = { findByClientId, create, activate, markFailed, currentPlan, updateByProviderRef, listAllWithClient };
+module.exports = { findByClientId, create, activate, markFailed, currentPlan, isPaidAlone, updateByProviderRef, listAllWithClient };

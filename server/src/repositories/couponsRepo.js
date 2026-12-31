@@ -1,4 +1,4 @@
-// Coupons (migration 178). Admin only tables: always the privileged pool.
+// Coupons (migration 179). Admin only tables: always the privileged pool.
 const normalize = (code) => String(code || '').trim().toUpperCase();
 
 // An order holds a use for this long after it is opened, so the last use
@@ -42,6 +42,13 @@ async function countTaken(db, code, { clientId, planId }) {
   return rows[0].n;
 }
 
+// Paid uses, without the order being confirmed now.
+async function countPaid(db, code, exceptOrderId) {
+  const { rows } = await db.query(
+    `select count(*)::int as n from invoices i where i.coupon_code = $1 and ${USED} and i.razorpay_order_id is distinct from $2`, [code, exceptOrderId]);
+  return rows[0].n;
+}
+
 const COLUMNS = ['code', 'note', 'offer_type', 'offer_value', 'plans', 'extra_instagram_days', 'starts_at', 'ends_at', 'once_per_client', 'max_uses', 'enabled'];
 
 async function create(db, coupon, createdBy) {
@@ -78,4 +85,4 @@ async function listUses(db, id) {
   return rows;
 }
 
-module.exports = { HOLD_MINUTES, normalize, findByCode, lockById, list, findWithUsage, countTaken, create, update, remove, listUses };
+module.exports = { HOLD_MINUTES, normalize, findByCode, lockById, list, findWithUsage, countTaken, countPaid, create, update, remove, listUses };

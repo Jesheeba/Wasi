@@ -20,7 +20,10 @@ Status: built 2026-12-14 (owner chose "In Wasi" over WhatsApp/email alerts).
   - a desktop notification when the browser allows it (permission asked once,
     on the first click after login; not in the Android app's WebView);
   - a count badge on the Chat and Instagram menu items.
-- A handover that is cleared (reply, assign, resolve) drops out of the list and
+- **Mark done** (2026-12-31): a line under the chat header shows the reason and the button, `POST /api/chats/:id/needs-person-done`, every role.
+  Clears the tag, keeps the chat open, and like Resolve ends a running flow and an "until my team replies" AI pause.
+  Needed when the person phones the customer: after 24 hours no reply can be typed.
+- A handover that is cleared (reply, assign, resolve, mark done) drops out of the list and
   the badge on the next poll.
 
 ## Impact map

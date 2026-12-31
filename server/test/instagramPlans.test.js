@@ -129,6 +129,7 @@ test('switch AC10: paying for a plan without Instagram ends paid Instagram, but 
   const on = async () => (await call(c, 'GET', '/api/instagram/status')).body.enabled;
   await pay(c, 'Growth + Instagram');
   assert.equal(await on(), true);
+  await pool.query("update subscriptions set renews_at = now() + interval '1 day' where client_id = $1", [c.id]); // a paid channel is dropped only at the end (fair-plan-changes.md)
   await pay(c, 'Growth');
   assert.equal(await on(), false);
   await pool.query('update clients set instagram_enabled = true where id = $1', [c.id]);
@@ -149,11 +150,11 @@ test('AC5 an unpaid checkout changes nothing', async () => {
   await checkout(ig, 'Growth + Instagram');
   assert.equal((await call(ig, 'GET', '/api/instagram/status')).body.enabled, true);
   assert.equal((await call(ig, 'POST', '/api/templates', {})).body.code, 'plan_no_whatsapp');
-  // Paying it upgrades, and the 20 unused days are kept.
+  // Paying it upgrades, and the end date stays (fair-plan-changes.md).
   await pay(ig, 'Growth + Instagram');
   assert.equal((await partnerPlan.activePlan(ig.id)).id, 'Growth + Instagram');
   const days = (new Date((await subscriptionsRepo.findByClientId(pool, ig.id)).renews_at) - Date.now()) / 864e5;
-  assert.ok(days > 49 && days < 51, `renews in ${days} days`);
+  assert.ok(days > 19 && days < 21, `renews in ${days} days`);
   // Cancelling keeps the plan until it runs out.
   await call(ig, 'POST', '/api/billing/cancel');
   assert.equal((await partnerPlan.activePlan(ig.id)).id, 'Growth + Instagram');

@@ -19,7 +19,7 @@ Rule: every setting starts as today's behaviour; only bugs B1-B6 change it.
 - B6 Refund: store the amount; invoice is `refunded` only when fully refunded,
   else stays `paid`. A coupon on it stays used. Service is not changed; shown to admin.
 
-## Data (one migration, next free number)
+## Data (migration `179_admin_billing.js`)
 - `coupons`: id uuid, code unique upper, note, offer_type
   ('fixed_price','amount_off','percent_off'), offer_value int > 0, plans text[]
   (non-empty), extra_instagram_days smallint null, starts_at, ends_at null,
@@ -124,3 +124,11 @@ changing message wording (Meta approval).
 - /schedules rows also carry missed_on, last_run_on, last_run_summary. Skipped = moved_from set, moved_to null.
 - Coupon wire fields: starts_on, ends_on (YYYY-MM-DD IST, both included), otherwise the column
   names. 400 {error, field} uses the same names. Offline payments: column names.
+
+## With fair plan changes (merged 2026-12-31)
+- `planQuote.js` decides the price for the CRM and signup, read again under the client row when the order is opened. Partner pay links keep the full plan price (`planQuote.fullMonth`).
+- A coupon is for a full month (new, renew, one channel alone), never for an upgrade. No free extra on a channel paid alone.
+- An open order is given back only for the same purchase: also the same `addon_channel` and upgrade end date.
+- A channel paid on its own is not the account's plan: it is left out of `/month`, `online_until`, "joined" and the Unpaid follow-up. Paying it does not mark the account Paid. It ends by `online_grace_days` and extra time, alone.
+- Coupon limits are checked again when an order is paid. Over the limit (used on this account, all uses paid, more than 35 days ahead): days in proportion to the money, at least 1, no free extra, audit `coupon_over_limit`. The money is never refused. Within the limits: the full month, also when the coupon has ended since.
+- Coupon tries: 20 per account in 15 minutes, for the check and a checkout with a code together.

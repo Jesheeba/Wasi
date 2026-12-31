@@ -16,10 +16,10 @@ const OLD = '919000000081';
 let server, browser, page, token, clientId;
 
 const api = (path, init = {}) => fetch(base + path, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }).then((r) => r.json());
-async function echo(to, text) {
+async function echo(to, text, content = { type: 'text', text: { body: text } }) {
   const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: WABA, changes: [{ field: 'smb_message_echoes', value: {
     messaging_product: 'whatsapp', metadata: { phone_number_id: 'P' },
-    message_echoes: [{ from: '919789961631', to, id: `wamid.sfw_${crypto.randomUUID()}`, timestamp: String(Math.floor(Date.now() / 1000)), type: 'text', text: { body: text } }] } }] }] });
+    message_echoes: [{ from: '919789961631', to, id: `wamid.sfw_${crypto.randomUUID()}`, timestamp: String(Math.floor(Date.now() / 1000)), ...content }] } }] }] });
   const sig = crypto.createHmac('sha256', process.env.META_APP_SECRET).update(body).digest('hex');
   const res = await fetch(`${base}/webhooks/meta`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': `sha256=${sig}` }, body });
   assert.equal(res.status, 200);
@@ -61,6 +61,20 @@ test('AC4: a phone reply is stored for a listed account only, and clears "needs 
   assert.ok(c.last_agent_reply_at);
 });
 
+test('a reaction from the phone goes on the message, not in a new one', async () => {
+  const { rows: [m] } = await pool.query(`select id, meta_message_id from messages where chat_id = $1 and direction = 'in'`, [oldChat]);
+  const rows = async () => (await pool.query('select count(*)::int n from messages where client_id = $1', [clientId])).rows[0].n;
+  const mine = async () => (await pool.query('select agent_reaction_emoji e from messages where id = $1', [m.id])).rows[0].e;
+  const react = (message_id, emoji) => echo(OLD, null, { type: 'reaction', reaction: { message_id, ...(emoji && { emoji }) } });
+  const before = await rows();
+  await react(m.meta_message_id, '\u{1F64F}'); assert.equal(await mine(), '\u{1F64F}');
+  await react(m.meta_message_id); assert.equal(await mine(), null);
+  await react('wamid.unknown', '\u{1F64F}');
+  assert.equal(await rows(), before);
+  await react(m.meta_message_id, '\u{1F64F}');
+  await pool.query(`update messages set customer_reaction_emoji = '\u{1F44D}' where id = $1`, [m.id]);
+});
+
 test('the inbox shows the phone message, and no button that leaves Wasi', async () => {
   page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -74,6 +88,8 @@ test('the inbox shows the phone message, and no button that leaves Wasi', async 
   assert.match(await page.locator('#chat-window-status').innerText(), /only takes a template from here/);
   assert.equal(await page.getByText('Send from WhatsApp').count(), 0);
   assert.equal(await page.locator('a[href*="web.whatsapp.com"]:visible').count(), 0);
+  assert.deepEqual(await page.locator('.msg-reaction-badge').allInnerTexts(), ['Customer \u{1F44D}', 'You \u{1F64F}']);
+  if (process.env.SHOT) await page.locator('#view-chat').screenshot({ path: process.env.SHOT });
   await open('Fresh');
   assert.match(await page.locator('#chat-window-status').innerText(), /You can reply freely for 2[23]h/);
   assert.deepEqual(errors, []);

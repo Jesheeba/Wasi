@@ -1413,7 +1413,9 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
   border-radius: 10px;
   padding: 1px 5px;
   box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.08));
+  white-space: nowrap;
 }
+.msg-reaction-who { font-size: var(--fs-caption); color: var(--text-muted); }
 
 .chat-reply-banner {
   display: flex;
@@ -3692,8 +3694,11 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .msg-ai-label { font-style: italic; white-space: nowrap; color: var(--brand-dark, var(--brand)); }
 .chat-assign-pill.is-needs-person { color: var(--warning, #B45309); background: var(--warning-bg); max-width: 110px; }
 .chat-ai-note { font-size: var(--fs-caption); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
-.chat-ai-note.is-handover { color: var(--warning, #B45309); font-weight: 600; }
 .chat-ai-note.is-muted { font-style: italic; }
+.chat-needs-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 8px 20px; border-bottom: 1px solid var(--border); background: var(--warning-bg); color: var(--warning); font-size: var(--fs-label); font-weight: 600; }
+.chat-needs-bar[hidden] { display: none; }
+.chat-needs-bar span { min-width: 0; overflow-wrap: anywhere; }
+.chat-needs-bar button { flex: none; }
 
 /* "Continue with Google" on the login screen (build-docs/features/google-login.md). */
 .google-login { display: grid; justify-items: center; gap: 14px; margin-bottom: 16px; }
@@ -3945,7 +3950,7 @@ a.ig-file { text-decoration: none; }
 #api-only-partner-link[hidden] { display: none !important; }
 
 /* Instagram-only plan (build-docs/features/instagram-plans.md) */
-.plan-hidden, .nav-item[hidden], .sec-nav-item[hidden], #ig-see-plans[hidden] { display: none !important; }
+.plan-hidden, #choose-plan-coupon[hidden], .nav-item[hidden], .sec-nav-item[hidden], #ig-see-plans[hidden] { display: none !important; }
 
 /* Ready-made Instagram flows */
 /* Instagram comment clean-up (instagram-comment-clean-up.md) */

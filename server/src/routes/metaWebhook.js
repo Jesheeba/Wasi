@@ -648,6 +648,16 @@ async function handleMessageEchoes(waba, value) {
   const clientId = waba.client_id;
   const echoes = value.message_echoes || value.smb_message_echoes || value.messages || [];
   for (const echo of echoes) {
+    // An emoji put on a message from the phone belongs on that message, like
+    // the customer's own reactions above; no emoji means it was taken off.
+    // Meta does not document this echo, so a different shape is logged.
+    if (echo.type === 'reaction') {
+      const target = await chatsRepo.findByMetaMessageId(pool, clientId, echo.reaction?.message_id);
+      if (target) await chatsRepo.setReaction(pool, clientId, target.id, 'agent', echo.reaction.emoji || '');
+      else console.warn('metaWebhook: phone reaction with no matching message, skipping', { wabaId: waba.waba_id, echoId: echo.id, keys: Object.keys(echo.reaction || {}) });
+      continue;
+    }
+
     const phone = echo.to || echo.recipient_id;
     if (!phone && !isUserId(echo.to_user_id)) {
       console.warn('metaWebhook: smb_message_echoes entry with no `to`/`recipient_id`/`to_user_id` - cannot resolve a chat, skipping', { wabaId: waba.waba_id, echoId: echo.id });

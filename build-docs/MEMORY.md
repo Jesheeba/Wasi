@@ -1,4 +1,10 @@
 # Project memory
+
+## 2026-12-31 - Never pay twice (owner)
+- The server alone decides the price (`services/planQuote.js`); the screen shows its answer. New payment screens must use `GET /api/billing/quotes`.
+- Part payment for the days left was chosen over "full price, days added", which looked like paying Instagram twice.
+- `subscriptions.addon_channel` rows are not the account's plan: every query for "the plan" must leave them out.
+
 ## 2026-12-31 - One login page (owner approved)
 - All logins use one card (`login-one-page.md`), modelled on NUSI and DifAi. No 3D scene or motion behind a form again: the teams found it disturbing.
 - Admin keeps its own address and login check; the public login must not link to it.
@@ -197,6 +203,7 @@
   one the partner receives through Connect. Admin can still issue one.
 - Docs: PLAN.md 2026-12-21, `features/partner-plan.md`, `features/partner-connect.md`,
   `features/hub-api-template-edit-delete.md`.
+
 ## 2026-12-14 - ManyChat parity ("from tag to AI flow")
 - Owner approved the 7-phase plan (PLAN.md) and asked to build phase by phase.
 - MC-1: the flow "Assign tag" step overwrote `contacts.tag_id` and never wrote
@@ -217,6 +224,7 @@
   chat note + email (no notification store); handoff sets `chats.ai_handover_reason`,
   the same "needs a person" flag as the AI handover. Apply 133 then 134 before deploying.
 - MC-3b webhook step: own SSRF guard in `utils/flowHttp.js` (checks the address at
+
 ## 2026-12-24 - Ticket notifications (owner)
 - New tickets go to support@sirahdigital.in (email) and to the WhatsApp number on the Sirah Digital account (riyaz.livechat@gmail.com), sent from the support account's number.
 - No email has ever been set up on the live server (`RESEND_API_KEY` missing), so password reset and invite emails do not go out either.
@@ -301,6 +309,7 @@
   never inside a flow; text messages only. In-memory 24 h cache, no table. A closed gate
   writes no log row (would be one per message). Uses the builder model like the AI step;
   a cheaper model (Haiku 5.5) is a later evaluation, not done.
+
 ## 2026-12-12 - Instagram DMs: files and rich messages (IG4)
 - Owner asked for "all the possible things" in Instagram DMs. Plan approved: order
   A (send files) -> C (files in automation) -> B (incoming media) -> D (buttons,
@@ -525,6 +534,7 @@
   renumbered to 105 / 106 / 107 (node-pg-migrate refuses out-of-order).
 - Green tick: OBA has no fee documented by Meta. Meta Verified is paid and
   bought only in the WhatsApp Business app; Wasi can only show the steps.
+
 ## 2026-11-24 - template category changed by Meta
 - Owner: "templates submitted as utility and changed into marketing, the
   system is not even flagging them - fix that".

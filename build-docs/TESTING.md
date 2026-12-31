@@ -1,7 +1,33 @@
+# Testing
+
+## admin-billing merged with fair-plan-changes, 2026-12-31
+- `adminCoupons` 17 new tests (54): late payments over the coupon's limits, 20 tries, one connection at a time, no admin fields in the browser, add-on and upgrade orders. `adminBilling` 4 new (31): add-on clients in /month, reminders and the hourly end.
+- Changed on purpose: `fairPlanChanges` AC7 (a second tab now gets the same order; the test uses an order older than 30 minutes), `adminCoupons` "leaving a plan with Instagram" (only possible in the last 3 days).
+- Regression, all pass: couponSirah1year, instagramPlans, partnerActionLinks, partnerTrial, partnerPlan, renewalCheck, paymentReminder, paymentReminderSchedules, unpaidSignupBlock, whatsappAdminSwitch, instagramAdminSwitch, sirahosPaymentReport, api.
+- Not run: `partnerConnectUI` (new coupon wording) and the plan window in a browser.
+
+## fair-plan-changes, 2026-12-31
+- New `fairPlanChanges.test.js` (13, Razorpay faked): AC1-AC11.
+- Found and fixed: after an upgrade the old plan could win a tie by microseconds; a paid row without a payment reference was not counted, so its days were lost; the "WhatsApp number connected" answer was hidden by the newer "plan running" one.
+- Changed on purpose (old rule: full price, days added): `instagramPlans` AC5 and AC10, `instagramPlansUI` AC9, `whatsappAdminSwitch` AC9.
+- Regression: instagramPlans, instagramPlansUI, whatsappAdminSwitch, instagramAdminSwitch, renewalCheck, renewalCheckUI, partnerTrial, partnerActionLinks, partnerPlan, couponSirah1year, unpaidSignupBlock, clientSuspensionPaywall, oneSystem, comingSoonPages.
+- Not verified: a real Razorpay payment, and how the Razorpay window looks. The whole suite was not run.
+
+## needs-person-alert "Mark done", 2026-12-31
+- `needsPersonAlert`: 2 new tests (computer and phone in a real browser; another account gets 404; an "until my team replies" AI pause ends). 4 of 4 pass.
+- First version squeezed the button into the header and overlapped Resolve on a phone; moved to its own line.
+- Regression, all pass: aiAgentUI, chatUiPass, chatAssignment, oneSystem, accessibility, themeAndVisualRefresh.
+
+## phone reactions, 2026-12-31
+- `phoneReplies` 3/3 (real browser; one new test for reactions from the phone). Regression, all pass: coexistenceEchoIngestion 9, automationHumanTakeover 8, chatUiPass 15, oneSystem and accessibility.
+- Not verified: a real reaction from a phone. Meta's page for this event does not list reactions; Wasi reads the shape Meta uses for the customer's reactions and logs any other. The whole suite was not run.
+
+## template-category-change notifications, 2026-12-31
+- New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.
+- Not verified: a real event from Meta. The whole suite was not run.
+
 ## fix(send-from-whatsapp): button removed (2026-12-31)
 - `phoneReplies.test.js` (replaces `sendFromWhatsapp.test.js`) 2/2, automationHumanTakeover 8/8, coexistenceEchoIngestion 9/9, chatUiPass 15/15.
-
-# Testing
 
 ## login-one-page, 2026-12-31
 - `calmTheme` L1 to L6 rewritten for the approved login: 7 screen sizes, light and dark, owner, team, forgot, admin, reset, invite. 16 of 16 pass.
@@ -999,6 +1025,7 @@ The first run caught the booking date being shown a day early.
 Regression, all green: whatsappFlows 17, flowLiveBooking 9,
 chatsLastAgentReplyAt 17, metaWebhookDispatch 3, webhookForwarding 8,
 productMessages 6, whatsappQuickWins 11.
+
 ## hub-api-template-media, messaging-limit-visibility, template-preview-crop (2026-11-24)
 `apiV1TemplateMediaAndMessagingLimit.test.js` (local embedded Postgres, Meta
 faked), 13/13 first run: AC1 multipart image -> handle in Meta payload,
@@ -1069,6 +1096,7 @@ mid-run. A clean re-run passed 15/15.
 Regression, all green: whatsappFlows 17, woocommerce 13, woocommerceUI 3,
 chatUiPass 15, chatsLastAgentReplyAt 17, metaWebhookDispatch 3,
 webhookForwarding 8, whatsappQuickWins 11, apiV1 14.
+
 ## ai-agent: UI (unit 2)
 `server/test/aiAgentUI.test.js` (Playwright, own port 4107 opened as
 `http://[::1]` so app.js calls its own origin, every request to :4000 aborted -
@@ -1786,7 +1814,6 @@ Four files failed on master. No app code changed; three tests were stale.
 - Production read-only timing: Fortune Innovatives (2,265 contacts) 7/30/90
   days = 139/602/1,059 contacts, ~2 ms each.
 
-
 ## whatsapp-calling phase 1, 2026-12-08
 - whatsappCalling.test.js 16/16 (local Postgres, Meta stubbed): AC1 one
   ringing row, retried webhook ignored; AC2 ringing list; AC3/AC4 pre_accept
@@ -1883,7 +1910,6 @@ Four files failed on master. No app code changed; three tests were stale.
   tables), recorded as failing before this change; admin untouched.
 - Run note: export `TEST_ADMIN_PASSWORD=dev-only-admin-password` for the
   local seed, or admin-login suites fail in `before()`.
-
 
 ## openai-provider, 2026-12-08
 - `openaiProvider.test.js` 9/9 (local embedded Postgres, fetch stubbed for
@@ -2278,7 +2304,6 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression 43/44: couponSirah1year, partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock;
   googleLogin "coupon (UI)" pre-existing. seoAeo + marketingBrand green. accessibility "every admin
   page passes axe" (light/dark) fails identically with these changes stashed (pre-existing, admin only).
-
 
 ## partner-plan: sent back to Zeedra, 2026-12-22
 - partnerPlanUI 2/2: page shows only "Your account is managed in Zeedra", "Go to Zeedra" (href = origin of the

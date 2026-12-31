@@ -147,6 +147,16 @@ router.post('/:id/unassign', requireRole('Admin', 'Manager', 'Agent'), asyncHand
   res.json(chat);
 }));
 
+// "Mark done": a person dealt with it outside the chat (a phone call, say), so
+// the tag closes and the conversation stays open. Every role: Agents too.
+router.post('/:id/needs-person-done', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
+  uuid.parse(req.params.id);
+  const chat = await chatsRepo.update(req.db, req.clientId, req.params.id, { ai_handover_reason: null, ai_handover_at: null });
+  if (!chat) return res.status(404).json({ error: 'Not found' });
+  await chatsRepo.personActed(req.db, req.clientId, chat.id, 'marked_done');
+  res.json({ ok: true });
+}));
+
 router.post('/:id/resolve', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const chat = await chatsRepo.update(req.db, req.clientId, req.params.id, { status: 'resolved', ai_handover_reason: null, ai_handover_at: null });

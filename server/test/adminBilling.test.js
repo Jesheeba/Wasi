@@ -448,6 +448,64 @@ test('a whole check run twice at once sends each message once; one broken job do
   assert.equal(h.sentTo(other).length, 1);
 });
 
+// ---- One channel paid on its own (fair-plan-changes.md) ----
+const addOn = async (id, renewsAt, channel = 'instagram') => (await h.pool.query(
+  "insert into subscriptions (client_id, plan, status, renews_at, addon_channel) values ($1, $2, 'active', $3, $4) returning id",
+  [id, channel === 'instagram' ? 'Instagram' : 'Growth', renewsAt, channel])).rows[0].id;
+
+test('add-on: a client billed offline stays offline: no paid date, no switch-off, no warning, still reminded', async () => {
+  const id = await h.client({ instagram_enabled: true, activated_at: ago(400) });
+  const sub = await addOn(id, ago(1));
+  await h.pool.query("insert into invoices (client_id, subscription_id, plan, amount_inr, status) values ($1, $2, 'Instagram', 944, 'paid')", [id, sub]);
+  await h.setSettings({ online_warning: true, skip_paid_ahead: true, skip_new_days: 10 });
+  const r = await rowOf(id);
+  assert.deepEqual([r.source, r.paid_until, r.plan, r.state, r.cover_ended], [null, null, null, 'check', false]);
+  assert.notEqual(r.next_action?.kind, 'service_off');
+  await runner.runFollowUps();
+  assert.deepEqual(h.sentTo(id), []);
+  assert.ok((await reminderAudience.forRun()).included.some((c) => c.id === id), 'the payment here does not make it a new client');
+  await h.billing('POST', '/offline-payments', { client_id: id, amount_inr: 500, paid_on: today(), method: 'upi', covers_until: addDays(today(), 20) });
+  const after = await rowOf(id);
+  assert.deepEqual([after.source, after.paid_until, after.state], ['offline', addDays(today(), 20), 'paid']);
+});
+
+test('add-on next to a plan paid here: paid_until and the switch-off come from the plan', async () => {
+  const id = await h.client();
+  await h.subscription(id, new Date(Date.now() + 5 * DAY), { plan: 'Growth' });
+  await addOn(id, new Date(Date.now() + 25 * DAY));
+  const r = await rowOf(id);
+  assert.deepEqual([r.source, r.plan, r.paid_until], ['online', 'Growth', istDate(Date.now() + 5 * DAY)]);
+});
+
+test('add-on ends in the hourly check, by the setting and after extra time, and only its channel stops', async () => {
+  const id = await h.client({ instagram_enabled: true, whatsapp_enabled: true });
+  await addOn(id, ago(4));
+  await h.setSettings({ online_grace_days: 6 });
+  await runner.tick();
+  assert.equal((await h.row(id)).instagram_enabled, true, 'waits as long as the setting says');
+  const until = addDays(today(), 3);
+  await h.setSettings({ online_grace_days: 0 });
+  await h.billing('POST', `/clients/${id}/hold`, { until });
+  const end = istInstant(addDays(until, 1), 0);
+  assert.equal((await renewalCheck.status(id)).graceEndsAt.getTime(), end.getTime(), 'the client is told the same date');
+  await renewalCheck.endLapsedAddons(new Date(end - 1000));
+  assert.equal((await h.row(id)).instagram_enabled, true, 'last day included');
+  await Promise.all([renewalCheck.endLapsedAddons(end), renewalCheck.endLapsedAddons(end)]);
+  const c = await h.row(id);
+  assert.deepEqual([c.status, c.instagram_enabled, c.whatsapp_enabled], ['active', false, true]);
+  assert.equal((await h.pool.query("select 1 from audit_log where action = 'addon_lapsed' and target like $1", [`${id}:%`])).rowCount, 1);
+});
+
+test('add-on ends but the channel stays while it is paid another way or free days run', async () => {
+  const [plan, again, free] = [await h.client({ instagram_enabled: true }), await h.client({ instagram_enabled: true }), await h.client({ instagram_enabled: true })];
+  for (const id of [plan, again, free]) await addOn(id, ago(4));
+  await h.subscription(plan, new Date(Date.now() + 5 * DAY), { plan: 'Growth + Instagram' });
+  await addOn(again, new Date(Date.now() + 5 * DAY));
+  await h.pool.query('insert into feature_grants (client_id, ends_at, turned_on) values ($1, $2, true)', [free, new Date(Date.now() + DAY)]);
+  await renewalCheck.endLapsedAddons();
+  for (const id of [plan, again, free]) assert.equal((await h.row(id)).instagram_enabled, true);
+});
+
 test('free Instagram days end in the hourly check, but not after an admin used the switch', async () => {
   const grant = async (id) => {
     const { rows: [c] } = await h.pool.query('select id from coupons limit 1');

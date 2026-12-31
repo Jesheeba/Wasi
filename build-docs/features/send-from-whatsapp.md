@@ -32,6 +32,8 @@ Owner: "we can only send template messages to start the conversation". From an A
 - The typed text stays in Wasi, because WhatsApp may ask to log in and lose it.
 - Pop-up blocked: a tab opens instead.
 - A photo or voice note sent from the phone shows as "[image]" or "[audio]" without the file.
+- A reaction from the phone (2026-12-31): goes on the message as "You", never clears "needs a person". Its message not in Wasi: skipped and logged.
+- Editing or deleting a message on the phone is not applied; it shows as "[edit]" or "[revoke]".
 - WhatsApp for Windows is not supported by Meta for these numbers; WhatsApp Web is. At most 4 linked devices. The phone must be used about every 14 days.
 
 ## Acceptance criteria

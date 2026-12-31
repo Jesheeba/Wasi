@@ -928,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function offerWhatsapp() {
     const isTeam = state.actorType === 'team_member';
     if (!isTeam && !state.user.whatsappInPlan && !IS_ANDROID_APP) {
-      openAddChannel('WhatsApp', waPlan());
+      openAddChannel('whatsapp');
       return;
     }
     showConfirm({
@@ -943,8 +943,6 @@ document.addEventListener('DOMContentLoaded', () => {
       },
     });
   }
-  // The plan that adds WhatsApp without losing Instagram.
-  const waPlan = () => (state.user.instagram_enabled ? 'Growth + Instagram' : 'Growth');
   // An admin switched WhatsApp on while this tab was open: start again with it.
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !state.user || hasWhatsapp()) return;
@@ -964,18 +962,19 @@ document.addEventListener('DOMContentLoaded', () => {
     banner.hidden = !soon;
     if (!soon) return;
     const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    const what = { whatsapp: 'Your WhatsApp', instagram: 'Your Instagram' }[renewal.addOn] || 'Your plan';
     document.getElementById('renewal-banner-title').textContent = renewal.lapsed
-      ? `Your plan ended on ${day(renewal.paidUntil)}`
-      : `Your plan ends on ${day(renewal.paidUntil)}`;
+      ? `${what} ended on ${day(renewal.paidUntil)}`
+      : `${what} ends on ${day(renewal.paidUntil)}`;
     document.getElementById('renewal-banner-text').textContent = renewal.lapsed
-      ? `Pay by ${day(renewal.graceEndsAt)} to keep Wasi running. After that, sending stops until you pay.`
-      : 'Pay now to keep Wasi running without a break. Your new month starts when this one ends.';
+      ? `Pay by ${day(renewal.graceEndsAt)} to keep ${renewal.addOn ? 'it' : 'Wasi'} running. After that, ${renewal.addOn ? 'it is switched off' : 'sending stops'} until you pay.`
+      : `Pay now to keep ${renewal.addOn ? 'it' : 'Wasi'} running without a break. Your new month starts when this one ends.`;
     // Same plan picker as the suspended screen, with the current plan chosen.
     document.getElementById('renewal-banner-pay').onclick = async () => {
       try {
         const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
         openChoosePlanModal(plans, subscription?.plan);
-        if (subscription?.plan) document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(subscription.plan)}"]`)?.click();
+        document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(renewal.plan)}"]`)?.click();
       } catch (err) {
         reportError(err);
       }
@@ -1863,9 +1862,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Each party has at most one active reaction on a message (Meta's own
     // model - see migration 102's comment), so at most 2 badges ever show:
     // the customer's and the agent's, never stacked beyond that.
-    const reactionBadges = [m.customer_reaction_emoji, m.agent_reaction_emoji].filter(Boolean);
+    // Each badge names its side, so nobody has to guess who reacted.
+    const reactionBadges = [
+      { who: 'Customer', title: 'The customer reacted', emoji: m.customer_reaction_emoji },
+      { who: 'You', title: 'Your business reacted', emoji: m.agent_reaction_emoji },
+    ].filter((r) => r.emoji);
     const reactionHtml = reactionBadges.length
-      ? `<div class="msg-reactions">${reactionBadges.map((e) => `<span class="msg-reaction-badge">${escapeHtml(e)}</span>`).join('')}</div>`
+      ? `<div class="msg-reactions">${reactionBadges.map((r) => `<span class="msg-reaction-badge" title="${r.title}"><span class="msg-reaction-who">${r.who}</span> ${escapeHtml(r.emoji)}</span>`).join('')}</div>`
       : '';
 
     // Hover-reveal action icons, matching WhatsApp's own convention - react
@@ -2252,6 +2255,8 @@ document.addEventListener('DOMContentLoaded', () => {
       state.teamMembers.map(m => `<option value="${m.id}" ${m.id === chat.assignedTeamMemberId ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.role)})</option>`).join('');
 
     document.getElementById('chat-unassign-btn').style.display = chat.assignedTeamMemberId ? '' : 'none';
+    document.getElementById('chat-needs-bar').hidden = !chat.aiHandoverReason || isResolved;
+    document.getElementById('chat-needs-text').textContent = `Needs a person: ${chat.aiHandoverReason || ''}`;
     renderChatAiState(chat);
     document.getElementById('chat-resolve-btn').style.display = isResolved ? 'none' : '';
     document.getElementById('chat-reopen-btn').style.display = isResolved ? '' : 'none';
@@ -2301,7 +2306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     muteBtn.hidden = false;
     document.getElementById('chat-ai-mute-label').textContent = chat.aiMuted ? 'Resume AI in this chat' : 'Pause AI in this chat';
     const cooling = chat.aiCooldownUntil && new Date(chat.aiCooldownUntil) > new Date();
-    if (chat.aiHandoverReason) return setNote(`Needs a person: ${chat.aiHandoverReason}`, 'handover');
+    if (chat.aiHandoverReason) return; // said in the line under the header
     if (chat.aiMuted) return setNote('AI paused in this chat', 'muted');
     if (chat.aiPausedUntilPerson) return setNote('AI paused until your team replies', 'muted');
     if (cooling) return setNote(`AI paused until ${new Date(chat.aiCooldownUntil).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} after handing over`, 'muted');
@@ -2325,6 +2330,22 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       reportError(err);
     }
+  });
+
+  document.getElementById('chat-needs-done-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const chat = state.chats.find((c) => c.id === state.activeChatId);
+    if (!chat) return;
+    btn.disabled = true;
+    try {
+      await authFetch(`/api/chats/${encodeURIComponent(chat.id)}/needs-person-done`, { method: 'POST' });
+      chat.aiHandoverReason = null; // also right if another chat was opened meanwhile
+      await refreshActiveChatFromServer();
+      pollNeedsPerson(); // the count in the menu
+      showToast('Marked done', 'success');
+    } catch (err) {
+      reportError(err);
+    } finally { btn.disabled = false; }
   });
 
   async function refreshActiveChatFromServer() {
@@ -6247,7 +6268,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta changed the category from ${esc(t.previous_category)} to ${esc(t.category)}${t.category_changed_at ? ' (' + esc(when(t.category_changed_at)) + ')' : ''}.${cost}</p>`;
     }
     if (t.upcoming_category) {
-      return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta will change the category to ${esc(t.upcoming_category)}${t.upcoming_category_at ? ' on ' + esc(when(t.upcoming_category_at)) : ''}.</p>`;
+      return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta ${t.upcoming_category_at && new Date(t.upcoming_category_at) < new Date() ? 'planned to' : 'will'} change the category to ${esc(t.upcoming_category)}${t.upcoming_category_at ? ' on ' + esc(when(t.upcoming_category_at)) : ''}.</p>`;
     }
     return '';
   }
@@ -10686,7 +10707,9 @@ document.addEventListener('DOMContentLoaded', () => {
     appliedCoupon = null;
     currentPlansForModal = plans;
     document.getElementById('choose-plan-title').textContent = 'Choose a Plan';
-    document.getElementById('choose-plan-reason').textContent = '';
+    showPlanQuote(null);
+    planQuotes = authFetch('/api/billing/quotes').then((q) => q.quotes);
+    planQuotes.catch(() => {}); // shown when a plan is chosen
     const optionsEl = document.getElementById('choose-plan-options');
     const confirmBtn = document.getElementById('choose-plan-confirm-btn');
     const couponInput = document.getElementById('choose-plan-coupon-input');
@@ -10710,11 +10733,26 @@ document.addEventListener('DOMContentLoaded', () => {
         optionsEl.querySelectorAll('.plan-option').forEach(o => o.classList.remove('selected'));
         el.classList.add('selected');
         selectedPlanId = el.dataset.planId;
-        confirmBtn.disabled = false;
+        confirmBtn.disabled = true;
+        planQuotes.then((q) => { if (selectedPlanId === el.dataset.planId) showPlanQuote(q[selectedPlanId]); }, reportError);
         resetCouponUi(); // a coupon applied for a different plan shouldn't silently carry over
       });
     });
     document.getElementById('modal-choose-plan')?.classList.add('open');
+  }
+
+  // What the chosen plan costs this client now. The server works it out
+  // (planQuote.js) and charges the same.
+  let planQuotes = null;
+  let shownQuote = null;
+  function showPlanQuote(quote) {
+    shownQuote = quote;
+    const payable = Boolean(quote) && quote.kind !== 'blocked';
+    const btn = document.getElementById('choose-plan-confirm-btn');
+    document.getElementById('choose-plan-reason').textContent = quote?.message || '';
+    document.getElementById('choose-plan-coupon').hidden = quote?.kind === 'upgrade' || quote?.kind === 'blocked';
+    btn.disabled = !payable;
+    btn.textContent = payable ? `Pay ₹${quote.amountInr.toLocaleString('en-IN')}` : 'Pay';
   }
 
   // Coupon preview - validated server-side (POST /api/billing/coupon, the
@@ -10730,12 +10768,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const result = await authFetch('/api/billing/coupon', { method: 'POST', body: JSON.stringify({ plan: selectedPlanId, couponCode: code }) });
       appliedCoupon = result;
+      document.getElementById('choose-plan-confirm-btn').textContent = `Pay ₹${result.amountInr.toLocaleString('en-IN')}`;
       status.innerHTML = `<span class="text-success">Coupon applied: ₹${esc(result.amountInr.toLocaleString('en-IN'))} for this payment. Later months are ₹${esc(result.originalAmountInr.toLocaleString('en-IN'))}.${result.extraInstagramDays ? ` Instagram is free for ${esc(result.extraInstagramDays)} days.` : ''}</span>`;
       const priceEl = document.querySelector(`.plan-option[data-plan-id="${CSS.escape(selectedPlanId)}"] .plan-option-price`);
       const plan = currentPlansForModal.find(p => p.id === selectedPlanId);
       if (priceEl && plan) renderPlanPrice(priceEl, plan);
     } catch (err) {
       resetCouponUi();
+      showPlanQuote(shownQuote);
       status.innerHTML = `<span class="text-danger">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
     }
   });
@@ -10761,9 +10801,11 @@ document.addEventListener('DOMContentLoaded', () => {
         order_id: order.razorpayOrderId,
         amount: order.amount,
         currency: order.currency,
-        name: 'Wasi CRM',
-        description: `${selectedPlanId} plan subscription${order.couponApplied ? ` (coupon ${order.couponApplied})` : ''}`,
-        theme: { color: '#4AC959' },
+        name: 'Wasi',
+        image: 'https://wasi.sirahagents.com/img/wasi-mark-512.png',
+        description: `${selectedPlanId} plan${order.couponApplied ? ` (coupon ${order.couponApplied})` : ''}`,
+        prefill: { name: state.user.name, email: state.user.email, contact: state.user.contact_phone || undefined },
+        theme: { color: '#1D7F34' },
         handler: async (response) => {
           showToast('Payment received - confirming…');
           try {
@@ -10774,7 +10816,7 @@ document.addEventListener('DOMContentLoaded', () => {
               window.location.reload(); // unblocked: load the app properly
               return;
             }
-            if (!hasWhatsapp()) { window.location.reload(); return; } // the new plan may switch WhatsApp on
+            if (!hasWhatsapp() || !state.socialEnabled) { window.location.reload(); return; } // the payment may switch a channel on
             renderSubscriptionTab();
           } catch (err) {
             reportError(err);
@@ -12621,6 +12663,29 @@ document.addEventListener('DOMContentLoaded', () => {
     try { undeliveredCodes = await authFetch('/api/chats/undelivered-codes'); } catch { undeliveredCodes = []; }
   }
   const UNDELIVERED_SHOWN = 5;
+  // Meta changed a template's category in the last 7 days, or said it will
+  // (build-docs/features/template-category-change.md). Same rule as the admin
+  // tile (messageTemplatesRepo.countRecentCategoryChanges).
+  function templateCategoryNews() {
+    const since = (days) => Date.now() - days * 86400000;
+    return state.templates.filter((t) => !t.orphaned_at).map((t) => {
+      const upcoming = t.upcoming_category && t.upcoming_category !== t.category
+        && (!t.upcoming_category_at || new Date(t.upcoming_category_at).getTime() > since(2));
+      if (!upcoming && !(templateCategoryChanged(t) && new Date(t.category_changed_at).getTime() > since(7))) return null;
+      const to = upcoming ? t.upcoming_category : t.category;
+      const at = upcoming ? t.upcoming_category_at : t.category_changed_at;
+      const on = at ? ` on ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}` : '';
+      return `Meta ${upcoming ? 'is changing' : 'changed'} the template "${t.name}" to ${to}${on}.${to === 'Marketing' ? ' Each message may cost more.' : ''}`;
+    }).filter(Boolean);
+  }
+  function openChangedTemplates() {
+    templatesView.q = ''; templatesView.status = ''; templatesView.category = 'changed';
+    document.getElementById('template-search').value = '';
+    document.getElementById('template-status-filter').value = '';
+    document.getElementById('template-category-filter').value = 'changed';
+    switchView('template');
+    renderTemplates();
+  }
   let googleSheetsStopped = false;
   function renderHomeAttention(daily) {
     const host = document.getElementById('home-attention');
@@ -12647,6 +12712,9 @@ document.addEventListener('DOMContentLoaded', () => {
       more.textContent = `and ${ovPlural(moreCodes, 'more login code', 'more login codes')} not delivered in the last 24 hours`;
       list.append(more);
     }
+    const categoryNews = hasWhatsapp() && state.actorRole !== 'Agent' ? templateCategoryNews() : [];
+    if (categoryNews.length > 3) list.append(attentionItem('tag', `Meta changed or is changing the category of ${categoryNews.length} templates.${categoryNews.some((x) => x.includes('cost more')) ? ' Some may cost more.' : ''}`, 'See templates', openChangedTemplates, 'warning'));
+    else categoryNews.forEach((text) => list.append(attentionItem('tag', text, 'See template', openChangedTemplates, 'warning')));
     if (googleSheetsStopped) list.append(attentionItem('sheet', 'New rows are not reaching your Google sheet. Connect Google again to continue.', 'Open', () => switchView('integrations'), 'warning'));
     if (waiting || needsPerson) {
       const pair = document.createElement('div');
@@ -12770,7 +12838,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
     const sheets = loadGoogleSheets().then((s) => { googleSheetsStopped = Boolean(s?.connected && s.status !== 'active'); });
     renderHomeCosts();
-    await Promise.all([codes, sheets]);
+    await Promise.all([codes, sheets, reloadTemplatesWithState()]);
     renderHomeAttention(null);
     const daily = await renderOverview('home');
     if (daily) renderHomeAttention(daily);
@@ -13443,7 +13511,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Instagram off for this account (instagram-admin-switch.md): say so, say what
   // it does and costs, and give one way to get it.
-  const IG_PLAN = 'Growth + Instagram';
   async function renderIgLocked(inPlan) {
     const canPay = !inPlan && !IS_ANDROID_APP && state.actorType !== 'team_member';
     const el = (id) => document.getElementById(id);
@@ -13455,24 +13522,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el('ig-add-plan').hidden = !canPay;
     el('ig-locked-price').hidden = true;
     if (!canPay) return;
-    const plan = await authFetch('/api/billing/plans').then((plans) => plans.find((p) => p.id === IG_PLAN), () => null);
-    if (plan) {
-      el('ig-locked-price').textContent = `${IG_PLAN}: ₹${planTotal(plan).toLocaleString('en-IN')} a month, GST included`;
+    const quote = await authFetch('/api/billing/quotes').then((q) => q.quotes[q.add.instagram], () => null);
+    if (quote?.message) {
+      el('ig-locked-price').textContent = quote.message;
       el('ig-locked-price').hidden = false;
     }
   }
-  document.getElementById('ig-add-plan').addEventListener('click', () => openAddChannel('Instagram', IG_PLAN));
-  // Adding a channel: only the plan that adds it, never one that would drop
-  // the channel they already have (whatsapp-admin-switch.md).
-  async function openAddChannel(channel, planId) {
+  document.getElementById('ig-add-plan').addEventListener('click', () => openAddChannel('instagram'));
+  // Adding a channel: only the plan that adds it. The server picks the plan and
+  // the price (fair-plan-changes.md), so a channel they have is not paid twice.
+  async function openAddChannel(channel) {
     try {
-      const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
-      openChoosePlanModal(plans.filter((p) => p.id === planId), subscription?.plan);
-      const price = (id) => `₹${planTotal(plans.find((p) => p.id === id)).toLocaleString('en-IN')}`;
-      document.getElementById('choose-plan-title').textContent = `Add ${channel}`;
-      document.getElementById('choose-plan-reason').textContent = planId === IG_PLAN
-        ? `You keep ${channel === 'WhatsApp' ? 'Instagram' : 'WhatsApp'} and get ${channel} too: WhatsApp ${price('Growth')} + Instagram ${price('Instagram')} a month. Days left on a plan you already paid for are kept.`
-        : `${channel} is not on for your account. This plan adds it.`;
+      const [subscription, plans, { add }] = await Promise.all([
+        authFetch('/api/billing/subscription'), authFetch('/api/billing/plans'), authFetch('/api/billing/quotes')]);
+      openChoosePlanModal(plans.filter((p) => p.id === add[channel]), subscription?.plan);
+      document.getElementById('choose-plan-title').textContent = `Add ${channel === 'whatsapp' ? 'WhatsApp' : 'Instagram'}`;
       document.querySelector('#choose-plan-options .plan-option')?.click();
     } catch (err) { reportError(err); }
   }

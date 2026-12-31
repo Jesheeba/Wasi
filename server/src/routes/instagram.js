@@ -48,7 +48,7 @@ const router = Router();
 router.use(asyncHandler(async (req, res, next) => {
   if (await partnerPlan.instagramAllowed(req.clientId)) return next();
   if (req.method === 'GET' && req.path === '/status') {
-    return res.json({ enabled: false, inPlan: Boolean((await partnerPlan.activePlan(req.clientId))?.instagram) });
+    return res.json({ enabled: false, inPlan: await partnerPlan.channelPaid(req.clientId, 'instagram', await partnerPlan.activePlan(req.clientId)) });
   }
   return res.status(403).json({ error: 'Instagram is switched off for this account. Contact the Wasi team, or choose a plan with Instagram in Settings, Subscription.', code: 'social_not_enabled' });
 }));

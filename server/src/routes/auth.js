@@ -24,14 +24,20 @@ const router = Router();
 function partnerOrigin(plan) {
   try { return new URL(plan.partner_redirect_uris[0]).origin; } catch { return null; }
 }
+// Never sent to the browser: the password hash, and what admin noted about
+// this account's billing (admin-billing-spec.md).
+function forBrowser({ password_hash, payment_hold_until, billing_reminders, payment_last_step_day, payment_told_at, paid_confirmed_on, ...client }) {
+  return client;
+}
 async function withPlanFlags(client) {
   const [plan, renewal] = await Promise.all([partnerPlan.activePlan(client.id), renewalCheck.status(client.id)]);
+  const whatsappInPlan = await partnerPlan.channelPaid(client.id, 'whatsapp', plan);
   const apiOnly = Boolean(plan?.api_only);
   return {
-    ...client,
+    ...forBrowser(client),
     apiOnly,
     whatsapp: client.whatsapp_enabled, // false = Instagram only (whatsapp-admin-switch.md)
-    whatsappInPlan: Boolean(plan?.whatsapp), // switched off although paid for: do not offer to buy it again
+    whatsappInPlan, // switched off although paid for: do not offer to buy it again
     partnerName: apiOnly ? plan.partner_name : null,
     partnerUrl: apiOnly ? partnerOrigin(plan) : null,
     renewal,
@@ -77,8 +83,7 @@ router.post('/register', authLimiter, asyncHandler(async (req, res) => {
   });
 
   const signedToken = signClientToken(client);
-  const { password_hash: _omit, ...safeClient } = client;
-  res.status(201).json({ token: signedToken, client: safeClient });
+  res.status(201).json({ token: signedToken, client: forBrowser(client) });
 }));
 
 router.post('/login', authLimiter, asyncHandler(async (req, res) => {
@@ -94,8 +99,7 @@ router.post('/login', authLimiter, asyncHandler(async (req, res) => {
 
   await clientsRepo.touchLastLogin(pool, client.id);
   const token = signClientToken(client);
-  const { password_hash: _omit, ...safeClient } = client;
-  res.json({ token, client: await withPlanFlags(safeClient) });
+  res.json({ token, client: await withPlanFlags(client) });
 }));
 
 router.get('/me', sessionCheckLimiter, requireClientAuth, withTenantContext, asyncHandler(async (req, res) => {
@@ -227,7 +231,7 @@ router.post('/google', authLimiter, asyncHandler(async (req, res) => {
   await pool.query('update clients set google_sub = $2, email_verified = true where id = $1', [created.id, google.sub]);
   await markPartner(created.id, partner);
   await clientsRepo.touchLastLogin(pool, created.id);
-  res.status(201).json({ token: signClientToken(created), client: await clientsRepo.findById(pool, created.id), created: true });
+  res.status(201).json({ token: signClientToken(created), client: forBrowser(await clientsRepo.findById(pool, created.id)), created: true });
 }));
 
 module.exports = router;

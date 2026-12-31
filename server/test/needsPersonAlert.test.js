@@ -116,3 +116,40 @@ test('UI: pending at login only shows the badge; a new handover pops up and Open
   await page.waitForFunction(() => document.getElementById('nav-needs-person-chat').textContent.trim() === '1');
   await page.close();
 });
+
+test('Mark done: closes the tag and keeps the chat open, on a computer and a phone', async () => {
+  for (const [width, height] of [[1400, 1000], [390, 844]]) {
+    await pool.query('delete from chats where client_id = $1', [clientId]);
+    const id = await addChat(clientId, 'Claimed offer', 'New Year offer: claimed the free month of Instagram automation. Please call.');
+    const page = await browser.newPage({ viewport: { width, height } });
+    page.setDefaultTimeout(30000);
+    await page.goto(`${BASE}/app`);
+    await page.evaluate((t) => { localStorage.setItem('client_token', t); localStorage.setItem('actor_type', 'owner'); }, token);
+    await page.goto(`${BASE}/app#chat`);
+    await page.reload();
+    await page.locator('.chat-item', { hasText: 'Claimed offer' }).click();
+    const btn = page.locator('#chat-needs-done-btn');
+    await btn.waitFor({ state: 'visible' });
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/done-${width}.png` });
+    const box = await btn.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width && box.height >= (width < 900 ? 44 : 24), JSON.stringify(box));
+    await btn.click();
+    await btn.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.getElementById('nav-needs-person-chat').hidden && !document.querySelector('.is-needs-person'));
+    const row = (await pool.query('select status, ai_handover_reason, ai_handover_at from chats where id = $1', [id])).rows[0];
+    assert.deepEqual(row, { status: 'open', ai_handover_reason: null, ai_handover_at: null });
+    await page.close();
+  }
+});
+
+test('Mark done: another account cannot use it, and an "until my team replies" AI pause ends', async () => {
+  const post = (id) => realFetch(`${BASE}/api/chats/${id}/needs-person-done`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  const theirs = await addChat(otherClientId, 'Not yours', 'AI error');
+  assert.equal((await post(theirs)).status, 404);
+  assert.equal((await pool.query('select ai_handover_reason r from chats where id = $1', [theirs])).rows[0].r, 'AI error');
+
+  const mine = await addChat(clientId, 'Paused', 'AI error');
+  await pool.query("update chats set ai_cooldown_until = 'infinity' where id = $1", [mine]);
+  assert.equal((await post(mine)).status, 200);
+  assert.equal((await pool.query('select ai_cooldown_until c from chats where id = $1', [mine])).rows[0].c, null, 'the AI may answer again, as after Resolve');
+});

@@ -18,6 +18,8 @@ const { pool } = require('../src/db/pool');
 const { errorHandler } = require('../src/middleware/errorHandler');
 const { signClientToken } = require('../src/utils/auth');
 const featureGrants = require('../src/services/featureGrants');
+const renewalCheck = require('../src/services/renewalCheck');
+const planQuote = require('../src/services/planQuote');
 const { discountedPrice } = require('../src/services/coupons');
 
 const realFetch = global.fetch;
@@ -175,7 +177,8 @@ test('refusals: dates are India days, both included', async () => {
   const { preview } = require('../src/services/coupons');
   const plan = await one("select * from plans where id = 'Growth'");
   const c = await client();
-  const at = async (iso) => (await preview(c.id, plan, cp.code, new Date(iso))).refusal;
+  const quote = await planQuote.quote(c.id, plan);
+  const at = async (iso) => (await preview(c.id, plan, cp.code, quote, new Date(iso))).refusal;
   assert.equal(await at('2027-03-09T23:59:59+05:30'), 'This coupon has not started yet.');
   assert.equal(await at('2027-03-10T00:00:00+05:30'), undefined);
   assert.equal(await at('2027-03-12T23:59:59+05:30'), undefined);
@@ -278,6 +281,116 @@ test('max_uses: an open order holds a use for 30 minutes; money paid later is st
   assert.equal((await row(a)).status, 'payment_confirmed');
   const listed = (await adm('GET', '/coupons')).body.find((x) => x.code === cp.code);
   assert.deepEqual([listed.uses, listed.status, listed.revenue_inr, listed.discount_inr], [2, 'used_up', 3998, 2000]);
+});
+
+// Old orders paid later (the coupon is checked when an order is opened, and
+// again when it is paid). The money always counts, the discount only as often
+// as the coupon allows.
+const makeOld = (orderId) => pool.query("update invoices set created_at = now() - interval '31 minutes' where razorpay_order_id = $1", [orderId]);
+const oldOrder = async (c, plan, code) => {
+  const id = (await checkout(c, plan, code)).body.razorpayOrderId;
+  assert.ok(id);
+  await makeOld(id);
+  return id;
+};
+const overLimits = async (c) => (await pool.query("select target from audit_log where actor_id = $1 and action = 'coupon_over_limit'", [c.id])).rows;
+const daysOf = async (orderId) => (new Date((await subOf(orderId)).renews_at) - Date.now()) / 864e5;
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.02, `${what || 'days'}: ${a}, expected ${b}`);
+
+test('over the limit: once per account, two old orders paid: the second gives days for its money and no free extra', async () => {
+  const cp = await coupon({ offer_type: 'percent_off', offer_value: 50, extra_instagram_days: 10 });
+  const c = await client();
+  const [a, b] = [await oldOrder(c, 'Growth', cp.code), await oldOrder(c, 'Growth', cp.code)];
+  assert.notEqual(a, b);
+  await verify(c, a);
+  near(await daysOf(a), 30);
+  assert.deepEqual(await overLimits(c), []);
+  const extraEnds = (await one('select ends_at from feature_grants where client_id = $1', c.id)).ends_at;
+  await captured(b);
+  near(await daysOf(b), 30 + (30 * 1500) / 2999);
+  assert.equal((await pool.query('select 1 from feature_grants where client_id = $1', [c.id])).rowCount, 1, 'no second extra');
+  assert.deepEqual((await one('select ends_at from feature_grants where client_id = $1', c.id)).ends_at, extraEnds);
+  assert.equal((await invoiceOf(b)).status, 'paid');
+  await captured(b);
+  await verify(c, b);
+  const log = await overLimits(c);
+  assert.equal(log.length, 1, 'once, also when confirmed again');
+  assert.match(log[0].target, new RegExp(`${b}.*already used on this account`));
+});
+
+test('over the limit: more than 35 days ahead: a Rs 1 order gives one day, not a month', async () => {
+  const cp = await coupon({ offer_type: 'fixed_price', offer_value: 1, once_per_client: false });
+  const c = await client();
+  const ids = [];
+  for (let i = 0; i < 4; i += 1) ids.push(await oldOrder(c, 'Growth', cp.code));
+  for (const id of ids) await captured(id);
+  near(await daysOf(ids[1]), 60, 'the second is within the 35 days');
+  near(await daysOf(ids[2]), 61);
+  near(await daysOf(ids[3]), 62);
+  assert.equal((await overLimits(c)).length, 2);
+});
+
+test('over the limit: the last use paid by two accounts at the same moment: one full month, one in proportion', async () => {
+  const cp = await coupon({ max_uses: 1 });
+  const all = [await client(), await client()];
+  const ids = [await oldOrder(all[0], 'Growth', cp.code), await oldOrder(all[1], 'Growth', cp.code)];
+  await Promise.all(ids.map((id) => captured(id)));
+  const days = (await Promise.all(ids.map(daysOf))).sort((x, y) => x - y);
+  near(days[0], (30 * 1999) / 2999);
+  near(days[1], 30);
+  for (const c of all) assert.equal((await row(c)).status, 'payment_confirmed', 'the money is never refused');
+});
+
+test('within the limit: a coupon that ended or was switched off since still gives the full month and the extra', async () => {
+  const cp = await coupon({ extra_instagram_days: 10, max_uses: 1 });
+  const c = await client();
+  const id = await oldOrder(c, 'Growth', cp.code);
+  await pool.query("update coupons set enabled = false, starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' where id = $1", [cp.id]);
+  await captured(id);
+  near(await daysOf(id), 30);
+  assert.equal((await row(c)).instagram_enabled, true);
+  assert.deepEqual(await overLimits(c), []);
+});
+
+test('coupon tries are limited per account: check and checkout share 20 in 15 minutes, paying without a code is free', async () => {
+  const [c, other] = [await client(), await client()];
+  for (let i = 0; i < 10; i += 1) {
+    assert.equal((await call(c, '/coupon', { plan: 'Growth', couponCode: `NO${i}` })).status, 400);
+    assert.equal((await checkout(c, 'Growth', `NO${i}`)).status, 400);
+  }
+  for (const r of [await call(c, '/coupon', { plan: 'Growth', couponCode: 'NOPE' }), await checkout(c, 'Growth', 'NOPE')]) {
+    assert.deepEqual([r.status, r.body.error], [429, 'Too many coupon tries. Please wait 15 minutes, or continue without a coupon.']);
+  }
+  assert.equal((await checkout(c, 'Growth')).status, 200);
+  assert.equal((await call(other, '/coupon', { plan: 'Growth', couponCode: 'NOPE' })).status, 400, 'another account is not affected');
+});
+
+test('coupon check, checkout and quotes need only one database connection at a time', async () => {
+  const cp = await coupon();
+  const c = await client();
+  const held = [];
+  for (let i = 0; i < pool.options.max - 1; i += 1) held.push(await pool.connect());
+  try {
+    assert.equal((await call(c, '/coupon', { plan: 'Growth', couponCode: cp.code })).status, 200);
+    assert.equal((await checkout(c, 'Growth', cp.code)).status, 200);
+    assert.equal((await send(`${base}/api/billing/quotes`, 'GET', undefined, { Authorization: `Bearer ${c.token}` })).status, 200);
+  } finally {
+    held.forEach((db) => db.release());
+  }
+});
+
+test('the browser never gets what admin noted about billing: sign up, log in, me', async () => {
+  const email = `test-coupon-${STAMP}-browser@wasi.local`;
+  const signup = await send(`${base}/api/auth/register`, 'POST', { businessName: '__test_suite__coupon browser', email, password: 'long-password-1' });
+  clients.push(signup.body.client.id);
+  const login = await send(`${base}/api/auth/login`, 'POST', { email, password: 'long-password-1' });
+  const me = await send(`${base}/api/auth/me`, 'GET', undefined, { Authorization: `Bearer ${login.body.token}` });
+  for (const seen of [signup.body.client, login.body.client, me.body]) {
+    assert.equal(seen.email, email);
+    for (const key of ['password_hash', 'payment_hold_until', 'billing_reminders', 'payment_last_step_day', 'payment_told_at', 'paid_confirmed_on']) {
+      assert.equal(key in seen, false, key);
+    }
+  }
 });
 
 test('Razorpay refusing the order leaves nothing behind and frees the coupon use', async () => {
@@ -476,6 +589,8 @@ test('extra: leaving a plan with Instagram: the free days keep it on, then it go
   const cp = await coupon({ extra_instagram_days: 5 });
   const c = await client();
   await pay(c, 'Growth + Instagram');
+  // Such a change is only possible in the last 3 days (fair-plan-changes.md AC6).
+  await pool.query("update subscriptions set renews_at = now() + interval '2 days' where client_id = $1", [c.id]);
   await pay(c, 'Growth', cp.code);
   assert.deepEqual([(await row(c)).instagram_enabled, (await openGrant(c)).turned_on], [true, true]);
   await expire(c);
@@ -490,6 +605,116 @@ test('extra: a second coupon during the free days still ends, and never shortens
   await pay(c, 'Growth', short.code);
   const g = await openGrant(c);
   assert.deepEqual([g.turned_on, daysLeft(g.ends_at)], [true, 20]);
+});
+
+// ------------------------------------------------ one channel on its own, upgrades
+
+// WhatsApp on and billed outside Wasi: Instagram alone is an add-on.
+const offline = (fields = {}) => client({ status: 'active', fields: { whatsapp_enabled: true, instagram_enabled: false, ...fields } });
+
+test('add-on: a coupon works on its full month; check, order and invoice agree; no free extra is promised or given', async () => {
+  const cp = await coupon({ offer_type: 'percent_off', offer_value: 50, plans: ['Instagram'] });
+  const c = await offline();
+  assert.deepEqual((await call(c, '/coupon', { plan: 'Instagram', couponCode: cp.code })).body, { couponApplied: cp.code, amountInr: 472, originalAmountInr: 944 });
+  const id = await pay(c, 'Instagram', cp.code);
+  const inv = await invoiceOf(id);
+  assert.deepEqual([orders.at(-1).amount, inv.amount_inr, inv.gst_inr, inv.list_price_inr], [47200, 472, 72, 944]);
+  assert.equal((await subOf(id)).addon_channel, 'instagram');
+  const extra = await coupon({ extra_instagram_days: 5 });
+  const d = await offline({ whatsapp_enabled: false, instagram_enabled: true });
+  assert.equal('extraInstagramDays' in (await call(d, '/coupon', { plan: 'Growth', couponCode: extra.code })).body, false);
+  await pay(d, 'Growth', extra.code);
+  assert.equal((await one('select count(*)::int as n from feature_grants where client_id = $1', d.id)).n, 0);
+});
+
+test('add-on: paying it leaves the Unpaid follow-up of the rest, its suspension and the other channel alone', async () => {
+  const since = new Date(Date.now() - 2 * 864e5);
+  const c = await offline({ payment_status: 'unpaid', payment_marked_unpaid_at: since });
+  const id = (await checkout(c, 'Instagram')).body.razorpayOrderId;
+  await pool.query("update clients set status = 'suspended', auto_suspended_for_nonpayment = true, whatsapp_enabled = false where id = $1", [c.id]);
+  await captured(id);
+  const now = await row(c);
+  assert.deepEqual([now.instagram_enabled, now.whatsapp_enabled, now.status, now.payment_status, now.paid_confirmed_on], [true, false, 'suspended', 'unpaid', null]);
+  assert.deepEqual(now.payment_marked_unpaid_at, since);
+});
+
+test('add-on: starts now, not after what an offline payment covers; the plan does start after it', async () => {
+  const c = await offline();
+  await pool.query(
+    "insert into offline_payments (client_id, client_name, amount_inr, paid_on, method, covers_until) values ($1, 'x', 100, current_date, 'upi', current_date + 20)", [c.id]);
+  near(await daysOf(await pay(c, 'Instagram')), 30);
+  assert.ok(await renewalCheck.nextPeriodStart(c.id) - Date.now() > 19 * 864e5);
+  await pool.query('delete from offline_payments where client_id = $1', [c.id]);
+});
+
+test('add-on: free days ending do not switch off Instagram that is paid on its own', async () => {
+  const c = await offline();
+  await pay(c, 'Instagram');
+  await pool.query("insert into feature_grants (client_id, ends_at, turned_on) values ($1, now() - interval '1 hour', true)", [c.id]);
+  await featureGrants.endDue();
+  assert.equal((await row(c)).instagram_enabled, true);
+});
+
+test('add-on: paying for a plan never switches off a channel paid on its own', async () => {
+  const c = await offline({ whatsapp_enabled: false, instagram_enabled: true });
+  await pay(c, 'Growth'); // WhatsApp alone
+  await pay(c, 'Instagram'); // Instagram moves to paying here
+  assert.deepEqual([(await row(c)).whatsapp_enabled, (await row(c)).instagram_enabled], [true, true]);
+});
+
+test('add-on ordered, then the bigger plan paid first: its month starts after the plan, no days lost', async () => {
+  const c = await offline();
+  const alone = await oldOrder(c, 'Instagram');
+  await pay(c, 'Growth + Instagram');
+  await captured(alone);
+  near(await daysOf(alone), 60);
+});
+
+test('order reuse: a full month and an add-on for the same price are different orders', async () => {
+  const c = await offline();
+  const alone = (await checkout(c, 'Instagram')).body;
+  await pool.query('update clients set instagram_enabled = true where id = $1', [c.id]); // now it would be the plan
+  const plan = (await checkout(c, 'Instagram')).body;
+  assert.deepEqual([alone.amount, plan.amount], [94400, 94400]);
+  assert.notEqual(alone.razorpayOrderId, plan.razorpayOrderId);
+  assert.equal(plan.subscription.addon_channel, null);
+});
+
+test('upgrade: a coupon is refused in both places with the same words, and the order stores the part price as list price', async () => {
+  const cp = await coupon({ plans: ['Growth + Instagram'] });
+  const c = await client({ status: 'active', plan: 'Instagram', days: 9, fields: { instagram_enabled: true } });
+  for (const path of ['/coupon', '/checkout']) {
+    const r = await call(c, path, { plan: 'Growth + Instagram', couponCode: cp.code });
+    assert.deepEqual([r.status, r.body.error], [400, 'Coupons cannot be used here, because you pay only for what you add.'], path);
+  }
+  const r = await checkout(c, 'Growth + Instagram');
+  const inv = await invoiceOf(r.body.razorpayOrderId);
+  assert.deepEqual([inv.amount_inr, inv.list_price_inr, inv.gst_inr], [900, 900, 0]);
+});
+
+test('upgrade paid after its end date: the money becomes days', async () => {
+  const c = await client({ status: 'active', plan: 'Instagram', days: 9, fields: { instagram_enabled: true } });
+  const id = (await checkout(c, 'Growth + Instagram')).body.razorpayOrderId;
+  await pool.query("update subscriptions set renews_at = renews_at - interval '10 days' where client_id = $1", [c.id]);
+  await captured(id);
+  near(await daysOf(id), (30 * 900) / 3943);
+});
+
+test('race: an upgrade opened while another payment is being confirmed is priced on the plan after it', async () => {
+  const c = await client({ status: 'active', plan: 'Instagram', days: 9, fields: { instagram_enabled: true } });
+  const db = await pool.connect();
+  let waiting;
+  try {
+    await db.query('begin');
+    await db.query('select 1 from clients where id = $1 for no key update', [c.id]);
+    await db.query("update subscriptions set renews_at = renews_at + interval '6 days' where client_id = $1", [c.id]);
+    waiting = checkout(c, 'Growth + Instagram');
+    await new Promise((r) => setTimeout(r, 400));
+    await db.query('commit');
+  } finally {
+    db.release();
+  }
+  assert.ok([149900, 150000].includes((await waiting).body.amount), 'about 2,999 x 15/30');
 });
 
 // ------------------------------------------------------------------- admin

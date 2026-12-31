@@ -15,7 +15,7 @@ own, or together with Growth.
 - Growth and Zeedra are charged exactly as before (no GST line).
 - "Growth + Instagram" is a combined plan, not a second subscription: Wasi has
   one current plan per client, and an add-on row would replace Growth.
-- Upgrading: full new price, unused days carried over (existing renewal rule).
+- Upgrading: only the new part, for the days left (since 2026-12-31, `fair-plan-changes.md`).
 - AI replies on Instagram are not part of either plan (`AI_IG_LIVE_CLIENTS` unchanged).
 - Later the same day: Instagram is off unless paid for, and an admin can switch
   it on or off per account, so access no longer depends on the plan. See
@@ -52,8 +52,6 @@ own, or together with Growth.
 - Coupon: fixed total, invoice GST 0. `WASIMR10` works on these plans too (all plans).
 
 ## Known risks
-- Unused days carry over one for one, so days bought at ₹944 count as full days
-  after moving to Growth + Instagram.
 - No GST invoice document or GSTIN; amounts are recorded only.
 
 ## Acceptance criteria

@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261231e" />
+  <link rel="stylesheet" href="index.css?v=20261231h" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -638,6 +638,11 @@
                       <i data-lucide="panel-right"></i>
                     </button>
                   </div>
+                </div>
+
+                <div class="chat-needs-bar" id="chat-needs-bar" hidden>
+                  <span id="chat-needs-text"></span>
+                  <button type="button" class="btn-secondary btn-sm" id="chat-needs-done-btn">Mark done</button>
                 </div>
 
                 <div class="chat-messages" id="chat-messages-container"></div>
@@ -3705,9 +3710,9 @@
         <h3 class="modal-title" id="choose-plan-title">Choose a Plan</h3>
         <button class="close-modal-btn" data-close-modal="modal-choose-plan"><i data-lucide="x"></i></button>
       </div>
-      <p id="choose-plan-reason"></p>
+      <p id="choose-plan-reason" aria-live="polite"></p>
       <div id="choose-plan-options" class="settings-loading"><span class="skeleton settings-skeleton-line"></span></div>
-      <div class="form-group mt-4">
+      <div class="form-group mt-4" id="choose-plan-coupon">
         <label class="form-label">Coupon code (optional)</label>
         <div class="row-gap">
           <input type="text" id="choose-plan-coupon-input" class="form-input uppercase" placeholder="Enter coupon code" />
@@ -4467,7 +4472,7 @@
   <script src="/qrcode.js"></script>
   <script src="/ig-automations.js?v=20261230b"></script>
   <script src="/ig-comments.js?v=20261231a"></script>
-  <script src="app.js?v=20261231f"></script>
+  <script src="app.js?v=20261231i"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

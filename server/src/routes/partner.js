@@ -26,6 +26,7 @@ const plansRepo = require('../repositories/plansRepo');
 const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const { openCheckout, confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
 const coupons = require('../services/coupons');
+const planQuote = require('../services/planQuote');
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
@@ -266,7 +267,7 @@ publicRouter.post('/link/coupon', linkLimiter, asyncHandler(async (req, res) => 
   const refuse = (message) => res.status(400).json({ error: 'coupon_refused', message });
   if (badCouponInput(couponCode)) return refuse('Invalid coupon code.');
   if (!couponCode.trim()) return refuse('Enter a coupon code.');
-  const result = await coupons.preview(link.client_id, plan, couponCode);
+  const result = await coupons.preview(link.client_id, plan, couponCode, await planQuote.fullMonth(link.client_id, plan));
   if (result.refusal) return refuse(result.refusal);
   res.json(result);
 }));
@@ -279,7 +280,7 @@ publicRouter.post('/link/checkout', linkLimiter, asyncHandler(async (req, res) =
   const { couponCode } = req.body;
   const checkout = badCouponInput(couponCode)
     ? { refusal: 'Invalid coupon code.' }
-    : await openCheckout({ clientId: link.client_id, planRow: plan, couponCode, notes: { partner_link: link.id } });
+    : await openCheckout({ clientId: link.client_id, planRow: plan, couponCode, notes: { partner_link: link.id }, fullMonth: true });
   if (checkout.refusal) return res.status(400).json({ error: 'coupon_refused', message: checkout.refusal });
   if (checkout.busy) return res.status(409).json({ error: 'checkout_busy', message: 'This payment is already being opened. Try again in a few seconds.' });
   if (checkout.failed) {

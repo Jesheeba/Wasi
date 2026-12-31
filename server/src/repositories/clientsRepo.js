@@ -88,7 +88,9 @@ async function remove(db, id) {
 
 // Everything services/billingRules.js and reminderAudience.js decide on, for
 // each account that is on, on trial, or switched off for not paying. One query,
-// so the runner and the admin screens see the same facts.
+// so the runner and the admin screens see the same facts. Plan and online_until
+// are the account's plan: a channel paid on its own (addon_channel) is left out,
+// so a client billed offline who pays one channel here stays offline.
 async function listBilling(id = null) {
   const { rows } = await pool.query(
     `select c.*, c.last_reminder_sent_on::text as last_reminder_sent_on,
@@ -107,17 +109,18 @@ async function listBilling(id = null) {
        left join lateral (select display_phone_number from wabas where client_id = c.id order by created_at desc limit 1) w on true
        left join lateral (
          select x.plan, pl.api_only from subscriptions x join plans pl on pl.id = x.plan
-          where x.client_id = c.id and (x.status in ('active', 'trial') or (x.status = 'cancelled' and x.renews_at is not null))
+          where x.client_id = c.id and x.addon_channel is null and (x.status in ('active', 'trial') or (x.status = 'cancelled' and x.renews_at is not null))
           order by x.created_at desc limit 1) p on true
        left join lateral (
          select renews_at, renewal_checked from subscriptions
-          where client_id = c.id and status in ('active', 'cancelled') and renews_at is not null
-          order by renews_at desc limit 1) s on true
+          where client_id = c.id and status in ('active', 'cancelled') and renews_at is not null and addon_channel is null
+          order by date_trunc('milliseconds', renews_at) desc, created_at desc limit 1) s on true
        left join lateral (
          select max(covers_until) as covers_until, min(paid_on)::timestamp at time zone 'Asia/Kolkata' as first_paid
            from offline_payments where client_id = c.id and voided_at is null) o on true
        left join lateral (
-         select min(created_at) as first_paid,
+         select min(created_at) filter (where not exists (
+                  select 1 from subscriptions a where a.id = invoices.subscription_id and a.addon_channel is not null)) as first_paid,
                 (array_agg(refunded_inr order by created_at desc))[1] as refund_inr,
                 (array_agg(amount_inr order by created_at desc))[1] as refund_of_inr
            from invoices where client_id = c.id and status in ('paid', 'refunded')) i on true
