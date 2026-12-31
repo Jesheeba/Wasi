@@ -1313,6 +1313,6 @@ Status: PENDING. Replaces step 1 of 110 (the plants are gone).
 6. Invite a team member and open the invite link.
 
 ## 118. Mark done on a WhatsApp chat (after deploy, no migration)
-Status: PENDING.
+Status: PASSED 2026-12-31 (owner: "they are worked").
 1. Open a chat with the "Needs a person" tag you have already handled. Press Mark done.
 2. The tag goes, the number on the Chat menu drops by one, the chat stays open.
