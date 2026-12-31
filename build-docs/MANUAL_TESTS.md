@@ -7,11 +7,12 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 
 ## 115. Send from WhatsApp, phone replies (after deploy)
 Status: PENDING. Account: Sirah Digital, riyaz.livechat@gmail.com, +91 97899 61631. Send only to 9092766740.
-1. Server: `PHONE_CHAT_CLIENT_IDS=6ce697ed-ec63-48cf-9618-59f2a38f0593`. Meta App Dashboard > WhatsApp > Configuration: subscribe `smb_message_echoes` (not `history`).
+1. DONE 2026-12-31: deployed, `PHONE_CHAT_CLIENT_IDS=*`, `smb_message_echoes` subscribed.
 2. From the WhatsApp Business app on that phone, write to 9092766740. It appears in the Wasi chat as "Sent from phone".
 3. Log in to web.whatsapp.com with that number (once). In Wasi open a chat older than 24 hours, type a message, press Send from WhatsApp, press send there. It appears in Wasi.
 4. Answer from 9092766740: the line says "You can reply freely for 24h" and Wasi sends a normal message.
-5. Another account shows no button.
+5. A number that is not on the WhatsApp Business app (demo account) shows no button.
+6. Set an away message in the WhatsApp Business app, then write from 9092766740: check whether it appears as "Sent from phone" (it would quiet the AI)./
 
 ## 112. WhatsApp switch per account (migration 175 first, then deploy)
 Status: PENDING.
