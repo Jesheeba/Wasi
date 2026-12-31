@@ -446,6 +446,42 @@ test('Short form: choices, their own answers, a file for one of them; Undo; kind
   assert.deepEqual(again.problems, []);
 });
 
+test('Only after they follow you: switched on, warned, saved between the first message and the file, tested', async () => {
+  await openTab();
+  await btn('Pick a post').click();
+  await page.locator('.iga-post-any').click();
+  await page.locator('[data-f="words:0"]').fill('price');
+  await page.locator('.iga-kind', { hasText: 'A message' }).click();
+  await page.locator('#ig-automations').getByLabel('Message', { exact: true }).fill('Rs 38 a piece');
+  await page.getByText('Then invite them to follow you').click();
+  await page.getByText('Only after they follow you').click();
+  assert.equal(await page.getByText('Then invite them to follow you').count(), 0, 'who gets it follows already');
+  await page.getByText("This is against Instagram's rules.").waitFor();
+  await page.getByLabel('Ask them to follow').fill('Follow us please');
+  await page.getByLabel('If they tap it but do not follow').fill('You are not following yet');
+  assert.match(await page.locator('.iga-side [data-part="phone"]').innerText(), /Follow us please[\s\S]*instagram\.com[\s\S]*I've followed[\s\S]*Rs 38 a piece/);
+  await saved();
+  await shot('follow-first-1440-light');
+  const id = await page.evaluate(async () => (await (await fetch('/api/instagram/automations', { headers: { Authorization: `Bearer ${localStorage.getItem('client_token')}` } })).json()).automations.find((a) => a.starts.some((s) => s.words.includes('price')) && a.status === 'draft').id);
+  const v = await get(id);
+  assert.deepEqual(v.doc.steps.map((s) => s.type), ['send_text', 'send_interactive_buttons', 'send_text']);
+  assert.equal(v.doc.steps[1].config.must_follow, true);
+  assert.deepEqual(v.doc.edges.map((e) => e.type), ['always', 'button_id']);
+  assert.deepEqual(v.problems, []);
+  assert.ok(v.advice.some((a) => a.code === 'follow_first'));
+  await btn('Test').first().click();
+  const type = async (t) => { await dialog().locator('#iga-sim-in').fill(t); await page.keyboard.press('Enter'); };
+  await type('price'); await type('yes');
+  await dialog().getByRole('button', { name: 'Not yet' }).click();
+  await dialog().getByRole('button', { name: "I've followed" }).click();
+  await dialog().getByRole('button', { name: 'Not yet' }).click();
+  await dialog().getByText('You are not following yet').waitFor();
+  assert.equal(await dialog().getByText('Rs 38 a piece').count(), 0);
+  await dialog().getByRole('button', { name: "I've followed" }).click();
+  await dialog().getByRole('button', { name: 'They follow me' }).click();
+  await dialog().getByText('Rs 38 a piece').waitFor();
+});
+
 test('Checks: Go live lists what is missing, Fix goes to the field, the fault leaves when it is fixed', async () => {
   await openTab();
   await btn('Pick a post').click();

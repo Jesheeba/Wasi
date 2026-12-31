@@ -113,7 +113,8 @@ const NO_WORDS = new Set(['no', 'no thanks', 'no thank you', 'nope', 'not intere
 const saysNo = (text) => NO_WORDS.has(normalize(text));
 // A text step waits only after a first message, where any message means "go on". A first message
 // with choices is the same, unless "no" is one of them. To a question "no" is an answer.
-const refuses = (text, step, first) => saysNo(text) && Boolean(step) && (step.type === 'send_text' || Boolean(first && step.type !== 'capture_reply' && !namesButton(step, text)));
+// "No" to "follow us first" is a no at any time.
+const refuses = (text, step, first) => saysNo(text) && Boolean(step) && (step.type === 'send_text' || step.config?.must_follow === true || Boolean(first && step.type !== 'capture_reply' && !namesButton(step, text)));
 
 // --- Answers to a step ---
 

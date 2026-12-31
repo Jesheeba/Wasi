@@ -982,3 +982,8 @@ further since the account was confirmed working.
 - Found: WASIMR10 is Rs 1 on every plan, no end, no limit.
 - Proposed: Unpaid stays manual; coupons can include only plans and the
   Instagram/WhatsApp switches. Open questions are in the two feature docs.
+
+## 2026-12-31 - Instagram "only after they follow you" is each client's choice (owner)
+- Reverses the removal of 2026-12-25. Owner was told Meta's spam policy forbids it and that accounts can be limited or blocked.
+- Off by default, warning at the switch and in the Go live checks. Do not switch it on for a client or put it in a ready-made automation.
+- When Instagram does not say whether they follow, the person gets the content.

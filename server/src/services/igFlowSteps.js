@@ -83,6 +83,13 @@ const gaveWhatsappNumber = async (db, clientId, conversation) => (await db.query
 )).rowCount > 0;
 
 const DEFAULT_RETRY = "That doesn't look like a WhatsApp number. Please send it with your country code, for example +91 98765 43210.";
+// "Must follow first" (build-docs/features/instagram-follow-first.md): a one-button step with
+// must_follow. Only a clear "no" from Instagram holds a person back.
+const mustFollow = (node) => node?.type === 'send_interactive_buttons' && node.config?.must_follow === true;
+const letsThrough = async (chat) => (await instagram.isFollower(chat.account, chat.conversation.ig_user_id)) !== false;
+const NOT_FOLLOWING = 'It looks like you do not follow us yet. Please follow, then tap the button below.';
+const withProfile = (chat, text) => `${text}\n\nhttps://www.instagram.com/${chat.account.username}/`;
+
 async function askNumberAgain(chat, node, own = node.config?.retry_body) {
   await send(chat, { channel: 'dm', body: String(own || '').trim() || DEFAULT_RETRY });
 }
@@ -94,6 +101,7 @@ async function askAgain(db, clientId, person, chat, node) {
   const c = node.config || {};
   if (node.type === 'ask_whatsapp_number') return askNumberAgain(chat, node, textFor(chat, contact, c.retry_body));
   const own = String(c.retry_body || '').trim();
+  if (mustFollow(node)) return send(chat, choices(withProfile(chat, textFor(chat, contact, own || NOT_FOLLOWING)), shown(chat, contact, c.buttons)));
   if (node.type === 'send_interactive_buttons') return send(chat, choices(textFor(chat, contact, own || 'Please choose one of these:'), shown(chat, contact, c.buttons)));
   return send(chat, { channel: 'dm', body: textFor(chat, contact, own || c.body) });
 }
@@ -255,7 +263,9 @@ async function executeNode(db, clientId, contact, chat, node) {
   }
   if (node.type === 'send_interactive_buttons') {
     if (chat.startEvent && !chat.isNew) throw textOnlyFirst('Buttons');
-    const msg = choices(body(c.body), shown(chat, filled, c.buttons));
+    // On a comment Instagram does not say yet who follows: everyone is asked, and checked when they answer.
+    if (mustFollow(node) && !chat.startEvent && await letsThrough(chat)) return { skipped: 'Not asked to follow: they already do, or Instagram did not say.', goOn: true };
+    const msg = choices(mustFollow(node) ? withProfile(chat, body(c.body)) : body(c.body), shown(chat, filled, c.buttons));
     const event = takeStartEvent(chat);
     if (event) return firstToCommenter(chat, filled, msg.body, event);
     await send(chat, msg);
@@ -294,5 +304,5 @@ async function executeNode(db, clientId, contact, chat, node) {
 module.exports = {
   executeNode, igContact, igChat, contactFor, NO_CONTACT,
   parseWhatsappNumber, captureWhatsappNumber, askNumberAgain, DEFAULT_RETRY, alreadyAskedAgain,
-  gaveWhatsappNumber, askAgain, handToTeam, shownButtons,
+  gaveWhatsappNumber, mustFollow, letsThrough, askAgain, handToTeam, shownButtons,
 };

@@ -149,6 +149,8 @@ function numberProblem(err) {
 // Several short messages in a row are one answer: an answer an Instagram automation did not
 // understand is dealt with only after this much silence (flowRunner).
 const SETTLE_MS = 4000;
+// "Must follow first": how often a person who still does not follow is asked again.
+const FOLLOW_ASKS = 3;
 
 // A run of steps that never waits (sends, actions, conditions) is capped, so
 // a condition that loops back to itself can't spin forever. Far above any
@@ -606,6 +608,9 @@ function timeoutAt(node, edges) {
   return edges.some((e) => e.condition_type === 'timeout') && Number.isFinite(minutes) ? new Date(Date.now() + minutes * 60_000).toISOString() : null;
 }
 
+// The one way on from a "must follow first" step.
+const followedEdge = (node, edges) => edges.find((e) => e.condition_type === 'button_id' && e.condition_value === node.config?.buttons?.[0]?.id);
+
 const INTERRUPTED = 'Wasi restarted while this step was being sent. It may have gone out, so it was not sent again.';
 
 async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbackNodeId) {
@@ -784,10 +789,16 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
     });
     state.held = false;
     if (!REPEATABLE_TYPES.has(node.type) && node.type !== 'notify_team') {
-      state.reached = true;
+      if (!result?.goOn) state.reached = true;
       if (!result?.skipped) await settleLeft(db, clientId, chat);
     }
     lastRealNodeId = node.id;
+    if (result?.goOn) { // "must follow first", and they do: as if they had tapped the button
+      const next = followedEdge(node, await flowEdgesRepo.listForNode(db, clientId, node.id));
+      if (!next) return { nodeId: node.id, status: 'completed' };
+      node = await flowNodesRepo.findById(db, clientId, next.to_node_id);
+      continue;
+    }
     // Instagram comment start (mc-6): the first message went as the comment's
     // private reply; nothing more may be sent until the person DMs back, so
     // the run rests here and their DM continues it (continueActiveFlow).
@@ -1002,8 +1013,8 @@ async function endAtRemovedStep(db, clientId, contact, chat, node, tellTeam = nu
   return { nodeId: node.id, status: 'cancelled' };
 }
 
-const waitAgain = (node, edges) => ({
-  nodeId: node.id, status: 'active', waitingSince: new Date().toISOString(), dueAt: timeoutAt(node, edges), context: { asked: true },
+const waitAgain = (node, edges, asks) => ({
+  nodeId: node.id, status: 'active', waitingSince: new Date().toISOString(), dueAt: timeoutAt(node, edges), context: { asked: true, ...(asks && { asks }) },
 });
 
 // Published Instagram automations: an answer the waiting step could not use, once the person
@@ -1017,7 +1028,17 @@ async function notUnderstood(db, clientId, contact, chat, flowState, node, edges
     await steps.handToTeam(chat.conversation.id, why);
     return { nodeId: node.id, status: 'cancelled' };
   };
-  if (flowState.context.asked) {
+  const gate = steps.mustFollow(node);
+  const asks = flowState.context.asks || 0;
+  if (gate && await steps.letsThrough(chat)) { // Instagram can take a moment to notice a new follow
+    const next = followedEdge(node, edges);
+    if (!next) return { nodeId: node.id, status: 'completed' };
+    chat.isNew = true;
+    await event('button_clicked', { edgeId: next.id, conditionType: next.condition_type, conditionValue: next.condition_value, follows: true });
+    return runToRest(db, clientId, contact, chat, flowId, next.to_node_id, node.id, { id, version });
+  }
+  if (gate && asks >= FOLLOW_ASKS) return toTeam('Asked for this several times, but Instagram says they do not follow you');
+  if (!gate && flowState.context.asked) {
     // "No number" has its own branch (LEGAL_EDGE_TYPES_BY_NODE_TYPE).
     const noNumber = node.type === 'ask_whatsapp_number' && edges.find((e) => e.condition_type === 'timeout');
     if (!noNumber) return toTeam('Their answer did not fit the question, also after asking again');
@@ -1032,7 +1053,7 @@ async function notUnderstood(db, clientId, contact, chat, flowState, node, edges
     await steps.askAgain(db, clientId, contact, chat, node);
   } catch (err) {
     // Tried again when there is room; the right answer in the meantime still counts.
-    if (err.code === 'ig_limit') return { nodeId: node.id, status: 'active', waitingSince: flowState.waiting_since, dueAt: new Date(Date.now() + HOLD_MS).toISOString(), context: { confused: true } };
+    if (err.code === 'ig_limit') return { nodeId: node.id, status: 'active', waitingSince: flowState.waiting_since, dueAt: new Date(Date.now() + HOLD_MS).toISOString(), context: { confused: true, ...(asks && { asked: true, asks }) } };
     if (err.code === 'ig_opted_out') {
       await contactFlowStateRepo.endActive(db, clientId, subjectOf(contact, chat), 'opted_out');
       return { nodeId: node.id, status: 'cancelled' };
@@ -1040,7 +1061,7 @@ async function notUnderstood(db, clientId, contact, chat, flowState, node, edges
     return toTeam(`Could not ask again: ${err.message}`);
   }
   await event('message_sent', { askedAgain: true });
-  return waitAgain(node, edges);
+  return waitAgain(node, edges, gate ? asks + 1 : 0);
 }
 
 // mc-7a: the AI step's model call, then the branch it chose. No branch for the
@@ -1222,6 +1243,16 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
   // single 'always' edge is always the target. Handled before
   // resolveInboundEdge entirely so a captured value that happens to look
   // like some OTHER node's keyword/button id is never misrouted.
+  if (isInstagram(chat) && require('./igFlowSteps').mustFollow(currentNode)) {
+    // Whatever they answer, Instagram is asked. Only another automation's word comes first.
+    const step = { ...currentNode, config: { ...currentNode.config, buttons: await require('./igFlowSteps').shownButtons(db, clientId, contact, chat, currentNode.config.buttons) } };
+    const said = igButtonEvent(step, inboundEvent, chat).kind === 'button_click';
+    if (!said && await chat.answeredElsewhere?.(flowState.flow_id)) return unmatched();
+    const next = followedEdge(currentNode, edges);
+    if (!next || !(await require('./igFlowSteps').letsThrough(chat))) return (await confused()) && { handled: true, how: 'flow_follow_first' };
+    if (!(await goOn(next, 'button_clicked', { follows: true }))) return busy();
+    return { handled: true, how: 'flow_continued' };
+  }
   if (currentNode?.type === 'capture_reply') {
     const alwaysEdge = edges.find((e) => e.condition_type === 'always');
     // A photo, voice note or sticker is no answer to a question.

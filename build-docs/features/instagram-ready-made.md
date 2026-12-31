@@ -4,6 +4,8 @@
 Grow the page without breaking Meta's rules, win back people who took the file and went quiet, and let any client start an automation without building a flow by hand.
 
 ## Decision: "must follow first" removed
+> Offered again as each client's own choice since 2026-12-31: `instagram-follow-first.md`.
+
 Meta's spam policy forbids "requiring users to engage (in the form of likes, shares, follows...) to gain access to specific, exclusive content" (read 2026-12-24). The follow requirement shipped in `instagram-file-gates.md` was never switched on by a client and is replaced by an invitation sent after the file. `ig_rules.require_follow` and `follow_text` are unused; drop them in a later migration. `IG_FOLLOW_CHECK_CLIENT_IDS` is no longer read.
 
 ## How it works

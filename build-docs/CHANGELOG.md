@@ -1,3 +1,6 @@
+## feat(instagram-follow-first): only after they follow you (2026-12-31)
+- A client can switch on "Only after they follow you" for a file or a message in an Instagram automation. Wasi checks with Instagram, asks people who do not follow, and sends once they do. Off by default, with a warning that it is against Instagram's rules. No migration.
+
 ## fix(google-login): Google accepts the login button again (2026-12-31)
 - Our server hid the site address from other sites, so Google refused the button on login and signup. It now sends the address only, never the page or a token. The Google Cloud setting was right all along. No migration.
 

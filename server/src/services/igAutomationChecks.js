@@ -33,12 +33,15 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const buttonsOf = (step) => (step.type === 'send_interactive_buttons' && Array.isArray(step.config.buttons) ? step.config.buttons.filter(Boolean) : []);
 const fold = (v) => str(v).normalize('NFC').toLowerCase();
 const isInvite = (step) => step.type === 'send_text' && step.config.skip_followers === true;
+const isGate = (step) => step.type === 'send_interactive_buttons' && step.config.must_follow === true;
+const PROFILE_LINK = `\n\nhttps://www.instagram.com/${'x'.repeat(NAME_BYTES)}/`; // igFlowSteps adds it to the follow step
 const timeoutMinutes = (step) => (Number(step.config.timeout_minutes) > 0 ? Number(step.config.timeout_minutes) : 0);
 
 // The text as igFlowSteps sends it, the choices written out under it: the longer of "we know
 // their name" and "we know nothing", where every {{variable|fallback}} becomes its fallback.
 function sentBytes(step, text) {
   const names = buttonsOf(step).map((b) => str(b.title));
+  if (isGate(step)) text += PROFILE_LINK;
   const full = names.length ? `${text}\n\n${names.join(' / ')}` : text;
   return Math.max(...[{ customer_name: 'x'.repeat(NAME_BYTES) }, {}].map((vars) => Buffer.byteLength(renderVariables(full, vars), 'utf8')));
 }
@@ -93,6 +96,7 @@ function stepProblems(step, out, files, add) {
   }
   if (step.type === 'send_interactive_buttons') {
     const buttons = buttonsOf(step);
+    if (isGate(step) && buttons.length > 1) bad('too_many_buttons', 'The follow step has one button only.');
     if (!buttons.length) bad('no_buttons', 'Add at least one button.');
     if (buttons.length > instagram.QUICK_REPLY.max) bad('too_many_buttons', `Instagram allows ${instagram.QUICK_REPLY.max} buttons.`);
     const seen = new Set();
@@ -226,7 +230,7 @@ function waitProblems({ steps, outOf, flowOf }, own, firstWaits, entry, add) {
     });
     return leads && add(leads.id, code, `${there} (in "${flowOf.get(id).name}")`);
   };
-  const question = (s) => QUESTIONS.has(s.type);
+  const question = (s) => QUESTIONS.has(s.type) && !isGate(s); // who already follows does not wait there
   const { loops } = look(question);
   for (const id of loops) found(id, 'loop', 'This goes round and round without waiting for an answer.', 'From here it goes round and round without waiting for an answer.');
   if (loops.size) return;
@@ -343,6 +347,7 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
       for (const id of after) for (const e of outOf(id)) after.add(e.to);
       if (s.id === doc.entry || [...after].some((id) => byId.get(id).type === 'send_media')) advise(s.id, 'invite_first', 'Give them what they asked for first, then invite them to follow.');
     }
+    for (const s of steps.filter(isGate)) advise(s.id, 'follow_first', 'Instagram\'s rules do not allow "follow us to get this". Instagram can limit or block an account that does it. You can invite them to follow after they got it instead.');
     for (const s of steps) {
       const stop = buttonsOf(s).map((b) => str(b.title)).find(alwaysStops);
       if (stop) advise(s.id, 'button_stops', `Whoever chooses "${stop}" gets no more automatic messages from you. Give that choice another name if you do not mean that.`);

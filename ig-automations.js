@@ -56,6 +56,10 @@ const outOf = (doc, id) => doc.edges.filter((e) => e.from === id);
 const goesTo = (doc, id, type) => stepOf(doc, outOf(doc, id).find((e) => e.type === type)?.to);
 const buttonsOf = (s) => (Array.isArray(s?.config.buttons) ? s.config.buttons : []);
 const isInvite = (s) => s?.type === 'send_text' && s.config.skip_followers === true;
+// "Only after they follow you": one button, and Instagram is asked who follows.
+const isGate = (s) => s?.type === 'send_interactive_buttons' && s.config.must_follow === true;
+const NOT_YET = 'It looks like you do not follow us yet. Please follow, then tap the button below.';
+const newGate = () => newStep('send_interactive_buttons', { body: 'Almost there! Follow us first, then tap the button below.', retry_body: NOT_YET, buttons: [{ ...newButton(), title: "I've followed" }], must_follow: true });
 const isText = (s) => s?.type === 'send_text' && !isInvite(s);
 const isAnswer = (s) => isText(s) || (s?.type === 'send_media' && !s.config.media_url);
 const textKey = (s) => (s.type === 'send_media' ? 'caption' : 'body');
@@ -102,10 +106,11 @@ function quickOf(doc) {
   const q = { kind: 'none', f };
   for (let at = f; ;) {
     const out = outOf(doc, at.id);
-    if (!out.length) return left.size ? null : q;
+    if (!out.length) return left.size || (q.gate && !q.main) ? null : q;
     const s = stepOf(doc, out[0].to);
-    if (out.length > 1 || out[0].type !== 'always' || !s || !left.delete(s.id)) return null;
-    if (isAnswer(s) && !q.main && !q.follow) { q.main = s; q.kind = s.type === 'send_media' ? 'file' : 'message'; } else if (s.type === 'ask_whatsapp_number' && q.main && !q.ask && !q.follow) q.ask = s;
+    if (out.length > 1 || out[0].type !== (isGate(at) ? 'button_id' : 'always') || !s || !left.delete(s.id)) return null;
+    if (isGate(s) && !q.main && !q.gate) q.gate = s;
+    else if (isAnswer(s) && !q.main && !q.follow) { q.main = s; q.kind = s.type === 'send_media' ? 'file' : 'message'; } else if (s.type === 'ask_whatsapp_number' && q.main && !q.ask && !q.follow) q.ask = s;
     else if (isInvite(s) && q.main && !q.follow) q.follow = s;
     else if (s.type === 'end') q.end = s;
     else return null;
@@ -114,10 +119,10 @@ function quickOf(doc) {
 }
 // Writes what quickOf() read back as a chain. A question needs a step after it.
 function writeChain(doc, q) {
-  const chain = [q.f, q.main, q.ask, q.follow].filter(Boolean);
+  const chain = [q.f, q.main && q.gate, q.main, q.ask, q.follow].filter(Boolean);
   if (q.ask && !q.follow) chain.push(q.end || newStep('end'));
   doc.steps = chain;
-  doc.edges = chain.slice(1).map((s, i) => ({ from: chain[i].id, to: s.id, type: 'always' }));
+  doc.edges = chain.slice(1).map((s, i) => ({ from: chain[i].id, to: s.id, ...(isGate(chain[i]) ? { type: 'button_id', value: chain[i].config.buttons[0].id } : { type: 'always' }) }));
   doc.entry = q.f.id;
 }
 function writeChoices(doc, f, answers) {
@@ -398,6 +403,7 @@ function whereOf(p) {
   if (!s) return p.start === undefined ? 'The automation' : 'Start';
   if (s.id === doc.entry) return 'First message';
   if (isInvite(s)) return 'Invitation';
+  if (isGate(s)) return 'Follow step';
   const into = doc.edges.find((e) => e.to === s.id);
   const b = into && buttonsOf(stepOf(doc, into.from)).find((x) => x.id === into.value);
   return b?.title ? `${STEP_NAMES[s.type] || 'Step'}, after "${b.title}"` : STEP_NAMES[s.type] || 'Step';
@@ -437,7 +443,7 @@ function errorOf(key) {
 // ------------------------------------------------------------------ the short form
 const idOf = (key) => `iga-f-${key.replace(/[^\w-]/g, '-')}`;
 function countOf(s) {
-  const text = s.config[textKey(s)] || '';
+  const text = (s.config[textKey(s)] || '') + (isGate(s) ? `\n\nhttps://www.instagram.com/${'x'.repeat(30)}/` : '');
   const names = s.type === 'send_interactive_buttons' ? `\n\n${buttonsOf(s).map((b) => b.title).join(' / ')}` : '';
   return bytes(fill(text, text.includes('{{customer_name') ? 'x'.repeat(30) : '') + names); // a name has up to 30 letters
 }
@@ -540,6 +546,10 @@ const publicHtml = () => commentStarts().map(([{ publicReply: t }, n]) => {
     <div class="iga-under"><span class="form-hint">Wasi takes turns with these. It posts one only after the private message is delivered.</span>${t.texts.length < 10 && !readOnly() ? `<button type="button" class="iga-link" data-act="addpub" data-i="${n}">Add another version<span class="sr-only">${on}</span></button>` : ''}</div>` : ''}`;
 }).join('');
 const WAIT = (comment) => `<div class="iga-band"><span><b>Wasi waits for their answer</b>${comment ? 'Instagram allows one message per comment. When they answer, you can chat for 24 hours.' : 'You can send more for 24 hours after each answer.'}</span></div>`;
+const gateHtml = (s) => `${textField(s, 'Ask them to follow', { area: true, hint: 'Wasi adds the link to your profile. People who already follow you do not get this.' })}
+  ${field({ key: `btn:${s.id}:${s.config.buttons[0].id}`, label: 'Button, up to 20 letters', value: s.config.buttons[0].title, max: 20 })}
+  ${field({ key: `retry:${s.id}`, label: 'If they tap it but do not follow', value: shownText(s.config.retry_body), area: true, max: 250 })}
+  <div class="iga-note iga-note-warn">${ic('warn')}<div class="iga-grow"><b>This is against Instagram's rules.</b> Instagram does not allow "follow us to get this" and can limit or block your account. The safer way is to send it first and then invite them to follow.</div></div>`;
 function nextHtml(q, comment) {
   const { doc } = d;
   if (!q) {
@@ -561,8 +571,9 @@ function nextHtml(q, comment) {
     ${q.kind === 'message' ? textField(q.main, 'Message', { area: true, ph: 'Here are our prices: ...' }) : ''}
     ${q.kind === 'none' ? `<p class="text-muted">Nothing more is sent.${comment ? ' That is fine if your first message says it all.' : ''}</p>` : ''}
     ${q.kind === 'choices' ? q.answers.map(answer).join('') : ''}
-    ${q.main ? `${toggle('ask', q.ask, 'Then ask for their WhatsApp number')}${q.ask ? textField(q.ask, 'Question') : ''}
-      ${toggle('follow', q.follow, 'Then invite them to follow you')}${q.follow ? textField(q.follow, 'Invitation', { hint: 'People who already follow you do not get this.' }) : ''}` : ''}
+    ${q.main ? `${toggle('gate', q.gate, 'Only after they follow you')}${q.gate ? gateHtml(q.gate) : ''}
+      ${toggle('ask', q.ask, 'Then ask for their WhatsApp number')}${q.ask ? textField(q.ask, 'Question') : ''}
+      ${q.gate ? '' : toggle('follow', q.follow, 'Then invite them to follow you')}${q.follow ? textField(q.follow, 'Invitation', { hint: 'People who already follow you do not get this.' }) : ''}` : ''}
     ${q.kind !== 'none' && !readOnly() ? `<div class="iga-links">${q.kind === 'choices' && q.answers.length < MAX_BUTTONS ? '<button type="button" class="iga-link" data-act="addchoice">Add a choice</button>' : ''}<button type="button" class="iga-link" data-act="kind" data-v="none">Send nothing more</button></div>` : ''}</section>`;
 }
 const HEADINGS = { live: 'When someone comments on your live', comment: 'When someone comments', dm: 'When someone sends you a word', story: 'When someone replies to your story', story_mention: 'When someone mentions you', link: 'When someone opens your link', ad: 'When someone comes from your ad' };
@@ -699,7 +710,7 @@ const openingHtml = () => (d.error ? `<div class="iga-page"><div class="empty-st
 // ------------------------------------------------------------------ the phone
 const EXAMPLE = 'nila.reads';
 const seen = (t) => esc(fill(t, EXAMPLE));
-const written = (s) => `${s.config.body || ''}${s.type === 'send_interactive_buttons' ? `\n\n${buttonsOf(s).map((b) => b.title || '...').join(' / ')}` : ''}`;
+const written = (s) => `${s.config.body || ''}${isGate(s) ? `\n\nhttps://www.instagram.com/${handle()}/` : ''}${s.type === 'send_interactive_buttons' ? `\n\n${buttonsOf(s).map((b) => b.title || '...').join(' / ')}` : ''}`;
 const shownButtons = (s) => buttonsOf(s).map((b) => ({ ...b, title: fill(b.title, EXAMPLE) }));
 function bubble(s) {
   if (s.type === 'send_media') return `<div class="iga-b"><span class="iga-b-file">${ic('file')}${esc(fileName(s) || (s.config.media_url ? 'A file' : 'Your file'))}</span></div>${String(s.config.caption || '').trim() ? `<div class="iga-b">${seen(s.config.caption)}</div>` : ''}`;
@@ -1219,6 +1230,7 @@ function run(id) {
     if (!s || s.type === 'end') return stop('The automation ends here.');
     if (++sim.n > 60) return stop('Stopped: this goes round and round.');
     sim.at = s;
+    if (isGate(s) && (sim.answered || !firstWaits(doc, s))) { sim.asks = 0; askFollows(); return undefined; }
     if (SENDS.has(s.type)) {
       if (s.type === 'send_media' ? !(s.config.file_id || s.config.media_url || s.config.file_name) : !String(s.config.body || '').trim()) return stop(s.type === 'send_media' ? 'No file is chosen yet, so the test stops here.' : 'This message is not written yet, so the test stops here.');
       say('step', s);
@@ -1237,6 +1249,15 @@ function run(id) {
     if (s.type === 'go_to_flow') return stop('It goes on in another automation. The test stops here.');
     if (['http_request', 'ai_step', 'randomizer'].includes(s.type)) return stop('This step only works for real, so the test stops here.');
   }
+}
+// Only Instagram knows who follows, so the person testing says it.
+function askFollows() { say('sys', 'Wasi asks Instagram whether they follow you.'); sim.stage = 'follows'; }
+function follows(yes) {
+  const s = sim.at;
+  if (yes) { sim.asks = 0; run(outOf(d.doc, s.id).find((e) => e.type === 'button_id')?.to); return; }
+  if (sim.asks > 3) { stop('Your team is told. The automation ends here.'); return; }
+  say('step', sim.asks ? { ...s, config: { ...s.config, body: s.config.retry_body || NOT_YET } } : s);
+  sim.asks += 1; sim.stage = 'wait';
 }
 // Everything that listens now in the order it answers, with this page's starts in their places.
 function listening() {
@@ -1273,7 +1294,7 @@ function answer(text, tapped) {
   if (!go) {
     // Any answer to a first message goes on when there is one way to go; else another
     // automation's word comes before "anything else" and before asking again.
-    const anyway = choice && (out.find((e) => e.type === 'default') || (first && buttonsOf(s).length === 1 && out.find((e) => e.type === 'button_id')));
+    const anyway = choice && !isGate(s) && (out.find((e) => e.type === 'default') || (first && buttonsOf(s).length === 1 && out.find((e) => e.type === 'button_id')));
     const other = !(first && anyway) && M.matchRule(live, event);
     if (other && !other.own && (other.action !== 'start_flow' || other.is_new)) {
       say('key', answers(other));
@@ -1282,6 +1303,7 @@ function answer(text, tapped) {
     }
     go = anyway;
   }
+  if (isGate(s)) { sim.asks = sim.asks || 1; sim.answered = true; askFollows(); return; }
   sim.answered = true;
   if (go) { if (s.type === 'ask_whatsapp_number') say('sys', 'Saved as their WhatsApp number.'); run(go.to); return; }
   if (!sim.again) { sim.again = true; say('sys', 'Not clear, so Wasi asks again once.'); say('step', { ...s, config: { ...s.config, body: s.config.retry_body || (s.type === 'send_interactive_buttons' ? 'Please choose one of these:' : s.config.body) } }); return; }
@@ -1323,6 +1345,7 @@ function drawTest() {
       || sys(pick ? 'What do you want to try?' : ['comment', 'live'].includes(t.kind) ? 'Write a comment the way a customer would.' : 'Write a message the way a customer would.')}
       ${pick ? `<div class="iga-chips">${d.doc.starts.map((x, i) => `<button type="button" data-act="trystart" data-i="${i}">${esc(startLine(x))}</button>`).join('')}</div>` : ''}
       ${choices.length ? `<div class="iga-chips">${choices.map((b, i) => `<button type="button" data-act="choose" data-i="${i}">${esc(b.title || '...')}</button>`).join('')}</div>` : ''}
+      ${sim.stage === 'follows' ? '<div class="iga-chips"><button type="button" data-act="follows" data-v="true">They follow me</button><button type="button" data-act="follows" data-v="false">Not yet</button></div>' : ''}
       ${sim.stage === 'check' ? '<div class="iga-chips"><button type="button" data-act="pretend" data-v="true">Pretend yes</button><button type="button" data-act="pretend" data-v="false">Pretend no</button></div>' : ''}</div>
     ${wait ? '<button type="button" class="iga-link" data-act="quiet">They never answer</button>' : ''}
     ${start || wait ? `<form class="iga-simform"><input class="form-input" id="iga-sim-in" autocomplete="off" maxlength="500" aria-label="${label[0]}" placeholder="${label[1]}"><button type="submit" class="btn-primary btn-auto">${label[2]}</button></form>` : ''}`;
@@ -1460,6 +1483,7 @@ const ACT = {
   trystart({ i }) { tryStart(Number(i)); drawTest(); },
   choose({ i }) { const b = shownButtons(sim.at)[Number(i)]; answer(b.title || '...', b); drawTest(); },
   pretend({ v }) { say('sys', v === 'true' ? 'Yes' : 'No'); run(goesTo(d.doc, sim.at.id, v)?.id); drawTest(); },
+  follows({ v }) { say('sys', v === 'true' ? 'They follow you' : 'They do not follow you yet'); follows(v === 'true'); drawTest(); },
   quiet() { quiet(); drawTest(); },
 };
 
@@ -1470,6 +1494,7 @@ function typed(el) {
   d.quiet.add(el.dataset.f); // its fault is checked again by the next save
   if (kind === 'name') doc.name = v;
   if (kind === 'text') { const s = stepOf(doc, a); s.config[textKey(s)] = storedText(v); }
+  if (kind === 'retry') stepOf(doc, a).config.retry_body = storedText(v);
   if (kind === 'btn') buttonsOf(stepOf(doc, a)).find((x) => x.id === b).title = v;
   if (kind === 'pub') doc.starts[a].publicReply.texts[Number(b)] = storedText(v);
   if (kind === 'key') { d.raw[a] = v; doc.starts[a].key = linkKey(v) || null; }
@@ -1499,11 +1524,12 @@ function flagged(el) {
       else [doc.starts, d.raw, d.kept].forEach((list) => list.splice(m, 1));
     }
     if (flag === 'pub') { const p = doc.starts[arg].publicReply; p.on = on; if (on && !p.texts.length) p.texts.push(''); }
-    if (flag === 'ask' || flag === 'follow') {
+    if (['ask', 'follow', 'gate'].includes(flag)) {
       const q = quickOf(doc);
-      const fresh = flag === 'ask' ? newStep('ask_whatsapp_number', { body: 'What is your WhatsApp number? We will send the details there.' }) : newStep('send_text', { body: 'Glad to help! Follow us to see new posts first.', skip_followers: true });
+      const fresh = flag === 'gate' ? newGate() : flag === 'ask' ? newStep('ask_whatsapp_number', { body: 'What is your WhatsApp number? We will send the details there.' }) : newStep('send_text', { body: 'Glad to help! Follow us to see new posts first.', skip_followers: true });
       if (!on) d.stash[flag] = q[flag];
       q[flag] = on ? d.stash[flag] || fresh : null;
+      if (flag === 'gate' && on && q.follow) { d.stash.follow = q.follow; q.follow = null; } // they follow already
       writeChain(doc, q);
     }
   });

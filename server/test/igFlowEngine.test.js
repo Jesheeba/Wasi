@@ -688,6 +688,86 @@ test('the invite to follow skips followers and goes to everyone else', async () 
   assert.deepEqual((await sends('P2')).map((s) => s.body), ['Here', 'Follow us', 'Bye']);
   assert.equal((await sends('P3')).length, 3, 'Instagram does not say: invited');
 });
+// --- must follow first (build-docs/features/instagram-follow-first.md) ---
+const GATE = ['send_interactive_buttons', { body: 'Follow us first', retry_body: 'Not yet', buttons: [{ id: 'f', title: "I've followed" }], must_follow: true }];
+const ASK = "Follow us first\n\nhttps://www.instagram.com/shop/\n\nI've followed"; const AGAIN = "Not yet\n\nhttps://www.instagram.com/shop/\n\nI've followed";
+let follows = new Set();
+const whoFollows = (...who) => { follows = new Set(who); onGet = (p, url) => (url.searchParams.get('fields') === 'is_user_follow_business' ? { is_user_follow_business: follows.has(p.slice(1)) } : null); };
+const gated = (over) => automation([['send_text', { body: 'Shall I send it?' }], GATE, ['send_text', { body: 'DETAILS' }]], [[0, 1], [1, 2, 'button_id', 'f']], over);
+const said = async (who) => (await sends(who)).map((s) => s.body);
+
+test('Follow AC1: after a comment, only a follower gets the details; the others when they followed', async () => {
+  const a = await gated();
+  whoFollows('P1');
+  await comment('P1', 'price'); await comment('P2', 'price');
+  assert.equal(gets.filter((g) => g === '/P1').length, 0, 'not asked on the comment: Instagram cannot say yet');
+  await dm('P1', 'yes'); await dm('P2', 'yes');
+  assert.deepEqual(await said('P1'), ['Shall I send it?', 'DETAILS']);
+  assert.deepEqual(await said('P2'), ['Shall I send it?', ASK]);
+  const gate = await stepSaying(a.id, 'Follow us first');
+  await tap('P2', "I've followed", gate.id, 'f');
+  await due('P2');
+  assert.deepEqual((await said('P2')).slice(2), [AGAIN], 'a tap without following gives nothing');
+  whoFollows('P1', 'P2');
+  await tap('P2', "I've followed", gate.id, 'f');
+  assert.deepEqual((await said('P2')).slice(3), ['DETAILS']);
+  assert.equal((await run('P2')).status, 'completed');
+});
+test('Follow AC2: a follow Instagram notices a moment later still counts, without asking again', async () => {
+  await gated({ kind: 'dm' });
+  whoFollows();
+  await dm('P1', 'price');
+  await dm('P1', 'done');
+  whoFollows('P1');
+  await due('P1');
+  assert.deepEqual(await said('P1'), ['Shall I send it?', ASK, 'DETAILS']);
+  assert.equal((await conv('P1')).ai_handover_reason, null);
+});
+test('Follow AC3: when Instagram does not say, nobody is held back', async () => {
+  await gated({ kind: 'dm' });
+  await dm('P1', 'price');
+  assert.deepEqual(await said('P1'), ['Shall I send it?', 'DETAILS']);
+});
+test('Follow AC4: asked again three times, then the team is told and the run ends', async () => {
+  await gated({ kind: 'dm' });
+  whoFollows();
+  await dm('P1', 'price');
+  for (let i = 0; i < 4; i += 1) { await dm('P1', 'done'); await due('P1'); }
+  assert.deepEqual(await said('P1'), ['Shall I send it?', ASK, AGAIN, AGAIN, AGAIN]);
+  assert.match((await conv('P1')).ai_handover_reason, /do not follow you/);
+  assert.equal((await run('P1')).status, 'cancelled');
+});
+test('Follow AC5: "no" ends it, STOP opts out, another automation\'s word is answered by that one', async () => {
+  await gated({ kind: 'dm' });
+  await automation([['send_text', { body: 'CAKES' }]], [], { kind: 'dm', words: ['cake'] });
+  whoFollows();
+  for (const who of ['P1', 'P2', 'P3']) await dm(who, 'price');
+  await dm('P1', 'no'); await dm('P2', 'stop'); await dm('P3', 'cake');
+  assert.equal((await run('P1')).status, 'cancelled');
+  assert.deepEqual((await said('P1')).slice(2), []);
+  assert.ok((await conv('P2')).opted_out_at);
+  assert.deepEqual((await said('P3')).slice(2), ['CAKES']);
+  for (const who of ['P1', 'P2', 'P3']) assert.ok(!(await said(who)).includes('DETAILS'));
+});
+test('Follow AC6: as the first message to a comment everyone is asked, then checked on any answer', async () => {
+  await automation([GATE, ['send_text', { body: 'DETAILS' }]], [[0, 1, 'button_id', 'f']]);
+  whoFollows('P1');
+  await comment('P1', 'price'); await comment('P2', 'price');
+  assert.deepEqual(texts(), [ASK, ASK]);
+  await dm('P1', 'hello'); await dm('P2', 'hello');
+  assert.deepEqual(await said('P1'), [ASK, 'DETAILS']);
+  assert.deepEqual(await said('P2'), [ASK]);
+});
+test('Follow AC7: a full hourly limit while asking again keeps the count and lets nobody through', async () => {
+  await gated({ kind: 'dm' });
+  whoFollows();
+  await dm('P1', 'price'); await dm('P1', 'done'); await due('P1');
+  await full(1);
+  await dm('P1', 'done'); await due('P1');
+  const r = await run('P1');
+  assert.deepEqual([r.status, r.context.asks, r.context.confused], ['active', 1, true]);
+  assert.deepEqual(await said('P1').then((s) => s.filter((b) => b === 'DETAILS')), []);
+});
 test('IGB-048: no name leaves no gap; nothing changed for old flows', async () => {
   const hello = [['send_text', { body: 'Hi {{customer_name}}!' }], ['send_text', { body: '{{customer_name}}, welcome' }]];
   await automation(hello, [[0, 1]], { kind: 'dm' });

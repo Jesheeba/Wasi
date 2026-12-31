@@ -1327,3 +1327,12 @@ Status: PENDING (owner).
 6. Try TEST1 again from another account: it is refused with a clear reason.
 7. On the demo client: "Give more days", then end it. Record a payment, then "Entered by mistake".
 8. Log in as a Support admin: Billing says it is not open for them.
+
+## 120. Instagram: only after they follow you
+Status: PENDING (owner). Needs a deploy first.
+1. Instagram > Automations: new automation on one post, word "test", a file. Switch on "Only after they follow you". A warning about Instagram's rules shows.
+2. Go live. From an account that does not follow you, comment "test" and answer the message.
+3. You are asked to follow, with a link to the profile and a button. Tap the button without following: after a few seconds you are asked again.
+4. Follow, tap again: the file comes.
+5. From an account that already follows, do step 2: the file comes without the question.
+6. Switch the automation off afterwards if you do not want it.
