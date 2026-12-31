@@ -448,6 +448,11 @@ function dmMessage(req) {
   return message;
 }
 
+// Whether Instagram refuses our private messages; the page shows a warning meanwhile. Never
+// throws: this must not turn a message that went out into a failed one.
+const setDmBlocked = (account, on) => pool.query('update ig_accounts set dm_blocked_at = case when $2 then now() end where id = $1 and (dm_blocked_at is null) = $2', [account.id, on])
+  .catch((err) => console.error('instagram: noting refused private messages failed', { accountId: account.id, error: err.message }));
+
 // Sends one reply and records it. Never throws for a Meta refusal: returns
 // the ig_sends row (status sent / skipped / failed) so callers can report it.
 async function send(account, original) {
@@ -473,17 +478,20 @@ async function send(account, original) {
       try { r = await post(); } catch (err) {
         // Meta doesn't document buttons in a private reply: if it refuses, the text goes alone.
         // Only on Meta's own refusal; after a timeout the message may already be out.
-        if (!req.quickReplies?.length || !err.metaError || err.metaError.code === 190) throw err;
+        if (!req.quickReplies?.length || !err.metaError || err.metaError.code === 190 || socialMeta.isDmBlocked(err)) throw err;
         console.warn('instagram: private reply with a button refused, sending text only', { code: err.metaError.code, error: err.message });
         req = { ...req, quickReplies: null };
         r = await post();
       }
     } else if (event.kind === 'mention') {
-      r = await igGraph(`/${account.ig_user_id}/mentions?${new URLSearchParams({ comment_id: event.provider_id, media_id: event.media_id || '', message: body })}`, { method: 'POST', accessToken: token });
+      // A mention in a caption has no comment: Meta then wants the post alone.
+      const where = event.raw?.comment_id ? { comment_id: event.provider_id, media_id: event.media_id || '' } : { media_id: event.media_id || event.provider_id };
+      r = await igGraph(`/${account.ig_user_id}/mentions?${new URLSearchParams({ ...where, message: body })}`, { method: 'POST', accessToken: token });
     } else {
       r = await igGraph(`/${event.provider_id}/replies?${new URLSearchParams({ message: body })}`, { method: 'POST', accessToken: token });
     }
     const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
+    if (channel !== 'public') await setDmBlocked(account, false);
     const convId = row.conversation_id;
     if (convId && req.source === 'human') {
       await pool.query(`update ig_conversations set last_human_reply_at = now(), remind_at = null, ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
@@ -494,6 +502,10 @@ async function send(account, original) {
     await markIfTokenDead(account, err);
     if (err.code === '23505') return record(account, req, 'skipped', { reason: 'This comment already got its one private reply.' });
     if (event?.kind === 'live_comment' && err.metaError && await igLive.checkOver(account, event.media_id, igGraph, token)) return record(account, req, 'failed', { reason: igLive.ENDED, code: 'live_ended' });
+    if (channel !== 'public' && socialMeta.isDmBlocked(err)) {
+      await setDmBlocked(account, true);
+      return record(account, req, 'failed', { reason: socialMeta.DM_BLOCKED, code: 'dm_blocked' });
+    }
     return record(account, req, 'failed', { reason: err.message.slice(0, 500), noAnswer: !err.metaError });
   }
 }

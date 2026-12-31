@@ -2,8 +2,29 @@
 - Home names the template and the date; the admin Dashboard counts changes of the last 7 days and opens the list across clients.
 - Meta now tells Wasi by itself (`template_category_update` on). No migration.
 
+## feat(login-one-page): one login page for everyone, with doodles (2026-12-31, live)
+- Owner, team, forgot password, Wasi admin, reset password and team invite share one card: green panel left, form right.
+- Doodles on the dark green around the card; on phones on the green panel.
+- Wrong details and forgot password now show on the card, not in a pop-up.
+- The 3D message scene is gone from the login. The website is unchanged. No migration.
+
+## fix(whatsapp-admin-switch): adding a channel offers one plan (2026-12-31)
+- "Add WhatsApp" and "Add Instagram" show only the plan that adds it, with the price split, instead of all three plans.
+
 ## fix(send-from-whatsapp): Send from WhatsApp button removed (2026-12-31)
 - Owner: no use, it opened the wrong WhatsApp number. Button and `GET /api/chats/phone-send` gone. Messages sent from the phone still show in the chat.
+
+## fix(instagram-admin-switch): menu says "Add", not "Locked" (2026-12-31)
+- Instagram off: the menu item is lighter with an "Add" label, like the WhatsApp pages. The page behind it is unchanged.
+
+## feat(instagram-comments-workspace): answer every comment and mention from one page (2026-12-31)
+- Instagram > Comments: To answer, All, Mentions, Posts. Reply in the row; after Send the next comment is ready.
+- Mentions are shown for the first time and can be answered. Comments on or off per post.
+- If somebody else answered meanwhile, nothing is sent until the person decides.
+- AI reply suggestions, sent only by a person. Closed until the legal texts are approved (`AI_IG_LIVE_CLIENTS`).
+- Likes. Closed until Meta approves the permission (`IG_LIKES_CLIENTS`).
+- When Instagram refuses private messages, every Instagram tab says so and how to fix it.
+- Migration 177.
 
 ## feat(send-from-whatsapp): normal messages after 24 hours, from WhatsApp itself (2026-12-31)
 - After 24 hours the chat shows "Send from WhatsApp": opens the customer in WhatsApp Web (or the app) with the typed text. Only for numbers that are also on the WhatsApp Business app.
@@ -19,6 +40,10 @@
 ## feat(whatsapp-admin-switch): WhatsApp pages grouped in the menu, with the plans (2026-12-30)
 - WhatsApp off: what works comes first, then all WhatsApp pages under one heading with an "Add" button. They open; using anything on them shows the plans.
 - After paying, the page reloads so the new plan's pages work at once.
+
+## 2026-12-30 - login-home-dark-green (branch, waiting for the owner)
+- Login: the website's 3D message scene behind a raised form card. Home: dark green header with number tiles and "Next in line" (real chats, one click to open). Leaves and plants removed. See `features/login-home-dark-green.md`.
+
 - A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.
 - No migration.
 

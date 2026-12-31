@@ -651,16 +651,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
     return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   }
-  document.getElementById('login-greeting').textContent = greetingNow();
-  const togglePwdBtn = document.getElementById('toggle-pwd-btn');
-  const loginPwdInput = document.getElementById('login-password');
-
-  togglePwdBtn?.addEventListener('click', () => {
-    const type = loginPwdInput.getAttribute('type') === 'password' ? 'text' : 'password';
-    loginPwdInput.setAttribute('type', type);
-    togglePwdBtn.setAttribute('aria-pressed', String(type === 'text'));
-    togglePwdBtn.setAttribute('aria-label', type === 'text' ? 'Hide password' : 'Show password');
+  // One page for every login: owner, team and forgot password share the card.
+  const LOGIN_CARDS = { owner: 'owner-login-card', team: 'team-login-card', forgot: 'forgot-card' };
+  function showLogin(kind, focus) {
+    authView.dataset.form = kind;
+    Object.entries(LOGIN_CARDS).forEach(([k, id]) => { document.getElementById(id).hidden = k !== kind; });
+    sayLogin(kind);
+    ['owner', 'team'].forEach((k) => {
+      const tab = document.getElementById(`tab-${k}`);
+      const on = (kind === 'team') === (k === 'team');
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+    if (focus) document.querySelector(`#${LOGIN_CARDS[kind]} input`).focus();
+  }
+  // The line under the heading: an error, a result, or (no text) what it said at first.
+  function sayLogin(kind, text, bad) {
+    const card = document.getElementById(LOGIN_CARDS[kind]);
+    const line = card.querySelector('.login-sub');
+    line.dataset.first ||= line.textContent;
+    line.textContent = text || line.dataset.first;
+    line.classList.toggle('is-bad', !!bad);
+    card.querySelectorAll('input').forEach((i) => (bad ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
+  }
+  authView.addEventListener('click', (e) => {
+    const to = e.target.closest('[data-login]');
+    if (to) { e.preventDefault(); showLogin(to.dataset.login, !to.matches('.login-tab')); }
+    const eye = e.target.closest('.password-toggle-btn');
+    if (!eye) return;
+    const input = document.getElementById(eye.getAttribute('aria-controls'));
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
+  authView.querySelector('.login-tabs').addEventListener('keydown', (e) => {
+    if (!e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    const to = authView.dataset.form === 'team' ? 'owner' : 'team';
+    showLogin(to);
+    document.getElementById(`tab-${to}`).focus();
+  });
+  authView.addEventListener('input', () => { if (authView.querySelector('.login-view:not([hidden]) .is-bad')) sayLogin(authView.dataset.form); });
 
   // No WebSocket/SSE in v1 - short-interval polling while the chat view is
   // open is the simplest correct way to surface inbound WhatsApp messages
@@ -896,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function offerWhatsapp() {
     const isTeam = state.actorType === 'team_member';
     if (!isTeam && !state.user.whatsappInPlan && !IS_ANDROID_APP) {
-      openPlanPicker(waPlan(), 'This is part of WhatsApp, which is not on for your account. Choose a plan with WhatsApp to use it.');
+      openAddChannel('WhatsApp', waPlan());
       return;
     }
     showConfirm({
@@ -1045,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem('actor_type', 'owner');
       await enterApp(data.client, { type: 'owner', role: 'Owner', id: data.client.id });
     } catch (err) {
-      reportError(err);
+      sayLogin('owner', err.message, true);
     } finally {
       restoreSubmit();
     }
@@ -1097,10 +1129,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const drawGoogleButton = () => {
       const el = document.getElementById('google-login-button');
       el.innerHTML = '';
-      const room = el.parentElement.clientWidth || 300; // 0 while the team login is shown
+      const room = el.parentElement.clientWidth || 300; // 0 while another login is shown
       google.accounts.id.renderButton(el, {
         theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large', text: 'continue_with', shape: 'rectangular', width: Math.min(300, room),
+        size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(400, room),
       });
     };
     document.getElementById('google-login').hidden = false; // before drawing: its width is measured
@@ -1141,44 +1173,35 @@ document.addEventListener('DOMContentLoaded', () => {
       const me = await authFetch('/api/auth/team/me');
       await enterApp({ name: me.name, email: me.email, status: me.clientStatus, whatsapp: me.whatsapp }, { type: 'team_member', role: me.role, id: me.id });
     } catch (err) {
-      reportError(err);
+      sayLogin('team', err.message, true);
     } finally {
       restoreSubmit();
     }
   });
 
-  document.getElementById('show-team-login-link')?.addEventListener('click', (e) => {
+  document.getElementById('forgot-password-link').addEventListener('click', (e) => {
     e.preventDefault();
-    document.getElementById('owner-login-card').style.display = 'none';
-    document.getElementById('team-login-card').style.display = '';
+    document.getElementById('forgot-email').value = document.getElementById('login-email').value.trim();
+    showLogin('forgot', true);
   });
-  document.getElementById('show-owner-login-link')?.addEventListener('click', (e) => {
+  const forgotForm = document.getElementById('forgot-form');
+  forgotForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    document.getElementById('team-login-card').style.display = 'none';
-    document.getElementById('owner-login-card').style.display = '';
-  });
-
-  document.getElementById('forgot-password-link')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    showPrompt({
-      title: 'Reset your password',
-      label: 'Enter your account email - we’ll send a reset link:',
-      placeholder: 'you@example.com',
-      confirmLabel: 'Send reset link',
-      onConfirm: async (email) => {
-        try {
-          const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email })
-          });
-          const data = await res.json();
-          showToast(data.message || 'If that email is registered, a reset link has been sent.');
-        } catch (err) {
-          showToast('Could not reach the server. Please try again.');
-        }
-      },
-    });
+    const restoreSubmit = withSubmitLoading(forgotForm, 'Sending…');
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('forgot-email').value.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      sayLogin('forgot', data.message || 'If that email is registered, a reset link has been sent.');
+    } catch (err) {
+      sayLogin('forgot', err instanceof TypeError || !err.message ? 'Could not reach the server. Please try again.' : err.message, true);
+    } finally {
+      restoreSubmit();
+    }
   });
 
   document.getElementById('user-profile-item')?.addEventListener('click', () => {
@@ -1420,7 +1443,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
     if (targetView === 'ctwa') renderAdsView();
-    if (targetView === 'instagram') renderInstagram();
+    if (targetView === 'instagram') renderInstagram(); else window.igComments?.hide();
     if (targetView === 'integrations') renderIntegrations();
     if (targetView === 'whatsapp-flows') renderWaForms();
     if (targetView === 'ecommerce') { renderEcommerce(); renderCatalogSetting(); }
@@ -10662,6 +10685,7 @@ document.addEventListener('DOMContentLoaded', () => {
     selectedPlanId = null;
     appliedCouponCode = null;
     currentPlansForModal = plans;
+    document.getElementById('choose-plan-title').textContent = 'Choose a Plan';
     document.getElementById('choose-plan-reason').textContent = '';
     const optionsEl = document.getElementById('choose-plan-options');
     const confirmBtn = document.getElementById('choose-plan-confirm-btn');
@@ -12552,10 +12576,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return row;
   }
   // One of the two big leaves: a count, what it counts, and the queue it opens.
-  function attentionLeaf(side, count, text, queue) {
+  function attentionTile(kind, count, text, queue) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `now-leaf ${side}${count ? '' : ' is-zero'}`;
+    b.className = `now-tile ${kind}${count ? '' : ' is-zero'}`;
     const number = document.createElement('b'); number.textContent = fmtN(count);
     if (number.textContent.length > 3) number.className = 'is-long';
     const label = document.createElement('span'); label.textContent = text;
@@ -12563,6 +12587,28 @@ document.addEventListener('DOMContentLoaded', () => {
     b.append(number, ' ', label, ' ', go);
     b.addEventListener('click', () => openChatQueue(queue));
     return b;
+  }
+  // The customers behind the numbers: who needs a person first, then the newest.
+  const NEXT_SHOWN = 4;
+  function nextInLine(chats) {
+    const box = document.createElement('div');
+    box.className = 'now-next';
+    const title = document.createElement('p'); title.className = 'now-next-title'; title.textContent = 'Next in line';
+    const ul = document.createElement('ul');
+    [...chats].sort((a, b) => Boolean(b.aiHandoverReason) - Boolean(a.aiHandoverReason) || String(b.time || '').localeCompare(String(a.time || '')))
+      .slice(0, NEXT_SHOWN).forEach((c) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'now-chat';
+        const part = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; b.append(x, ' '); return x; };
+        part('span', 'now-chat-avatar', initialsFor(c.name)).setAttribute('aria-hidden', 'true');
+        part('b', 'now-chat-name', c.name);
+        part('span', 'now-chat-time', chatListTimeLabel(c.time));
+        part('span', `now-chat-why${c.aiHandoverReason ? ' is-person' : ''}`, c.aiHandoverReason ? 'Needs a person' : 'Waiting to be picked up');
+        b.addEventListener('click', () => openChatById(c.id));
+        li.append(b); ul.append(li);
+      });
+    box.append(title, ul);
+    return box;
   }
   function openChatQueue(queue) {
     switchView('chat');
@@ -12632,16 +12678,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const pair = document.createElement('div');
       pair.className = 'now-pair';
       pair.append(
-        attentionLeaf('is-left', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
-        attentionLeaf('is-right', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
+        attentionTile('is-waiting', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
+        attentionTile('is-person', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
       );
-      host.append(pair);
+      host.append(pair, nextInLine(open.filter((c) => c.aiHandoverReason || !c.assignedTeamMemberId)));
     }
     if (list.children.length) host.append(list);
     if (!host.children.length) {
       const ok = document.createElement('div');
       ok.className = 'attention-empty';
-      ok.innerHTML = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
+      ok.innerHTML = '<i data-lucide="check" aria-hidden="true"></i><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
       host.append(ok);
     }
     refreshIcons();
@@ -12813,10 +12859,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const done = SETUP_STEPS.filter((s) => status[s.key]).length;
     if (done === SETUP_STEPS.length) { card.hidden = true; return; }
     document.getElementById('home-setup-progress').textContent = `${done} of ${SETUP_STEPS.length} done`;
-    document.getElementById('home-setup-sprig').replaceChildren(...SETUP_STEPS.map((_, i) => {
-      const leaf = document.createElement('span');
-      if (i < done) leaf.className = 'is-done';
-      return leaf;
+    document.getElementById('home-setup-steps').replaceChildren(...SETUP_STEPS.map((_, i) => {
+      const step = document.createElement('span');
+      if (i < done) step.className = 'is-done';
+      return step;
     }));
     const list = document.getElementById('home-setup-list');
     list.replaceChildren();
@@ -13441,13 +13487,19 @@ document.addEventListener('DOMContentLoaded', () => {
       el('ig-locked-price').hidden = false;
     }
   }
-  document.getElementById('ig-add-plan').addEventListener('click', () => openPlanPicker(IG_PLAN));
-  async function openPlanPicker(planId, reason = '') {
+  document.getElementById('ig-add-plan').addEventListener('click', () => openAddChannel('Instagram', IG_PLAN));
+  // Adding a channel: only the plan that adds it, never one that would drop
+  // the channel they already have (whatsapp-admin-switch.md).
+  async function openAddChannel(channel, planId) {
     try {
       const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
-      openChoosePlanModal(plans, subscription?.plan);
-      document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(planId)}"]`)?.click();
-      document.getElementById('choose-plan-reason').textContent = reason;
+      openChoosePlanModal(plans.filter((p) => p.id === planId), subscription?.plan);
+      const price = (id) => `₹${planTotal(plans.find((p) => p.id === id)).toLocaleString('en-IN')}`;
+      document.getElementById('choose-plan-title').textContent = `Add ${channel}`;
+      document.getElementById('choose-plan-reason').textContent = planId === IG_PLAN
+        ? `You keep ${channel === 'WhatsApp' ? 'Instagram' : 'WhatsApp'} and get ${channel} too: WhatsApp ${price('Growth')} + Instagram ${price('Instagram')} a month. Days left on a plan you already paid for are kept.`
+        : `${channel} is not on for your account. This plan adds it.`;
+      document.querySelector('#choose-plan-options .plan-option')?.click();
     } catch (err) { reportError(err); }
   }
   document.getElementById('ig-ask-team').addEventListener('click', () => {
@@ -13459,14 +13511,32 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !document.getElementById('view-instagram').classList.contains('active')) return;
     const st = await authFetch('/api/instagram/status').catch(() => null);
-    if (st && Boolean(st.enabled) !== state.socialEnabled) renderInstagram();
+    if (!st) return;
+    if (Boolean(st.enabled) !== state.socialEnabled) renderInstagram(); else drawIgDmBlocked(st.accounts);
   });
+
+  // Instagram refuses our private messages (instagram-comments-workspace.md): says so on every
+  // tab, with the steps. Read again after every send, because the next one that goes out clears it.
+  function drawIgDmBlocked(accounts = []) {
+    const active = accounts.filter((a) => a.status !== 'revoked');
+    const blocked = active.filter((a) => a.dmBlocked);
+    document.getElementById('ig-dm-blocked').hidden = !blocked.length;
+    document.getElementById('ig-dm-blocked-who').textContent = active.length > 1 ? ` (${blocked.map((a) => `@${a.username || a.igUserId}`).join(', ')})` : '';
+    if (!blocked.length) openIgDmFix(false); // the next warning starts closed
+  }
+  function openIgDmFix(on) {
+    document.getElementById('ig-dm-fix-btn').setAttribute('aria-expanded', String(on));
+    document.getElementById('ig-dm-fix').hidden = !on;
+  }
+  document.getElementById('ig-dm-fix-btn').addEventListener('click', (e) => openIgDmFix(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+  const refreshIgDmBlocked = () => authFetch('/api/instagram/status').then((st) => { if (st.enabled) drawIgDmBlocked(st.accounts); }, () => {});
 
   async function renderInstagram() {
     const box = document.getElementById('ig-connect');
     const layout = document.getElementById('ig-layout');
     let st;
     try { st = await authFetch('/api/instagram/status'); } catch (err) {
+      box.hidden = false;
       box.innerHTML = `<p class="settings-muted">Couldn't load Instagram: ${esc(err.message || 'error')}</p>`;
       hideIgPanels();
       return;
@@ -13539,7 +13609,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ['rules', 'cleanup', 'settings'].forEach((t) => { document.getElementById(`ig-tab-${t}`).hidden = !canManage; });
     layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox');
     igView.accounts = active;
+    drawIgDmBlocked(active);
     setIgTab(igView.tab);
+    if (igView.tab !== 'comments') refreshIgCount(); // that tab counts by itself
   }
 
   async function loadIgList({ append }) {
@@ -13586,7 +13658,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
 
-  function igTimelineItem(t) {
+  function igTimelineItem(t, canLike) {
     if (t.type === 'in') {
       const replyable = ['comment', 'live_comment', 'mention'].includes(t.kind) && !t.deleted;
       return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
@@ -13600,7 +13672,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${t.kind === 'live_comment' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>`}
           ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
-        ${t.kind === 'comment' ? igCommentActionsHtml(t) : ''}
+        ${t.kind === 'comment' ? igCommentActionsHtml(t, canLike) : ''}
         ${t.canReact ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
           <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
@@ -13703,7 +13775,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
-        <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
         <form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
           ${igView.quote && !igView.target ? `<div class="ig-file-chosen" id="ig-quote-box"><span>Quoting: ${esc((igView.quote.text || 'their message').slice(0, 80))}</span>
@@ -13733,7 +13805,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ig-reply-text').focus();
       }));
       document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
-      bindIgCommentActions(box, () => openIgConversation(id));
+      bindIgCommentActions(box, () => { openIgConversation(id); refreshIgCount(); });
+      box.querySelectorAll('[data-ig-like]').forEach((b) => b.addEventListener('click', () => likeIgComment(b, c.timeline.find((t) => t.id === b.dataset.igLike))));
       box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
         const ev = c.timeline.find((t) => t.id === b.dataset.igQuote);
         igView.target = null;
@@ -13840,7 +13913,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
           else showToast('Sent', 'success');
           openIgConversation(id);
+          refreshIgCount();
         } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
+        refreshIgDmBlocked();
       });
       const tl = box.querySelector('.ig-timeline');
       tl.scrollTop = tl.scrollHeight;
@@ -13897,23 +13972,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function hideIgPanels() {
-    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+    ['ig-dm-blocked', 'ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
     igAutomations.hide();
+    igComments.hide();
   }
 
   function setIgTab(tab) {
-    igView.tab = (state.actorRole === 'Agent' ? ['automations'] : ['automations', 'rules', 'cleanup', 'settings']).includes(tab) ? tab : 'inbox';
+    igView.tab = (state.actorRole === 'Agent' ? ['comments', 'automations'] : ['comments', 'automations', 'rules', 'cleanup', 'settings']).includes(tab) ? tab : 'inbox';
     document.querySelectorAll('.ig-page-tab').forEach((b) => {
       const on = b.dataset.igTab === igView.tab;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
+      if (on) { // on a phone the tabs slide: bring the chosen one to the middle, without moving the page
+        const strip = b.parentElement;
+        strip.scrollLeft += b.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - b.offsetWidth) / 2;
+      }
     });
+    // Answering comments needs the room; a connection that has a problem still shows.
+    document.getElementById('ig-connect').hidden = igView.tab === 'comments' && igView.accounts.every((a) => a.status === 'active' && a.webhookSubscribed);
     document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
     document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
     document.getElementById('ig-cleanup').hidden = igView.tab !== 'cleanup';
     document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
     if (igView.tab === 'automations') igAutomations.show(igView.accounts); else igAutomations.hide();
+    if (igView.tab === 'comments') igComments.show(igView.accounts); else igComments.hide();
     if (igView.tab === 'rules') loadIgRules();
     else if (igView.tab === 'cleanup') loadIgClean();
     else if (igView.tab === 'settings') loadIgSettings();
@@ -13929,15 +14012,33 @@ document.addEventListener('DOMContentLoaded', () => {
     setIgTab(next.dataset.igTab);
   });
 
-  // The Automations tab (ig-automations.js) works with this page's own helpers.
+  // The Automations and Comments tabs (ig-automations.js, ig-comments.js) work with this page's own helpers.
   const { igAutomations } = window;
-  igAutomations.init({
+  const nothing = () => {};
+  const igComments = window.igComments || { init: nothing, show: nothing, hide: nothing }; // not loaded: the other tabs still work
+  const igHelpers = {
     authFetch, esc, showToast, reportError, showConfirm, connectInstagram,
     isAgent: () => state.actorRole === 'Agent',
     isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
     openPerson: (id) => { setIgTab('inbox'); openIgConversation(id).then(() => document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' })); },
+  };
+  // Comments and mentions still to answer, on the tab.
+  function setIgCount(n) {
+    const el = document.getElementById('ig-comments-count');
+    el.hidden = !(n > 0);
+    el.firstElementChild.textContent = n > 99 ? '99+' : n || '';
+  }
+  const refreshIgCount = () => authFetch('/api/instagram/engage/counts').then((r) => setIgCount(r.todo), () => {});
+  igComments.init({
+    ...igHelpers,
+    role: () => state.actorRole,
+    openAiSettings: () => goToSetupStep(['settings', 'ai-assistant']),
+    setCount: setIgCount,
+  });
+  igAutomations.init({
+    ...igHelpers,
     // A rule the new page cannot show opens in its own form.
     openRule: async (id, why) => {
       try {
@@ -14569,10 +14670,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Hide, show again or delete one comment. True when it worked.
   const igCommentAct = (eventId, what) => authFetch(`/api/instagram/comments/${encodeURIComponent(eventId)}${what === 'delete' ? '' : `/${what}`}`, { method: what === 'delete' ? 'DELETE' : 'POST' });
-  function igCommentActionsHtml(t) {
+  function igCommentActionsHtml(t, canLike) {
     if (t.deleted) return '<span class="badge badge-neutral">Deleted on Instagram</span>';
     return `<span class="ig-msg-actions"><button type="button" class="btn-secondary btn-sm" data-ig-comment="${t.hidden ? 'show' : 'hide'}" data-ig-event="${esc(t.id)}">${t.hidden ? 'Show again' : 'Hide'}</button>
-      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}</span>`;
+      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}
+      ${canLike ? `<button type="button" class="icon-btn ig-like" data-ig-like="${esc(t.id)}" aria-pressed="${Boolean(t.liked)}" aria-label="Like this comment" title="Like"><i data-lucide="heart" class="icon-14"></i></button>` : ''}</span>`;
+  }
+  // The heart answers at once and goes back when Instagram refuses.
+  async function likeIgComment(btn, t) {
+    if (btn.getAttribute('aria-busy')) return;
+    const look = (on) => { t.liked = on; btn.setAttribute('aria-pressed', String(on)); };
+    const on = !t.liked;
+    look(on);
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      await authFetch(`/api/instagram/engage/${encodeURIComponent(t.id)}/like`, { method: 'POST', body: JSON.stringify({ on }) });
+    } catch (err) { look(!on); reportError(err); } finally { btn.removeAttribute('aria-busy'); }
   }
   function bindIgCommentActions(box, reload) {
     box.querySelectorAll('[data-ig-comment]').forEach((b) => b.addEventListener('click', () => {
@@ -14697,7 +14810,22 @@ document.addEventListener('DOMContentLoaded', () => {
       : !s.ai.agentReady ? 'Set up and switch on your AI assistant first (Settings, AI assistant). It uses the same knowledge as WhatsApp.'
         : s.ai.mode !== 'live' ? 'Your assistant is in practice mode: its replies show as drafts in the conversation and are not sent.'
           : 'Uses the same knowledge, key and monthly limit as your WhatsApp AI assistant. Questions it cannot answer go to Needs a person.';
+    const suggest = document.getElementById('ig-set-suggest');
+    suggest.checked = s.suggestReplies;
+    suggest.disabled = !s.ai.allowed && !s.suggestReplies; // can always be switched off
+    document.getElementById('ig-set-suggest-closed').hidden = !suggest.disabled;
   }
+  // Saves by itself. What is typed in the form below and not saved yet stays there and is not sent.
+  document.getElementById('ig-set-suggest').addEventListener('change', async (e) => {
+    const box = e.currentTarget;
+    const on = box.checked;
+    box.disabled = true;
+    try {
+      const saved = await authFetch('/api/instagram/settings');
+      await authFetch('/api/instagram/settings', { method: 'PUT', body: JSON.stringify({ ...saved, suggestReplies: on }) });
+      showToast(on ? 'Suggestions are on' : 'Suggestions are off', 'success');
+    } catch (err) { box.checked = !on; reportError(err); } finally { box.disabled = false; box.focus(); }
+  });
   async function loadIgSettings() {
     try { fillIgSettings(await authFetch('/api/instagram/settings')); } catch (err) { reportError(err); }
     try { fillIgProfile(await authFetch('/api/instagram/profile')); } catch (err) { reportError(err); }

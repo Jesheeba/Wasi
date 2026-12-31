@@ -116,10 +116,10 @@ test('the period buttons re-scope every number (7 / 30 / 90 days)', async () => 
 
 test('"Needs you now" counts open unassigned chats and opens that queue', async () => {
   const { page } = await loggedInPage();
-  // A big leaf instead of a row since calm-theme (2026-12-30).
-  await page.waitForSelector('#home-attention .now-leaf');
-  assert.match(await page.textContent('#home-attention .now-leaf.is-left'), /2 chats waiting to be picked up/);
-  await page.click('#home-attention .now-leaf.is-left');
+  // A number tile (login-home-dark-green, 2026-12-30).
+  await page.waitForSelector('#home-attention .now-tile');
+  assert.match(await page.textContent('#home-attention .now-tile.is-waiting'), /2 chats waiting to be picked up/);
+  await page.click('#home-attention .now-tile.is-waiting');
   await page.waitForFunction(() => location.hash === '#chat');
   assert.equal(await page.getAttribute('.queue-tab-btn[data-queue-filter="unassigned"]', 'class').then((c) => /active/.test(c)), true);
   await page.close();

@@ -322,8 +322,8 @@ function createApp() {
   app.get('/charts.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'charts.js')));
   // Draws the QR code of an Instagram link in the browser (MIT, qrcode-generator).
   app.get('/qrcode.js', (req, res) => res.sendFile(require.resolve('qrcode-generator')));
-  app.get('/login-meadow.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'login-meadow.js')));
   app.get('/ig-automations.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'ig-automations.js')));
+  app.get('/ig-comments.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'ig-comments.js')));
   app.get('/help-content.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'help-content.js')));
   app.get('/embeddedSignup.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'embeddedSignup.js')));
   app.use('/img', express.static(path.join(REPO_ROOT, 'img')));

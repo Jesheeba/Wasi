@@ -26,7 +26,7 @@ for clients without an Instagram plan".
   (`super_admin`, `platform_admin`, `support`; billing admins get 403).
 - No confirm step: nothing is deleted, and switching on restores everything.
 - Each change writes `audit_log`: `instagram_enabled` or `instagram_disabled`.
-- While off, the client sees a "Locked" badge in the menu and a locked page
+- While off, the client sees an "Add" badge in the menu (was "Locked" until 2026-12-31), in a lighter colour, and a locked page
   instead of Connect (`renderIgLocked`), worded by case from
   `GET /api/instagram/status` `{ enabled: false, inPlan }`:
   - plan has no Instagram: what it does, the price with GST, "Add Instagram"

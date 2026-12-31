@@ -54,11 +54,22 @@ const hiddenAsUnwanted = (e) => Boolean(e.hidden_at && e.hidden_reason !== 'phon
 // Meta says "does not exist" both for a deleted comment and for missing rights: reading it tells which.
 async function isGone(event, token, err) {
   if (err?.metaError?.code !== 100 || err.metaError.error_subcode !== 33) return false;
+  return goneNow(event, token);
+}
+async function goneNow(event, token) {
   try { await instagram.igGraph(`/${event.provider_id}?fields=id`, { accessToken: token }); return false; } catch (e) {
     return e?.metaError?.code === 100 && e.metaError.error_subcode === 33;
   }
 }
 const GONE = 'This comment was already deleted on Instagram.';
+const markGone = (event) => pool.query('update ig_events set deleted_at = coalesce(deleted_at, now()), hide_error = null where id = $1', [event.id]);
+
+// After a refusal of anything else on a comment: is it still there? Marks it when it is not.
+async function noteIfGone(account, event) {
+  if (event.kind !== 'comment' || !(await goneNow(event, decrypt(account.access_token_encrypted)))) return false;
+  await markGone(event);
+  return true;
+}
 
 // Runs one Meta call for a comment. Returns null, or { gone, error }. Never throws.
 async function call(account, event, path, method) {
@@ -69,10 +80,10 @@ async function call(account, event, path, method) {
   } catch (err) {
     await instagram.markIfTokenDead(account, err);
     if (await isGone(event, token, err)) {
-      await pool.query('update ig_events set deleted_at = coalesce(deleted_at, now()), hide_error = null where id = $1', [event.id]);
+      await markGone(event);
       return { gone: true, error: GONE };
     }
-    return { gone: false, error: String(err.message || 'Instagram did not answer.').slice(0, 300) };
+    return err.metaError ? { gone: false, error: String(err.message).slice(0, 300) } : { gone: false, noAnswer: true, error: 'Instagram did not answer.' };
   }
 }
 
@@ -104,4 +115,4 @@ async function autoHide(account, event, why) {
   return failed;
 }
 
-module.exports = { DEFAULTS, settingsOf, reasonToHide, hiddenAsUnwanted, setHidden, remove, autoHide, cleanHost, handleOf };
+module.exports = { DEFAULTS, settingsOf, reasonToHide, hiddenAsUnwanted, setHidden, remove, autoHide, noteIfGone, GONE, cleanHost, handleOf };

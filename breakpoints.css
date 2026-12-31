@@ -214,9 +214,15 @@ html[data-theme="dark"] {
    dark block above. Every text pair here is >= 4.5:1 (test-enforced). */
 :root {
   --font-display: 'Inter', 'Poppins', sans-serif;
-  /* The two logo leaves, and Home's "Needs you now" panel. */
-  --leaf-a: #4AC959; --leaf-b: #2E9E3B; --leaf-ink: #0D2B13; --leaf-deep: #1B7431; --leaf-deep-ink: #F6FBF6;
-  --now-bg: #DDF2DC; --doodle: rgba(20, 53, 24, 0.13);
+  /* The brand's dark green panel, same in both themes: the login side and Home's
+     "Needs you now". Values match the public site (marketing/site.css). */
+  --night: #071509; --night-up: #0F2A14; --night-card: #143518;
+  --night-ink: #F1F8F0; --night-soft: #B4C8B6; --night-line: rgba(233, 246, 234, 0.16); --night-raised: rgba(233, 246, 234, 0.06);
+  --night-hero: radial-gradient(120% 170% at 88% -10%, #2F7A3B 0%, #1D5128 34%, transparent 72%);
+  --night-lift: 0 18px 40px -22px rgba(20, 53, 24, 0.6); --night-accent-hi: #7BE087; --night-accent-text: #86DB90;
+  --night-accent: #4AC959; --night-accent-2: #2E9E3B; --night-on-accent: #06200B;
+  --night-danger: #FF8272; --night-warning: #F2C15B; --night-doodle: rgba(200, 230, 205, 0.09);
+  --doodle: rgba(20, 53, 24, 0.13);
   --accent-gold: var(--brand-dark); --accent-gold-soft: var(--brand-soft); --gold: var(--brand);
   /* Button craft (premium research): a gently lit primary with a darker
      edge; light top highlight on raised buttons. */
@@ -237,8 +243,8 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] {
   --btn-primary-top: #66D474; --btn-primary-edge: #34A044;
-  --leaf-b: #86DB90;
-  --now-bg: #1A3520; --doodle: rgba(200, 230, 205, 0.085);
+  --night-card: #12301A;
+  --doodle: rgba(200, 230, 205, 0.085);
   --btn-highlight: rgba(255, 255, 255, 0.22); --btn-raised-highlight: rgba(255, 255, 255, 0.05);
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   --chart-1: #3FB04E; --chart-2: #4C93EC; --chart-3: #C68A2E; --chart-4: #D8649E; --chart-5: #9887EF;

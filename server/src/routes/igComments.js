@@ -34,6 +34,7 @@ function act(action, run) {
     await req.commitAndRelease(); // Meta can be slow; do not hold the connection
     const by = String(req.actorId || req.clientId);
     const failed = await run(account, event, by);
+    if (failed?.noAnswer) return res.status(502).json({ error: 'Instagram did not answer. Look at the post before you try again.' });
     if (failed) return res.status(failed.gone ? 409 : 502).json({ error: failed.gone ? failed.error : `Instagram refused: ${failed.error}` });
     await auditLogRepo.record({
       actor_type: 'client', actor_id: req.clientId, action: `ig_comment_${action}`,

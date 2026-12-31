@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-brand="emerald" data-theme="light" data-theme-pref="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Log in to Wasi</title>
+<script>
+  /* Set before first paint, so the theme and the greeting never flash. */
+  (function () {
+    var q = new URLSearchParams(location.search), r = document.documentElement, d = new Date();
+    if (q.get('theme') === 'dark') { r.dataset.theme = 'dark'; r.dataset.themePref = 'dark'; }
+    var h = q.has('hour') ? +q.get('hour') : q.get('still') === '1' ? 19 : d.getHours() + d.getMinutes() / 60;
+    window.wasiHour = h;
+    r.dataset.day = h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : 'evening';
+    if (q.get('still') === '1') r.classList.add('still');
+  })();
+</script>
+<link rel="stylesheet" href="../../../../breakpoints.css" />
+<link rel="stylesheet" href="../../../../index.css" />
+<link rel="stylesheet" href="../../../../design-system.css" />
+<style>
+  /* One horizon. Above it a dark green wall with daylight on it, below it the
+     page. The greeting stands on the horizon and is cut to the exact width of
+     the grid: --one and --two are the measured ink widths, in em, of the
+     greeting on one line and of its longest word. */
+  html[data-day="morning"]   { --one: 4.800; --two: 2.976; }
+  html[data-day="afternoon"] { --one: 5.110; --two: 3.286; }
+  html[data-day="evening"]   { --one: 4.461; --two: 2.637; }
+
+  body { height: auto; overflow: auto; background: var(--bg-app); }
+  .page { --gap: 24px; --field: 40px; --col: min(100vw - 2 * clamp(24px, 5vw, 72px), 1680px); --edge: calc((100vw - var(--col)) / 2);
+    display: grid; grid-template-rows: max(376px, round(61.8svh, 1px)) 1fr; height: 100vh; height: 100svh; min-height: 610px; }
+
+  /* ---- The wall ---- */
+  .wall { position: relative; background: var(--night); color: var(--night-ink); }
+  .light { position: absolute; inset: 0; width: 100%; height: 100%; animation: come-up 5s var(--ease-in-out) both; }
+  @keyframes come-up { from { opacity: 0; } }
+  .brand { position: absolute; top: 28px; left: var(--edge); display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
+  .brand svg { width: 28px; height: 20px; }
+  .brand path:first-child { fill: var(--night-accent); }
+  .brand path:last-child { fill: var(--night-accent-2); }
+  .brand, .tools { z-index: 1; }
+  .tools { position: absolute; top: 32px; right: var(--edge); }
+  .tools .theme-icon-btn { margin-right: -8px; color: var(--night-ink); background: transparent; border-color: transparent; }
+  .tools .theme-icon-btn:hover { background: var(--night-raised); }
+
+  .greeting { --size: calc(var(--col) / var(--one)); --lift: -0.264em;
+    position: absolute; left: calc(var(--edge) - 0.031em); bottom: var(--lift); margin: 0; padding-bottom: 0.1em;
+    font: 400 var(--size)/1 var(--font-display); letter-spacing: -0.025em; white-space: nowrap;
+    /* Lit by the same light as the wall. */
+    background: radial-gradient(circle at var(--lx, 70%) var(--ly, 80%), var(--night-ink) 0, var(--night-ink) 24vw, var(--night-soft) 78vw);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  /* The horizon cuts the letters clean. Only the g goes on, in the page's ink. */
+  .above { position: absolute; inset: 0; overflow: hidden; }
+  .below { --deep: 160px; position: absolute; top: 100%; left: 0; width: 100%; height: var(--deep); overflow: hidden; pointer-events: none; }
+  .below .greeting { bottom: calc(var(--deep) + var(--lift)); background: none; }
+  .below .g { -webkit-text-fill-color: var(--brand-dark); }
+  html[data-theme="dark"] .above { overflow: visible; }
+  html[data-theme="dark"] .below { display: none; }
+
+  /* ---- The page ---- */
+  .floor { position: relative; padding: clamp(84px, 11vh, 132px) var(--edge) 0; }
+  .row { display: grid; grid-template-columns: 3fr 3fr 3fr 2fr; gap: 0 var(--gap); align-items: end; }
+  .row form { display: contents; }
+  .floor .form-group { margin: 0; }
+  .floor .form-input, .floor .btn-primary, .google { height: var(--field); }
+  .floor .form-input { color: var(--text); border-color: var(--border-control); }
+  .floor .form-input[aria-invalid="true"] { border-color: var(--danger); }
+  .google-login { margin: 0; display: flex; align-items: center; gap: var(--gap); }
+  .google { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; border: 1px solid var(--border-control); border-radius: 999px; background: var(--bg-input); color: var(--text); font: 500 0.875rem/1 Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+  .google:hover { background: var(--bg-subtle); }
+  .google svg { width: 18px; height: 18px; flex: none; }
+  .or { font-size: var(--fs-label); color: var(--text-muted); }
+  .input-password-wrapper .form-input { padding-right: 46px; }
+  .password-toggle-btn { right: 0; width: var(--field); height: var(--field); display: grid; place-items: center; }
+  .password-toggle-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .password-toggle-btn .slash { display: none; }
+  .password-toggle-btn[aria-pressed="true"] .slash { display: block; }
+
+  .row .btn-primary { grid-area: 1 / 4; }
+  .under { grid-area: 2 / 2 / 3 / 4; display: flex; justify-content: space-between; gap: var(--gap); min-height: 28px; margin-top: 8px; font-size: var(--fs-label); line-height: 28px; }
+  .error { margin: 0; color: var(--danger); font-weight: 500; }
+  .link { color: var(--text); font-weight: 500; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
+  .link:hover { text-decoration-color: currentColor; }
+  .under .link { margin-left: auto; }
+
+  .links, .foot { position: absolute; bottom: 24px; display: flex; gap: 0 28px; font-size: var(--fs-label); line-height: 28px; color: var(--text-muted); }
+  .links { left: var(--edge); }
+  .foot { right: var(--edge); }
+  .foot a { color: inherit; text-decoration: none; }
+  .foot a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+  .floor :focus-visible, .wall :focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; box-shadow: none; }
+  .wall :focus-visible { outline-color: var(--night-ink); }
+  .brand:focus-visible, .link:focus-visible, .foot a:focus-visible { border-radius: 4px; }
+  [hidden] { display: none !important; }
+
+  /* A laptop with its browser bars */
+  @media (min-width: 960px) and (max-height: 700px) { .floor { padding-top: 68px; } .links, .foot { bottom: 12px; } .under { margin-top: 4px; } }
+  @media (min-width: 1600px) { .page { --field: 44px; } .floor .form-input, .google, .floor .btn-primary { font-size: 0.9375rem; } }
+
+  /* ---- Narrow: the same horizon, the greeting on two lines, the form in one column ---- */
+  @media (max-width: 959px) {
+    .page { --field: 44px; grid-template-rows: round(38.2svh, 1px) 1fr; height: auto; min-height: 100svh; }
+    .brand { top: 14px; } .tools { top: 14px; }
+    .tools .theme-icon-btn { margin-right: -14px; width: 44px; height: 44px; }
+    .greeting { --size: min(var(--col) / var(--two), 24svh / 1.55); --lift: -0.264em; padding-bottom: 0.2em; line-height: 0.8; }
+    .greeting .w { display: block; }
+    .greeting .w + .w { margin-left: 0.015em; }
+    .floor { display: flex; flex-direction: column; padding-top: 56px; }
+    .row { display: block; max-width: 440px; }
+    .google-login { display: block; }
+    .google { width: 100%; }
+    .or { display: block; text-align: center; margin: 12px 0 4px; }
+    .form-group + .form-group { margin-top: 14px !important; }
+    .floor .form-input { font-size: 1rem; }
+    .under { min-height: 44px; margin: 0; align-items: center; line-height: 1.35; gap: 16px; }
+    #team-login-card .under { min-height: 32px; }
+    .under .link, .links a, .foot a { display: inline-block; line-height: 44px; white-space: nowrap; }
+    .links, .foot { position: static; line-height: 1.35; }
+    .links { max-width: 440px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 6px; gap: 0 16px; }
+    .foot { margin-top: auto; padding-bottom: 8px; }
+  }
+  @media (max-width: 959px) and (max-height: 760px) {
+    .page { grid-template-rows: 140px 1fr; }
+    .greeting { --size: calc(var(--col) / var(--one)); padding-bottom: 0.1em; line-height: 1; }
+    .greeting .w { display: inline; }
+    .greeting .w + .w { margin-left: 0; }
+    .floor { padding-top: 36px; }
+  }
+  .still .light { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .light { animation: none; } }
+</style>
+</head>
+<body>
+<main class="page" id="auth-view">
+  <div class="wall">
+    <canvas class="light" id="light" aria-hidden="true"></canvas>
+    <a class="brand" href="#" aria-label="Wasi home">
+      <svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg>
+      <span>Wasi</span>
+    </a>
+    <div class="tools">
+      <button type="button" class="theme-icon-btn" id="theme-btn" aria-label="Theme: Light. Switch theme" title="Theme: Light">
+        <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+    <div class="above"><h1 class="greeting" id="login-greeting"></h1></div>
+    <div class="below" aria-hidden="true"><div class="greeting" id="login-greeting-tail"></div></div>
+  </div>
+
+  <div class="floor">
+    <div id="owner-login-card">
+      <div class="row">
+        <div class="google-login" id="google-login">
+          <button type="button" class="google" id="google-login-button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            Continue with Google
+          </button>
+          <span class="or">or</span>
+        </div>
+        <form id="login-form" novalidate aria-label="Log in">
+          <div class="form-group">
+            <label class="form-label" for="login-email">Email</label>
+            <input type="email" id="login-email" class="form-input" autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <div class="input-password-wrapper">
+              <input type="password" id="login-password" class="form-input" autocomplete="current-password" required />
+              <button type="button" id="toggle-pwd-btn" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.75"/><path class="slash" d="M4 4l16 16"/></svg></button>
+            </div>
+          </div>
+          <div class="under">
+            <p class="error" role="alert"></p>
+            <a class="link" href="#" id="forgot-password-link">Forgot password?</a>
+          </div>
+          <button type="submit" class="btn-primary">Log in</button>
+        </form>
+      </div>
+      <div class="links">
+        <span>New to Wasi? <a class="link" href="#">Sign up</a></span>
+        <a class="link" href="#" id="show-team-login-link">Log in as a team member</a>
+      </div>
+    </div>
+
+    <div id="team-login-card" hidden>
+      <form class="row" id="team-login-form" novalidate aria-label="Team member log in">
+        <div class="form-group">
+          <label class="form-label" for="team-login-tenant-slug">Organization ID</label>
+          <input type="text" id="team-login-tenant-slug" class="form-input" placeholder="your-company" autocapitalize="none" spellcheck="false" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="team-login-email">Email</label>
+          <input type="email" id="team-login-email" class="form-input" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="team-login-password">Password</label>
+          <div class="input-password-wrapper">
+            <input type="password" id="team-login-password" class="form-input" autocomplete="current-password" required />
+            <button type="button" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="team-login-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.75"/><path class="slash" d="M4 4l16 16"/></svg></button>
+          </div>
+        </div>
+        <div class="under"><p class="error" role="alert"></p></div>
+        <button type="submit" class="btn-primary">Log in</button>
+      </form>
+      <div class="links"><a class="link" href="#" id="show-owner-login-link">Back to owner login</a></div>
+    </div>
+
+    <nav class="foot" aria-label="Legal and help"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Help</a></nav>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, root = document.documentElement;
+  var q = new URLSearchParams(location.search);
+
+  /* The greeting. The g hangs below the horizon, so that part is inked on its own. */
+  var h1 = $('login-greeting'), word = root.dataset.day + '.';
+  h1.innerHTML = '<span class="w">Good </span><span class="w">' + word.replace(/g\.$/, '<span class="g">g</span>.') + '</span>';
+  $('login-greeting-tail').innerHTML = h1.innerHTML;
+  h1.setAttribute('aria-label', 'Good ' + word);
+
+  /* The light: up on the left, high at noon, down on the right. */
+  var t = Math.min(1, Math.max(0, (window.wasiHour - 6) / 14));
+  if (window.wasiHour < 4) t = 1;
+  var X = 0.10 + 0.80 * t, Y = 1 - 0.98 * Math.pow(Math.sin(Math.PI * t), 1.6);
+
+  function rgb(name) { var n = parseInt(getComputedStyle(root).getPropertyValue(name).trim().slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+
+  function paint() {
+    var c = $('light'), box = c.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2);
+    var w = c.width = Math.round(box.width * k), h = c.height = Math.round(box.height * k);
+    /* The wall, and the same wall in full light: both from the --night tokens. */
+    var a = rgb('--night'), b = getComputedStyle(root).getPropertyValue('--night-hero').match(/#[0-9A-F]{6}/i)[0];
+    b = [1, 3, 5].map(function (i) { return parseInt(b.substr(i, 2), 16); });
+    var g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    var cx = X * w, cy = Y * h, R = Math.max(w * 0.36, h * 0.8);
+    for (var y = 0, i = 0; y < h; y++) for (var x = 0; x < w; x++, i += 4) {
+      var dx = (x - cx) / R, dy = (y - cy) / (R * 0.8), r = Math.sqrt(dx * dx + dy * dy);
+      var f = 0.6 * Math.exp(-r * r * 1.1) + 0.36 * Math.exp(-Math.sqrt(r * r + 0.06) * 1.3);
+      /* Half a step of dither: no bands in the dark greens, and no visible grain. */
+      var n = Math.random() - Math.random();
+      d[i] = a[0] + (b[0] - a[0]) * f + n * 0.7; d[i + 1] = a[1] + (b[1] - a[1]) * f + n * 0.7; d[i + 2] = a[2] + (b[2] - a[2]) * f + n * 0.7; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    var hb = h1.getBoundingClientRect();
+    h1.style.setProperty('--lx', box.left + X * box.width - hb.left + 'px');
+    h1.style.setProperty('--ly', box.top + Y * box.height - hb.top + 'px');
+  }
+  paint();
+  var timer; addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(paint, 80); });
+
+  $('theme-btn').onclick = function () {
+    var dark = root.dataset.theme !== 'dark', name = dark ? 'Dark' : 'Light';
+    root.dataset.theme = root.dataset.themePref = dark ? 'dark' : 'light';
+    this.title = 'Theme: ' + name; this.setAttribute('aria-label', 'Theme: ' + name + '. Switch theme');
+  };
+
+  function show(team, focus) {
+    $('owner-login-card').hidden = team; $('team-login-card').hidden = !team;
+    if (focus) $(team ? 'team-login-tenant-slug' : 'login-email').focus();
+  }
+  function fail(form) {
+    form.querySelector('.error').textContent = 'Email or password is not correct.';
+    form.querySelectorAll('input:not([type=text])').forEach(function (f) { f.setAttribute('aria-invalid', 'true'); });
+  }
+  $('show-team-login-link').onclick = function (e) { e.preventDefault(); show(true, true); };
+  $('show-owner-login-link').onclick = function (e) { e.preventDefault(); show(false, true); };
+  document.querySelectorAll('.password-toggle-btn').forEach(function (b) {
+    b.onclick = function () {
+      var f = $(b.getAttribute('aria-controls')), on = f.type === 'password';
+      f.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+    };
+  });
+  document.querySelectorAll('form').forEach(function (f) {
+    f.onsubmit = function (e) { e.preventDefault(); fail(f); };
+    f.oninput = function () { f.querySelector('.error').textContent = ''; f.querySelectorAll('[aria-invalid]').forEach(function (i) { i.removeAttribute('aria-invalid'); }); };
+  });
+  document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });
+  if (q.get('form') === 'team') show(true);
+  if (q.get('error') === '1') fail($(q.get('form') === 'team' ? 'team-login-form' : 'login-form'));
+})();
+</script>
+</body>
+</html>
