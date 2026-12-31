@@ -3692,9 +3692,9 @@
         <h3 class="modal-title" id="choose-plan-title">Choose a Plan</h3>
         <button class="close-modal-btn" data-close-modal="modal-choose-plan"><i data-lucide="x"></i></button>
       </div>
-      <p id="choose-plan-reason"></p>
+      <p id="choose-plan-reason" aria-live="polite"></p>
       <div id="choose-plan-options" class="settings-loading"><span class="skeleton settings-skeleton-line"></span></div>
-      <div class="form-group mt-4">
+      <div class="form-group mt-4" id="choose-plan-coupon">
         <label class="form-label">Coupon code (optional)</label>
         <div class="row-gap">
           <input type="text" id="choose-plan-coupon-input" class="form-input uppercase" placeholder="Enter coupon code" />

@@ -12,6 +12,7 @@ const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
 const { findConnectApp } = require('./partner');
 const { resolveCouponAmount, couponRefusal, planTotal } = require('../services/coupons');
 const partnerTrial = require('../services/partnerTrial');
+const planQuote = require('../services/planQuote');
 
 const router = Router();
 
@@ -51,15 +52,22 @@ router.post('/coupon', asyncHandler(async (req, res) => {
   if (!couponApplied) return res.status(400).json({ error: 'Invalid coupon code.' });
   const refusal = await couponRefusal(req.db, req.clientId, couponApplied, plan);
   if (refusal) return res.status(400).json({ error: refusal });
+  if ((await planQuote.quote(req.clientId, planRow)).kind === 'upgrade') return res.status(400).json({ error: UPGRADE_COUPON });
   res.json({ couponApplied, amountInr, originalAmountInr: planTotal(planRow) });
 }));
 
+const UPGRADE_COUPON = 'Coupons cannot be used here, because you pay only for what you add.';
+
 // Public plans, plus the partner plan this client is on (so it can renew it).
-router.get('/plans', asyncHandler(async (req, res) => {
+async function offeredPlans(req) {
   const [plans, latest] = await Promise.all([plansRepo.listPublic(), subscriptionsRepo.findByClientId(req.db, req.clientId)]);
   const own = latest && !plans.some((p) => p.id === latest.plan) ? await plansRepo.findById(latest.plan) : null;
-  res.json(own?.partner_app_id ? [own, ...plans] : plans);
-}));
+  return own?.partner_app_id ? [own, ...plans] : plans;
+}
+router.get('/plans', asyncHandler(async (req, res) => res.json(await offeredPlans(req))));
+
+// What this client would pay for each plan now, and why (fair-plan-changes.md).
+router.get('/quotes', asyncHandler(async (req, res) => res.json(await planQuote.quotesFor(req.clientId, await offeredPlans(req)))));
 
 // A partner plan is sold only through its partner's connect page (which sends
 // the connect request's partner + registered redirect URI) or as a renewal by
@@ -106,15 +114,22 @@ router.post('/checkout', asyncHandler(async (req, res) => {
     return res.status(400).json({ error: `The ${plan} plan is only available through its partner app.` });
   }
 
-  // The Instagram-only plan would cut off a connected WhatsApp number.
-  if (!planRow.whatsapp) {
+  // The price comes from here, never from the browser.
+  const quote = await planQuote.quote(req.clientId, planRow);
+
+  // The Instagram-only plan would cut off a connected WhatsApp number, unless
+  // WhatsApp is not part of what is paid here.
+  if (!planRow.whatsapp && quote.kind !== 'add_on') {
     const { rows } = await req.db.query("select 1 from wabas where client_id = $1 and status = 'connected' limit 1", [req.clientId]);
     if (rows[0]) {
       return res.status(409).json({ error: 'This account has a WhatsApp number connected. Choose Growth + Instagram to keep it working.', code: 'whatsapp_connected' });
     }
   }
 
-  const { amountInr, gstInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
+  if (quote.kind === 'blocked') return res.status(409).json({ error: quote.message, code: quote.code });
+  if (couponCode && quote.kind === 'upgrade') return res.status(400).json({ error: UPGRADE_COUPON });
+  const { couponApplied, ...price } = resolveCouponAmount(planRow, couponCode);
+  const { amountInr, gstInr } = couponApplied ? price : quote;
   if (couponCode && !couponApplied) {
     return res.status(400).json({ error: 'Invalid coupon code.' });
   }
@@ -134,6 +149,8 @@ router.post('/checkout', asyncHandler(async (req, res) => {
       plan,
       status: 'pending_payment',
       payment_provider_ref: order.id,
+      renews_at: quote.kind === 'upgrade' ? quote.until : null, // the end date does not move
+      addon_channel: quote.addonChannel,
     });
 
     await invoicesRepo.create(req.db, {

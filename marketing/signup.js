@@ -653,10 +653,11 @@
         order_id: data.razorpayOrderId,
         amount: data.amount,
         currency: data.currency,
-        name: 'Wasi CRM',
-        description: `${state.selectedPlan} plan subscription${data.couponApplied ? ` (coupon ${data.couponApplied})` : ''}`,
+        name: 'Wasi',
+        image: 'https://wasi.sirahagents.com/img/wasi-mark-512.png',
+        description: `${state.selectedPlan} plan${data.couponApplied ? ` (coupon ${data.couponApplied})` : ''}`,
         prefill: { email: state.client && state.client.email, name: state.client && state.client.name },
-        theme: { color: '#4AC959' },
+        theme: { color: '#1D7F34' },
         handler: (response) => { confirmPayment(response); },
         modal: {
           ondismiss: () => {

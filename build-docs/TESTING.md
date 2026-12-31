@@ -1,3 +1,10 @@
+## fair-plan-changes, 2026-12-31
+- New `fairPlanChanges.test.js` (13, Razorpay faked): AC1-AC11.
+- Found and fixed: after an upgrade the old plan could win a tie by microseconds; a paid row without a payment reference was not counted, so its days were lost; the "WhatsApp number connected" answer was hidden by the newer "plan running" one.
+- Changed on purpose (old rule: full price, days added): `instagramPlans` AC5 and AC10, `instagramPlansUI` AC9, `whatsappAdminSwitch` AC9.
+- Regression: instagramPlans, instagramPlansUI, whatsappAdminSwitch, instagramAdminSwitch, renewalCheck, renewalCheckUI, partnerTrial, partnerActionLinks, partnerPlan, couponSirah1year, unpaidSignupBlock, clientSuspensionPaywall, oneSystem, comingSoonPages.
+- Not verified: a real Razorpay payment, and how the Razorpay window looks. The whole suite was not run.
+
 ## fix(send-from-whatsapp): button removed (2026-12-31)
 - `phoneReplies.test.js` (replaces `sendFromWhatsapp.test.js`) 2/2, automationHumanTakeover 8/8, coexistenceEchoIngestion 9/9, chatUiPass 15/15.
 

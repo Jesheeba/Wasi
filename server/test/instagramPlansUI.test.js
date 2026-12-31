@@ -136,8 +136,8 @@ test('AC9 Growth is unchanged, and the Instagram page offers the plans', async (
   await page.click('.nav-item[data-view="instagram"]');
   await page.waitForSelector('#ig-soon', { state: 'visible' });
   await shot(page, 'ig-upsell');
-  // instagram-admin-switch AC7: says it is not included, the price, and how to get it.
-  assert.match(await page.locator('#ig-soon').innerText(), /not in your plan[\s\S]*₹3,943 a month, GST included/);
+  // instagram-admin-switch AC7: says it is not included, the price (only the new part, fair-plan-changes.md), and how to get it.
+  assert.match(await page.locator('#ig-soon').innerText(), /not in your plan[\s\S]*you pay only for Instagram: ₹944 a month, GST included, for the \d+ days left[\s\S]*₹3,943 a month/);
   assert.equal(await page.isVisible('#ig-connect-btn'), false);
   await page.click('#ig-ask-team');
   assert.equal(await page.inputValue('#new-ticket-subject'), 'Switch on Instagram for my account');

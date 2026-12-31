@@ -1,4 +1,9 @@
 # Project memory
+## 2026-12-31 - Never pay twice (owner)
+- The server alone decides the price (`services/planQuote.js`); the screen shows its answer. New payment screens must use `GET /api/billing/quotes`.
+- Part payment for the days left was chosen over "full price, days added", which looked like paying Instagram twice.
+- `subscriptions.addon_channel` rows are not the account's plan: every query for "the plan" must leave them out.
+
 ## 2026-12-31 - Instagram Comments page
 - Features 5, 6 and 7 are one page, not three. "To answer" has one definition, `ANSWERS` in `igEngage.js`; use it, do not write another.
 - AI suggestions are sent only by a person, so schedule and cooldown gates do not apply; legal gate, consent, key, knowledge and cap do (AI spec decision 29, Claude's choice, owner to confirm).

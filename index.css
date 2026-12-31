@@ -4035,7 +4035,7 @@ a.ig-file { text-decoration: none; }
 #api-only-partner-link[hidden] { display: none !important; }
 
 /* Instagram-only plan (build-docs/features/instagram-plans.md) */
-.plan-hidden, .nav-item[hidden], .sec-nav-item[hidden], #ig-see-plans[hidden] { display: none !important; }
+.plan-hidden, #choose-plan-coupon[hidden], .nav-item[hidden], .sec-nav-item[hidden], #ig-see-plans[hidden] { display: none !important; }
 
 /* Ready-made Instagram flows */
 /* Instagram comment clean-up (instagram-comment-clean-up.md) */

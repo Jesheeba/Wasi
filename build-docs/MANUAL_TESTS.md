@@ -11,6 +11,13 @@ Status: first real ones stored 2026-12-31 (two clients); the owner's own check P
 2. Open a chat older than 24 hours: no "Send from WhatsApp" button.
 3. Set an away message in that app, then write from the test number: does it appear as "Sent from phone"? If yes, tell Claude (it would quiet the AI).
 
+## 117. Adding a channel charges only that channel (migration 178, then deploy)
+Status: PENDING.
+1. Zeedra Digital (Instagram on, no payment in Wasi): press Add beside WhatsApp. One plan, Growth, "Pay ₹2,999", and "Instagram stays on and is not charged here". Close without paying.
+2. Sirah Digital main account: open Instagram, Add Instagram. "Pay ₹944", "WhatsApp stays on and is not charged here". Close.
+3. Press Pay once and look at the Razorpay window: Wasi logo, green, name and email filled in. Close without paying.
+4. First real client who adds a channel: both channels work at once, and Settings > Billing shows the amount from the window.
+
 ## 112. WhatsApp switch per account (migration 175 first, then deploy)
 Status: PENDING.
 1. Admin > Clients > Zeedra Digital > Billing & Service: switch WhatsApp off. One click, no question. The tile says "Off".

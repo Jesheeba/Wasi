@@ -1,3 +1,10 @@
+## fix(fair-plan-changes): never pay twice for a channel (2026-12-31)
+- Adding WhatsApp to paid Instagram (or the other way): pay only for the new one, only for the days left. The end date stays.
+- A channel that is on without a Wasi payment is not charged: the new channel is paid on its own and ends on its own.
+- A plan that would drop a paid channel is refused until 3 days before the end.
+- The plan window says what is paid and why; the button shows the amount.
+- Razorpay window: logo, "Wasi", readable green, client details filled in. Migration 178.
+
 ## fix(whatsapp-admin-switch): adding a channel offers one plan (2026-12-31)
 - "Add WhatsApp" and "Add Instagram" show only the plan that adds it, with the price split, instead of all three plans.
 

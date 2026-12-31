@@ -896,7 +896,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function offerWhatsapp() {
     const isTeam = state.actorType === 'team_member';
     if (!isTeam && !state.user.whatsappInPlan && !IS_ANDROID_APP) {
-      openAddChannel('WhatsApp', waPlan());
+      openAddChannel('whatsapp');
       return;
     }
     showConfirm({
@@ -911,8 +911,6 @@ document.addEventListener('DOMContentLoaded', () => {
       },
     });
   }
-  // The plan that adds WhatsApp without losing Instagram.
-  const waPlan = () => (state.user.instagram_enabled ? 'Growth + Instagram' : 'Growth');
   // An admin switched WhatsApp on while this tab was open: start again with it.
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !state.user || hasWhatsapp()) return;
@@ -932,18 +930,19 @@ document.addEventListener('DOMContentLoaded', () => {
     banner.hidden = !soon;
     if (!soon) return;
     const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    const what = { whatsapp: 'Your WhatsApp', instagram: 'Your Instagram' }[renewal.addOn] || 'Your plan';
     document.getElementById('renewal-banner-title').textContent = renewal.lapsed
-      ? `Your plan ended on ${day(renewal.paidUntil)}`
-      : `Your plan ends on ${day(renewal.paidUntil)}`;
+      ? `${what} ended on ${day(renewal.paidUntil)}`
+      : `${what} ends on ${day(renewal.paidUntil)}`;
     document.getElementById('renewal-banner-text').textContent = renewal.lapsed
-      ? `Pay by ${day(renewal.graceEndsAt)} to keep Wasi running. After that, sending stops until you pay.`
-      : 'Pay now to keep Wasi running without a break. Your new month starts when this one ends.';
+      ? `Pay by ${day(renewal.graceEndsAt)} to keep it running. After that, ${renewal.addOn ? 'it is switched off' : 'sending stops'} until you pay.`
+      : 'Pay now to keep it running without a break. Your new month starts when this one ends.';
     // Same plan picker as the suspended screen, with the current plan chosen.
     document.getElementById('renewal-banner-pay').onclick = async () => {
       try {
         const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
         openChoosePlanModal(plans, subscription?.plan);
-        if (subscription?.plan) document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(subscription.plan)}"]`)?.click();
+        document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(renewal.plan)}"]`)?.click();
       } catch (err) {
         reportError(err);
       }
@@ -10663,7 +10662,9 @@ document.addEventListener('DOMContentLoaded', () => {
     appliedCouponCode = null;
     currentPlansForModal = plans;
     document.getElementById('choose-plan-title').textContent = 'Choose a Plan';
-    document.getElementById('choose-plan-reason').textContent = '';
+    showPlanQuote(null);
+    planQuotes = authFetch('/api/billing/quotes').then((q) => q.quotes);
+    planQuotes.catch(() => {}); // shown when a plan is chosen
     const optionsEl = document.getElementById('choose-plan-options');
     const confirmBtn = document.getElementById('choose-plan-confirm-btn');
     const couponInput = document.getElementById('choose-plan-coupon-input');
@@ -10687,11 +10688,26 @@ document.addEventListener('DOMContentLoaded', () => {
         optionsEl.querySelectorAll('.plan-option').forEach(o => o.classList.remove('selected'));
         el.classList.add('selected');
         selectedPlanId = el.dataset.planId;
-        confirmBtn.disabled = false;
+        confirmBtn.disabled = true;
+        planQuotes.then((q) => { if (selectedPlanId === el.dataset.planId) showPlanQuote(q[selectedPlanId]); }, reportError);
         resetCouponUi(); // a coupon applied for a different plan shouldn't silently carry over
       });
     });
     document.getElementById('modal-choose-plan')?.classList.add('open');
+  }
+
+  // What the chosen plan costs this client now. The server works it out
+  // (planQuote.js) and charges the same.
+  let planQuotes = null;
+  let shownQuote = null;
+  function showPlanQuote(quote) {
+    shownQuote = quote;
+    const payable = Boolean(quote) && quote.kind !== 'blocked';
+    const btn = document.getElementById('choose-plan-confirm-btn');
+    document.getElementById('choose-plan-reason').textContent = quote?.message || '';
+    document.getElementById('choose-plan-coupon').hidden = quote?.kind === 'upgrade' || quote?.kind === 'blocked';
+    btn.disabled = !payable;
+    btn.textContent = payable ? `Pay ₹${quote.amountInr.toLocaleString('en-IN')}` : 'Pay';
   }
 
   // Coupon preview - validated server-side (POST /api/billing/coupon, the
@@ -10707,12 +10723,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const result = await authFetch('/api/billing/coupon', { method: 'POST', body: JSON.stringify({ plan: selectedPlanId, couponCode: code }) });
       appliedCouponCode = result.couponApplied;
+      document.getElementById('choose-plan-confirm-btn').textContent = `Pay ₹${result.amountInr.toLocaleString('en-IN')}`;
       status.innerHTML = `<span class="text-success">Coupon applied - ₹${esc(result.amountInr)}/mo instead of ₹${esc(result.originalAmountInr)}.</span>`;
       const priceEl = document.querySelector(`.plan-option[data-plan-id="${CSS.escape(selectedPlanId)}"] .plan-option-price`);
       const plan = currentPlansForModal.find(p => p.id === selectedPlanId);
       if (priceEl && plan) renderPlanPrice(priceEl, plan);
     } catch (err) {
       appliedCouponCode = null;
+      showPlanQuote(shownQuote);
       status.innerHTML = `<span class="text-danger">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
     }
   });
@@ -10738,9 +10756,11 @@ document.addEventListener('DOMContentLoaded', () => {
         order_id: order.razorpayOrderId,
         amount: order.amount,
         currency: order.currency,
-        name: 'Wasi CRM',
-        description: `${selectedPlanId} plan subscription${order.couponApplied ? ` (coupon ${order.couponApplied})` : ''}`,
-        theme: { color: '#4AC959' },
+        name: 'Wasi',
+        image: 'https://wasi.sirahagents.com/img/wasi-mark-512.png',
+        description: `${selectedPlanId} plan${order.couponApplied ? ` (coupon ${order.couponApplied})` : ''}`,
+        prefill: { name: state.user.name, email: state.user.email, contact: state.user.contact_phone || undefined },
+        theme: { color: '#1D7F34' },
         handler: async (response) => {
           showToast('Payment received - confirming…');
           try {
@@ -10751,7 +10771,7 @@ document.addEventListener('DOMContentLoaded', () => {
               window.location.reload(); // unblocked: load the app properly
               return;
             }
-            if (!hasWhatsapp()) { window.location.reload(); return; } // the new plan may switch WhatsApp on
+            if (!hasWhatsapp() || !state.socialEnabled) { window.location.reload(); return; } // the payment may switch a channel on
             renderSubscriptionTab();
           } catch (err) {
             reportError(err);
@@ -13398,7 +13418,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Instagram off for this account (instagram-admin-switch.md): say so, say what
   // it does and costs, and give one way to get it.
-  const IG_PLAN = 'Growth + Instagram';
   async function renderIgLocked(inPlan) {
     const canPay = !inPlan && !IS_ANDROID_APP && state.actorType !== 'team_member';
     const el = (id) => document.getElementById(id);
@@ -13410,24 +13429,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el('ig-add-plan').hidden = !canPay;
     el('ig-locked-price').hidden = true;
     if (!canPay) return;
-    const plan = await authFetch('/api/billing/plans').then((plans) => plans.find((p) => p.id === IG_PLAN), () => null);
-    if (plan) {
-      el('ig-locked-price').textContent = `${IG_PLAN}: ₹${planTotal(plan).toLocaleString('en-IN')} a month, GST included`;
+    const quote = await authFetch('/api/billing/quotes').then((q) => q.quotes[q.add.instagram], () => null);
+    if (quote?.message) {
+      el('ig-locked-price').textContent = quote.message;
       el('ig-locked-price').hidden = false;
     }
   }
-  document.getElementById('ig-add-plan').addEventListener('click', () => openAddChannel('Instagram', IG_PLAN));
-  // Adding a channel: only the plan that adds it, never one that would drop
-  // the channel they already have (whatsapp-admin-switch.md).
-  async function openAddChannel(channel, planId) {
+  document.getElementById('ig-add-plan').addEventListener('click', () => openAddChannel('instagram'));
+  // Adding a channel: only the plan that adds it. The server picks the plan and
+  // the price (fair-plan-changes.md), so a channel they have is not paid twice.
+  async function openAddChannel(channel) {
     try {
-      const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
-      openChoosePlanModal(plans.filter((p) => p.id === planId), subscription?.plan);
-      const price = (id) => `₹${planTotal(plans.find((p) => p.id === id)).toLocaleString('en-IN')}`;
-      document.getElementById('choose-plan-title').textContent = `Add ${channel}`;
-      document.getElementById('choose-plan-reason').textContent = planId === IG_PLAN
-        ? `You keep ${channel === 'WhatsApp' ? 'Instagram' : 'WhatsApp'} and get ${channel} too: WhatsApp ${price('Growth')} + Instagram ${price('Instagram')} a month. Days left on a plan you already paid for are kept.`
-        : `${channel} is not on for your account. This plan adds it.`;
+      const [subscription, plans, { add }] = await Promise.all([
+        authFetch('/api/billing/subscription'), authFetch('/api/billing/plans'), authFetch('/api/billing/quotes')]);
+      openChoosePlanModal(plans.filter((p) => p.id === add[channel]), subscription?.plan);
+      document.getElementById('choose-plan-title').textContent = `Add ${channel === 'whatsapp' ? 'WhatsApp' : 'Instagram'}`;
       document.querySelector('#choose-plan-options .plan-option')?.click();
     } catch (err) { reportError(err); }
   }

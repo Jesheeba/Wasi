@@ -13,13 +13,22 @@ async function activePlan(clientId) {
   const { rows } = await pool.query(
     `select p.*, pa.name as partner_name, pa.redirect_uris as partner_redirect_uris from (
        select plan from subscriptions
-        where client_id = $1 and (status in ('active', 'trial') or (status = 'cancelled' and renews_at is not null))
+        where client_id = $1 and addon_channel is null and (status in ('active', 'trial') or (status = 'cancelled' and renews_at is not null))
         order by created_at desc limit 1
      ) s join plans p on p.id = s.plan
      left join partner_apps pa on pa.id = p.partner_app_id`,
     [clientId]
   );
   return rows[0] || null;
+}
+
+// Is this channel already paid for (in the plan, or on its own)? Then a client
+// whose channel is switched off is sent to the Wasi team, never to pay again.
+async function channelPaid(clientId, channel, plan) {
+  if (plan?.[channel]) return true;
+  const { rowCount } = await pool.query(
+    "select 1 from subscriptions where client_id = $1 and addon_channel = $2 and status in ('active', 'cancelled') and renews_at > now() limit 1", [clientId, channel]);
+  return rowCount > 0;
 }
 
 async function isApiOnly(clientId) {
@@ -54,4 +63,4 @@ async function automationBlockReason(clientId) {
   return (await isApiOnly(clientId)) ? 'api_only_plan' : null;
 }
 
-module.exports = { activePlan, isApiOnly, leadAdsAllowed, instagramAllowed, automationBlockReason };
+module.exports = { activePlan, channelPaid, isApiOnly, leadAdsAllowed, instagramAllowed, automationBlockReason };

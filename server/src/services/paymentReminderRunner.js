@@ -263,6 +263,7 @@ async function tick() {
   try {
     await partnerTrial.expireTrials();
     await renewalCheck.suspendLapsed();
+    await renewalCheck.endLapsedAddons();
     await runDueSchedules();
     await sendReminders();
     await enforceNonpayment();

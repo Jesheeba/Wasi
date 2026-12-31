@@ -272,9 +272,10 @@ test('AC9 WhatsApp off: every page stays in the menu and opens; using a WhatsApp
   const plans = page.locator('#modal-choose-plan.open');
   const offered = async (what) => {
     await plans.waitFor({ timeout: 5000 }).catch(() => assert.fail(`no plans shown: ${what}`));
-    await page.locator('#choose-plan-options .plan-option.selected', { hasText: 'Growth + Instagram' }).waitFor();
+    await page.locator('#choose-plan-options .plan-option.selected', { hasText: 'Growth' }).waitFor();
+    await page.locator('#choose-plan-confirm-btn', { hasText: 'Pay ₹2,999' }).waitFor();
     assert.equal(await page.locator('#choose-plan-options .plan-option').count(), 1, 'only the plan that adds WhatsApp');
-    assert.match(await plans.innerText(), /Add WhatsApp[\s\S]*You keep Instagram and get WhatsApp too: WhatsApp ₹2,999 \+ Instagram ₹944 a month[\s\S]*₹3,943/);
+    assert.match(await plans.innerText(), /Add WhatsApp[\s\S]*You pay only for WhatsApp: ₹2,999 a month\. Instagram stays on and is not charged here/);
     if (process.env.SHOT_DIR && what === 'campaigns') { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOT_DIR}/client-plans.png` }); }
     await page.click('#modal-choose-plan .close-modal-btn');
     await page.waitForFunction(() => !document.querySelector('.modal-overlay.open'));
