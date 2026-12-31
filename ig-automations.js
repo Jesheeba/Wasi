@@ -58,6 +58,9 @@ const buttonsOf = (s) => (Array.isArray(s?.config.buttons) ? s.config.buttons : 
 const isInvite = (s) => s?.type === 'send_text' && s.config.skip_followers === true;
 // "Only after they follow you": one button, and Instagram is asked who follows.
 const isGate = (s) => s?.type === 'send_interactive_buttons' && s.config.must_follow === true;
+// The first message with one button ("Yes, send it"): any answer goes on.
+const isOffer = (s) => s?.type === 'send_interactive_buttons' && !isGate(s) && buttonsOf(s).length === 1;
+const newOffer = (body = '') => newStep('send_interactive_buttons', { body, buttons: [{ ...newButton(), title: 'Yes, send it' }] });
 const NOT_YET = 'It looks like you do not follow us yet. Please follow, then tap the button below.';
 const newGate = () => newStep('send_interactive_buttons', { body: 'Almost there! Follow us first, then tap the button below.', retry_body: NOT_YET, buttons: [{ ...newButton(), title: "I've followed" }], must_follow: true });
 const isText = (s) => s?.type === 'send_text' && !isInvite(s);
@@ -86,7 +89,7 @@ const parseWords = (text) => {
 };
 
 // The short form's view of the document, or null when it has grown past the form:
-// first message, then nothing / one file or message, the WhatsApp question, the invite; or
+// first message (with one button or none), then nothing / one file or message, the WhatsApp question, the invite; or
 // 2 or more choices with one message or file each.
 function quickOf(doc) {
   const f = stepOf(doc, doc.entry);
@@ -94,7 +97,7 @@ function quickOf(doc) {
   if (!f || (mainStarts(doc).length > 1 && kinds !== 'comment,dm')) return null;
   const left = new Set(doc.steps.map((s) => s.id));
   left.delete(f.id);
-  if (f.type === 'send_interactive_buttons') {
+  if (f.type === 'send_interactive_buttons' && !isOffer(f)) {
     const out = outOf(doc, f.id);
     const answers = buttonsOf(f).map((b) => {
       const s = stepOf(doc, out.find((e) => e.type === 'button_id' && e.value === b.id)?.to);
@@ -102,13 +105,13 @@ function quickOf(doc) {
     });
     return answers.length > 1 && answers.every(Boolean) && out.length === answers.length && !left.size ? { kind: 'choices', f, answers } : null;
   }
-  if (!isText(f)) return null;
+  if (!isText(f) && !isOffer(f)) return null;
   const q = { kind: 'none', f };
   for (let at = f; ;) {
     const out = outOf(doc, at.id);
     if (!out.length) return left.size || (q.gate && !q.main) ? null : q;
     const s = stepOf(doc, out[0].to);
-    if (out.length > 1 || out[0].type !== (isGate(at) ? 'button_id' : 'always') || !s || !left.delete(s.id)) return null;
+    if (out.length > 1 || out[0].type !== (isGate(at) || isOffer(at) ? 'button_id' : 'always') || !s || !left.delete(s.id)) return null;
     if (isGate(s) && !q.main && !q.gate) q.gate = s;
     else if (isAnswer(s) && !q.main && !q.follow) { q.main = s; q.kind = s.type === 'send_media' ? 'file' : 'message'; } else if (s.type === 'ask_whatsapp_number' && q.main && !q.ask && !q.follow) q.ask = s;
     else if (isInvite(s) && q.main && !q.follow) q.follow = s;
@@ -122,7 +125,7 @@ function writeChain(doc, q) {
   const chain = [q.f, q.main && q.gate, q.main, q.ask, q.follow].filter(Boolean);
   if (q.ask && !q.follow) chain.push(q.end || newStep('end'));
   doc.steps = chain;
-  doc.edges = chain.slice(1).map((s, i) => ({ from: chain[i].id, to: s.id, ...(isGate(chain[i]) ? { type: 'button_id', value: chain[i].config.buttons[0].id } : { type: 'always' }) }));
+  doc.edges = chain.slice(1).map((s, i) => ({ from: chain[i].id, to: s.id, ...(isGate(chain[i]) || isOffer(chain[i]) ? { type: 'button_id', value: chain[i].config.buttons[0].id } : { type: 'always' }) }));
   doc.entry = q.f.id;
 }
 function writeChoices(doc, f, answers) {
@@ -134,6 +137,7 @@ function writeChoices(doc, f, answers) {
 // First messages Wasi writes. Swapped for each other only while nobody has edited them.
 const FIRST = {
   ask: 'Hi {{customer_name}}! Shall I send the details? Reply YES.',
+  tap: 'Hi {{customer_name}}! Shall I send the details? Tap the button or reply YES.',
   pick: 'Hi {{customer_name}}! What would you like to know? Reply with one of these.',
   last: 'Hi {{customer_name}}! Thank you for your comment. Write to us here any time.',
   wrote: 'Hi {{customer_name}}! Thanks for writing to us.',
@@ -143,7 +147,7 @@ const FIRST = {
 function fitText(doc) {
   const q = quickOf(doc);
   if (!q || !Object.values(FIRST).includes(q.f.config.body)) return;
-  const kind = q.kind === 'choices' ? 'pick' : startIndex(doc, 'story_mention') >= 0 ? 'mention' : !mainStarts(doc).length ? 'came' : !fromComment(doc) ? 'wrote' : q.kind === 'none' ? 'last' : 'ask';
+  const kind = q.kind === 'choices' ? 'pick' : startIndex(doc, 'story_mention') >= 0 ? 'mention' : !mainStarts(doc).length ? 'came' : !fromComment(doc) ? 'wrote' : q.kind === 'none' ? 'last' : isOffer(q.f) ? 'tap' : 'ask';
   q.f.config.body = FIRST[kind];
 }
 
@@ -164,7 +168,9 @@ function setKind(d, kind) {
   } else if (kind === 'choices') {
     writeChoices(doc, newStep('send_interactive_buttons', { body, buttons: [newButton(), newButton()] }), [newStep('send_text', { body: '' }), newStep('send_text', { body: '' })]);
   } else {
-    const f = q.f.type === 'send_text' ? q.f : newStep('send_text', { body });
+    // A button only where something follows it: kept, or new with a message nobody has written yet.
+    const button = kind !== 'none' && (isOffer(q.f) || (S.firstButton && fromComment(doc) && (q.kind === 'choices' || (q.kind === 'none' && Object.values(FIRST).includes(body)))));
+    const f = isOffer(q.f) === button && q.kind !== 'choices' ? q.f : button ? newOffer(body) : newStep('send_text', { body });
     writeChain(doc, { f, main: kind === 'none' ? null : kind === 'file' ? newStep('send_media', { caption: '' }) : newStep('send_text', { body: '' }) });
   }
   fitText(doc);
@@ -201,7 +207,7 @@ function newDoc(kind, mediaId, name) {
     kind, mediaId, words: ['story', 'story_mention'].includes(kind) ? ['*'] : [],
     publicReply: kind === 'comment' ? { on: true, texts: ['Sent you a message. Please check your inbox.', 'Done! Look in your messages.'] } : { on: false, texts: [] },
   }] };
-  const f = newStep('send_text', { body: FIRST.wrote });
+  const f = S.firstButton && kind === 'comment' ? newOffer(FIRST.wrote) : newStep('send_text', { body: FIRST.wrote });
   writeChain(doc, { f, main: kind === 'comment' ? newStep('send_media', { caption: '' }) : null });
   fitText(doc);
   return doc;
@@ -210,7 +216,7 @@ function newDoc(kind, mediaId, name) {
 // ------------------------------------------------------------------ state
 let H; // helpers from app.js
 let root; let dlg; let menuBox;
-const S = { view: 'list', filter: 'all', accounts: [], list: null, runs: [], listError: null, sending: null, media: null, mediaError: null, settings: null, changing: null, seq: 0 }; // changing: the start that gets another post
+const S = { view: 'list', filter: 'all', accounts: [], list: null, runs: [], listError: null, sending: null, firstButton: false, media: null, mediaError: null, settings: null, changing: null, seq: 0 }; // changing: the start that gets another post
 const changing = () => S.changing !== null;
 let d = null; // the open automation
 const esc = (v) => H.esc(v);
@@ -235,7 +241,7 @@ async function loadList(focus) {
   try {
     const r = await api('');
     if (seq !== S.seq) return;
-    S.list = r.automations.map((a) => (a.draftId ? { ...a, hasUnpublishedChanges: true } : a)); S.sending = r.sending;
+    S.list = r.automations.map((a) => (a.draftId ? { ...a, hasUnpublishedChanges: true } : a)); S.sending = r.sending; S.firstButton = r.firstButton;
   } catch (err) { if (seq !== S.seq) return; S.listError = err.message || 'error'; }
   if (S.view === 'list') render(document.activeElement?.id === 'iga-h' ? focus : null); // a new one was not in the list before
   // The numbers come on their own: without them the list still works.
@@ -588,7 +594,8 @@ function quickHtml() {
     ${commentStarts().length ? `${JOIN}<section class="iga-card"><h3 class="sr-only">Public reply</h3>${publicHtml()}</section>` : ''}
     ${JOIN}<section class="iga-card"><h3 class="iga-h3">${comment ? 'Send one private message' : 'Send a message'}</h3>
       ${firstText ? textField(f, 'First message', { area: true, hint: `{name} becomes their Instagram name.${q?.kind === 'choices' ? ' The choices are written under the message, so they work on every phone.' : ''}` })
-    : '<p class="text-muted">This automation does not begin with a message.</p>'}</section>
+    : '<p class="text-muted">This automation does not begin with a message.</p>'}
+      ${q?.main && (isOffer(f) || (S.firstButton && comment)) ? toggle('button', isOffer(f), 'Add a button to it') : ''}${q && isOffer(f) ? field({ key: `btn:${f.id}:${buttonsOf(f)[0].id}`, label: 'Button of the first message, up to 20 letters', value: buttonsOf(f)[0].title, max: 20, hint: 'Instagram on a computer does not show the button, so keep "reply YES" in the message. Any answer goes on.' }) : ''}</section>
     ${JOIN}${wait ? WAIT(comment) + JOIN : ''}${nextHtml(q, comment)}</fieldset>
     <p class="iga-limit" data-part="limit">${limitText()}</p>
     ${q ? `<p class="iga-more">${flowLink('Need more? Open in the builder')}</p>` : ''}`;
@@ -710,7 +717,9 @@ const openingHtml = () => (d.error ? `<div class="iga-page"><div class="empty-st
 // ------------------------------------------------------------------ the phone
 const EXAMPLE = 'nila.reads';
 const seen = (t) => esc(fill(t, EXAMPLE));
-const written = (s) => `${s.config.body || ''}${isGate(s) ? `\n\nhttps://www.instagram.com/${handle()}/` : ''}${s.type === 'send_interactive_buttons' ? `\n\n${buttonsOf(s).map((b) => b.title || '...').join(' / ')}` : ''}`;
+// One button on the first message is a real one and not written out (igFlowSteps does the same).
+const realOffer = (s) => isOffer(s) && S.firstButton && firstWaits(d.doc, s);
+const written = (s) => `${s.config.body || ''}${isGate(s) ? `\n\nhttps://www.instagram.com/${handle()}/` : ''}${s.type === 'send_interactive_buttons' && !realOffer(s) ? `\n\n${buttonsOf(s).map((b) => b.title || '...').join(' / ')}` : ''}`;
 const shownButtons = (s) => buttonsOf(s).map((b) => ({ ...b, title: fill(b.title, EXAMPLE) }));
 function bubble(s) {
   if (s.type === 'send_media') return `<div class="iga-b"><span class="iga-b-file">${ic('file')}${esc(fileName(s) || (s.config.media_url ? 'A file' : 'Your file'))}</span></div>${String(s.config.caption || '').trim() ? `<div class="iga-b">${seen(s.config.caption)}</div>` : ''}`;
@@ -734,7 +743,7 @@ function phoneHtml() {
   const been = new Set();
   for (let s = stepOf(doc, doc.entry); s && !been.has(s.id);) {
     been.add(s.id);
-    if (SENDS.has(s.type)) h += bubble(s);
+    if (SENDS.has(s.type)) h += bubble(s) + (realOffer(s) ? `<span class="iga-b-btn">${seen(buttonsOf(s)[0].title || '...')}</span>` : '');
     const out = outOf(doc, s.id);
     let go = out.find((e) => ['always', 'true', 'path', 'success', 'default'].includes(e.type));
     if (s.type === 'send_interactive_buttons') go = out.find((e) => e.type === 'button_id' && e.value === buttonsOf(s)[0]?.id) || go;
@@ -1338,7 +1347,7 @@ function quiet() {
 function drawTest() {
   const { t } = sim; const pick = sim.stage === 'pick'; const start = sim.stage === 'start'; const wait = sim.stage === 'wait';
   const label = start && ['comment', 'live'].includes(t.kind) ? ['Your comment', 'Write a comment', 'Comment'] : ['Your message', 'Write a message', 'Send'];
-  const choices = wait && sim.at.type === 'send_interactive_buttons' && (sim.answered || !firstWaits(d.doc, sim.at)) ? shownButtons(sim.at) : [];
+  const choices = wait && sim.at.type === 'send_interactive_buttons' && (S.firstButton || sim.answered || !firstWaits(d.doc, sim.at)) ? shownButtons(sim.at) : [];
   $('.iga-dlg-body', dlg).innerHTML = `<p class="iga-small">You play the customer. Nothing is sent and nobody is saved.</p>
     ${testNotes().map((n) => `<div class="iga-note iga-note-warn">${ic('info')}<div class="iga-grow">${n}</div></div>`).join('')}
     <div class="iga-screen" tabindex="0" role="log" aria-label="Test conversation">${sim.log.map(([k, v]) => (k === 'sys' ? sys(v) : k === 'key' ? sys(v, true) : k === 'me' ? mine(v) : k === 'comment' ? commentBox(t, v[0], v[1]) : bubble(v))).join('')
@@ -1524,6 +1533,14 @@ function flagged(el) {
       else [doc.starts, d.raw, d.kept].forEach((list) => list.splice(m, 1));
     }
     if (flag === 'pub') { const p = doc.starts[arg].publicReply; p.on = on; if (on && !p.texts.length) p.texts.push(''); }
+    if (flag === 'button') {
+      const q = quickOf(doc); const kept = d.stash.first; const { body } = q.f.config;
+      d.stash.first = q.f;
+      q.f = kept && isOffer(kept) === on ? kept : on ? newOffer() : newStep('send_text');
+      q.f.config.body = body;
+      writeChain(doc, q);
+      fitText(doc);
+    }
     if (['ask', 'follow', 'gate'].includes(flag)) {
       const q = quickOf(doc);
       const fresh = flag === 'gate' ? newGate() : flag === 'ask' ? newStep('ask_whatsapp_number', { body: 'What is your WhatsApp number? We will send the details there.' }) : newStep('send_text', { body: 'Glad to help! Follow us to see new posts first.', skip_followers: true });

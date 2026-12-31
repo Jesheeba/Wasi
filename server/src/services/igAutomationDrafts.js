@@ -18,6 +18,7 @@ const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const igPastComments = require('./igPastComments');
 const { startRule, matchesTrigger, isSource } = require('../utils/igMatch');
+const { firstButtonOpen } = require('../utils/socialMeta');
 const checks = require('./igAutomationChecks');
 const { validateFlow } = require('./flowValidation');
 
@@ -178,7 +179,7 @@ async function list(db, clientId) {
       createdAt: r.created_at, updatedAt: r.updated_at, draftId: flows.find((f) => f.from_rule === r.id)?.id || null,
     })),
   ].sort((a, b) => b.createdAt - a.createdAt);
-  return { automations, sending: now };
+  return { automations, sending: now, firstButton: firstButtonOpen(clientId) };
 }
 
 // Other Instagram flows (live steps or drafts) with a "Go to flow" step to this one.

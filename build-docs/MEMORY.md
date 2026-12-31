@@ -1,5 +1,8 @@
 # Project memory
 
+## 2026-12-31 - Button on the first message to a commenter (owner said yes)
+- Replaces "text only until tested live" of 2026-12-25, but only for `IG_FIRST_BUTTON_CLIENTS`: our own account first, `*` after MANUAL_TESTS #123 passed on a phone and a computer.
+
 ## 2026-12-31 - A file in the DM to a comment (owner: on the button or the word)
 - The first DM to a comment never carries the file: Meta documents text only there. The offer is the sent row itself (`ig_sends`: private, human, `file_id`); the button's payload is `wasi_file:c:<comment id>`.
 - The delivery is the team's message, sent later: not held by pauses or limits, not a new action of a person (`promised` in `instagramService.send`).

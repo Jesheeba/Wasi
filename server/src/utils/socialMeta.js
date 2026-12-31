@@ -45,10 +45,11 @@ function verifySignature(rawBody, signatureHeader) {
 
 // Instagram comment likes need a permission Meta grants after App Review: IG_LIKES_CLIENTS
 // lists the client ids that may use them, or `*`. Unset or empty means nobody.
-function likesOpen(clientId) {
-  const list = (process.env.IG_LIKES_CLIENTS || '').split(',').map((s) => s.trim());
-  return list.includes('*') || list.includes(clientId);
-}
+const listed = (value, clientId) => { const list = (value || '').split(',').map((s) => s.trim()); return list.includes('*') || list.includes(clientId); };
+const likesOpen = (clientId) => listed(process.env.IG_LIKES_CLIENTS, clientId);
+// Buttons in the first message to a commenter (build-docs/features/instagram-first-button.md):
+// Meta does not document them, so they open per client after a live test. Same list form.
+const firstButtonOpen = (clientId) => listed(process.env.IG_FIRST_BUTTON_CLIENTS, clientId);
 
 // Instagram refuses every private message while the account keeps other apps away from its messages.
 const DM_BLOCKED = 'Private messages from other apps are switched off in your Instagram account. In the Instagram app, open Settings, then Messages and story replies, Message controls, Connected tools, and switch on "Allow access to messages".';
@@ -87,4 +88,4 @@ async function graphAll(path, accessToken, max = 5000, version = undefined, done
   return items.slice(0, max);
 }
 
-module.exports = { likesOpen, DM_BLOCKED, isDmBlocked, plainReason, config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };
+module.exports = { likesOpen, firstButtonOpen, DM_BLOCKED, isDmBlocked, plainReason, config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };

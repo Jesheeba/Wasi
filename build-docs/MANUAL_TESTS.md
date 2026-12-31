@@ -1353,3 +1353,11 @@ Status: PENDING (owner). Needs a deploy first.
 4. Follow, tap again: the file comes.
 5. From an account that already follows, do step 2: the file comes without the question.
 6. Switch the automation off afterwards if you do not want it.
+
+## 123. Instagram: button on the first message
+Status: PENDING (owner). Only on our own account for now (`IG_FIRST_BUTTON_CLIENTS`).
+1. Instagram > Automations: new automation on one post, word "test", a file. Under the first message, "Add a button to it" is on with "Yes, send it". Go live.
+2. From a second account on a phone, comment "test": the message has the button. Tap it: the file comes.
+3. From another account on a computer (instagram.com), comment "test": the message comes without a button. Type yes: the file comes.
+4. If the button does not show on the phone, tell us: the text alone was sent.
+5. Works: set the setting to `*`, so every client gets it.

@@ -1,3 +1,6 @@
+## feat(instagram-first-button): a button on the first message after a comment (2026-12-31)
+- "Yes, send it" instead of only "Reply YES"; typing still works, and the text goes alone if Instagram refuses the button. Choices become real buttons there too. Open only for `IG_FIRST_BUTTON_CLIENTS` until the live test.
+
 ## feat(instagram-follow-first): only after they follow you (2026-12-31)
 - A client can switch on "Only after they follow you" for a file or a message in an Instagram automation. Wasi checks with Instagram, asks people who do not follow, and sends once they do. Off by default, with a warning that it is against Instagram's rules. No migration.
 

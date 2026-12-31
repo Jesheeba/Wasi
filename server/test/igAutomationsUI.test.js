@@ -103,7 +103,7 @@ beforeEach(async () => {
   for (const t of ['ig_past_run_items', 'ig_past_runs', 'ig_sends', 'contact_flow_state', 'ig_events', 'ig_conversations', 'ig_rules']) await pool.query(`delete from ${t} where ${t === 'ig_past_run_items' ? 'true' : 'client_id = $1'}`, t === 'ig_past_run_items' ? [] : [A.id]);
   await pool.query('delete from automation_flows where client_id = $1', [A.id]);
   await pool.query("update ig_accounts set status = 'active' where client_id = $1", [A.id]);
-  mediaFails = false; graph = []; counted = 5;
+  mediaFails = false; graph = []; counted = 5; process.env.IG_FIRST_BUTTON_CLIENTS = '';
 });
 afterEach(async () => { await page?.context().close(); page = null; });
 
@@ -480,6 +480,70 @@ test('Only after they follow you: switched on, warned, saved between the first m
   await dialog().getByRole('button', { name: "I've followed" }).click();
   await dialog().getByRole('button', { name: 'They follow me' }).click();
   await dialog().getByText('Rs 38 a piece').waitFor();
+});
+
+test('First button: a new automation has it, saved and tested; off and on again; with "Send nothing more" and choices', async () => {
+  process.env.IG_FIRST_BUTTON_CLIENTS = A.id;
+  await openTab();
+  await btn('Pick a post').click();
+  await page.locator('.iga-post-any').click();
+  await page.locator('[data-f="words:0"]').fill('price');
+  await page.locator('.iga-kind', { hasText: 'A message' }).click();
+  await page.locator('#ig-automations').getByLabel('Message', { exact: true }).fill('Rs 38 a piece');
+  const name = page.getByLabel('Button of the first message');
+  assert.equal(await name.inputValue(), 'Yes, send it');
+  assert.match(await page.locator('.iga-quick [data-f^="text:"]').first().inputValue(), /Shall I send the details\? Tap the button or reply YES\.$/);
+  await name.fill('Send me prices');
+  assert.equal(await page.locator('.iga-side .iga-b-btn').innerText(), 'Send me prices');
+  await saved();
+  await axe(); await shot('first-button-1440-light');
+  const id = (await api('/automations')).automations[0].id;
+  let v = await get(id);
+  assert.deepEqual(v.doc.steps.map((s) => s.type), ['send_interactive_buttons', 'send_text']);
+  assert.deepEqual([v.doc.edges[0].type, v.doc.edges[0].value], ['button_id', v.doc.steps[0].config.buttons[0].id]);
+  assert.deepEqual(v.problems, []);
+  assert.equal((await api('/automations')).automations[0].sends.kind, 'message');
+  await btn('Test').first().click();
+  await dialog().locator('#iga-sim-in').fill('price'); await page.keyboard.press('Enter');
+  await dialog().getByRole('button', { name: 'Send me prices' }).click();
+  await dialog().getByText('Rs 38 a piece').waitFor();
+  await page.keyboard.press('Escape');
+  const toggle = page.getByText('Add a button to it');
+  await toggle.click(); await saved();
+  v = await get(id);
+  assert.deepEqual(v.doc.steps.map((s) => s.type), ['send_text', 'send_text']);
+  assert.match(v.doc.steps[0].config.body, /Reply YES\.$/);
+  await toggle.click();
+  assert.equal(await name.inputValue(), 'Send me prices', 'the name is kept');
+  await page.getByText('Only after they follow you').click(); await saved();
+  v = await get(id);
+  assert.deepEqual(v.doc.edges.map((e) => e.type), ['button_id', 'button_id']);
+  assert.deepEqual(v.problems, []);
+  await btn('Send nothing more').click();
+  assert.equal(await name.count(), 0, 'nothing follows, so no button');
+  await page.locator('.iga-kind', { hasText: 'Choices' }).click();
+  await page.getByLabel('Choice 1, up to 20 letters').waitFor();
+  assert.equal(await toggle.count(), 0);
+  await page.locator('.iga-kind', { hasText: 'A file' }).click();
+  assert.equal(await name.inputValue(), 'Send me prices', 'a kind comes back as it was left');
+  assert.deepEqual(page.errors, []);
+});
+test('First button: opened again it is the same form; 375 px dark; not open for the client: nothing changed', async () => {
+  const two = text('It is Rs 38.'); const b = { id: 'yes1', title: 'Yes, send it' };
+  const one1 = { id: uid(), type: 'send_interactive_buttons', config: { body: 'Shall I? Reply YES.', buttons: [b] } };
+  await create(doc({ name: 'With button', entry: one1.id, steps: [one1, two], edges: [{ from: one1.id, to: two.id, type: 'button_id', value: 'yes1' }] }));
+  await create(doc({ name: 'Plain' }));
+  process.env.IG_FIRST_BUTTON_CLIENTS = A.id;
+  await openTab({ width: 375, theme: 'dark' });
+  await open('With button');
+  assert.equal(await page.getByLabel('Button of the first message').inputValue(), 'Yes, send it');
+  await noSideways('first button'); await axe(); await shot('first-button-375-dark');
+  await page.context().close();
+  process.env.IG_FIRST_BUTTON_CLIENTS = '';
+  await openTab();
+  await open('Plain');
+  await page.locator('.iga-kind', { hasText: 'A message' }).click();
+  assert.equal(await page.getByText('Add a button to it').count(), 0);
 });
 
 test('Checks: Go live lists what is missing, Fix goes to the field, the fault leaves when it is fixed', async () => {
