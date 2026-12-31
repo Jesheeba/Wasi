@@ -1,3 +1,6 @@
+## fix(instagram-follow-first): faster answer to "I've followed" (2026-12-31)
+- When Instagram says they do not follow yet, Wasi answers about 6 seconds after the tap instead of about 12. Answers Wasi did not understand are also asked again sooner. No migration.
+
 ## feat(instagram-link-buttons): links people can tap (2026-12-31)
 - A link in an Instagram message now has an "Open link" button under it (up to 3), and "Open our profile" for your own page. Before, it went as plain text that often could not be tapped.
 - If Instagram refuses the button, the plain text goes as before. Go live warns about a link in the first message to a comment. No migration.

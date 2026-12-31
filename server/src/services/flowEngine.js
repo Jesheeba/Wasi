@@ -150,6 +150,8 @@ function numberProblem(err) {
 // Several short messages in a row are one answer: an answer an Instagram automation did not
 // understand is dealt with only after this much silence (flowRunner).
 const SETTLE_MS = 4000;
+// A tap on "I've followed" is one whole answer: only long enough for Instagram to notice a new follow.
+const FOLLOW_SETTLE_MS = 2000;
 // "Must follow first": how often a person who still does not follow is asked again.
 const FOLLOW_ASKS = 3;
 
@@ -1218,13 +1220,14 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
   if (flowState.context?.held) return busy();
   if (isInstagram(chat)) chat.isNew = await isPublished(db, clientId, flowState.flow_id);
   // Kept for a moment, then asked again or handed over (notUnderstood).
-  const confused = async () => {
+  const confused = async (ms = SETTLE_MS) => {
     const waiting = await contactFlowStateRepo.advance(db, {
       clientId, ...subjectOf(contact, chat), expectedNodeId: flowState.current_node_id, expectedVersion: flowState.version,
       nodeId: flowState.current_node_id, status: 'active', waitingSince: flowState.waiting_since,
-      dueAt: new Date(Date.now() + SETTLE_MS).toISOString(), context: { ...flowState.context, confused: true },
+      dueAt: new Date(Date.now() + ms).toISOString(), context: { ...flowState.context, confused: true },
     });
     if (!waiting) return busy();
+    require('./flowRunner').wakeIn(ms);
     await unmatched({ notUnderstood: true });
     return { handled: true, how: 'flow_not_understood' };
   };
@@ -1250,7 +1253,7 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
     const said = igButtonEvent(step, inboundEvent, chat).kind === 'button_click';
     if (!said && await chat.answeredElsewhere?.(flowState.flow_id)) return unmatched();
     const next = followedEdge(currentNode, edges);
-    if (!next || !(await require('./igFlowSteps').letsThrough(chat))) return (await confused()) && { handled: true, how: 'flow_follow_first' };
+    if (!next || !(await require('./igFlowSteps').letsThrough(chat))) return (await confused(said ? FOLLOW_SETTLE_MS : SETTLE_MS)) && { handled: true, how: 'flow_follow_first' };
     if (!(await goOn(next, 'button_clicked', { follows: true }))) return busy();
     return { handled: true, how: 'flow_continued' };
   }

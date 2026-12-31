@@ -136,9 +136,14 @@ function start() {
   if (timer) return;
   timer = setInterval(tick, TICK_MS);
 }
+// Someone is waiting for a run due in ms: look then, not at the next tick (up to 5 s
+// later). Two looks at once are safe (claimDueBatch skips locked rows).
+function wakeIn(ms) {
+  if (timer) setTimeout(tick, ms + 100).unref();
+}
 function stop() {
   clearInterval(timer);
   timer = null;
 }
 
-module.exports = { start, stop, tick, advanceOne, SWEEP };
+module.exports = { start, stop, wakeIn, tick, advanceOne, SWEEP };

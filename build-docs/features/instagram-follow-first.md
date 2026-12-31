@@ -10,7 +10,7 @@ Brings back, as each client's own choice, what `instagram-ready-made.md` removed
 - A `send_interactive_buttons` step with `must_follow: true`, one button and `retry_body`. No new step type, no migration.
 - Order: comment, first message, their answer, follow check, details. The check is Graph `is_user_follow_business` (`instagramService.isFollower`).
 - Follows already: the step is skipped. Does not: the text, the profile link (added by Wasi) and the button.
-- Any answer checks again. Still not: Wasi waits 4 seconds, checks once more (a new follow can take a moment), then asks again. Up to 3 times, then the team is told and the run ends.
+- Any answer checks again. Still not: Wasi waits 2 seconds after a tap (4 after typed text), checks once more (a new follow can take a moment), then asks again. Up to 3 times, then the team is told and the run ends.
 - Instagram gives no answer (error, no consent): the person is let through. Only a clear "does not follow" holds someone back.
 - As the first message to a comment everyone is asked, because Instagram only says who follows once they have written.
 - "No" ends it, STOP opts out, another automation's word is answered by that automation.
@@ -31,4 +31,5 @@ Brings back, as each client's own choice, what `instagram-ready-made.md` removed
 5. "No", STOP and another automation's word work as elsewhere.
 6. As first message: everyone asked, then checked.
 7. A full hourly limit lets nobody through and keeps the count.
+9. A tap without following is answered in about 2 seconds plus sending (was 7 to 9: 4 s of waiting, then the runner's next 5 s look; `flowRunner.wakeIn`, 2026-12-31).
 8. The screen warns, saves the step between the first message and the content, and Test plays it.

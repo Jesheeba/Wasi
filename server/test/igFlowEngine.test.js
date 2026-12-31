@@ -724,6 +724,20 @@ test('Follow AC2: a follow Instagram notices a moment later still counts, withou
   assert.deepEqual(await said('P1'), ['Shall I send it?', ASK, 'DETAILS']);
   assert.equal((await conv('P1')).ai_handover_reason, null);
 });
+test('Follow AC9: a tap without following is answered in about 2 seconds, not at the next 5 s look', async () => {
+  const a = await gated({ kind: 'dm' });
+  whoFollows();
+  await dm('P1', 'price');
+  const gate = await stepSaying(a.id, 'Follow us first');
+  runner.start(); // its own first look is 5 s from here
+  try {
+    await tap('P1', "I've followed", gate.id, 'f');
+    assert.deepEqual((await said('P1')).slice(2), [], 'a moment for Instagram to notice the follow');
+    const until = Date.now() + 4000;
+    while ((await said('P1')).length < 3 && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual((await said('P1')).slice(2), [AGAIN]);
+  } finally { runner.stop(); }
+});
 test('Follow AC3: when Instagram does not say, nobody is held back', async () => {
   await gated({ kind: 'dm' });
   await dm('P1', 'price');

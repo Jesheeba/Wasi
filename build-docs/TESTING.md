@@ -1,5 +1,9 @@
 # Testing
 
+## Faster answer to "I've followed" (2026-12-31)
+- Measured live (Brainlit): 12.1 to 12.9 s from tap to "not yet"; other steps about 4 to 5 s.
+- New: `igFlowEngine` "Follow AC9" with the real timer. `igFlowEngine` 97 pass; related Instagram/flow suites 100 pass.
+
 ## instagram-first-button, 2026-12-31
 - `igFlowEngine` "First button AC1-8" and two screen tests in `igAutomationsUI` (1440 px light, 375 px dark, axe).
 - Regression: `igAutomationsUI`, `igAutomationDrafts`, `igAutomationScreensApi`, `igAutomation`, `instagramSafety`, `instagramPastComments`, `mc6InstagramFlows`, `igLiveComments`, `automationRunSafety`, `instagramRich`, `oneSystem`, `themeAndVisualRefresh`: pass.

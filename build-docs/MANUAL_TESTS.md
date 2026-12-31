@@ -1353,6 +1353,7 @@ Status: PENDING (owner). Needs a deploy first.
 4. Follow, tap again: the file comes.
 5. From an account that already follows, do step 2: the file comes without the question.
 6. Switch the automation off afterwards if you do not want it.
+Speed (2026-12-31): tap "I've followed" without following: the "not yet" answer comes in about 6 seconds.
 
 ## 123. Instagram: button on the first message
 Status: PENDING (owner). On for every client since 2026-12-31.
