@@ -1,3 +1,9 @@
+## feat(instagram-dm-from-comment): answer a comment by DM, with a file (2026-12-31)
+- A closed chat no longer shows a grey box: it offers "Reply in DM" to their comment, or says when you can write again.
+- "Reply in DM" on the Comments page opens the box at once.
+- Attach file in that DM: they get your message with a button, and the file when they tap it or reply "PDF". The chat shows offered, then sent.
+- Heart and Quote show only while a direct message is possible.
+
 ## feat(admin-coupons): Admin > Billing (live 2026-12-31)
 - One place with five tabs: This month (who has paid, what happens next), Reminders, Follow-ups, Coupons, Subscriptions.
 - Coupons: rupees off, percent off or a fixed price; plans; free Instagram or WhatsApp days; first and last day; limits; on/off; who used it. The two codes that were in the code are now rows.

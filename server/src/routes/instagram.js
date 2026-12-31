@@ -196,6 +196,8 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     ...sends.rows.filter((s) => s.body || s.file_id || s.extra?.cards || s.status !== 'skipped' || !outcomes.get(s.event_id)).map((s) => ({
       type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: socialMeta.plainReason(s.reason), at: s.created_at,
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
+      // A file the team offered in its DM to a comment: 'open' until they fetched it.
+      offer: s.file_id && s.channel === 'private' && s.status === 'sent' ? (sends.rows.some((d) => d.channel === 'dm' && d.file_id === s.file_id && d.status === 'sent') ? 'sent' : 'open') : null,
       extra: s.extra || null, customerReaction: s.customer_reaction,
     })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
@@ -314,10 +316,18 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
     replyToMid = rows[0].provider_id;
   }
   const rich = { quickReplies, heart: heart || undefined, mediaShareId, replyToEventId, replyToMid };
+  let event = null;
+  if (channel !== 'dm') {
+    const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId || null, conversation.id]);
+    event = rows[0] || null;
+    if (!event) return res.status(400).json({ error: 'Pick the comment to reply to.' });
+  }
   if (req.file) {
     const checked = instagram.checkFile(req.file);
     if (checked.error) return res.status(400).json({ error: checked.error });
-    const why = await instagram.refusal({ channel, body: text, conversation, file: true });
+    // Instagram takes no file in the DM to a comment: it goes when they tap the button or write the word.
+    const offer = channel === 'private' ? igAutomation.fileOffer(igAutomation.teamOffer(event.id), checked.kind, text || 'Here is the file for you.') : null;
+    const why = await instagram.refusal({ channel, body: offer?.body ?? text, event, conversation, file: true, quickReplies: offer?.quickReplies });
     if (why) return res.status(409).json({ error: why });
     if (!objectStorage.isConfigured()) return res.status(409).json({ error: 'Sending files is not set up on this Wasi server yet.' });
     const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
@@ -330,18 +340,18 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
       console.error('instagram: storing a file failed', { clientId: req.clientId, error: err.message });
       return res.status(502).json({ error: 'Could not store the file. Please try again.' });
     }
+    if (offer) {
+      const { body, quickReplies: button } = offer;
+      const sent = await instagram.send(acc[0], { channel, body, quickReplies: button, file: { id: file.id }, event, conversation, source: 'human', sentBy: req.actorId });
+      if (sent.status !== 'sent') return res.status(sent.status === 'skipped' ? 409 : 502).json({ error: sent.reason });
+      return res.json({ id: sent.id, status: sent.status });
+    }
     const sent = await instagram.send(acc[0], { channel: 'dm', body: '', file, conversation, source: 'human', sentBy: req.actorId, replyToEventId, replyToMid });
     if (sent.status !== 'sent') return res.status(sent.status === 'skipped' ? 409 : 502).json({ error: sent.reason });
     // A caption goes as its own message right after the file.
     let caption = null;
     if (text) caption = await instagram.send(acc[0], { channel: 'dm', body: text, conversation, source: 'human', sentBy: req.actorId });
     return res.json({ id: sent.id, status: sent.status, caption: caption ? { id: caption.id, status: caption.status, reason: caption.reason } : null });
-  }
-  let event = null;
-  if (channel !== 'dm') {
-    const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId || null, conversation.id]);
-    event = rows[0] || null;
-    if (!event) return res.status(400).json({ error: 'Pick the comment to reply to.' });
   }
   const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
   // The Graph call and its record use the privileged pool; free this connection first.

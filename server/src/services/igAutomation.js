@@ -72,8 +72,17 @@ function fileOffer(ruleId, kind, dmText) {
   };
 }
 
-// The rule whose offered file this DM asks for, or null. A tap names the rule; a typed
-// word counts only for the latest offer in this conversation, until its file was sent.
+// A file the team offered in its DM to a comment (instagram-dm-from-comment.md): the sent row
+// is the offer, named by the comment because each comment gets one DM. $1 = conversation.
+const TEAM_OFFERS = `select s.event_id, s.file_id, s.sent_by, s.created_at, f.kind,
+    exists (select 1 from ig_sends d where d.conversation_id = s.conversation_id and d.channel = 'dm' and d.file_id = s.file_id and d.status = 'sent') as delivered
+  from ig_sends s join ig_files f on f.id = s.file_id
+  where s.conversation_id = $1 and s.channel = 'private' and s.source = 'human' and (s.status = 'sent' or s.extra ? 'noAnswer')`;
+const TEAM = 'c:'; // before the comment's id, where a rule's offer has the rule's id
+const teamOffer = (eventId) => `${TEAM}${eventId}`;
+
+// Whose offered file this DM asks for (a rule's id or a teamOffer), or null. A tap names it; a
+// typed word counts only for the latest offer in this conversation, until its file was sent.
 const tappedOffer = (event) => {
   const p = String(event.raw?.message?.quick_reply?.payload || '');
   return p.startsWith(OFFER_PREFIX) ? p.slice(OFFER_PREFIX.length) : null;
@@ -81,14 +90,18 @@ const tappedOffer = (event) => {
 async function typedOffer(conversation, event) {
   if (!FLOW_KINDS.has(event.kind) || !event.text) return null;
   const { rows: [o] } = await pool.query(
-    `select r.id, f.kind from ig_sends s join ig_rules r on r.id = s.rule_id join ig_files f on f.id = r.file_id
+    `select o.* from (
+     (select r.id::text as id, f.kind, s.created_at from ig_sends s join ig_rules r on r.id = s.rule_id join ig_files f on f.id = r.file_id
       where s.conversation_id = $1 and s.channel = 'private' and s.status = 'sent' and s.created_at > now() - interval '7 days'
         and (r.applies_to = 'comment' or r.action = 'start_flow')
         and not exists (select 1 from contact_flow_state w where w.client_id = s.client_id and w.ig_conversation_id = s.conversation_id and w.created_at > s.created_at
                           and (w.flow_id = r.flow_id or exists (select 1 from flow_events v where v.client_id = s.client_id and v.flow_id = r.flow_id and v.run_id = w.id)))
         and not exists (select 1 from ig_sends d where d.conversation_id = s.conversation_id and d.rule_id = r.id
                           and d.channel = 'dm' and d.file_id is not null and d.status = 'sent' and d.created_at > s.created_at)
-      order by s.created_at desc limit 1`,
+      order by s.created_at desc limit 1)
+     union all
+     select '${TEAM}' || t.event_id, t.kind, t.created_at from (${TEAM_OFFERS}) t where not t.delivered and t.created_at > now() - interval '7 days'
+    ) o order by o.created_at desc limit 1`,
     [conversation.id]
   );
   return o && matchesTrigger(OFFER_WORD[o.kind], event.text) ? o.id : null;
@@ -155,7 +168,21 @@ async function offeredFile(rule) {
       order by f.id = $3 desc, n.created_at limit 1`, [rule.client_id, rule.flow_id, rule.file_id]);
   return now?.id || null;
 }
+// The file of a team's offer: the team's own message, so pauses and automatic limits do not hold
+// it back. Once each, one at a time: a second tap changes nothing.
+async function sendTeamFile(account, conversation, event, eventId, { tapped }) {
+  return inTurn(conversation.id, async () => {
+    const { rows: [offer] } = await pool.query(`${TEAM_OFFERS} and s.event_id::text = $2 order by s.created_at desc limit 1`, [conversation.id, eventId]);
+    if (offer?.delivered) return undefined;
+    if (!offer) { await note(event.id, 'file_gone'); return flagForHuman(conversation.id, 'Asked for a file that is not there any more'); }
+    const req = { channel: 'dm', body: '', event, conversation, source: 'human', sentBy: offer.sent_by, promised: true };
+    const row = await instagram.optedOut(conversation.id) ? await instagram.record(account, req, 'skipped', { reason: instagram.OPTED_OUT, code: 'opted_out' })
+      : await sendRuleFile(account, req, offer.file_id, { asPage: tapped ? 'card' : 'text' });
+    return row.status === 'sent' ? undefined : flagForHuman(conversation.id, 'Asked for a file that could not be sent');
+  });
+}
 async function sendOfferedFile(account, conversation, event, ruleId, settings, { tapped }) {
+  if (ruleId.startsWith(TEAM)) return sendTeamFile(account, conversation, event, ruleId.slice(TEAM.length), { tapped });
   const { rows: [rule] } = await pool.query('select * from ig_rules where client_id = $1 and id::text = $2 and file_id is not null', [account.client_id, ruleId]);
   if (!rule) { await note(event.id, 'file_gone'); return flagForHuman(conversation.id, 'Asked for a file whose rule was removed'); }
   const fileId = await offeredFile(rule);
@@ -205,7 +232,7 @@ async function sendRuleFile(account, req, fileId, { asPage = null } = {}) {
   try { file = await instagram.fileForSend(account.client_id, fileId); } catch (err) {
     return instagram.record(account, req, 'failed', { reason: `Could not prepare the file: ${err.message}`.slice(0, 500) });
   }
-  if (!file) return instagram.record(account, req, 'skipped', { reason: 'The rule\'s file was deleted.' });
+  if (!file) return instagram.record(account, req, 'skipped', { reason: 'The file was deleted.' });
   const page = pdfPage(file, asPage);
   if (page) {
     const row = await instagram.send(account, { ...req, ...page });
@@ -384,17 +411,18 @@ async function withTurn(rule) {
 // One automatic reply at a time per person, so the 10-minute check sees a send that
 // is still going out (a live comment while past comments are sent). One server process.
 const replyQueue = new Map(); // conversation id -> the last reply in line
-async function runRule(account, conversation, ...rest) {
-  const before = replyQueue.get(conversation.id);
+async function inTurn(conversationId, work) {
+  const before = replyQueue.get(conversationId);
   const mine = (async () => {
     await before?.catch(() => {}); // an error of the one before is its caller's
-    return replyByRule(account, conversation, ...rest);
+    return work();
   })();
-  replyQueue.set(conversation.id, mine);
+  replyQueue.set(conversationId, mine);
   try { return await mine; } finally {
-    if (replyQueue.get(conversation.id) === mine) replyQueue.delete(conversation.id);
+    if (replyQueue.get(conversationId) === mine) replyQueue.delete(conversationId);
   }
 }
+const runRule = (account, conversation, ...rest) => inTurn(conversation.id, () => replyByRule(account, conversation, ...rest));
 
 const windowClosed = (conversation) => instagram.refusal({ channel: 'dm', body: 'x', conversation });
 async function replyByRule(account, conversation, event, matched, settings) {
@@ -741,4 +769,4 @@ async function answerEvent({ account, conversation, event }) {
 
 instagram.NEW_EVENT_HOOKS.push(automate);
 
-module.exports = { automate, enabledRules, findRule, withTurn, pdfPage, onItsPost, runRule, answerByRule, sendOfferedFile, tappedOffer, flagForHuman, closeWaiting, STOPPED_TEXT, pendingOffer, matchRule, matchSource, fileOffer, sendDueReminders, blockedWord, getSettings, limitReason, limitStop, replyWithAi, settle, DEFAULT_SETTINGS };
+module.exports = { automate, enabledRules, findRule, withTurn, pdfPage, onItsPost, runRule, answerByRule, sendOfferedFile, tappedOffer, flagForHuman, closeWaiting, STOPPED_TEXT, pendingOffer, matchRule, matchSource, fileOffer, teamOffer, sendDueReminders, blockedWord, getSettings, limitReason, limitStop, replyWithAi, settle, DEFAULT_SETTINGS };

@@ -1,5 +1,9 @@
 # Project memory
 
+## 2026-12-31 - A file in the DM to a comment (owner: on the button or the word)
+- The first DM to a comment never carries the file: Meta documents text only there. The offer is the sent row itself (`ig_sends`: private, human, `file_id`); the button's payload is `wasi_file:c:<comment id>`.
+- The delivery is the team's message, sent later: not held by pauses or limits, not a new action of a person (`promised` in `instagramService.send`).
+
 ## 2026-12-31 - Never pay twice (owner)
 - The server alone decides the price (`services/planQuote.js`); the screen shows its answer. New payment screens must use `GET /api/billing/quotes`.
 - Part payment for the days left was chosen over "full price, days added", which looked like paying Instagram twice.

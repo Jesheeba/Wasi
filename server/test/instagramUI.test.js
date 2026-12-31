@@ -221,6 +221,48 @@ test('DM from comment AC3: "Reply in DM" on the Comments page opens the box for 
   await dropPerson(id);
 });
 
+test('DM from comment AC4+AC8+AC9: a file with the DM to a comment: hint, size with the added line, sent for that comment, offered then sent', async () => {
+  const id = await lateComment('late_three', 'Link');
+  const page = await openIg(tokenOwner);
+  await page.click('[data-ig-conv] >> text=late_three');
+  await page.click('.ig-composer [data-ig-reply="private"]');
+  await page.setInputFiles('#ig-file-input', { name: 'List.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+  assert.equal(await page.locator('#ig-offer-hint').innerText(), 'They get your message with a button "Send me the PDF". The file goes when they tap it.');
+  await page.fill('#ig-reply-text', 'x'.repeat(980));
+  assert.match(await page.locator('#ig-reply-bytes').innerText(), /too long/);
+  await page.fill('#ig-reply-text', 'Our list');
+  for (const [width, theme] of [[1440, 'light'], [375, 'dark']]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await page.waitForTimeout(300);
+    if (process.env.SHOTS_DIR) await page.locator('.ig-composer').screenshot({ path: `${process.env.SHOTS_DIR}/offer-${width}-${theme}.png` });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.addScriptTag({ path: require.resolve('axe-core') });
+    const bad = await page.evaluate(async () => (await window.axe.run('.ig-composer', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map((v) => v.id));
+    assert.deepEqual(bad, [], theme);
+  }
+  await page.focus('#ig-file-input');
+  const request = page.waitForRequest((r) => r.url().endsWith('/reply'));
+  await page.click('#ig-composer button[type="submit"]');
+  const sent = (await request).postData();
+  assert.match(sent, /name="channel"\r\n\r\nprivate/);
+  assert.match(sent, /name="eventId"/);
+  await page.waitForFunction(() => /not set up/.test(document.body.innerText));
+  assert.equal(await page.inputValue('#ig-reply-text'), 'Our list', 'refused: text and file stay');
+  assert.match(await page.locator('#ig-file-chosen').innerText(), /List\.pdf/);
+  await page.close();
+
+  const acc = (await pool.query('select id, client_id from ig_accounts limit 1')).rows[0];
+  const file = (await pool.query('select id from ig_files limit 1')).rows[0].id;
+  const row = (channel) => pool.query("insert into ig_sends (client_id, account_id, conversation_id, channel, body, source, status, file_id) values ($1, $2, $3, $4, 'Our list', 'human', 'sent', $5)", [acc.client_id, acc.id, id, channel, file]);
+  await row('private');
+  const look = async () => { const p = await openIg(tokenOwner); await p.click('[data-ig-conv] >> text=late_three'); await p.waitForSelector('.ig-out'); const t = await p.locator('.ig-timeline').innerText(); await p.close(); return t; };
+  assert.match(await look(), /PDF offered\. Goes when they tap the button or reply "PDF"\./);
+  await row('dm');
+  assert.match(await look(), /PDF sent\./);
+  await dropPerson(id);
+});
+
 test('UI: an Agent can read and reply but gets no Connect/Disconnect buttons', async () => {
   const page = await openIg(agentToken, 'team_member');
   await page.waitForSelector('[data-ig-account]');

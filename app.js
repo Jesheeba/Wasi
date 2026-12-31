@@ -13723,6 +13723,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ${t.file ? `<button type="button" class="ig-file" data-ig-file="${esc(t.file.id)}"><i data-lucide="${IG_FILE_ICON[t.file.kind] || 'paperclip'}" class="icon-14"></i> ${esc(t.file.name)} <span class="settings-muted">${esc(igFileSize(t.file.bytes))}</span></button>` : ''}
       ${t.text ? `<p>${esc(t.text)}</p>` : ''}
       ${igExtraHtml(t.extra)}
+      ${igOfferHtml(t)}
       ${t.customerReaction ? `<span class="ig-reaction" title="They reacted">${esc(IG_REACTION_EMOJI[t.customerReaction] || t.customerReaction)}</span>` : ''}
     </li>`;
   }
@@ -13743,6 +13744,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return parts.join('');
   }
 
+  // A file in the DM to a comment (igAutomation.fileOffer): it goes when they ask for it.
+  const IG_OFFER_WORD = { file: 'PDF', image: 'photo', video: 'video', audio: 'audio' };
+  const igOfferWord = (name) => IG_OFFER_WORD[/\.pdf$/i.test(name) ? 'file' : /\.(png|jpe?g)$/i.test(name) ? 'image' : /\.(aac|m4a|wav)$/i.test(name) ? 'audio' : 'video'];
+  function igOfferHtml(t) {
+    if (!t.offer) return '';
+    const word = IG_OFFER_WORD[t.file.kind];
+    const name = word[0].toUpperCase() + word.slice(1);
+    return `<p class="settings-muted">${t.offer === 'sent' ? `${name} sent.` : `${name} offered. Goes when they tap the button or reply "${word}".`}</p>`;
+  }
   const IG_FILE_ICON = { file: 'file-text', image: 'image', video: 'video', audio: 'music' };
   const IG_ATTACH_LABEL = { image: 'Photo', video: 'Video', audio: 'Voice note', file: 'File', share: 'Shared post', story_mention: 'Mentioned you in a story', ig_reel: 'Reel', reel: 'Reel', ephemeral: 'View-once photo or video (Instagram does not share it)' };
   // What the person attached: stored copies open via a signed link; posts/reels open on Instagram.
@@ -13830,6 +13840,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200"></textarea>
           ${igView.target?.channel === 'public' ? '' : '<span class="settings-help" id="ig-reply-bytes" aria-live="polite"></span>'}
           <div class="ig-file-chosen" id="ig-file-chosen" hidden></div>
+          ${igView.target?.channel === 'private' ? '<span class="settings-help" id="ig-offer-hint" aria-live="polite"></span>' : ''}
           ${!igView.target && c.dmOpen ? `<label class="form-label" for="ig-reply-qr">Quick-reply buttons (optional)</label>
           <input id="ig-reply-qr" class="form-input" placeholder="Yes, No, Call me" aria-describedby="ig-reply-qr-hint">
           <span class="settings-help" id="ig-reply-qr-hint">Separate with commas. Up to 13, 20 characters each. Not shown on Instagram on a computer.</span>
@@ -13838,9 +13849,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <select id="ig-share-select" class="form-input"><option value="">Loading posts...</option></select>
             <button type="button" class="btn-secondary btn-sm" id="ig-share-send">Send post</button></div>` : ''}
           <div class="ig-composer-actions">
-            ${!igView.target && c.dmOpen ? `<label class="btn-secondary btn-sm ig-attach" for="ig-file-input"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
-            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">
-            <button type="button" class="btn-secondary btn-sm" id="ig-heart-send"><span aria-hidden="true">&#10084;&#65039;</span> Send heart</button>
+            ${igView.target?.channel === 'public' ? '' : `<label class="btn-secondary btn-sm ig-attach" for="ig-file-input"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
+            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">`}
+            ${!igView.target && c.dmOpen ? `<button type="button" class="btn-secondary btn-sm" id="ig-heart-send"><span aria-hidden="true">&#10084;&#65039;</span> Send heart</button>
             <button type="button" class="btn-secondary btn-sm" id="ig-share-toggle" aria-expanded="false" aria-controls="ig-share">Share a post</button>` : ''}
             ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
             <button type="submit" class="btn-primary btn-auto">Send</button>
@@ -13919,19 +13930,28 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!document.getElementById('ig-composer')) return; // closed: nothing to write in
       let chosenFile = null;
       const chosenBox = document.getElementById('ig-file-chosen');
+      const offerHint = document.getElementById('ig-offer-hint'); // only in the DM to a comment
       const showChosen = () => {
+        if (offerHint) offerHint.textContent = chosenFile ? `They get your message with a button "Send me the ${igOfferWord(chosenFile.name)}". The file goes when they tap it.` : '';
+        updateBytes();
         chosenBox.hidden = !chosenFile;
         chosenBox.innerHTML = chosenFile ? `<span><i data-lucide="paperclip" class="icon-14"></i> ${esc(chosenFile.name)} (${esc(igFileSize(chosenFile.size))})</span>
           <button type="button" class="btn-secondary btn-sm" id="ig-file-remove" aria-label="Remove file">Remove</button>` : '';
-        document.getElementById('ig-file-remove')?.addEventListener('click', () => { chosenFile = null; document.getElementById('ig-file-input').value = ''; showChosen(); });
+        document.getElementById('ig-file-remove')?.addEventListener('click', () => { chosenFile = null; const input = document.getElementById('ig-file-input'); input.value = ''; showChosen(); input.focus(); });
         if (window.lucide) window.lucide.createIcons();
       };
       document.getElementById('ig-file-input')?.addEventListener('change', (e) => { chosenFile = e.target.files[0] || null; showChosen(); });
       const bytesNote = document.getElementById('ig-reply-bytes');
       const textEl = document.getElementById('ig-reply-text');
+      // With an offered file Wasi adds the line that says how to get it.
+      const messageBytes = () => {
+        const text = textEl.value.trim();
+        const word = offerHint && chosenFile && igOfferWord(chosenFile.name);
+        return igDmBytes(word && text && !igMatch.matchesTrigger(word, text) ? `${text}\n\nTap the button or reply "${word}" to get it.` : text);
+      };
       const updateBytes = () => {
         if (!bytesNote) return;
-        const n = igDmBytes(textEl.value.trim());
+        const n = messageBytes();
         bytesNote.textContent = n ? `${n} / 1000 bytes${n > 1000 ? ' - too long for an Instagram DM' : ''}` : '';
         bytesNote.classList.toggle('text-danger', n > 1000);
       };
@@ -13945,7 +13965,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const text = textEl.value.trim();
         if (!text && !chosenFile) return;
-        if (bytesNote && igDmBytes(text) > 1000) { showToast('Too long for an Instagram DM (1000 bytes).', 'warning'); return; }
+        if (bytesNote && messageBytes() > 1000) { showToast('Too long for an Instagram DM (1000 bytes).', 'warning'); return; }
         const submitBtn = e.target.querySelector('button[type="submit"]');
         submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true');
         try {
@@ -13955,7 +13975,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (chosenFile) {
             if (quickReplies.length) { showToast('Send quick-reply buttons with a text message, not with a file.', 'warning'); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); return; }
             body = new FormData();
-            body.append('channel', 'dm');
+            body.append('channel', igView.target?.channel || 'dm');
+            if (igView.target) body.append('eventId', igView.target.eventId);
             body.append('text', text);
             if (replyToEventId) body.append('replyToEventId', replyToEventId);
             body.append('file', chosenFile);
@@ -13965,7 +13986,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           const r = await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body });
           if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
-          else showToast('Sent', 'success');
+          else showToast(chosenFile && offerHint ? 'Message sent. The file goes when they ask for it.' : 'Sent', 'success');
           openIgConversation(id);
           refreshIgCount();
         } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }

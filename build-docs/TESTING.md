@@ -1,5 +1,11 @@
 # Testing
 
+## instagram-dm-from-comment, 2026-12-31
+- `instagramFiles` 33 (6 new: closed box, offer, tap three times, word, button refused by Meta, rule and team offer together, refusals before storing, STOP, failed delivery, other client). `instagramUI` 23 (3 new: one press from Comments, keyboard, hint, size, axe in light 1440 px and dark 375 px).
+- One old test changed on purpose: a closed box is no longer a grey field, it offers their comment.
+- Regression: all 38 Instagram suites, `flowEngine`, `flowEngineOutcome`, `oneSystem`, `themeAndVisualRefresh`, `accessibility` pass. On the busy computer two suites could not delete their temp folder and `instagramPastCommentsE2E` hit the time limit; all three passed when run again.
+- Not tested: a real tap on Instagram (MANUAL_TESTS #120).
+
 ## Admin > Billing, final merged version, 2026-12-31
 - `adminBillingScenarios` and `adminBillingScenariosDates`: the 10 owner stories run hour by hour on a controlled clock. They found 8 bugs, all fixed (paid but switched off at the same moment, error on a new date whose first month was skipped, void left the renewal check off, a replaced date came back, two tries in one check, free Instagram days lost, two wrong forecasts).
 - Security review: 11 findings fixed, each with a test.

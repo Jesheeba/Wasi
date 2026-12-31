@@ -1327,3 +1327,11 @@ Status: PENDING (owner).
 6. Try TEST1 again from another account: it is refused with a clear reason.
 7. On the demo client: "Give more days", then end it. Record a payment, then "Entered by mistake".
 8. Log in as a Support admin: Billing says it is not open for them.
+
+## 120. Answer a comment by DM, with a file (after deploy, no migration)
+Status: PENDING (owner). Use your own second Instagram account, not a customer.
+1. From the second account, comment "Link" on one of your posts. In Wasi: Instagram > Comments > the three dots on that comment > Reply in DM. The chat opens with the box ready.
+2. Press Attach file, choose a PDF, write a line, Send. The chat shows "PDF offered".
+3. On the phone of the second account: the message is there with the button "Send me the PDF". Tap it: the PDF card arrives. The chat in Wasi shows "PDF sent".
+4. Comment again, do the same, and this time reply "PDF" by typing: a link to the PDF arrives.
+5. Open a chat with somebody who last wrote more than 24 hours ago: no grey box. It shows their comment and "Reply in DM", or when you can write again.

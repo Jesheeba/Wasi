@@ -1,6 +1,6 @@
 # Instagram: answer a comment by DM, with a file
 
-Status: approved by the owner 2026-12-31 (D1 = a). No migration.
+Status: built 2026-12-31, approved by the owner (D1 = a). No migration. Live check: MANUAL_TESTS #120.
 
 ## Purpose
 Seen with the owner on 2026-12-31: the chat shows a big closed box ("more than 24 hours") although their comment can still be answered by DM, and that DM takes no file.
@@ -13,19 +13,19 @@ Seen with the owner on 2026-12-31: the chat shows a big closed box ("more than 2
 - Box closed, and a comment of the last 7 days has had no DM: instead of the grey box, `You can still answer their comment "Link".` and the button **Reply in DM**. The newest such comment is used.
 - Nothing left to answer: `You can write again when they comment or send you a message.` No grey box, no dead Send button.
 - **Reply in DM** in Comments opens the chat with the box already open for that comment (today it must be pressed twice).
-- `GET /conversations/:id` gains `dmComment: { eventId, text } | null`, worked out with the checks of `instagramService.refusal`, so the screen never offers what the send refuses.
+- `GET /conversations/:id` gains `dmComment: { eventId, text } | null` (null while the box is open), worked out with the checks of `instagramService.refusal`, so the screen never offers what the send refuses.
 
 ## Part 2: a file in "Reply in DM"
 - The box for a comment gets **Attach file** (same types and sizes as the inbox). With a file chosen: `They get your message with a button "Send me the PDF". The file goes when they tap it.`
 - Wasi stores the file, sends the text with the button and the line `Tap the button or reply "PDF" to get it.` (buttons do not show on a computer). Empty text: `Here is the file for you.`
 - They tap, or type the word: the file goes at once; a PDF as the same card and page as in comment rules.
-- In the chat: `PDF offered. Goes when they tap the button.`, then `PDF sent`.
+- In the chat: `PDF offered. Goes when they tap the button or reply "PDF".`, then `PDF sent.`
 
 ## Architecture (reuse, nothing parallel)
 - The offer is the sent row itself: `ig_sends` with channel `private`, source `human` and `file_id`. No new table.
 - `igAutomation.fileOffer` makes the text and the button. New payload form `wasi_file:c:<comment id>`: one DM per comment, so the comment names the offer.
 - `tappedOffer`, `typedOffer` and `sendOfferedFile` also know these offers. The newest offer in the chat wins, from a rule or a person.
-- The delivery is the team's own message: pausing automations and automatic limits do not hold it back. It is not a new action of a person: it does not pause the AI or stop a running flow.
+- The delivery is the team's own message: pausing automations and automatic limits do not hold it back. It is not a new action of a person: it does not pause the AI, stop a running flow, or count as an answer to their other comments (`igEngage.js`: a human DM with an event is such a delivery).
 
 ## Impact map
 | Touches | What could break | Guard |
@@ -53,8 +53,8 @@ Tapped twice: one file. Comment got a DM meanwhile, turned 7 days old or was del
 ## Build order
 1. Part 1 (small, helps at once), its own commit. 2. Part 2 server and tests. 3. Part 2 screen and tests. 4. Regression, docs, manual test on our own account.
 
-## Decision for the owner
-- D1. When does the file go? (a) on the button or the word, as in comment rules (recommended: a "who are you?" does not trigger a file); (b) on any answer.
+## Decision
+- D1, owner 2026-12-31: (a). When does the file go? (a) on the button or the word, as in comment rules (recommended: a "who are you?" does not trigger a file); (b) on any answer.
 
 ## Not planned
 Sending the file directly in the first DM (undocumented; needs a live test first), several files at once, sending to many people by hand (Automations does it).
