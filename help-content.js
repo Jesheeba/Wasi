@@ -180,6 +180,7 @@
       intro: 'Comments, mentions and DMs from your Instagram account, and what Wasi replied.',
       steps: [
         'Connect your Instagram professional account (Admin or Manager). It must be linked to your Facebook Page (Page settings, Linked accounts, Instagram); Wasi checks this and warns you if not.',
+        'Comments: every comment and mention in one list, with the ones still to answer first. Press Reply, write, and press Send.',
         'Open a conversation to see everything that person sent and every reply.',
         'Reply to a comment publicly or in DM, or send a DM inside 24 hours of their last message.',
         'Rules (Admin or Manager): reply automatically when a comment, DM or story reply has a keyword, publicly and/or by DM. A rule that replies by DM can also send a PDF, photo, video or audio file.',

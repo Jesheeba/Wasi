@@ -15,6 +15,7 @@ const objectStorage = require('../utils/objectStorage');
 const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 const igOutcome = require('../services/igOutcome');
+const { postView } = require('../services/igEngage');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
@@ -38,6 +39,7 @@ const accountView = (a) => ({
   pageCheck: a.page_check,
   // Last comment or DM someone else sent (not our own replies); null = nothing received yet.
   lastEventAt: a.last_event_at || null,
+  dmBlocked: a.dm_blocked_at ? { at: a.dm_blocked_at } : null, // Instagram refuses our private messages
 });
 
 const router = Router();
@@ -53,6 +55,8 @@ router.use(asyncHandler(async (req, res, next) => {
 
 router.use('/automations', require('./igAutomations'));
 router.use(require('./igComments')); // hide, delete, clean-up
+router.use(require('./igEngage')); // the Comments page
+router.use(require('./igSuggest')); // AI reply suggestions
 
 router.get('/status', anyRole, asyncHandler(async (req, res) => {
   const { rows } = await req.db.query(
@@ -159,7 +163,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
   const [outcomes, events, sends] = await Promise.all([
     igOutcome.forConversation(req.db, req.clientId, c.id),
-    req.db.query('select id, kind, text, media_id, attachments, our_reaction, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
+    req.db.query('select id, kind, text, media_id, attachments, our_reaction, liked_at, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
@@ -168,12 +172,12 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const timeline = [
     ...events.rows.map((e) => ({
       type: 'in', id: e.id, kind: e.kind, text: e.text, at: e.occurred_at || e.created_at, attachments: attachmentsView(e.attachments),
-      ourReaction: e.our_reaction, canReact: canReactTo(e), from: e.referral ? { type: e.referral.type, name: e.referral.type === 'ad' ? e.referral.title : e.referral.key } : null,
+      ourReaction: e.our_reaction, liked: Boolean(e.liked_at), canReact: canReactTo(e), from: e.referral ? { type: e.referral.type, name: e.referral.type === 'ad' ? e.referral.title : e.referral.key } : null,
       hidden: e.hidden_at ? { reason: e.hidden_reason, detail: e.hidden_detail } : null, deleted: Boolean(e.deleted_at), outcome: outcomes.get(e.id) || null,
     })),
     // A message that never went out and has no text: the line at the comment says it.
     ...sends.rows.filter((s) => s.body || s.file_id || s.extra?.cards || s.status !== 'skipped' || !outcomes.get(s.event_id)).map((s) => ({
-      type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: s.reason, at: s.created_at,
+      type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: socialMeta.plainReason(s.reason), at: s.created_at,
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
       extra: s.extra || null, customerReaction: s.customer_reaction,
     })),
@@ -184,6 +188,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     aiPausedUntilPerson: c.ai_cooldown_until === Infinity, // 'infinity' would arrive as null in JSON
     dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
     ...(await linkView(req, c)),
+    can: { like: socialMeta.likesOpen(req.clientId) }, // the heart on comments
     timeline,
   });
 }));
@@ -683,6 +688,7 @@ const settingsBody = z.object({
   dailyCap: z.number().int().min(1).max(1000),
   blocklist: z.array(z.string().trim().min(1).max(60)).max(100),
   aiEnabled: z.boolean(),
+  suggestReplies: z.boolean().optional(), // left out: unchanged
 });
 
 async function settingsView(req) {
@@ -690,6 +696,7 @@ async function settingsView(req) {
   const agent = await aiAgentRepo.findByClientId(req.db, req.clientId);
   return {
     autoPaused: s.auto_paused, hourlyCap: s.hourly_cap, dailyCap: s.daily_cap, blocklist: s.blocklist, aiEnabled: s.ai_enabled,
+    suggestReplies: Boolean(s.suggest_replies),
     ai: {
       allowed: aiConfig.igPilotIncludes(req.clientId), // Wasi has opened AI on Instagram for this client
       agentReady: Boolean(agent && agent.is_enabled && agent.ai_consent_at),
@@ -704,12 +711,18 @@ router.put('/settings', managers, asyncHandler(async (req, res) => {
   const b = settingsBody.parse(req.body);
   if (b.dailyCap < b.hourlyCap) return res.status(400).json({ error: 'The daily limit cannot be lower than the hourly limit.' });
   const blocklist = [...new Set(b.blocklist)];
+  const wasOn = Boolean((await igAutomation.getSettings(req.clientId, req.db)).suggest_replies);
+  const suggestReplies = b.suggestReplies ?? wasOn;
+  if (suggestReplies && !wasOn && !(await aiAgentRepo.findByClientId(req.db, req.clientId))?.ai_consent_at) {
+    return res.status(409).json({ error: 'Reply suggestions need your agreement to AI first. An owner or admin can give it in Settings, AI Assistant.' });
+  }
   await req.db.query(
-    `insert into ig_settings (client_id, auto_paused, hourly_cap, daily_cap, blocklist, ai_enabled)
-     values ($1, $2, $3, $4, $5, $6)
+    `insert into ig_settings (client_id, auto_paused, hourly_cap, daily_cap, blocklist, ai_enabled, suggest_replies)
+     values ($1, $2, $3, $4, $5, $6, $7)
      on conflict (client_id) do update set auto_paused = excluded.auto_paused, hourly_cap = excluded.hourly_cap,
-       daily_cap = excluded.daily_cap, blocklist = excluded.blocklist, ai_enabled = excluded.ai_enabled, updated_at = now()`,
-    [req.clientId, b.autoPaused, b.hourlyCap, b.dailyCap, blocklist, b.aiEnabled]
+       daily_cap = excluded.daily_cap, blocklist = excluded.blocklist, ai_enabled = excluded.ai_enabled,
+       suggest_replies = excluded.suggest_replies, updated_at = now()`,
+    [req.clientId, b.autoPaused, b.hourlyCap, b.dailyCap, blocklist, b.aiEnabled, suggestReplies]
   );
   res.json(await settingsView(req));
 }));
@@ -750,10 +763,7 @@ router.get('/media', anyRole, asyncHandler(async (req, res) => {
   try {
     const items = await socialMeta.graphAll(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,thumbnail_url,media_url,permalink,timestamp&limit=100`,
       decrypt(rows[0].access_token_encrypted), MEDIA_MAX, socialMeta.config().igGraphVersion);
-    res.json({ media: items.map((m) => ({
-      id: String(m.id), caption: (m.caption || '').slice(0, 120), type: m.media_type,
-      thumbnail: m.thumbnail_url || (m.media_type === 'VIDEO' ? null : m.media_url) || null, permalink: m.permalink, at: m.timestamp,
-    })) });
+    res.json({ media: items.map(postView) });
   } catch (err) {
     res.status(502).json({ error: 'Could not load your Instagram posts. Try again, or reconnect Instagram.' });
   }

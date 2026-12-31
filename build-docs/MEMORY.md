@@ -1,4 +1,9 @@
 # Project memory
+## 2026-12-31 - Instagram Comments page
+- Features 5, 6 and 7 are one page, not three. "To answer" has one definition, `ANSWERS` in `igEngage.js`; use it, do not write another.
+- AI suggestions are sent only by a person, so schedule and cooldown gates do not apply; legal gate, consent, key, knowledge and cap do (AI spec decision 29, Claude's choice, owner to confirm).
+- Likes stay closed until App Review and one live test: Meta documents them for Facebook Login only, and locks an account for an hour after 50 in 5 seconds.
+
 ## 2026-12-31 - Normal messages after 24 hours (owner)
 - Only the WhatsApp Business app on the same number can send them. Wasi opens it; no QR-scan "unofficial" connection, ever.
 - Send from WhatsApp button removed the day it went live (owner, 2026-12-31): it left Wasi, needed its own login and opened whichever number WhatsApp Web was logged in to. Phone replies in the inbox stay. Do not build a WhatsApp Web hand-off again.

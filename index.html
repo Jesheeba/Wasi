@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261231c" />
+  <link rel="stylesheet" href="index.css?v=20261231d" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -296,7 +296,7 @@
           <i data-lucide="camera"></i>
           <span class="nav-text">Instagram</span>
           <span class="nav-count" id="nav-needs-person-ig" hidden title="Instagram conversations that need a person"></span>
-          <span class="nav-soon" data-social-soon>Locked</span>
+          <span class="nav-soon" data-social-soon>Add</span>
         </a>
         <div class="nav-group-label">Audience</div>
         <a class="nav-item" data-view="contacts" role="button" tabindex="0">
@@ -1259,8 +1259,24 @@
           </div>
           <section class="profile-form-card ig-connect" id="ig-connect" aria-live="polite"></section>
           <!-- Rules + Settings tabs: Owner/Admin/Manager only (app.js hides them). -->
+          <!-- Drawn by drawIgDmBlocked() while Instagram refuses private messages (instagram-comments-workspace.md). -->
+          <section class="alert alert-warning ig-dm-blocked" id="ig-dm-blocked" aria-labelledby="ig-dm-blocked-t" hidden>
+            <i data-lucide="triangle-alert" class="icon-16" aria-hidden="true"></i>
+            <p class="ig-dm-blocked-t" id="ig-dm-blocked-t">Instagram is refusing your private messages<span id="ig-dm-blocked-who"></span></p>
+            <button type="button" class="btn-secondary btn-sm" id="ig-dm-fix-btn" aria-expanded="false" aria-controls="ig-dm-fix">How to fix <i data-lucide="chevron-down" class="icon-14" aria-hidden="true"></i></button>
+            <div class="ig-dm-fix" id="ig-dm-fix" hidden>
+              <ol>
+                <li>Open the Instagram app on your phone, then <strong>Settings</strong>.</li>
+                <li>Press <strong>Messages and story replies</strong>, then <strong>Message controls</strong>.</li>
+                <li>Press <strong>Connected tools</strong>.</li>
+                <li>Turn on <strong>Allow access to messages</strong>.</li>
+              </ol>
+              <p>This message goes away after your next private message is sent.</p>
+            </div>
+          </section>
           <div class="tabs ig-page-tabs" role="tablist" aria-label="Instagram" id="ig-page-tabs" hidden>
             <button type="button" class="tab ig-page-tab active" role="tab" id="ig-tab-inbox" aria-selected="true" aria-controls="ig-layout" data-ig-tab="inbox">Conversations</button>
+            <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-comments" aria-selected="false" aria-controls="ig-comments" data-ig-tab="comments" tabindex="-1">Comments<span class="ig-tab-count" id="ig-comments-count" hidden><span></span><span class="sr-only"> to answer</span></span></button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-automations" aria-selected="false" aria-controls="ig-automations" data-ig-tab="automations" tabindex="-1">Automations</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-rules" aria-selected="false" aria-controls="ig-rules" data-ig-tab="rules" tabindex="-1">Rules</button>
             <button type="button" class="tab ig-page-tab" role="tab" id="ig-tab-cleanup" aria-selected="false" aria-controls="ig-cleanup" data-ig-tab="cleanup" tabindex="-1">Clean-up</button>
@@ -1279,6 +1295,8 @@
               <div class="empty-state"><div class="empty-title">Pick a conversation</div><p>Comments, mentions, DMs and Wasi's replies show up here.</p></div>
             </section>
           </div>
+          <!-- Drawn by ig-comments.js (instagram-comments-workspace.md). -->
+          <div id="ig-comments" role="tabpanel" aria-labelledby="ig-tab-comments" hidden></div>
           <!-- Drawn by ig-automations.js, with its two dialogs. -->
           <div class="iga" id="ig-automations" role="tabpanel" aria-labelledby="ig-tab-automations" hidden></div>
           <dialog class="iga-dialog" id="iga-dialog" aria-labelledby="iga-dlg-h"></dialog>
@@ -1456,6 +1474,16 @@
             </section>
           </div>
           <div class="ig-settings" id="ig-settings" role="tabpanel" aria-labelledby="ig-tab-settings" hidden>
+            <section class="table-card ig-card">
+              <div class="ig-card-head ig-switch-head">
+                <div>
+                  <h2 class="settings-card-title" id="ig-set-suggest-t">Suggest replies to comments</h2>
+                  <p class="form-hint" id="ig-set-suggest-h">Wasi writes a reply, you check it and press Send.</p>
+                  <p class="form-hint" id="ig-set-suggest-closed" hidden>Not open for your account yet. Ask the Wasi team.</p>
+                </div>
+                <label class="wasi-toggle"><input type="checkbox" id="ig-set-suggest" aria-labelledby="ig-set-suggest-t" aria-describedby="ig-set-suggest-h ig-set-suggest-closed"></label>
+              </div>
+            </section>
             <form class="table-card ig-card" id="ig-settings-form">
               <h2 class="settings-card-title">Automatic replies</h2>
               <label class="ig-check"><input type="checkbox" id="ig-set-paused"> Pause all automatic replies (rules and AI)</label>
@@ -4420,13 +4448,14 @@
        cached copy after a plain (non-hard) refresh, silently running old
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
-  <script src="/help-content.js"></script>
+  <script src="/help-content.js?v=20261231a"></script>
   <script src="/optOutKeywords.js"></script>
   <script src="/igMatch.js"></script>
   <script src="/qrcode.js"></script>
   <script src="/ig-automations.js?v=20261230b"></script>
+  <script src="/ig-comments.js?v=20261231a"></script>
   <script src="/login-meadow.js?v=20261230a"></script>
-  <script src="app.js?v=20261231c"></script>
+  <script src="app.js?v=20261231d"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

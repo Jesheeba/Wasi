@@ -1,6 +1,18 @@
 ## fix(send-from-whatsapp): Send from WhatsApp button removed (2026-12-31)
 - Owner: no use, it opened the wrong WhatsApp number. Button and `GET /api/chats/phone-send` gone. Messages sent from the phone still show in the chat.
 
+## fix(instagram-admin-switch): menu says "Add", not "Locked" (2026-12-31)
+- Instagram off: the menu item is lighter with an "Add" label, like the WhatsApp pages. The page behind it is unchanged.
+
+## feat(instagram-comments-workspace): answer every comment and mention from one page (2026-12-31)
+- Instagram > Comments: To answer, All, Mentions, Posts. Reply in the row; after Send the next comment is ready.
+- Mentions are shown for the first time and can be answered. Comments on or off per post.
+- If somebody else answered meanwhile, nothing is sent until the person decides.
+- AI reply suggestions, sent only by a person. Closed until the legal texts are approved (`AI_IG_LIVE_CLIENTS`).
+- Likes. Closed until Meta approves the permission (`IG_LIKES_CLIENTS`).
+- When Instagram refuses private messages, every Instagram tab says so and how to fix it.
+- Migration 177.
+
 ## feat(send-from-whatsapp): normal messages after 24 hours, from WhatsApp itself (2026-12-31)
 - After 24 hours the chat shows "Send from WhatsApp": opens the customer in WhatsApp Web (or the app) with the typed text. Only for numbers that are also on the WhatsApp Business app.
 - Messages sent from the client's phone appear in the chat and clear "needs a person".

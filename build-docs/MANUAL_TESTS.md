@@ -67,6 +67,15 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
+## 116. Instagram Comments page (migration 177 first, then deploy)
+Status: PENDING. Use our own Instagram account and a second phone.
+1. From the second phone, comment on a post. Instagram > Comments > To answer: it is there. Press Reply, write, Send: it appears on Instagram once, and the next comment opens.
+2. From the second phone, mention our account in the caption of a post, and in a comment on another post. Both are under Mentions. Answer both: each answer appears under the right post.
+3. Posts: switch comments off for an old post. Instagram shows comments off. Switch it on again.
+4. Answer a comment in the Instagram app: it leaves "To answer" within a minute.
+5. On a phone: answer three comments in a row.
+6. In the Instagram app turn off "Allow access to messages" and send a private message from Wasi: the warning with the steps shows. Turn it on, send again: the warning goes away.
+
 ## 114. Instagram "What happened" (migration 176 first, then deploy)
 Status: PENDING. Use our own Instagram account and a second phone, with one live automation for the word "price".
 1. Comment "price". Instagram > Conversations: under the comment it says which automation answered.
@@ -199,7 +208,7 @@ Status: PASSED (2026-12-25, owner).
 ## 83. Instagram switch in admin (migrations 154 and 156 first, then deploy)
 1. Apply migration 154 on production, then deploy.
 2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is off (off is the default). A connected account such as Auratel still shows On.
-3. Log in as that client and open Instagram: the menu shows "Locked" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
+3. Log in as that client and open Instagram: the menu shows "Add" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
 4. In admin, switch Instagram on: one click, no question asked.
 5. Reload the client's Instagram page: Connect works, or the account connected before is still there with its rules.
 
