@@ -38,6 +38,7 @@ before(async () => {
 
 after(async () => {
   global.fetch = realFetch;
+  server?.closeAllConnections(); // an answer nobody read to the end keeps its connection open
   if (server) await new Promise((r) => server.close(r));
   if (pool) await pool.end();
   if (pgServer) await pgServer.stop();
