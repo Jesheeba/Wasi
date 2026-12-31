@@ -136,6 +136,10 @@ function createApp() {
   app.use(helmet({
     contentSecurityPolicy: false,
     crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    // helmet's default 'no-referrer' hid our address from Google, which then
+    // refused "Continue with Google" ("origin is not allowed"). This sends
+    // other sites our address only, never the page or its ?token=.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }));
   app.use(cors({
     origin(origin, callback) {

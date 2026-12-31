@@ -66,3 +66,7 @@ onboarding.
 - Signup plan step now has a coupon box (same `POST /api/billing/coupon` check as
   the in-app plan pop-up; the code goes to `/api/billing/checkout`; switching
   plan clears it).
+
+## Fix, 2026-12-31: "origin is not allowed"
+- Google checks the site address in the referrer. helmet's default `no-referrer` hid it, so the button call got a 400 although the origin was registered.
+- `referrerPolicy: strict-origin-when-cross-origin` in `server/src/app.js`. Checked against the live pages: 400 before, 200 with the new header.

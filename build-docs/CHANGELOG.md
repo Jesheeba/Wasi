@@ -1,3 +1,6 @@
+## fix(google-login): Google accepts the login button again (2026-12-31)
+- Our server hid the site address from other sites, so Google refused the button on login and signup. It now sends the address only, never the page or a token. The Google Cloud setting was right all along. No migration.
+
 ## feat(admin-coupons): Admin > Billing (live 2026-12-31)
 - One place with five tabs: This month (who has paid, what happens next), Reminders, Follow-ups, Coupons, Subscriptions.
 - Coupons: rupees off, percent off or a fixed price; plans; free Instagram or WhatsApp days; first and last day; limits; on/off; who used it. The two codes that were in the code are now rows.

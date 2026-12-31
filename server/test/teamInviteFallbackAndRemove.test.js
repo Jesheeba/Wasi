@@ -152,7 +152,7 @@ test('a successful activation returns the Organization ID', async () => {
 });
 
 test('invite dialog offers Send on WhatsApp with the link, company and Organization ID', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8').replace(/\r/g, ''); // Windows checkouts have CRLF
   const start = src.indexOf('function inviteWhatsAppUrl');
   assert.ok(start > 0, 'inviteWhatsAppUrl exists');
   const body = src.slice(start, src.indexOf('\n  }\n', start) + 4);

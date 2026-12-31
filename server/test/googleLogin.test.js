@@ -252,3 +252,9 @@ test('AC1 (UI): without GOOGLE_CLIENT_ID no Google button is shown anywhere', as
     }
   } finally { process.env.GOOGLE_CLIENT_ID = CLIENT_ID; }
 });
+
+test('Google can see which site is asking: our address is sent, the page and its token are not', async () => {
+  for (const path of ['/app', '/marketing/signup.html', '/marketing/reset-password.html?token=x']) {
+    assert.equal((await fetch(`${BASE}${path}`)).headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
+  }
+});
