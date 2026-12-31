@@ -131,6 +131,17 @@ test('Reference: Copy puts the exact code on the clipboard', async () => {
   await ctx.close();
 });
 
+test('Instagram guide: every picture loads, and Copy puts the sample text on the clipboard', async () => {
+  const { ctx, page } = await open('/guides/instagram', { permissions: ['clipboard-read', 'clipboard-write'] });
+  const pics = await page.locator('main img').evaluateAll((all) => Promise.all(all.map(async (i) => { i.loading = 'eager'; await i.decode().catch(() => {}); return [i.getAttribute('src'), i.naturalWidth > 0, i.alt.length > 10]; })));
+  assert.equal(pics.length, 13);
+  assert.deepEqual(pics.filter(([, ok, alt]) => !ok || !alt), []);
+  const row = page.locator('#sample-link .guide-fields > div', { hasText: 'Words in the comment' });
+  await row.getByRole('button').click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'demo');
+  await ctx.close();
+});
+
 test('Reading: the contents list marks the part being read, also after a jump', async () => {
   const { ctx, page } = await open('/marketing/privacy.html');
   const id = await page.evaluate(() => { const a = [...document.querySelectorAll('.docs-toc a')][4]; const el = document.getElementById(a.hash.slice(1)); scrollTo({ top: el.getBoundingClientRect().top + scrollY - 120, behavior: 'instant' }); return a.hash; });

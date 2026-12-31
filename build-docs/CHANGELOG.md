@@ -1,3 +1,7 @@
+## feat(instagram-guide): step-by-step with pictures, and 5 samples (2026-12-31)
+- `/guides/instagram` shows all 8 steps on real screenshots of a sample shop, and 5 complete set-ups to copy (price list, link or WhatsApp channel, choices, ad leads, story thank-you), each with a picture of the result.
+- Pictures are made by `server/scripts/guide-shots.js`; run it again when the Automations screen changes.
+
 ## feat(instagram-guide): public guide for clients (2026-12-31)
 - `/guides/instagram`: set-up steps, how words match, Instagram's rules, Wasi's limits, ads, checklist, fixes. Wasi branding, light and dark. No migration.
 

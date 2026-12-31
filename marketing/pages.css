@@ -101,6 +101,24 @@ html[data-theme="dark"] {
 .ig-demo-m, .ig-demo-b { align-self: flex-start; max-width: 82%; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: var(--night-up); }
 .ig-demo-b { padding: 8px 16px; border: 1px solid var(--leaf); border-radius: 999px; background: none; font-weight: 600; }
 .ig-demo-in { align-self: flex-end; border-radius: 18px 18px 5px 18px; background: var(--leaf); color: var(--leaf-ink); }
+.docs-section ol.guide-steps { max-width: none; padding: 0; list-style: none; counter-reset: s; }
+.guide-step { position: relative; margin-top: 36px; padding-left: 56px; counter-increment: s; }
+.guide-step::before { content: counter(s); position: absolute; left: 0; top: -3px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-weight: 700; background: var(--brand-soft); color: var(--color-primary-700); }
+.docs-section .guide-step h3 { margin: 0 0 6px; }
+.docs-section figure { margin: 16px 0 0; }
+.docs-section figure img { display: block; width: auto; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 16px; }
+.guide-fields { display: grid; gap: 8px; margin: 14px 0; }
+.guide-fields > div { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 4px 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); font-size: 0.96rem; line-height: 1.5; }
+.guide-fields dt { color: var(--text-muted); } .guide-fields dd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0; }
+.guide-fields dd:not(:has(.guide-say)) { display: block; } .guide-say { font-weight: 500; overflow-wrap: anywhere; }
+.guide-copy { flex: none; min-height: 30px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 999px; font: inherit; font-size: 0.82rem; cursor: pointer; color: var(--text); background: transparent; } .guide-copy:hover { background: var(--bg-muted); }
+.guide-sample { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 32px; align-items: start; margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--border); scroll-margin-top: calc(var(--header-height) + 24px); }
+.docs-section .guide-sample h3 { margin-top: 0; } .guide-sample .guide-fields > div { grid-template-columns: minmax(0, 1fr); }
+.docs-section .guide-sample figure { margin: 0; } .docs-section .guide-sample img { border: 0; border-radius: 34px; } .docs-section figcaption { margin-top: 10px; font-size: 0.88rem; color: var(--text-muted); } .guide-sample figcaption { text-align: center; font-size: 0.88rem; color: var(--text-muted); }
+@media (max-width: 760px) {
+  .guide-step { padding-left: 0; } .guide-step::before { position: static; margin-bottom: 10px; }
+  .guide-fields > div, .guide-sample { grid-template-columns: minmax(0, 1fr); } .guide-sample figure { justify-self: center; max-width: 280px; }
+}
 @media (max-width: 640px) { .guide-table td:first-child { width: 36%; white-space: normal; } }
 .docs-section a.guide-btn { color: var(--on-brand, #FFFFFF); text-decoration: none; }
 

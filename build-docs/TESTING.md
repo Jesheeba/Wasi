@@ -1,5 +1,8 @@
 # Testing
 
+## Instagram guide with pictures (2026-12-31)
+- `innerPages` 14 pass (new: every picture loads, Copy works), `marketingBrand` + `seoAeo` 18 pass, site pages in `accessibility` pass. Looked at on laptop, phone and dark.
+
 ## Instagram guide page (2026-12-31)
 - Added to the page lists of `innerPages` (13 pass), `marketingBrand` + `seoAeo` (18 pass) and `accessibility` (11 pass). Checked on screenshots, laptop and phone.
 

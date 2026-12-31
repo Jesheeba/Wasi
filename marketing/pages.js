@@ -13,6 +13,19 @@
     paint();
   }
 
+  // Instagram guide: a Copy button beside each text to type.
+  document.querySelectorAll('.guide-say').forEach((say) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'guide-copy'; btn.textContent = 'Copy';
+    btn.setAttribute('aria-label', `Copy: ${say.textContent}`);
+    btn.addEventListener('click', () => {
+      const done = (label) => { btn.textContent = label; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); };
+      if (!navigator.clipboard) { done('Copy failed'); return; }
+      navigator.clipboard.writeText(say.textContent).then(() => done('Copied'), () => done('Copy failed'));
+    });
+    say.after(btn);
+  });
+
   // Code blocks: a title bar with the language, a copy button, light colouring.
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
   const esc = (s) => s.replace(/[&<>]/g, (c) => ESC[c]);
