@@ -66,7 +66,7 @@ It knows only what we wrote: a new feature needs its answers added with it. "LLM
 later at step 4 without changing the rest.
 
 ## As built
-- 108 answers. "None of these" is offered under "Did you mean". The ticket holds the person's own words and never replaces text they typed.
+- 109 answers. "None of these" is offered under "Did you mean". The ticket holds the person's own words and never replaces text they typed.
 - Score on 210 wordings from a tester who had not seen the answers: 90.0% found, 1.4% plainly wrong, 24 of 25 off-topic refused.
   Later corrections from the review moved it to 91.0% / 1.4% / 24 of 25.
 - Scores and word lists are set on the `tuning` wordings in `server/test/helpBot.wordings.json`; never tune on `blind`.

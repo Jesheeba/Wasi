@@ -40,6 +40,7 @@ const contactTagsRepo = require('../repositories/contactTagsRepo');
 const tagsRepo = require('../repositories/tagsRepo');
 const contactsRepo = require('../repositories/contactsRepo');
 const { evaluateCondition } = require('../utils/flowCondition');
+const { tapOf } = require('../utils/igLinkButtons');
 const { listSections, pickPath } = require('../utils/flowSteps');
 const flowHttp = require('../utils/flowHttp');
 const flowFiles = require('./flowFiles');
@@ -1357,7 +1358,7 @@ async function evaluate(db, clientId, contact, chat, msg, inboundBody) {
 async function evaluateInstagram(db, clientId, contact, chat, event) {
   const flowState = await liveRun(db, await contactFlowStateRepo.findActiveForIg(db, clientId, chat.conversation.id));
   if (!flowState) return { active: false };
-  const payload = event?.raw?.message?.quick_reply?.payload;
+  const payload = tapOf(event);
   // 'wf:<step>:<button>' (igFlowSteps.send); older messages carry only the button id.
   const [, stepId = null, buttonId = payload] = /^wf:([0-9a-f-]{36}):(.*)$/s.exec(payload || '') || [];
   const inboundEvent = payload

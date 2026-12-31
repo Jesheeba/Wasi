@@ -26,6 +26,7 @@ const flowEngine = require('./flowEngine');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
+const { tapOf } = require('../utils/igLinkButtons');
 const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, hasStart, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
@@ -84,7 +85,7 @@ const teamOffer = (eventId) => `${TEAM}${eventId}`;
 // Whose offered file this DM asks for (a rule's id or a teamOffer), or null. A tap names it; a
 // typed word counts only for the latest offer in this conversation, until its file was sent.
 const tappedOffer = (event) => {
-  const p = String(event.raw?.message?.quick_reply?.payload || '');
+  const p = String(tapOf(event) || '');
   return p.startsWith(OFFER_PREFIX) ? p.slice(OFFER_PREFIX.length) : null;
 };
 async function typedOffer(conversation, event) {
@@ -225,7 +226,7 @@ function pdfPage(file, how) {
   const title = fileTitle(file.name);
   return { file: { id: file.id }, ...(how === 'card'
     ? { cards: [{ title: title.slice(0, instagram.CARDS.title), subtitle: 'Your PDF is ready', buttons: [{ label: 'Open PDF', value: url }] }] }
-    : { body: `${title.slice(0, 200)}\n${url}` }) };
+    : { body: `${title.slice(0, 200)}\n${url}`, plainLink: true }) }; // for a computer, which shows no buttons
 }
 async function sendRuleFile(account, req, fileId, { asPage = null } = {}) {
   let file = null;
@@ -688,7 +689,7 @@ async function answerEvent({ account, conversation, event }) {
   // Direct messages only: "stop!" under a post is usually a joke, not a request.
   if (FLOW_KINDS.has(event.kind)) {
     // A plain STOP needs no look at the step, so that nothing can come between it and the opt-out.
-    if (isOptOutMessage(event.text) && (alwaysStops(event.text) || meansStop(event.text, await currentStep(conversation), event.raw?.message?.quick_reply?.payload))) { await optOut(account, conversation, event, settings); await note(event.id, 'stop'); return undefined; }
+    if (isOptOutMessage(event.text) && (alwaysStops(event.text) || meansStop(event.text, await currentStep(conversation), tapOf(event)))) { await optOut(account, conversation, event, settings); await note(event.id, 'stop'); return undefined; }
     if (conversation.opted_out_at && isOptInMessage(event.text)) {
       // Not a START that was written before the STOP and handled late.
       const { rowCount: on } = await pool.query('update ig_conversations set opted_out_at = null where id = $1 and opted_out_at <= (select created_at from ig_events where id = $2)', [conversation.id, event.id]);
@@ -701,7 +702,7 @@ async function answerEvent({ account, conversation, event }) {
   if (blocked && event.kind === 'live_comment') return undefined; // it is in the inbox; hundreds of alerts help nobody
   if (blocked) return flagForHuman(conversation.id, `Contains a blocked word: "${blocked}"`);
   // A tap on the handover offer's buttons: never reaches flows or rules.
-  const offerAnswer = handoverOffer.answerOf(event.raw?.message?.quick_reply?.payload);
+  const offerAnswer = handoverOffer.answerOf(tapOf(event));
   if (offerAnswer) {
     await note(event.id, 'offer');
     if (offerAnswer === 'no' || conversation.opted_out_at) return undefined;

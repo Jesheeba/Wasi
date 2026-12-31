@@ -12,6 +12,7 @@ const igAutomation = require('./igAutomation');
 const igLive = require('./igLive');
 const { note } = require('./igOutcome');
 const { isComment } = require('../utils/igMatch');
+const { tapOf } = require('../utils/igLinkButtons');
 const { hiddenAsUnwanted } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
@@ -94,7 +95,7 @@ const flowMovedOn = async (event) => (await pool.query(
   [event.conversation_id, event.created_at]
 )).rowCount > 0;
 // STOP and START count whatever happened since.
-const isConsentWord = (event) => !isComment(event.kind) && !event.raw?.message?.quick_reply?.payload && (isOptOutMessage(event.text) || isOptInMessage(event.text));
+const isConsentWord = (event) => !isComment(event.kind) && !tapOf(event) && (isOptOutMessage(event.text) || isOptInMessage(event.text));
 
 // The rule that was held back answers now. Returns why not, or null.
 async function answer(account, conversation, event) {

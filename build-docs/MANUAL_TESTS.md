@@ -1353,3 +1353,10 @@ Status: PENDING (owner). Needs a deploy first.
 4. Follow, tap again: the file comes.
 5. From an account that already follows, do step 2: the file comes without the question.
 6. Switch the automation off afterwards if you do not want it.
+
+## 123. Instagram links as buttons (after deploy, no migration)
+Use the Instagram app on a phone, with your own accounts.
+1. Automation on a comment word, first message "Shall I send the link? Reply YES", then a message with your https:// link. Comment, reply YES: "Open link" is under the message and opens the site.
+2. Put the link in the first message instead. Comment from an account that does not follow you: open "Message requests", note whether the button opens before you accept, and after.
+3. The follow step: "Open our profile" opens your page, "I've followed" goes on.
+4. From the inbox, send a customer a link: the button shows.

@@ -35,7 +35,7 @@ async function fakeGraph(u, opts) {
 }
 const one = async (sql, params) => (await pool.query(sql, params)).rows[0];
 const count = async (sql, params) => (await one(`select count(*)::int as n from ${sql}`, params)).n;
-const texts = () => posts.map((p) => p.body?.message?.text || p.search.message);
+const texts = () => posts.map((p) => p.body?.message?.text || p.body?.message?.attachment?.payload?.text || p.search.message);
 const api = async (path, { method = 'GET', body } = {}) => {
   const res = await realFetch(`${base}/api/instagram${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body) });
   return { status: res.status, body: await res.json().catch(() => null) };
@@ -963,4 +963,63 @@ test('a linked contact whose number is hidden has not given a WhatsApp number', 
   await automation([['condition', { match: 'all', rules: [{ subject: 'has_whatsapp_number', op: 'is_set' }] }], ['send_text', { body: 'HAS' }], ['send_text', { body: 'NONE' }]], [[0, 1, 'true'], [0, 2, 'false']], { kind: 'dm' });
   await dm('P1', 'price'); await dm('P2', 'price');
   assert.deepEqual(texts(), ['NONE', 'HAS']);
+});
+
+// --- links as buttons (build-docs/features/instagram-link-buttons.md) ---
+const shape = (p) => { const m = p.body.message; return m.text !== undefined ? m.text : m.attachment.payload.buttons.map((b) => [b.type, b.title, b.url || b.payload]); };
+const tapPostback = (who, title, payload) => { n += 1; return webhook({ messaging: [{ sender: { id: who }, recipient: { id: IG }, timestamp: Date.now(), postback: { mid: `m.${STAMP}.${n}`, title, payload } }] }); };
+
+test('Link AC1: a link in the first message to a comment is a button, and stays readable in the text', async () => {
+  await rule({ dmText: 'Our plans: https://evokz.in/plans.' });
+  await comment('P1', 'price');
+  assert.deepEqual(shape(posts[0]), [['web_url', 'Open link', 'https://evokz.in/plans']]);
+  assert.deepEqual(texts(), ['Our plans: https://evokz.in/plans.']);
+  const [row] = await sends('P1');
+  assert.deepEqual([row.status, row.body, row.extra.linkButton], ['sent', 'Our plans: https://evokz.in/plans.', true]);
+});
+test('Link AC2: when Instagram refuses the button the text goes, once', async () => {
+  await rule({ dmText: 'See https://evokz.in/' });
+  let i = 0; onPost = () => { i += 1; return i === 1 ? { error: { message: 'Invalid parameter', code: 100 } } : null; };
+  await comment('P1', 'price'); onPost = null;
+  assert.deepEqual([posts.length, shape(posts[1])], [2, 'See https://evokz.in/']);
+  const rows = await sends('P1');
+  assert.deepEqual(rows.map((r) => [r.status, Boolean(r.extra?.linkButton)]), [['sent', false]]);
+});
+test('Link AC3: a refusal that is not about the button is not tried again', async () => {
+  await rule({ dmText: 'See https://evokz.in/' });
+  onPost = () => ({ error: { message: 'Application request limit reached', code: 4 } });
+  await comment('P1', 'price'); onPost = null;
+  assert.equal(posts.length, 1);
+  assert.equal((await sends('P1'))[0].status, 'failed');
+});
+test('Link AC4: the follow step has the profile and the reply button, and a tap on it counts', async () => {
+  const a = await gated({ kind: 'dm' });
+  whoFollows();
+  await dm('P1', 'price');
+  const gate = await stepSaying(a.id, 'Follow us first');
+  const at = `qr:wf:${gate.id}:f`;
+  assert.deepEqual(shape(posts.at(-1)), [['web_url', 'Open our profile', 'https://www.instagram.com/shop/'], ['postback', "I've followed", at]]);
+  whoFollows('P1');
+  await tapPostback('P1', "I've followed", at);
+  assert.equal((await said('P1')).at(-1), 'DETAILS');
+});
+test('Link AC5: what is a link, and what stays a text', () => {
+  const { linksIn, linkMessage, tapOf } = require('../src/utils/igLinkButtons');
+  assert.deepEqual(linksIn('A https://a.in/x?y=1&z=2, (see www.b.in) and https://a.in/x?y=1&z=2!'), ['https://a.in/x?y=1&z=2', 'https://www.b.in/']);
+  assert.deepEqual(linksIn('https://en.wikipedia.org/wiki/Brick_(a)'), ['https://en.wikipedia.org/wiki/Brick_(a)']);
+  assert.deepEqual(linksIn('\u0bb5\u0bbf\u0bb2\u0bc8: https://Brainlit.in\nmail me@www.x.in http://www.old.in https:// www. 1.5 kg'), ['https://brainlit.in/']);
+  assert.equal(linkMessage('no link', null, 'shop'), null);
+  assert.equal(linkMessage(`https://a.in ${'x'.repeat(640)}`, null, 'shop'), null, 'over 640 letters');
+  assert.equal(linkMessage('https://a.in', ['A', 'B', 'C'], 'shop'), null, 'more than three buttons');
+  assert.equal(linkMessage('https://a.in https://b.in https://c.in https://d.in', null, 'shop').attachment.payload.buttons.length, 3);
+  assert.equal(tapOf({ raw: { postback: { payload: 'https-card' } } }), undefined, "a card's own button is not a reply button");
+});
+test('Link AC6: Go live says what a link in the first message, a long one and http:// mean', async () => {
+  const doc = (body) => ({ entry: 'a', starts: [{ kind: 'comment', mediaId: null, words: ['price'], publicReply: { on: false, texts: [] } }], steps: [{ id: 'a', type: 'send_text', config: { body } }], edges: [] });
+  const { check } = require('../src/services/igAutomationChecks');
+  const codes = async (body) => (await check(pool, clientId, { flowId: null, doc: doc(body), files: new Map() })).advice.map((a) => a.code).filter((c) => /^link_/.test(c));
+  assert.deepEqual(await codes('Shall I send it?'), []);
+  assert.deepEqual(await codes('https://a.in'), ['link_first']);
+  assert.deepEqual(await codes(`https://a.in ${'x'.repeat(640)}`), ['link_first', 'link_long']);
+  assert.deepEqual(await codes('http://a.in'), ['link_http']);
 });

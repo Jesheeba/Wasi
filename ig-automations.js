@@ -712,9 +712,17 @@ const EXAMPLE = 'nila.reads';
 const seen = (t) => esc(fill(t, EXAMPLE));
 const written = (s) => `${s.config.body || ''}${isGate(s) ? `\n\nhttps://www.instagram.com/${handle()}/` : ''}${s.type === 'send_interactive_buttons' ? `\n\n${buttonsOf(s).map((b) => b.title || '...').join(' / ')}` : ''}`;
 const shownButtons = (s) => buttonsOf(s).map((b) => ({ ...b, title: fill(b.title, EXAMPLE) }));
+// Links go as buttons under the message: the rules of server/src/utils/igLinkButtons.js.
+function linkChips(s) {
+  const text = written(s);
+  const links = new Set([...text.matchAll(/(?<![\w/.@-])(?:https:\/\/|www\.)[^\s<>"]+/gi)].map(([l]) => l.replace(/[.,;:!?'*_~|\]})]+$/, '')).filter((l) => /[^./]\.[^.]/.test(l)));
+  const replies = buttonsOf(s).length;
+  if (!links.size || [...text].length > 640 || (replies && links.size + replies > 3)) return '';
+  return [...links].slice(0, 3).map((l, i) => `<span class="iga-b-link">${l === `https://www.instagram.com/${handle()}/` ? 'Open our profile' : `Open link${i ? ` ${i + 1}` : ''}`}</span>`).join('');
+}
 function bubble(s) {
   if (s.type === 'send_media') return `<div class="iga-b"><span class="iga-b-file">${ic('file')}${esc(fileName(s) || (s.config.media_url ? 'A file' : 'Your file'))}</span></div>${String(s.config.caption || '').trim() ? `<div class="iga-b">${seen(s.config.caption)}</div>` : ''}`;
-  return String(s.config.body || '').trim() ? `<div class="iga-b">${seen(written(s))}</div>` : '<div class="iga-b iga-b-blank">Your message shows here</div>';
+  return String(s.config.body || '').trim() ? `<div class="iga-b">${seen(written(s))}${linkChips(s)}</div>` : '<div class="iga-b iga-b-blank">Your message shows here</div>';
 }
 const mine = (t) => `<div class="iga-b iga-b-me">${esc(t)}</div>`;
 const sys = (t, key) => `<p class="iga-sys${key ? ' iga-sys-key' : ''}">${esc(t)}</p>`;

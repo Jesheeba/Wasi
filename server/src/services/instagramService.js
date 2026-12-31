@@ -3,6 +3,7 @@
 // Privileged pool: webhooks have no client session; every query names client_id.
 const { pool } = require('../db/pool');
 const { PERSON_ACTED_SQL } = require('./aiAgent/handoverOffer');
+const { linkMessage } = require('../utils/igLinkButtons');
 const socialMeta = require('../utils/socialMeta');
 const partnerPlan = require('./partnerPlan');
 const { decrypt } = require('../utils/encryption');
@@ -396,6 +397,7 @@ async function refusal({ channel, body, event, conversation, file, heart, mediaS
 function richExtra(req) {
   const x = {};
   if (req.quickReplies?.length) x.quickReplies = req.quickReplies.map(qrTitle);
+  if (req.linkButton) x.linkButton = true;
   if (req.heart) x.heart = true;
   if (req.mediaShareId) x.mediaShareId = req.mediaShareId;
   if (req.cards?.length) x.cards = req.cards.map((c) => ({ title: c.title, subtitle: c.subtitle || null, buttons: (c.buttons || []).map((b) => b.label) }));
@@ -455,6 +457,9 @@ function dmMessage(req) {
 const setDmBlocked = (account, on) => pool.query('update ig_accounts set dm_blocked_at = case when $2 then now() end where id = $1 and (dm_blocked_at is null) = $2', [account.id, on])
   .catch((err) => console.error('instagram: noting refused private messages failed', { accountId: account.id, error: err.message }));
 
+// Token, permission or window, limits, and Meta's own trouble (which may have sent it).
+const NOT_THE_BUTTON = new Set([-1, 1, 2, 4, 10, 17, 32, 190, 200, 613]);
+
 // Sends one reply and records it. Never throws for a Meta refusal: returns
 // the ig_sends row (status sent / skipped / failed) so callers can report it.
 async function send(account, original) {
@@ -468,22 +473,37 @@ async function send(account, original) {
         : await refusal(req);
   if (why) return record(account, req, 'skipped', { reason: why });
   const token = decrypt(account.access_token_encrypted);
+  // Links go as buttons. null when there is none, or when Meta refused it: then the text goes.
+  const withLinkButton = async (post) => {
+    const plain = req.plainLink || req.file || req.heart || req.mediaShareId || req.cards?.length;
+    const message = plain ? null : linkMessage(String(body || ''), req.quickReplies, account.username);
+    if (!message) return null;
+    try {
+      const sent = await post(message);
+      req = { ...req, linkButton: true };
+      return sent;
+    } catch (err) {
+      // Only when the button can be the reason; after anything else the text would fail too.
+      if (!err.metaError || NOT_THE_BUTTON.has(err.metaError.code) || socialMeta.isDmBlocked(err)) throw err;
+      console.warn('instagram: link button refused, sending the text', { code: err.metaError.code, error: err.message });
+      return null;
+    }
+  };
   try {
     let r;
     if (channel === 'dm') {
       // A file goes by a short-lived signed link that Meta downloads (req.file.url).
-      const payload = { recipient: { id: req.conversation.ig_user_id }, message: dmMessage(req) };
-      if (req.replyToMid) payload.reply_to = { mid: req.replyToMid };
-      r = await igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: payload });
+      const post = (message) => igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { id: req.conversation.ig_user_id }, message, ...(req.replyToMid ? { reply_to: { mid: req.replyToMid } } : {}) } });
+      r = await withLinkButton(post) || await post(dmMessage(req));
     } else if (channel === 'private') {
-      const post = () => igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message: dmMessage(req) } });
-      try { r = await post(); } catch (err) {
+      const post = (message) => igGraph(`/${account.ig_user_id}/messages`, { method: 'POST', accessToken: token, body: { recipient: { comment_id: event.provider_id }, message } });
+      try { r = await withLinkButton(post) || await post(dmMessage(req)); } catch (err) {
         // Meta doesn't document buttons in a private reply: if it refuses, the text goes alone.
         // Only on Meta's own refusal; after a timeout the message may already be out.
         if (!req.quickReplies?.length || !err.metaError || err.metaError.code === 190 || socialMeta.isDmBlocked(err)) throw err;
         console.warn('instagram: private reply with a button refused, sending text only', { code: err.metaError.code, error: err.message });
         req = { ...req, quickReplies: null };
-        r = await post();
+        r = await post(dmMessage(req));
       }
     } else if (event.kind === 'mention') {
       // A mention in a caption has no comment: Meta then wants the post alone.

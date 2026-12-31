@@ -7,6 +7,7 @@ const instagram = require('./instagramService');
 const flowEngine = require('./flowEngine');
 const { validateFlow, unknownVariableProblem } = require('./flowValidation');
 const { checkMediaConfig } = require('../utils/flowSteps');
+const { linksIn, MAX_TEXT } = require('../utils/igLinkButtons');
 const { renderVariables, variablesIn } = require('../utils/renderVariables');
 const { ruleVersion } = require('./igPastComments');
 const { isOptOutMessage } = require('../utils/optOutKeywords');
@@ -348,6 +349,13 @@ async function check(db, clientId, { flowId, doc: raw, files }) {
       if (s.id === doc.entry || [...after].some((id) => byId.get(id).type === 'send_media')) advise(s.id, 'invite_first', 'Give them what they asked for first, then invite them to follow.');
     }
     for (const s of steps.filter(isGate)) advise(s.id, 'follow_first', 'Instagram\'s rules do not allow "follow us to get this". Instagram can limit or block an account that does it. You can invite them to follow after they got it instead.');
+    for (const s of steps.filter((x) => TEXTS.has(x.type))) {
+      const text = str(s.config.body);
+      const links = linksIn(text).length;
+      if (links && comment && s.id === doc.entry) advise(s.id, 'link_first', 'People who do not follow you get the first message under "Message requests", where a link may not open until they accept. Safer: ask a question first, and send the link after they answer.');
+      if (links && [...text].length > MAX_TEXT) advise(s.id, 'link_long', `This message is too long for a link button, so the link goes as plain text. Keep it under ${MAX_TEXT} letters.`);
+      if (/(^|\s)http:\/\//i.test(text)) advise(s.id, 'link_http', 'This link starts with http://, so it goes as plain text and may not open. Use the https:// address.');
+    }
     for (const s of steps) {
       const stop = buttonsOf(s).map((b) => str(b.title)).find(alwaysStops);
       if (stop) advise(s.id, 'button_stops', `Whoever chooses "${stop}" gets no more automatic messages from you. Give that choice another name if you do not mean that.`);

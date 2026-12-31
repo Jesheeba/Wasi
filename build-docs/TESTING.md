@@ -2417,3 +2417,8 @@ Four files failed on master. No app code changed; three tests were stale.
 - `igFlowEngine.test.js` "Follow AC1-7" (own embedded Postgres, Meta faked) and the screen test in `igAutomationsUI.test.js`: all pass.
 - `flowMediaUpload.test.js` AC3 expected the send without `retryTransient` (added by fix plan B6); the test was out of date, corrected.
 - Not tested: a real follow on Instagram (`MANUAL_TESTS.md` #122).
+
+## feat(instagram-link-buttons), 2026-12-31
+- `igFlowEngine.test.js` "Link AC1-6": 6/6. All Instagram, flow engine, help bot and accessibility files run in four lanes.
+- One failure under load: `igLiveComments` "500 comments at once" (slowest answer 1.8 s while four lanes ran); passes alone. Timing only, no code change.
+- Not tested: a real Instagram message (MANUAL_TESTS #123).

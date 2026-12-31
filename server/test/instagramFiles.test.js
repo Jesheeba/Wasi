@@ -379,7 +379,7 @@ test('Comment file AC6: a DM that leaves no room for the added line is refused, 
   assert.equal((await commentRule('long2', { dmText: `PDF ${'a'.repeat(990)}` })).r.status, 201);
 });
 
-const texts = (start) => posts(start).map((c) => c.body.message.text || c.body.message.attachment?.payload?.elements?.[0]?.title || c.body.message.attachment?.type);
+const texts = (start) => posts(start).map((c) => c.body.message.text || c.body.message.attachment?.payload?.text || c.body.message.attachment?.payload?.elements?.[0]?.title || c.body.message.attachment?.type);
 const tapFile = (mid, from, id) => dm(mid, from, { text: 'tap', quick_reply: { payload: `wasi_file:${id}` } });
 
 const invites = (start) => texts(start).filter((t) => /instagram\.com\/tnpsc_test\/$/.test(t));
