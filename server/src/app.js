@@ -317,6 +317,8 @@ function createApp() {
   // stage. Served from our own domain because the npm name is unclaimed.
   app.use('/downloads', express.static(path.join(REPO_ROOT, 'downloads')));
   app.get(['/developers', '/developers/', '/docs', '/docs/api'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'developers.html')));
+  // Guide for clients: Instagram automation and its rules (build-docs/features/instagram-guide-page.md).
+  app.get(['/guides/instagram', '/guides/instagram/'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'marketing', 'instagram-guide.html')));
   app.get(['/app', '/app/', '/app/index.html'], (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.html')));
   app.get('/index.html', (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.html')));
   app.get('/index.css', (req, res) => res.sendFile(path.join(REPO_ROOT, 'index.css')));

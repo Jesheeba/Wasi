@@ -1,5 +1,8 @@
 # Testing
 
+## Instagram guide page (2026-12-31)
+- Added to the page lists of `innerPages` (13 pass), `marketingBrand` + `seoAeo` (18 pass) and `accessibility` (11 pass). Checked on screenshots, laptop and phone.
+
 ## Faster answer to "I've followed" (2026-12-31)
 - Measured live (Brainlit): 12.1 to 12.9 s from tap to "not yet"; other steps about 4 to 5 s.
 - New: `igFlowEngine` "Follow AC9" with the real timer. `igFlowEngine` 97 pass; related Instagram/flow suites 100 pass.

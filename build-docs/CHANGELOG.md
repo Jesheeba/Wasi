@@ -1,3 +1,6 @@
+## feat(instagram-guide): public guide for clients (2026-12-31)
+- `/guides/instagram`: set-up steps, how words match, Instagram's rules, Wasi's limits, ads, checklist, fixes. Wasi branding, light and dark. No migration.
+
 ## fix(instagram-link-buttons): the link is not written twice (2026-12-31)
 - With an "Open link" button, the link and the button's name are left out of the text. Checked live: buttons work, also on a computer. No migration.
 

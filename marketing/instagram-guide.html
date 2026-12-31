@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/img/wasi-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram automation guide and rules | Wasi</title>
+  <meta name="description" content="How to set up Instagram comment and DM automation in Wasi, step by step, and the Instagram rules every business must follow." />
+  <link rel="canonical" href="https://wasi.sirahagents.com/guides/instagram" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Wasi" />
+  <meta property="og:url" content="https://wasi.sirahagents.com/guides/instagram" />
+  <meta property="og:title" content="Instagram automation guide and rules | Wasi" />
+  <meta property="og:image" content="https://wasi.sirahagents.com/img/og-wasi.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>
+    /* Theme: light | dark | system, applied before first paint so there is no
+       flash. Shared key with admin and the flow editor (same origin).
+       build-docs/features/astryx-inspired-redesign.md */
+    (function () {
+      var KEY = 'wasi-theme', ORDER = ['light', 'dark', 'system'];
+      var NAMES = { light: 'Light', dark: 'Dark', system: 'System' };
+      var root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'light';
+      try { var saved = localStorage.getItem(KEY); if (ORDER.indexOf(saved) >= 0) pref = saved; } catch (e) {}
+      /* Brand preview (pro-redesign-program phase 1): classic | emerald | graphite. */
+      var BRANDS = ['classic', 'emerald', 'graphite'], brand = 'emerald'; /* Signature is the default */
+      try { var b = localStorage.getItem('wasi-brand'); if (BRANDS.indexOf(b) >= 0) brand = b; } catch (e) {}
+      root.setAttribute('data-brand', brand);
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && !!mq && mq.matches);
+        root.classList.add('theme-switching');
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        root.setAttribute('data-theme-pref', pref);
+        var label = 'Theme: ' + NAMES[pref];
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+          el.setAttribute('aria-label', label + '. Switch theme');
+          el.setAttribute('title', label);
+        });
+        requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove('theme-switching'); }); });
+        try { window.dispatchEvent(new CustomEvent('wasi-themechange', { detail: { pref: pref, dark: dark } })); } catch (e) {}
+      }
+      function set(next) {
+        pref = ORDER.indexOf(next) >= 0 ? next : 'light';
+        try { localStorage.setItem(KEY, pref); } catch (e) {}
+        apply();
+      }
+      window.wasiTheme = {
+        get: function () { return pref; },
+        brand: function () { return brand; },
+        setBrand: function (next) {
+          brand = BRANDS.indexOf(next) >= 0 ? next : 'emerald';
+          try { localStorage.setItem('wasi-brand', brand); } catch (e) {}
+          root.setAttribute('data-brand', brand);
+          apply();
+        },
+        set: set,
+        cycle: function () { set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]); }
+      };
+      if (mq) {
+        var onOs = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onOs); else if (mq.addListener) mq.addListener(onOs);
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+        if (btn) window.wasiTheme.cycle();
+      });
+      apply();
+      document.addEventListener('DOMContentLoaded', apply);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" />
+  <link rel="stylesheet" href="/breakpoints.css" />
+  <link rel="stylesheet" href="/marketing/marketing.css?v=20261226a" />
+  <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/marketing/site.css?v=20261226a" />
+  <link rel="stylesheet" href="/marketing/pages.css?v=20261231a" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav over">
+    <div class="container">
+      <a href="/" class="nav-logo" aria-label="Wasi home">
+        <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#2E9E3B"/></svg>
+        <span>Wasi</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a href="/#inbox">Inbox</a>
+        <a href="/#automation">Automation</a>
+        <a href="/#instagram">Instagram</a>
+        <a href="/#campaigns">Campaigns</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/developers">Developers</a>
+        <a href="/blog">Blog</a>
+        <a href="/app" class="nav-login-mobile">Log in</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="theme-icon-btn" id="theme-toggle-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+          <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </button>
+        <a href="/app" class="btn btn-secondary">Log in</a>
+        <a href="/marketing/signup.html" class="btn btn-primary">Get started</a>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+    </div>
+  </header>
+  <header class="mast night">
+    <div class="wide dv-top">
+      <div class="dv-copy">
+        <h1>Instagram automation guide</h1>
+        <p class="page-lede mast-lede">Answer comments and messages automatically, the right way. How to set it up in Wasi, and the rules that keep your account safe.</p>
+        <nav class="chips" aria-label="Start here"><a href="#set-it-up">Set it up</a><a href="#instagram-rules">Instagram’s rules</a><a href="#not-working">If it does not work</a></nav>
+      </div>
+      <div class="ig-demo" role="img" aria-label="Example: someone comments PRICE on a post. The shop replies under the comment, sends a private message with a button, and sends the price list after the person taps it.">
+        <p class="ig-demo-c"><b>nila.reads</b> PRICE please</p>
+        <p class="ig-demo-c ig-demo-r"><b>your.shop</b> Sent! Please check your DM.</p>
+        <p class="ig-demo-m">Hi Nila! Shall I send the price list? Tap the button or reply YES.</p>
+        <p class="ig-demo-b">Yes, send it</p>
+        <p class="ig-demo-m ig-demo-in">Yes, send it</p>
+        <p class="ig-demo-m">Here you go! price-list.pdf</p>
+      </div>
+    </div>
+  </header>
+  <div class="wide docs-layout sheet">
+    <nav class="docs-toc" aria-label="On this page">
+      <p class="docs-toc-title">On this page</p>
+      <ul><li><a href="#before-you-start">Before you start</a></li><li><a href="#set-it-up">Set it up in 7 steps</a></li><li><a href="#what-starts-it">What can start an automation</a></li><li><a href="#keywords">How the words work</a></li><li><a href="#what-to-send">What you can send</a></li><li><a href="#instagram-rules">Instagram’s rules</a></li><li><a href="#wasi-limits">Limits in Wasi that protect you</a></li><li><a href="#follow-first">“Only after they follow you”</a></li><li><a href="#ads">Using it with an ad</a></li><li><a href="#checklist">Check before you go live</a></li><li><a href="#not-working">If it does not work</a></li></ul>
+    </nav>
+    <main id="main" class="docs-main" tabindex="-1">
+      <section class="docs-section" id="before-you-start">
+<h2>Before you start</h2>
+<ul>
+<li><strong>Your Instagram must be a professional account</strong> (business or creator). A personal account cannot be connected.</li>
+<li>Your Wasi plan must include Instagram. If it does not, the account owner sees <strong>Add Instagram</strong> on the Instagram page.</li>
+<li>In Wasi, open <strong>Instagram</strong> and press <strong>Connect Instagram</strong>. Sign in with Meta, pick your account and allow the access it asks for.</li>
+<li>The owner, an Admin or a Manager can make automations. Agents can answer people, but cannot make automations.</li>
+</ul>
+      </section>
+      <section class="docs-section" id="set-it-up">
+<h2>Set it up in 7 steps</h2>
+<p>This example answers people who comment on a post. It takes about 5 minutes.</p>
+<ol>
+<li>Open <strong>Instagram &gt; Automations</strong> and press <strong>New automation</strong>.</li>
+<li>Pick your post, or <strong>Any post</strong>.</li>
+<li>In <strong>Words in the comment</strong>, type the word people should write, for example <code>price</code>. Ask for the same word in your post: “Comment PRICE to get the list”.</li>
+<li>Under <strong>Reply under the comment</strong>, write 2 or 3 short versions, like “Sent! Please check your DM.” Wasi takes turns with them.</li>
+<li>Write the <strong>First message</strong>. Ask a small question, and switch on <strong>Add a button to it</strong> so people can tap instead of typing.</li>
+<li>Under <strong>Then send them</strong>, choose what they get after they answer: a file, a message with a link, or choices.</li>
+<li>Press <strong>Test</strong> to try it safely. Then press <strong>Go live</strong>.</li>
+</ol>
+<p class="docs-note"><strong>Changed something later?</strong> Press <strong>Publish changes</strong>. Until then, people still get the old version.</p>
+      </section>
+      <section class="docs-section" id="what-starts-it">
+<h2>What can start an automation</h2>
+<table class="docs-table guide-table"><thead><tr><th scope="col">Start</th><th scope="col">When to use it</th></tr></thead><tbody>
+<tr><td>A comment on a post or reel</td><td>“Comment PRICE” posts. Works for one post or any post.</td></tr>
+<tr><td>A word in a message</td><td>Someone sends you <code>price</code> as a private message.</td></tr>
+<tr><td>A reply to your story</td><td>Any reply, or only some words.</td></tr>
+<tr><td>A mention in their story</td><td>Thank people who share you. Works for public accounts.</td></tr>
+<tr><td>Comments on your live video</td><td>Only while you are live, up to 300 people for each live.</td></tr>
+<tr><td>My link or QR code</td><td>For your bio, a poster or a bill.</td></tr>
+<tr><td>My Instagram ad</td><td>People who tap “Send message” on your ad.</td></tr>
+</tbody></table>
+      </section>
+      <section class="docs-section" id="keywords">
+<h2>How the words work</h2>
+<ul>
+<li><strong>Capital or small letters do not matter.</strong> <code>ai</code> also catches AI, Ai and aI. Type it once.</li>
+<li><strong>It works inside a sentence.</strong> “Please send price details” starts <code>price</code>. So do “#price” and “PRICE!!”.</li>
+<li><strong>It must be a word on its own.</strong> <code>ai</code> does not start from “email” or “said”. “priceplease” without a space does not start <code>price</code>.</li>
+<li><strong>For more words, use commas:</strong> <code>price, rate, cost</code>. Any one of them starts it. Add common spelling mistakes too.</li>
+<li><strong>Use one special word for each post.</strong> If two automations listen for the same word, only one answers.</li>
+</ul>
+      </section>
+      <section class="docs-section" id="what-to-send">
+<h2>What you can send</h2>
+<table class="docs-table guide-table"><thead><tr><th scope="col">Choose</th><th scope="col">What people get</th></tr></thead><tbody>
+<tr><td>A file</td><td>PDF, video or audio up to 25 MB, or a photo up to 8 MB.</td></tr>
+<tr><td>A message</td><td>Text or a link. Start links with <code>https://</code> so they get an <strong>Open link</strong> button.</td></tr>
+<tr><td>Choices</td><td>They pick one, and each choice has its own answer.</td></tr>
+</tbody></table>
+<p>After a file or a message, you can also switch on:</p>
+<ul>
+<li><strong>Then ask for their WhatsApp number</strong>, so you can follow up with them.</li>
+<li><strong>Then invite them to follow you.</strong> People who already follow you do not get this.</li>
+</ul>
+      </section>
+      <section class="docs-section" id="instagram-rules">
+<h2>Instagram’s rules</h2>
+<p>These rules come from Instagram. They are the same in every tool, and Wasi cannot switch them off.</p>
+<ol>
+<li><strong>One private message for each comment.</strong> You can send more only after the person answers. That is why the first message asks a question.</li>
+<li><strong>7 days for a comment.</strong> After 7 days, Instagram no longer allows a private message to that comment.</li>
+<li><strong>24 hours to chat.</strong> You can send messages for 24 hours after the person’s last message. Each answer starts a new 24 hours.</li>
+<li><strong>No “follow, like or share to get this”.</strong> Instagram does not allow it and can limit or block your account.</li>
+<li><strong>No spam.</strong> Do not send the same text again and again, or messages people did not ask for.</li>
+<li><strong>Respect “stop”.</strong> When someone writes STOP, Wasi stops the automatic messages. Do not try to go around it.</li>
+<li><strong>Keep your promise.</strong> Send exactly what your post offered.</li>
+</ol>
+<p class="docs-note"><strong>Message requests:</strong> people who do not follow you may find your first message under “Message requests”. A link may not open there until they accept, so send the link in the second message.</p>
+      </section>
+      <section class="docs-section" id="wasi-limits">
+<h2>Limits in Wasi that protect you</h2>
+<table class="docs-table guide-table"><thead><tr><th scope="col">Limit</th><th scope="col">What it means</th></tr></thead><tbody>
+<tr><td>Once in 24 hours</td><td>The same person gets the same automation once a day from comments on one post. If they comment again, they are skipped.</td></tr>
+<tr><td>Once in 10 minutes</td><td>The same, when they send the word as a private message.</td></tr>
+<tr><td>100 an hour, 600 a day</td><td>Automatic messages for your whole account. You can change this in <strong>Instagram &gt; Settings</strong>, up to 200 an hour and 1,000 a day. When it is full, others wait their turn.</td></tr>
+<tr><td>Blocked words</td><td>Set these in <strong>Instagram &gt; Settings</strong>. A comment or message with one gets no automatic answer, and your team sees it under <strong>Needs a person</strong>.</td></tr>
+</tbody></table>
+      </section>
+      <section class="docs-section" id="follow-first">
+<h2>“Only after they follow you”</h2>
+<p>Wasi has this switch because some businesses ask for it. When it is on, Wasi asks Instagram whether the person follows you. If they do not, they get your profile link and an <strong>I’ve followed</strong> button. The details come once they follow.</p>
+<p class="docs-note"><strong>Use it at your own risk.</strong> It is against Instagram’s rules, and your account can be limited or blocked. It is off until you switch it on.</p>
+<p><strong>The safer way:</strong> send the details first, then switch on <strong>Then invite them to follow you</strong>.</p>
+      </section>
+      <section class="docs-section" id="ads">
+<h2>Using it with an ad</h2>
+<ul>
+<li><strong>You boost a post and people comment:</strong> make the automation on that post, go live, then boost it.</li>
+<li><strong>Your ad has a “Send message” button:</strong> choose <strong>My Instagram ad</strong> as the start.</li>
+<li><strong>Start with a small budget.</strong> Comment on the ad or tap it yourself, and check that the answer comes. Then spend more.</li>
+</ul>
+      </section>
+      <section class="docs-section" id="checklist">
+<h2>Check before you go live</h2>
+<ul>
+<li>The word in your post and the word in Wasi are the same.</li>
+<li>The first message is short and asks one question.</li>
+<li>Every link opens and starts with <code>https://</code>.</li>
+<li>You pressed <strong>Test</strong> and read every message.</li>
+<li>After going live, you commented from <strong>another Instagram account on a phone</strong>. Your own account’s comments are not answered.</li>
+<li>For a second test, use a different account, because each person is answered once in 24 hours.</li>
+</ul>
+      </section>
+      <section class="docs-section" id="not-working">
+<h2>If it does not work</h2>
+<table class="docs-table guide-table"><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><td>Nobody gets an answer</td><td>Check that the automation says it is live, not Draft or Paused. In <strong>Instagram &gt; Settings</strong>, check that <strong>Pause all automatic replies</strong> is not ticked.</td></tr>
+<tr><td>One person got no answer</td><td>Press <strong>What happened</strong> on the Automations page. It shows each comment and why it was not answered.</td></tr>
+<tr><td>Needs reconnect</td><td>Press <strong>Reconnect</strong> and sign in with Meta again.</td></tr>
+<tr><td>Private messages refused</td><td>In the Instagram app, open <strong>Settings &gt; Messages and story replies &gt; Message controls &gt; Connected tools</strong> and turn on <strong>Allow access to messages</strong>.</td></tr>
+<tr><td>No button in the message</td><td>Instagram on a computer does not show it. Keep “or reply YES” in your text.</td></tr>
+<tr><td>It takes a few seconds</td><td>About 5 seconds is normal. Instagram needs about 2 of them to tell us about the comment.</td></tr>
+</tbody></table>
+<p>Still stuck? In Wasi, open <strong>Help and support</strong> at the top, or email <a href="mailto:support@sirahdigital.in">support@sirahdigital.in</a>.</p>
+      </section>
+      <section class="docs-section" id="start">
+<h2>Ready to try it?</h2>
+<p>Open Wasi and make your first automation. You can test it without sending anything to anyone.</p>
+<p><a href="/app#instagram" class="btn btn-primary guide-btn">Open Instagram in Wasi</a></p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <a href="/" class="nav-logo" aria-label="Wasi home">
+            <svg viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z" fill="#4AC959"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z" fill="#86DB90"/></svg>
+            <span>Wasi</span>
+          </a>
+          <p>WhatsApp CRM and automation for businesses that talk to customers on WhatsApp.</p>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Product</h2>
+          <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/#instagram">Instagram</a></li>
+            <li><a href="/developers">API docs</a></li>
+            <li><a href="/blog">Blog</a></li>
+            <li><a href="/whatsapp-templates">Template library</a></li>
+            <li><a href="/marketing/signup.html">Get started</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Company</h2>
+          <ul>
+            <li><a href="/#faq">FAQ</a></li>
+            <li><a href="mailto:support@sirahdigital.in">Contact support</a></li>
+            <li><a href="/app">Log in</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2 class="footer-heading">Legal</h2>
+          <ul>
+            <li><a href="/marketing/privacy.html">Privacy Policy</a></li>
+            <li><a href="/marketing/terms.html">Terms of Service</a></li>
+            <li><a href="/marketing/delete-account.html">Delete Account</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Wasi. All rights reserved.</span>
+        <span>Built on the official Meta WhatsApp Cloud API.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/marketing/marketing.js"></script>
+  <script src="/marketing/pages.js?v=20261226a"></script>
+
+</body>
+</html>

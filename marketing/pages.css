@@ -95,6 +95,15 @@ html[data-theme="dark"] {
 .docs-section .docs-note { max-width: none; padding: 14px 18px; border-radius: 14px; background: var(--memo); color: var(--memo-ink); }
 .docs-section .docs-note :is(a, code) { color: inherit; background: none; }
 
+/* == Instagram guide: the opening band shows one comment being answered */
+.ig-demo { display: flex; flex-direction: column; gap: 10px; padding: 24px; border: 1px solid var(--night-line); border-radius: 24px; background: rgba(4, 12, 6, 0.66); color: var(--night-ink); font-size: 0.95rem; line-height: 1.45; }
+.ig-demo-r { margin-left: 22px; padding-bottom: 16px; margin-bottom: 6px; } .ig-demo-c b { margin-right: 4px; }
+.ig-demo-m, .ig-demo-b { align-self: flex-start; max-width: 82%; padding: 11px 15px; border-radius: 18px 18px 18px 5px; background: var(--night-up); }
+.ig-demo-b { padding: 8px 16px; border: 1px solid var(--leaf); border-radius: 999px; background: none; font-weight: 600; }
+.ig-demo-in { align-self: flex-end; border-radius: 18px 18px 5px 18px; background: var(--leaf); color: var(--leaf-ink); }
+@media (max-width: 640px) { .guide-table td:first-child { width: 36%; white-space: normal; } }
+.docs-section a.guide-btn { color: var(--on-brand, #FFFFFF); text-decoration: none; }
+
 /* == Blog: a post is a message. The title is the bubble, the reading time the reply. */
 .blog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 28px; }
 .blog-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }

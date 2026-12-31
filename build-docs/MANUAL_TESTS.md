@@ -1368,3 +1368,8 @@ Use the Instagram app on a phone, with your own accounts.
 2. Put the link in the first message instead. Comment from an account that does not follow you: open "Message requests", note whether the button opens before you accept, and after.
 3. The follow step: "Open our profile" opens your page, "I've followed" goes on.
 4. From the inbox, send a customer a link: the button shows.
+
+## 125. Instagram guide page
+Status: PENDING (owner).
+1. Open https://wasi.sirahagents.com/guides/instagram on a laptop and a phone. Read it once: wording and rules are right.
+2. Press "Open Instagram in Wasi": the Instagram page opens after login.
