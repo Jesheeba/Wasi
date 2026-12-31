@@ -605,3 +605,27 @@ test('B: an expired Meta link is recorded as not saved; storage off leaves Meta 
     assert.deepEqual((await one('select attachments from ig_events where provider_id = $1', [mid2])).attachments, [{ type: 'image', url: 'https://scontent.cdninstagram.com/photo.jpg' }]);
   } finally { process.env.SUPABASE_SERVICE_ROLE_KEY = saved; }
 });
+
+// --- A DM from a comment, with a file (build-docs/features/instagram-dm-from-comment.md) ---
+const personOf = (igUser) => one('select * from ig_conversations where client_id = $1 and ig_user_id = $2', [clientA, igUser]);
+const chatOf = async (id, token = tokenA) => (await api(`/api/instagram/conversations/${id}`, token)).json();
+
+test('DM from comment AC1+AC2: the closed chat names the newest comment a DM can still answer, or none', async () => {
+  await comment('c.dc1', 'DC1', 'first');
+  await comment('c.dc2', 'DC1', 'second');
+  const { id } = await personOf('DC1');
+  const ids = Object.fromEntries((await pool.query('select id, text from ig_events where conversation_id = $1', [id])).rows.map((e) => [e.text, e.id]));
+  assert.deepEqual((await chatOf(id)).dmComment, { eventId: ids.second, text: 'second' });
+  await pool.query('update ig_events set deleted_at = now() where id = $1', [ids.second]);
+  assert.equal((await chatOf(id)).dmComment.eventId, ids.first, 'a deleted comment is not offered');
+  const reply = () => api(`/api/instagram/conversations/${id}/reply`, tokenA, { method: 'POST', body: JSON.stringify({ channel: 'private', eventId: ids.first, text: 'Hello' }) });
+  assert.equal((await reply()).status, 200);
+  assert.equal((await chatOf(id)).dmComment, null, 'one DM for each comment');
+  await pool.query("delete from ig_sends where conversation_id = $1", [id]);
+  await pool.query("update ig_events set occurred_at = now() - interval '8 days' where id = $1", [ids.first]);
+  assert.equal((await chatOf(id)).dmComment, null, 'older than 7 days');
+  await pool.query('update ig_events set occurred_at = now() where id = $1', [ids.first]);
+  await dm('mid.dc1', 'DC1', { text: 'hi' });
+  const open = await chatOf(id);
+  assert.deepEqual([open.dmOpen, open.dmComment], [true, null], 'the open box needs no comment');
+});

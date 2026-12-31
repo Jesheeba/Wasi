@@ -136,7 +136,7 @@ router.get('/conversations', anyRole, asyncHandler(async (req, res) => {
       id: c.id, handle: c.handle, igUserId: c.ig_user_id, account: c.account_username,
       lastText: c.last_text || inboundMedia.attachmentLabel(c.last_attachments) || '', lastKind: c.last_kind,
       lastActivityAt: c.last_activity_at, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
-      dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+      dmOpen: isDmOpen(c),
     })),
     nextBefore: rows.length > LIST_LIMIT ? page[page.length - 1].cursor : null,
   });
@@ -158,16 +158,33 @@ async function ownConversation(req) {
   return rows[0] || null;
 }
 
+const isDmOpen = (c) => Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS);
+// With the DM box closed: the newest comment of this person that a DM can still answer, or
+// null. The send itself decides (instagram.refusal), so the screen never offers what it refuses.
+async function dmComment(db, conversation) {
+  if (isDmOpen(conversation)) return null;
+  const { rows } = await db.query(
+    `select * from ig_events e where e.conversation_id = $1 and e.kind in ('comment', 'live_comment') and not e.is_own and e.deleted_at is null
+        and coalesce(e.occurred_at, e.created_at) > now() - interval '7 days'
+        and not exists (select 1 from ig_sends s where s.event_id = e.id and s.channel = 'private' and s.status = 'sent')
+      order by e.created_at desc limit 20`, [conversation.id]);
+  for (const event of rows) {
+    if (!(await instagram.refusal({ channel: 'private', body: 'x', event, conversation }))) return { eventId: event.id, text: event.text };
+  }
+  return null;
+}
+
 router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
-  const [outcomes, events, sends] = await Promise.all([
+  const [outcomes, events, sends, canAnswer] = await Promise.all([
     igOutcome.forConversation(req.db, req.clientId, c.id),
     req.db.query('select id, kind, text, media_id, attachments, our_reaction, liked_at, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
      where s.conversation_id = $1 order by s.created_at limit 500`, [c.id]),
+    dmComment(req.db, c),
   ]);
   const timeline = [
     ...events.rows.map((e) => ({
@@ -186,7 +203,8 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
     optedOut: Boolean(c.opted_out_at), // wrote STOP
     aiPausedUntilPerson: c.ai_cooldown_until === Infinity, // 'infinity' would arrive as null in JSON
-    dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+    dmOpen: isDmOpen(c),
+    dmComment: canAnswer,
     ...(await linkView(req, c)),
     can: { like: socialMeta.likesOpen(req.clientId) }, // the heart on comments
     timeline,

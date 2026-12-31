@@ -13696,7 +13696,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
 
-  function igTimelineItem(t, canLike) {
+  function igTimelineItem(t, canLike, dmOpen) {
     if (t.type === 'in') {
       const replyable = ['comment', 'live_comment', 'mention'].includes(t.kind) && !t.deleted;
       return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
@@ -13711,7 +13711,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
         ${t.kind === 'comment' ? igCommentActionsHtml(t, canLike) : ''}
-        ${t.canReact ? `<span class="ig-msg-actions">
+        ${t.canReact && dmOpen ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
           <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
         </span>` : ''}
@@ -13767,7 +13767,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function igComposerLabel(c) {
-    if (!igView.target) return c.dmOpen ? 'Direct message' : 'Direct message (closed: more than 24 hours since their last message)';
+    if (!igView.target) return 'Direct message';
     return igView.target.channel === 'private' ? 'Reply in DM to this comment' : 'Public reply to this comment';
   }
 
@@ -13787,9 +13787,18 @@ document.addEventListener('DOMContentLoaded', () => {
     return c.whatsappPhone ? `<p class="ig-contact-link">They gave the WhatsApp number ${num(c.whatsappPhone)}.</p>` : '';
   }
 
-  async function openIgConversation(id) {
+  // Instagram takes no DM now: the way that is still open, or when it opens again.
+  function igClosedHtml({ dmComment: d }) {
+    if (!d) return '<div class="ig-composer"><p class="settings-muted">You can write again when they comment or send you a message.</p></div>';
+    const text = (d.text || '').trim();
+    return `<div class="ig-composer"><p>You can still answer their comment${text ? ` "${esc(text.length > 80 ? `${text.slice(0, 80)}...` : text)}"` : ''}.</p>
+      <div class="ig-composer-actions"><button type="button" class="btn-primary btn-auto" data-ig-reply="private" data-ig-event="${esc(d.eventId)}">Reply in DM</button></div></div>`;
+  }
+
+  // answerComment: open the box for a DM to this comment (from the Comments page).
+  async function openIgConversation(id, answerComment = null) {
     igView.openId = id;
-    igView.target = null;
+    igView.target = answerComment ? { channel: 'private', eventId: answerComment } : null;
     igView.quote = null;
     document.querySelectorAll('.ig-conv').forEach((b) => b.classList.toggle('active', b.dataset.igConv === id));
     const box = document.getElementById('ig-thread');
@@ -13813,12 +13822,12 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
-        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
-        <form class="ig-composer" id="ig-composer">
+        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like, c.dmOpen)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        ${!igView.target && !c.dmOpen ? igClosedHtml(c) : `<form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
           ${igView.quote && !igView.target ? `<div class="ig-file-chosen" id="ig-quote-box"><span>Quoting: ${esc((igView.quote.text || 'their message').slice(0, 80))}</span>
             <button type="button" class="btn-secondary btn-sm" id="ig-quote-cancel" aria-label="Stop quoting">Remove</button></div>` : ''}
-          <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200" ${!igView.target && !c.dmOpen ? 'disabled' : ''}></textarea>
+          <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200"></textarea>
           ${igView.target?.channel === 'public' ? '' : '<span class="settings-help" id="ig-reply-bytes" aria-live="polite"></span>'}
           <div class="ig-file-chosen" id="ig-file-chosen" hidden></div>
           ${!igView.target && c.dmOpen ? `<label class="form-label" for="ig-reply-qr">Quick-reply buttons (optional)</label>
@@ -13834,15 +13843,18 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="button" class="btn-secondary btn-sm" id="ig-heart-send"><span aria-hidden="true">&#10084;&#65039;</span> Send heart</button>
             <button type="button" class="btn-secondary btn-sm" id="ig-share-toggle" aria-expanded="false" aria-controls="ig-share">Share a post</button>` : ''}
             ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
-            <button type="submit" class="btn-primary btn-auto" ${!igView.target && !c.dmOpen ? 'disabled' : ''}>Send</button>
+            <button type="submit" class="btn-primary btn-auto">Send</button>
           </div>
-        </form>`;
+        </form>`}`;
       box.querySelectorAll('[data-ig-reply]').forEach((b) => b.addEventListener('click', () => {
         igView.target = { channel: b.dataset.igReply, eventId: b.dataset.igEvent };
         draw();
         document.getElementById('ig-reply-text').focus();
       }));
-      document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
+      document.getElementById('ig-reply-cancel')?.addEventListener('click', () => {
+        igView.target = null; draw();
+        (document.getElementById('ig-reply-text') || box.querySelector('.ig-composer button'))?.focus();
+      });
       bindIgCommentActions(box, () => { openIgConversation(id); refreshIgCount(); });
       box.querySelectorAll('[data-ig-like]').forEach((b) => b.addEventListener('click', () => likeIgComment(b, c.timeline.find((t) => t.id === b.dataset.igLike))));
       box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
@@ -13901,6 +13913,10 @@ document.addEventListener('DOMContentLoaded', () => {
         try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ aiMuted: e.target.checked }) }); } catch (err) { reportError(err); }
       });
       box.querySelectorAll('[data-ig-file]').forEach((b) => b.addEventListener('click', () => openIgFile(b.dataset.igFile)));
+      const tl = box.querySelector('.ig-timeline');
+      tl.scrollTop = tl.scrollHeight;
+      if (window.lucide) window.lucide.createIcons();
+      if (!document.getElementById('ig-composer')) return; // closed: nothing to write in
       let chosenFile = null;
       const chosenBox = document.getElementById('ig-file-chosen');
       const showChosen = () => {
@@ -13955,9 +13971,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
         refreshIgDmBlocked();
       });
-      const tl = box.querySelector('.ig-timeline');
-      tl.scrollTop = tl.scrollHeight;
-      if (window.lucide) window.lucide.createIcons();
     };
     draw();
   }
@@ -14060,7 +14073,13 @@ document.addEventListener('DOMContentLoaded', () => {
     isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
-    openPerson: (id) => { setIgTab('inbox'); openIgConversation(id).then(() => document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' })); },
+    openPerson: (id, answerComment) => {
+      setIgTab('inbox');
+      openIgConversation(id, answerComment).then(() => {
+        document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' });
+        if (answerComment) document.getElementById('ig-reply-text')?.focus();
+      });
+    },
   };
   // Comments and mentions still to answer, on the tab.
   function setIgCount(n) {

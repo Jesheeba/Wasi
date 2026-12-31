@@ -1,6 +1,6 @@
 # Instagram: answer a comment by DM, with a file
 
-Status: plan, written 2026-12-31, awaiting the owner's approval. No migration.
+Status: approved by the owner 2026-12-31 (D1 = a). No migration.
 
 ## Purpose
 Seen with the owner on 2026-12-31: the chat shows a big closed box ("more than 24 hours") although their comment can still be answered by DM, and that DM takes no file.
