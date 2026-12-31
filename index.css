@@ -3958,7 +3958,7 @@ a.ig-file { text-decoration: none; }
 .ig-like[aria-pressed="true"] svg { fill: currentColor; }
 .ig-card .ig-switch-head { flex-wrap: nowrap; }
 /* WhatsApp off (whatsapp-admin-switch.md): pages that need it are lighter. */
-.is-locked:not(.active) { color: var(--text-faint); }
+.is-locked:not(.active), .nav-item:not(.active):has([data-social-soon]:not([hidden])) { color: var(--text-faint); }
 .nav-wa-label { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-3); border-top: 1px solid var(--border); }
 #nav-wa-add { min-height: 28px; height: 28px; padding: 0 var(--sp-3); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
 .nav-item.is-locked .nav-soon, .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }

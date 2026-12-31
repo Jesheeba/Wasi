@@ -1,3 +1,6 @@
+## fix(instagram-admin-switch): menu says "Add", not "Locked" (2026-12-31)
+- Instagram off: the menu item is lighter with an "Add" label, like the WhatsApp pages. The page behind it is unchanged.
+
 ## feat(instagram-comments-workspace): answer every comment and mention from one page (2026-12-31)
 - Instagram > Comments: To answer, All, Mentions, Posts. Reply in the row; after Send the next comment is ready.
 - Mentions are shown for the first time and can be answered. Comments on or off per post.

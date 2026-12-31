@@ -211,7 +211,7 @@ Status: PASSED (2026-12-25, owner).
 ## 83. Instagram switch in admin (migrations 154 and 156 first, then deploy)
 1. Apply migration 154 on production, then deploy.
 2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is off (off is the default). A connected account such as Auratel still shows On.
-3. Log in as that client and open Instagram: the menu shows "Locked" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
+3. Log in as that client and open Instagram: the menu shows "Add" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
 4. In admin, switch Instagram on: one click, no question asked.
 5. Reload the client's Instagram page: Connect works, or the account connected before is still there with its rules.
 
