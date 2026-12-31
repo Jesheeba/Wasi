@@ -41,7 +41,8 @@ exports.up = (pgm) => {
 
     create table offline_payments (
       id uuid primary key default gen_random_uuid(),
-      client_id uuid not null references clients(id) on delete restrict,
+      client_id uuid references clients(id) on delete set null, -- money records outlive the account
+      client_name text not null,
       plan text,
       amount_inr integer not null check (amount_inr > 0),
       gst_inr integer not null default 0 check (gst_inr >= 0 and gst_inr <= amount_inr),
