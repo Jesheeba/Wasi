@@ -64,3 +64,43 @@ An assigned chat counts as "a person is on it" (`humanActivity.isHumanActive`), 
 
 ## Not in this plan
 Working hours per person, skills or languages, moving a chat on after no reply, reports per person.
+
+## Update 2026-12-31 (owner asked again, with 4-5 people on one number)
+Read with [team-logins](team-logins.md), which comes first: people must be able to log in.
+
+### How it works today (checked by running it)
+- 8 new customers wrote in: 0 were assigned. Everyone sees every chat, Agents included.
+- Owner, Admin and Manager assign to anyone; an Agent only to themselves. Customer returns after resolve: same person keeps the chat.
+- Gaps: replying to a free chat does not claim it; an Agent can reply in, or take, a colleague's chat with no warning; a chat can be assigned to someone who has never logged in; the assigned person is not told.
+- Production: 1 of 8,336 chats is assigned.
+
+### What others do
+| Product | Who gets the chat | Away people | No reply | Agents see |
+|---|---|---|---|---|
+| Wati (Business plan and up) | in turn, or fewest open | can be skipped | moves to the next person | own chats only, optional |
+| respond.io | in turn, or fewest open | online only | not stated | not stated |
+| Intercom | fewest open, tie = waited longest | skipped, chat waits | not stated | not stated |
+| Interakt | rules, then shared evenly | not stated | not stated | not stated |
+| AiSensy | by tag or field; no auto-share found | not stated | not stated | matching chats only |
+
+### Changes to the plan above
+- Order stays "in turn". New: skip a person who already has 10 customers waiting for a reply (`last_inbound_at` newer than `last_agent_reply_at`, last 24 hours). This does not depend on chats being resolved.
+- The first person to reply to a free chat gets it.
+- The assigned person gets the pop-up and sound, for manual assignment too.
+- Taking a colleague's chat asks first and is noted in the chat.
+- Setting "Agents see only their own and unassigned chats", off by default, enforced on the server for every chat route, alert and export.
+- No reply in 10 minutes (setting) during sharing hours: move to the next person, each person at most once, then unassigned with the alert to everyone. Manual assignments never move.
+- Outside sharing hours nothing is shared; waiting chats are shared when hours start.
+- Only people who have logged in can be assigned.
+
+### Build order
+1. team-logins. 2. Claim on reply, tell the person, ask before taking, own-chats setting. 3. Sharing in turn. 4. Move on after no reply, sharing hours.
+
+### More acceptance criteria
+9. 8 customers, 4 available people: 2 each, also when they write at the same moment.
+10. A person with 10 waiting customers is skipped; if everyone is full the chat stays unassigned with the alert.
+11. With "own chats" on, an Agent gets 404 for a colleague's chat on every route.
+12. An unanswered shared chat moves once per person and never moves after a reply.
+
+### Decision change
+- D1: was "wait for a client with 2+ agents". Now recommended: steps 1 and 2 now, step 3 straight after. D2 changes to "keep the person": returning customers want the same person, and an `auto` chat does not silence the AI.
