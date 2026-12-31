@@ -14,7 +14,7 @@ const { pool } = require('../src/db/pool');
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = require('./helpers/adminCredentials');
 
 const BASE = `http://localhost:${PORT}`;
-let server, browser, login;
+let server, browser, login, stuckClientId;
 
 before(async () => {
   server = createApp().listen(PORT);
@@ -25,12 +25,21 @@ before(async () => {
     body: JSON.stringify({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
   }).then((r) => r.json());
   assert.ok(login.token, 'admin login');
+  // A client that never connected WhatsApp, so the onboarding queue is never empty.
+  stuckClientId = (await fetch(`${BASE}/api/clients`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${login.token}` },
+    body: JSON.stringify({ name: '__test_suite__summary stuck', email: `test-suite-summary-${Date.now()}@wasi.local` }),
+  }).then((x) => x.json())).id;
   browser = await chromium.launch();
 });
 
 after(async () => {
   await browser?.close();
   await new Promise((r) => server.close(r));
+  if (stuckClientId) {
+    await pool.query('delete from clients where id = $1', [stuckClientId]);
+    await pool.query('delete from audit_log where target like $1', [`%${stuckClientId}%`]);
+  }
   await pool.end();
 });
 

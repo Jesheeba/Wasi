@@ -156,7 +156,6 @@
         <div class="nav-group-label">Operations</div>
         <a class="nav-item" data-view="templates-review" role="button" tabindex="0"><i data-lucide="file-check"></i><span class="nav-text">Templates Review</span></a>
         <a class="nav-item" data-view="tickets" role="button" tabindex="0"><i data-lucide="life-buoy"></i><span class="nav-text">Tickets</span></a>
-        <a class="nav-item" data-view="payment-reminders" role="button" tabindex="0"><i data-lucide="bell-ring"></i><span class="nav-text">Payment Reminders</span></a>
         <a class="nav-item" data-view="billing" role="button" tabindex="0"><i data-lucide="credit-card"></i><span class="nav-text">Billing</span></a>
 
         <div class="nav-group-label">Platform</div>
@@ -560,35 +559,225 @@
           </div>
         </section>
 
-        <!-- ---------- Billing ---------- -->
+        <!-- ---------- Billing (admin/billing.js) ---------- -->
         <section id="view-billing" class="admin-view" aria-labelledby="title-billing">
           <div class="page-header">
             <div class="page-header-text">
               <h1 class="page-title" id="title-billing">Billing</h1>
-              <p class="page-subtitle">Subscriptions and estimated recurring revenue</p>
+              <p class="page-subtitle">Who has paid, what Wasi sends, and your coupons.</p>
             </div>
             <div class="page-actions">
-              <button class="btn-secondary" id="refresh-billing-btn"><i data-lucide="rotate-cw" class="icon-14"></i> Refresh</button>
+              <button type="button" class="btn-secondary" id="refresh-billing-btn"><i data-lucide="rotate-cw" class="icon-14"></i> Refresh</button>
             </div>
           </div>
-          <div id="billing-error" class="inline-error" role="alert" style="display:none;"></div>
-          <div class="kpi-grid" id="billing-stats" aria-live="polite"></div>
-          <div class="table-card">
-            <div class="table-scroll">
-              <table class="data-table stack-mobile">
-                <thead>
-                  <tr>
-                    <th>Client</th>
-                    <th>Plan</th>
-                    <th>Status</th>
-                    <th>Renews At</th>
-                    <th>Payment Ref</th>
-                  </tr>
-                </thead>
-                <tbody id="billing-table-body"></tbody>
-              </table>
+          <div id="billing-no-access" class="alert alert-info" role="status" hidden>Billing is for billing and full admins. Ask a Super Admin for access.</div>
+
+          <div id="billing-tabs">
+          <div class="tabs" role="tablist" aria-label="Billing sections" data-tabs="billing">
+            <button type="button" class="tab" role="tab" id="tab-billing-month" aria-controls="panel-billing-month" aria-selected="true" data-tab="month">This month</button>
+            <button type="button" class="tab" role="tab" id="tab-billing-reminders" aria-controls="panel-billing-reminders" aria-selected="false" tabindex="-1" data-tab="reminders">Reminders</button>
+            <button type="button" class="tab" role="tab" id="tab-billing-followups" aria-controls="panel-billing-followups" aria-selected="false" tabindex="-1" data-tab="followups">Follow-ups</button>
+            <button type="button" class="tab" role="tab" id="tab-billing-coupons" aria-controls="panel-billing-coupons" aria-selected="false" tabindex="-1" data-tab="coupons">Coupons</button>
+            <button type="button" class="tab" role="tab" id="tab-billing-subscriptions" aria-controls="panel-billing-subscriptions" aria-selected="false" tabindex="-1" data-tab="subscriptions">Subscriptions</button>
+          </div>
+
+          <!-- This month -->
+          <div class="tab-panel" role="tabpanel" id="panel-billing-month" aria-labelledby="tab-billing-month" data-panel="month">
+            <div id="bm-alert" class="alert alert-warning bill-alert" role="status" hidden></div>
+            <div class="stat-tiles bill-tiles" id="bm-tiles" role="group" aria-label="Filter clients by payment"></div>
+            <div class="table-card">
+              <div class="table-toolbar">
+                <div class="search-box grow">
+                  <i data-lucide="search" class="icon-16 search-icon"></i>
+                  <input id="bm-search" type="text" placeholder="Search client" aria-label="Search client" autocomplete="off" />
+                </div>
+                <select id="bm-paytype" class="form-input page-title-auto" aria-label="Filter by how they pay">
+                  <option value="">All</option>
+                  <option value="online">Pays online</option>
+                  <option value="direct">Pays you directly</option>
+                </select>
+                <div class="toolbar-count" id="bm-count" aria-live="polite"></div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table stack-mobile bill-month-table">
+                  <thead><tr><th>Client</th><th>Payment</th><th>Last reminder</th><th>Next step</th><th>Actions</th></tr></thead>
+                  <tbody id="bm-table-body"></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="bm-pager" hidden></div>
             </div>
-            <div class="pagination" id="billing-pager" hidden></div>
+          </div>
+
+          <!-- Reminders. The pr-* ids are from the old Payment Reminders page. -->
+          <div class="tab-panel" role="tabpanel" id="panel-billing-reminders" aria-labelledby="tab-billing-reminders" data-panel="reminders" hidden>
+            <div id="pr-sender-banner" class="alert alert-warning" role="status" style="display:none;"></div>
+            <div id="pr-error" class="inline-error" role="alert" style="display:none;"></div>
+            <div class="detail-card section-gap-bottom" id="pr-next">
+              <div class="bill-next">
+                <div class="bill-next-text" id="pr-next-text" aria-live="polite"></div>
+                <div class="bill-next-actions">
+                  <button type="button" class="btn-secondary" id="pr-preview-btn">See who gets it</button>
+                  <button type="button" class="btn-primary btn-auto" id="pr-send-all-btn"><i data-lucide="send" class="icon-14"></i> Send now</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-card section-gap-bottom">
+              <div class="card-head card-head-row">
+                <div>
+                  <h2 class="card-title">Monthly dates</h2>
+                  <p class="card-sub">Sent to active clients on this day every month. If the month is shorter, it goes on the last day.</p>
+                </div>
+                <button type="button" class="btn-secondary" id="pr-sched-add-btn"><i data-lucide="plus" class="icon-14"></i> Add date</button>
+              </div>
+              <div id="pr-sched-list"></div>
+            </div>
+
+            <div class="tab-toolbar">
+              <h2 class="card-title">Messages sent</h2>
+              <button type="button" class="btn-secondary" id="pr-export-btn"><i data-lucide="download" class="icon-14"></i> Export CSV</button>
+            </div>
+            <div class="kpi-grid kpi-grid-compact" id="pr-summary"></div>
+            <div class="table-card">
+              <div class="table-toolbar">
+                <div class="search-box grow">
+                  <i data-lucide="search" class="icon-16 search-icon"></i>
+                  <input id="pr-filter-search" type="text" placeholder="Search client or phone" aria-label="Search client or phone" autocomplete="off" />
+                </div>
+                <select id="pr-filter-status" class="form-input page-title-auto" aria-label="Filter by status">
+                  <option value="">All statuses</option>
+                  <option value="sent">Sent (not yet delivered)</option>
+                  <option value="delivered">Delivered (not read)</option>
+                  <option value="read">Read</option>
+                  <option value="failed">Failed</option>
+                </select>
+                <select id="pr-filter-kind" class="form-input page-title-auto" aria-label="Filter by message type">
+                  <option value="">All message types</option>
+                  <option value="payment_reminder">Payment reminder</option>
+                  <option value="suspension_warning">Suspension warning</option>
+                  <option value="service_suspended">Service suspended</option>
+                </select>
+                <div class="toolbar-count" id="pr-count" aria-live="polite"></div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table stack-mobile">
+                  <thead>
+                    <tr><th>Client</th><th>Phone</th><th>Message</th><th>Why</th><th>Status</th><th>Sent</th><th>Delivered</th><th>Read</th><th>Problem</th></tr>
+                  </thead>
+                  <tbody id="pr-table-body"></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="pr-pager" hidden></div>
+            </div>
+          </div>
+
+          <!-- Follow-ups -->
+          <div class="tab-panel" role="tabpanel" id="panel-billing-followups" aria-labelledby="tab-billing-followups" data-panel="followups" hidden>
+            <h2 class="card-title">Follow-ups</h2>
+            <p class="card-sub section-gap-bottom">These rules run by themselves. Changes start within an hour of saving.</p>
+            <div id="bs-load-error" class="inline-error" role="alert" style="display:none;"></div>
+            <div id="bs-loading" class="skeleton-block" hidden aria-hidden="true"><span class="skeleton skel-title"></span><span class="skeleton skel-line"></span><span class="skeleton skel-chart"></span></div>
+            <form id="billing-settings-form" class="bill-settings" novalidate hidden>
+              <section class="detail-card" aria-labelledby="bs-title-unpaid">
+                <h3 class="detail-card-title" id="bs-title-unpaid">After you mark a client unpaid</h3>
+                <div id="bs-steps" class="bill-steps"></div>
+                <button type="button" class="btn-secondary btn-sm" id="bs-step-add"><i data-lucide="plus" class="icon-14"></i> Add a step</button>
+                <p class="form-hint" id="bs-step-limit" hidden>Up to 4 steps</p>
+                <div class="bill-setting">
+                  <label class="wasi-toggle"><input type="checkbox" id="bs-suspend-on" /><span class="wasi-toggle-label">Switch service off if still unpaid</span></label>
+                  <div class="field bill-days" id="bs-suspend-days-field">
+                    <label class="field-label" for="bs-suspend-days">Days after unpaid</label>
+                    <input type="number" class="form-input" id="bs-suspend-days" min="2" max="90" step="1" inputmode="numeric" aria-describedby="bs-suspend-days-error" />
+                    <div class="field-error" id="bs-suspend-days-error"></div>
+                  </div>
+                </div>
+                <p class="bill-example" id="bs-example" aria-live="polite"></p>
+                <p class="form-hint">Service is not switched off if the warning could not be sent. You will see "Could not warn" in This month.</p>
+              </section>
+
+              <section class="detail-card" aria-labelledby="bs-title-online">
+                <h3 class="detail-card-title" id="bs-title-online">Clients who pay online</h3>
+                <div class="field bill-days">
+                  <label class="field-label" for="bs-online-days">Days to wait after their paid month ends</label>
+                  <input type="number" class="form-input" id="bs-online-days" min="0" max="30" step="1" inputmode="numeric" aria-describedby="bs-online-days-error bs-online-hint" />
+                  <div class="field-error" id="bs-online-days-error"></div>
+                </div>
+                <p class="form-hint" id="bs-online-hint"></p>
+                <div class="bill-setting">
+                  <label class="wasi-toggle"><input type="checkbox" id="bs-online-warning" /><span class="wasi-toggle-label">Send a WhatsApp warning when the wait starts</span></label>
+                </div>
+              </section>
+
+              <section class="detail-card" aria-labelledby="bs-title-who">
+                <h3 class="detail-card-title" id="bs-title-who">Who gets monthly reminders</h3>
+                <div class="bill-setting">
+                  <label class="wasi-toggle"><input type="checkbox" id="bs-joining" aria-describedby="bs-joining-hint" /><span class="wasi-toggle-label">Also remind each client on the day of the month they joined</span></label>
+                  <p class="form-hint" id="bs-joining-hint">With a monthly date too, a client can get two reminders a month. Recommended: off</p>
+                </div>
+                <div class="bill-setting">
+                  <label class="wasi-toggle"><input type="checkbox" id="bs-skip-online" aria-describedby="bs-skip-online-hint" /><span class="wasi-toggle-label">Leave out clients whose online payment is still running</span></label>
+                  <p class="form-hint" id="bs-skip-online-hint">Recommended: on</p>
+                </div>
+                <div class="field bill-days bill-setting">
+                  <label class="field-label" for="bs-skip-new">Leave out clients who joined in the last ... days</label>
+                  <input type="number" class="form-input" id="bs-skip-new" min="0" max="60" step="1" inputmode="numeric" aria-describedby="bs-skip-new-error bs-skip-new-hint" />
+                  <div class="field-error" id="bs-skip-new-error"></div>
+                  <p class="form-hint" id="bs-skip-new-hint">0 means nobody is left out. Recommended: 15</p>
+                </div>
+              </section>
+
+              <p class="form-hint">The message texts are approved by WhatsApp, so they cannot be changed here.</p>
+              <div id="bs-error" class="inline-error" role="alert" style="display:none;"></div>
+              <div class="bill-form-actions">
+                <button type="button" class="btn-secondary" id="bs-reset-btn" disabled>Undo changes</button>
+                <button type="submit" class="btn-primary btn-auto" id="bs-save-btn" disabled>Save</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Coupons -->
+          <div class="tab-panel" role="tabpanel" id="panel-billing-coupons" aria-labelledby="tab-billing-coupons" data-panel="coupons" hidden>
+            <div class="tab-toolbar">
+              <div>
+                <h2 class="card-title">Coupons</h2>
+                <p class="card-sub">Codes clients type when they pay.</p>
+              </div>
+              <button type="button" class="btn-primary btn-auto" id="coupon-new-btn"><i data-lucide="plus" class="icon-14"></i> New coupon</button>
+            </div>
+            <div class="stat-tiles bill-tiles" id="coupon-tiles" role="group" aria-label="Filter coupons"></div>
+            <div class="table-card">
+              <div class="table-toolbar">
+                <div class="search-box grow">
+                  <i data-lucide="search" class="icon-16 search-icon"></i>
+                  <input id="coupon-search" type="text" placeholder="Search code or note" aria-label="Search code or note" autocomplete="off" />
+                </div>
+                <div class="toolbar-count" id="coupon-count" aria-live="polite"></div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table stack-mobile">
+                  <thead><tr><th>Code</th><th>Offer</th><th>Plans</th><th>Dates</th><th>Used</th><th>Money received</th><th>Status</th><th>On</th><th>Actions</th></tr></thead>
+                  <tbody id="coupons-table-body"></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="coupons-pager" hidden></div>
+            </div>
+          </div>
+
+          <!-- Subscriptions -->
+          <div class="tab-panel" role="tabpanel" id="panel-billing-subscriptions" aria-labelledby="tab-billing-subscriptions" data-panel="subscriptions" hidden>
+            <p class="card-sub section-gap-bottom">Plans and online payments.</p>
+            <div id="billing-error" class="inline-error" role="alert" style="display:none;"></div>
+            <div class="kpi-grid" id="billing-stats" aria-live="polite"></div>
+            <div class="table-card">
+              <div class="table-scroll">
+                <table class="data-table stack-mobile">
+                  <thead><tr><th>Client</th><th>Plan</th><th>Status</th><th>Renews At</th><th>Payment Ref</th></tr></thead>
+                  <tbody id="billing-table-body"></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="billing-pager" hidden></div>
+            </div>
+          </div>
           </div>
         </section>
 
@@ -977,90 +1166,6 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
           </div>
         </section>
 
-        <!-- ---------- Payment Reminders (audit) ---------- -->
-        <section id="view-payment-reminders" class="admin-view" aria-labelledby="title-payment-reminders">
-          <div class="page-header">
-            <div class="page-header-text">
-              <h1 class="page-title" id="title-payment-reminders">Payment Reminders</h1>
-              <p class="page-subtitle">Every billing message Wasi sent to a client - who got it, and whether it was delivered or read. Refreshes automatically.</p>
-            </div>
-            <div class="page-actions">
-              <button class="btn-secondary" id="pr-export-btn"><i data-lucide="download" class="icon-14"></i> Export CSV</button>
-              <button class="btn-secondary" id="pr-refresh-btn"><i data-lucide="rotate-cw" class="icon-14"></i> Refresh</button>
-              <button class="btn-primary btn-auto" id="pr-send-all-btn"><i data-lucide="send" class="icon-14"></i> Send reminder to all active clients</button>
-            </div>
-          </div>
-          <div id="pr-sender-banner" class="alert alert-warning" role="status" style="display:none;"></div>
-          <div id="pr-error" class="inline-error" role="alert" style="display:none;"></div>
-
-          <div class="kpi-grid kpi-grid-compact" id="pr-summary" aria-live="polite"></div>
-
-          <div class="table-card section-gap-bottom">
-            <div class="card-head">
-              <h2 class="card-title">Monthly schedule</h2>
-              <p class="card-sub">Pick a date: on that day of every month (India time) the reminder is sent to all active clients. A date past the month's end (e.g. 31) runs on the last day.</p>
-            </div>
-            <div class="card-body">
-              <div class="schedule-form">
-                <div class="form-group">
-                  <label class="form-label" for="pr-sched-day">Day of month</label>
-                  <select id="pr-sched-day" class="form-input"></select>
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="pr-sched-hour">Time (IST)</label>
-                  <select id="pr-sched-hour" class="form-input"></select>
-                </div>
-                <div class="form-group">
-                  <button class="btn-primary btn-auto" id="pr-sched-add-btn">Add schedule</button>
-                </div>
-              </div>
-              <div id="pr-sched-list"></div>
-            </div>
-          </div>
-
-          <div class="table-card">
-            <div class="table-toolbar">
-              <div class="search-box grow">
-                <i data-lucide="search" class="icon-16 search-icon"></i>
-                <input id="pr-filter-search" type="text" placeholder="Search client or phone" aria-label="Search client or phone" />
-              </div>
-              <select id="pr-filter-status" class="form-input page-title-auto" aria-label="Filter by status">
-                <option value="">All statuses</option>
-                <option value="sent">Sent (not yet delivered)</option>
-                <option value="delivered">Delivered (not read)</option>
-                <option value="read">Read</option>
-                <option value="failed">Failed</option>
-              </select>
-              <select id="pr-filter-kind" class="form-input page-title-auto" aria-label="Filter by message type">
-                <option value="">All message types</option>
-                <option value="payment_reminder">Payment reminder</option>
-                <option value="suspension_warning">Suspension warning</option>
-                <option value="service_suspended">Service suspended</option>
-              </select>
-              <div class="toolbar-count" id="pr-count" aria-live="polite"></div>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table stack-mobile">
-                <thead>
-                  <tr>
-                    <th>Client</th>
-                    <th>Phone</th>
-                    <th>Message</th>
-                    <th>Trigger</th>
-                    <th>Status</th>
-                    <th>Sent</th>
-                    <th>Delivered</th>
-                    <th>Read</th>
-                    <th>Error</th>
-                  </tr>
-                </thead>
-                <tbody id="pr-table-body"></tbody>
-              </table>
-            </div>
-            <div class="pagination" id="pr-pager" hidden></div>
-          </div>
-        </section>
-
         <!-- ---------- Audit Log ---------- -->
         <section id="view-audit-log" class="admin-view" aria-labelledby="title-audit-log">
           <div class="page-header">
@@ -1302,6 +1407,229 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
     </div>
   </div>
 
+  <!-- ===================== BILLING DRAWERS (admin/billing.js) =====================
+       Before the confirm dialog, so that one opens on top. -->
+  <div id="pr-preview-drawer" class="modal-overlay as-drawer" data-billing-drawer>
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><h2 class="modal-title">Who gets the reminder</h2><p class="modal-subtitle" id="pr-preview-date"></p></div>
+        <button type="button" class="close-modal-btn" data-close-billing aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-content" id="pr-preview-body" tabindex="0" role="region" aria-label="Who gets the reminder"></div>
+      <div class="modal-footer"><button type="button" class="btn-secondary" data-close-billing>Close</button></div>
+    </div>
+  </div>
+
+  <div id="pr-sched-drawer" class="modal-overlay as-drawer" data-billing-drawer>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pr-sched-title">Add a monthly date</h2>
+        <button type="button" class="close-modal-btn" data-close-billing aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="pr-sched-form" novalidate>
+        <div class="drawer-content">
+          <div id="pr-sched-error" class="inline-error" role="alert" style="display:none;"></div>
+          <div class="alert alert-warning" id="pr-sched-second" hidden>Clients will get more than one reminder a month.</div>
+          <div class="field">
+            <label class="field-label" for="pr-sched-day">Day</label>
+            <select id="pr-sched-day" class="form-input" aria-describedby="pr-sched-day-error pr-sched-day-hint"></select>
+            <div class="field-error" id="pr-sched-day-error"></div>
+            <p class="form-hint" id="pr-sched-day-hint"></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="pr-sched-hour">Time (India)</label>
+            <select id="pr-sched-hour" class="form-input" aria-describedby="pr-sched-first"></select>
+            <p class="form-hint" id="pr-sched-first" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-billing>Cancel</button>
+          <button type="submit" class="btn-primary btn-auto" id="pr-sched-save-btn">Add date</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="coupon-drawer" class="modal-overlay as-drawer" data-billing-drawer>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title" id="coupon-drawer-title">New coupon</h2>
+        <button type="button" class="close-modal-btn" data-close-billing aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="coupon-form" novalidate>
+        <div class="drawer-content">
+          <div id="coupon-error" class="inline-error" role="alert" style="display:none;"></div>
+          <p class="alert alert-info" id="coupon-locked" hidden></p>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Code</div>
+            <div class="field">
+              <label class="field-label" for="coupon-code">Code</label>
+              <input type="text" id="coupon-code" class="form-input bill-code-input" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="coupon-code-error coupon-code-hint" />
+              <div class="field-error" id="coupon-code-error"></div>
+              <p class="form-hint" id="coupon-code-hint">3 to 20 letters and numbers, no spaces.</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="coupon-note">Note for you</label>
+              <input type="text" id="coupon-note" class="form-input" maxlength="200" autocomplete="off" aria-describedby="coupon-note-hint" />
+              <p class="form-hint" id="coupon-note-hint">Clients never see this.</p>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <fieldset class="option-cards">
+              <legend class="drawer-section-title">Offer</legend>
+              <label class="option-card"><input type="radio" name="coupon-offer" value="amount_off" checked /><span class="option-card-body"><span class="option-card-title">Rupees off</span></span></label>
+              <label class="option-card"><input type="radio" name="coupon-offer" value="percent_off" /><span class="option-card-body"><span class="option-card-title">Percent off</span></span></label>
+              <label class="option-card"><input type="radio" name="coupon-offer" value="fixed_price" /><span class="option-card-body"><span class="option-card-title">Fixed price</span></span></label>
+            </fieldset>
+            <div class="field">
+              <label class="field-label" for="coupon-value" id="coupon-value-label">Rupees off</label>
+              <input type="number" id="coupon-value" class="form-input" min="1" step="1" inputmode="numeric" aria-describedby="coupon-value-error coupon-value-hint" />
+              <div class="field-error" id="coupon-value-error"></div>
+              <p class="form-hint" id="coupon-value-hint">For one payment only. The next month is full price.</p>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <fieldset class="fieldset-plain" aria-describedby="coupon-plans-error">
+              <legend class="drawer-section-title">Plans</legend>
+              <button type="button" class="btn-secondary btn-sm" id="coupon-plans-all">Select all</button>
+              <div id="coupon-plans" class="bill-plans"></div>
+              <div class="field-error" id="coupon-plans-error"></div>
+            </fieldset>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">What they pay</div>
+            <div id="coupon-preview" class="bill-preview" aria-live="polite"></div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Free extra</div>
+            <div class="field">
+              <label class="field-label" for="coupon-extra">Free extra</label>
+              <select id="coupon-extra" class="form-input" aria-describedby="coupon-extra-hint"><option value="">None</option><option value="instagram">Instagram</option></select>
+            </div>
+            <div class="field" id="coupon-extra-days-field" hidden>
+              <label class="field-label" for="coupon-extra-days">For how many days</label>
+              <input type="number" id="coupon-extra-days" class="form-input" min="1" max="365" step="1" inputmode="numeric" aria-describedby="coupon-extra-days-error" />
+              <div class="field-error" id="coupon-extra-days-error"></div>
+            </div>
+            <p class="form-hint" id="coupon-extra-hint">Starts when they pay. Afterwards it is switched off, unless their plan includes it.</p>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Dates</div>
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="coupon-start">First day</label>
+                <input type="date" id="coupon-start" class="form-input" aria-describedby="coupon-start-error coupon-dates-hint" />
+                <div class="field-error" id="coupon-start-error"></div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="coupon-end">Last day</label>
+                <input type="date" id="coupon-end" class="form-input" aria-describedby="coupon-end-error coupon-dates-hint" />
+                <div class="field-error" id="coupon-end-error"></div>
+              </div>
+            </div>
+            <p class="form-hint" id="coupon-dates-hint">Both days included, India time. Leave the last day empty for no end.</p>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-section-title">Limits</div>
+            <label class="choice"><input type="checkbox" id="coupon-once" checked /><span>Each account can use it once</span></label>
+            <div class="field bill-field-gap">
+              <label class="field-label" for="coupon-max">Most times it can be used in total</label>
+              <input type="number" id="coupon-max" class="form-input" min="1" step="1" inputmode="numeric" aria-describedby="coupon-max-error coupon-max-hint" />
+              <div class="field-error" id="coupon-max-error"></div>
+              <p class="form-hint" id="coupon-max-hint">Leave empty for no limit.</p>
+            </div>
+          </div>
+          <label class="choice"><input type="checkbox" id="coupon-enabled" checked /><span>Ready to use</span></label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-billing>Cancel</button>
+          <button type="submit" class="btn-primary btn-auto" id="coupon-save-btn">Create coupon</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="coupon-usage-drawer" class="modal-overlay as-drawer bill-drawer-wide" data-billing-drawer>
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><h2 class="modal-title">Who used it</h2><p class="modal-subtitle" id="coupon-usage-code"></p></div>
+        <button type="button" class="close-modal-btn" data-close-billing aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-content">
+        <table class="data-table stack-mobile">
+          <thead><tr><th>Client</th><th>Plan</th><th>Paid</th><th>Date</th><th>Free extra</th></tr></thead>
+          <tbody id="coupon-usage-body"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn-secondary" data-close-billing>Close</button></div>
+    </div>
+  </div>
+
+  <div id="offline-drawer" class="modal-overlay as-drawer" data-billing-drawer>
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><h2 class="modal-title">Record a payment</h2><p class="modal-subtitle" id="offline-client"></p></div>
+        <button type="button" class="close-modal-btn" data-close-billing aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <form id="offline-form" novalidate>
+        <div class="drawer-content">
+          <div id="offline-error" class="inline-error" role="alert" style="display:none;"></div>
+          <p class="drawer-lede">For money that came to you directly. Saving it also marks the client paid.</p>
+          <div class="field">
+            <label class="field-label" for="offline-plan">Plan</label>
+            <select id="offline-plan" class="form-input"></select>
+          </div>
+          <div class="field-row bill-field-gap">
+            <div class="field">
+              <label class="field-label" for="offline-amount">Amount received (Rs)</label>
+              <input type="number" id="offline-amount" class="form-input" min="1" step="1" inputmode="numeric" aria-describedby="offline-amount-error" />
+              <div class="field-error" id="offline-amount-error"></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="offline-gst">GST in that amount (Rs)</label>
+              <input type="number" id="offline-gst" class="form-input" min="0" step="1" inputmode="numeric" aria-describedby="offline-gst-error" />
+              <div class="field-error" id="offline-gst-error"></div>
+            </div>
+          </div>
+          <div class="field-row bill-field-gap">
+            <div class="field">
+              <label class="field-label" for="offline-paid-on">Paid on</label>
+              <input type="date" id="offline-paid-on" class="form-input" aria-describedby="offline-paid-on-error" />
+              <div class="field-error" id="offline-paid-on-error"></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="offline-covers">Paid until (this day included)</label>
+              <input type="date" id="offline-covers" class="form-input" aria-describedby="offline-covers-error" />
+              <div class="field-error" id="offline-covers-error"></div>
+            </div>
+          </div>
+          <div class="field-row bill-field-gap">
+            <div class="field">
+              <label class="field-label" for="offline-method">How they paid</label>
+              <select id="offline-method" class="form-input"><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="offline-reference">Reference number</label>
+              <input type="text" id="offline-reference" class="form-input" maxlength="100" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field bill-field-gap">
+            <label class="field-label" for="offline-note">Note</label>
+            <input type="text" id="offline-note" class="form-input" maxlength="500" autocomplete="off" />
+          </div>
+          <div class="drawer-section bill-earlier">
+            <h3 class="drawer-section-title">Payments recorded before</h3>
+            <div id="offline-earlier"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-close-billing>Cancel</button>
+          <button type="submit" class="btn-primary btn-auto" id="offline-save-btn">Save payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ===================== CONFIRM DIALOG ===================== -->
   <div id="confirm-modal" class="modal-overlay">
     <div class="modal-box confirm-box">
@@ -1482,5 +1810,6 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
   <script src="/charts.js"></script>
   <script src="app.js"></script>
   <script src="leads.js"></script>
+  <script src="billing.js"></script>
 </body>
 </html>

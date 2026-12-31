@@ -325,13 +325,6 @@ body {
 .next-steps { margin: 1rem 0; padding: 0.75rem; background: var(--bg-subtle); border-radius: var(--r-md); font-size: var(--fs-body); line-height: 1.6; }
 .next-steps ol { margin: 0.4rem 0 0 1.1rem; padding: 0; }
 
-/* Payment reminders schedule */
-.schedule-form { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: flex-end; margin-bottom: var(--sp-3); }
-.schedule-form .form-group { margin-bottom: 0; }
-.schedule-form select { width: 120px; }
-.schedule-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--border); font-size: var(--fs-body); }
-.schedule-row .schedule-when { min-width: 220px; }
-.schedule-row .schedule-last { flex: 1; font-size: var(--fs-label); color: var(--text-muted); }
 .recipient-list { max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md); padding: 6px 12px; margin: 0.6rem 0 0; font-size: var(--fs-label); list-style: none; }
 .recipient-list li { padding: 3px 0; border-bottom: 1px solid var(--neutral-bg); display: flex; justify-content: space-between; gap: 8px; }
 .recipient-list li:last-child { border-bottom: none; }
@@ -522,3 +515,89 @@ a.btn-secondary, a.btn-primary, a.btn-ghost { text-decoration: none; }
 .lead-report-days { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
 .lead-report-days .form-input { width: auto; }
 .table-toolbar.is-report > :not(.segmented) { display: none; }
+
+/* -------------------------------------------------------------- Billing */
+#view-billing .link-btn, [data-billing-drawer] .link-btn, #confirm-modal .link-btn, #panel-client-billing .link-btn {
+  color: var(--success); font-size: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere;
+}
+#view-billing .link-btn.bill-name, [data-billing-drawer] .link-btn.bill-name { color: var(--text); text-decoration: none; }
+#view-billing .link-btn.bill-name:hover, [data-billing-drawer] .link-btn.bill-name:hover { text-decoration: underline; }
+#view-billing .link-btn:focus-visible, [data-billing-drawer] .link-btn:focus-visible, #confirm-modal .link-btn:focus-visible, #panel-client-billing .link-btn:focus-visible {
+  outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm);
+}
+#view-billing .cell-sub, [data-billing-drawer] .cell-sub, #panel-client-billing .cell-sub { display: block; margin-top: 2px; font-size: var(--fs-caption); font-weight: 400; color: var(--text-muted); overflow-wrap: anywhere; }
+.bill-alert { align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.bill-alert[hidden] { display: none; }
+.bill-tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: var(--sp-4); }
+.bill-cell { display: block; min-width: 0; }
+#coupons-table-body [data-key="uses"] { white-space: nowrap; }
+.bill-note { max-width: 32ch; }
+.bill-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.row-actions-inline.bill-row-actions { display: flex; justify-content: flex-end; }
+.bill-month-table th:last-child { text-align: right; }
+
+.bill-next { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+.bill-next-text { flex: 1 1 280px; min-width: 0; }
+.detail-card .bill-next-text .card-sub { margin: 2px 0 0; font-size: var(--fs-label); color: var(--text-muted); }
+.detail-card .bill-next-missed { margin-bottom: var(--sp-2); color: var(--danger); }
+.bill-next-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+.schedule-row { display: flex; gap: var(--sp-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border); font-size: var(--fs-body); }
+.schedule-row:first-child { border-top: none; }
+.schedule-when { flex: 1 1 260px; min-width: 0; }
+.schedule-line { display: block; margin-top: 2px; font-size: var(--fs-label); color: var(--text-muted); overflow-wrap: anywhere; }
+.schedule-actions { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+
+.bill-settings { display: grid; gap: var(--sp-4); max-width: 760px; }
+.bill-settings[hidden] { display: none; }
+.bill-steps { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.bill-step.field + .bill-step.field { margin-top: 0; }
+.bill-step-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; font-size: var(--fs-body); }
+.bill-step-row input { width: 76px; }
+.bill-step-row select { width: auto; max-width: 100%; }
+.bill-setting { margin-top: var(--sp-4); }
+.bill-setting .wasi-toggle { align-items: flex-start; }
+.bill-setting .form-hint { margin: 4px 0 0 46px; }
+.bill-days { margin-top: var(--sp-3); }
+.bill-days .form-input { width: 96px; }
+.bill-days .form-hint { margin: 0; }
+.detail-card .bill-example { margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: var(--bg-subtle); }
+.detail-card .bill-example:empty { display: none; }
+.detail-card .form-hint { font-size: var(--fs-caption); color: var(--text-muted); }
+.bill-form-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; flex-wrap: wrap; }
+
+.bill-code-input { text-transform: uppercase; }
+.bill-plans { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-2); }
+.bill-plan { flex-wrap: wrap; }
+.bill-preview { padding: var(--sp-3); border-radius: var(--r-md); background: var(--bg-subtle); font-size: var(--fs-body); color: var(--text); }
+.bill-preview p { margin: 0; }
+.bill-prices, .bill-people, .bill-payments { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); font-size: var(--fs-body); color: var(--text); }
+.bill-people li, .bill-payments li { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.bill-people li > :last-child { text-align: right; }
+.bill-payments li > div { min-width: 0; }
+.bill-people li:last-child, .bill-payments li:last-child { border-bottom: none; }
+.bill-list { margin: 0 0 var(--sp-3); padding-left: 1.2rem; }
+.bill-chips { margin: var(--sp-3) 0; }
+.bill-field-gap { margin-top: var(--sp-4); }
+.field-row > .field + .field { margin-top: 0; }
+#confirm-modal-body .field-label { display: block; margin-bottom: 6px; }
+.bill-earlier { margin-top: var(--sp-5); }
+.modal-overlay.as-drawer.bill-drawer-wide .modal-box { max-width: 640px; }
+.bill-card-head { align-items: center; margin-bottom: var(--sp-3); }
+.bill-card-head .detail-card-title { margin: 0; }
+.bill-detail-value { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--sp-2); }
+#client-offline-card { margin-top: var(--sp-4); }
+
+@media (max-width: 640px) {
+  .bill-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) !important; }
+  .bill-tiles .stat-tile { padding: var(--sp-3) var(--sp-4) !important; }
+  /* Card order on a phone: client, payment, next step, last reminder, actions. */
+  .bill-month-table.stack-mobile tr:not(.table-state) { display: flex; flex-direction: column; }
+  .bill-month-table.stack-mobile td:nth-child(3) { order: 1; }
+  .bill-month-table.stack-mobile td:nth-child(5) { order: 2; }
+  .bill-month-table.stack-mobile td:nth-child(5)::before { content: none; }
+  .bill-row-actions { width: 100%; flex-wrap: nowrap; }
+  .bill-row-actions > .btn-secondary { flex: 1; }
+  #view-billing .btn-sm, #client-offline-card .btn-sm, #panel-client-billing .bill-detail-value .btn-sm, [data-billing-drawer] .btn-sm, .bill-chips .chip-btn { height: 44px !important; min-height: 44px; }
+  .bill-next-actions > *, .bill-form-actions > * { flex: 1 1 140px; }
+}

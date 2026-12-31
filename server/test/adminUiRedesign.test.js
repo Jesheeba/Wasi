@@ -113,7 +113,7 @@ test('sidebar is grouped (Overview / Clients / Operations / Platform) and keeps 
   assert.deepEqual(views, [
     'dashboard', 'statistics', 'health',
     'clients', 'onboarding', 'leads',
-    'templates-review', 'tickets', 'payment-reminders', 'billing',
+    'templates-review', 'tickets', 'billing', // Payment Reminders is a tab of Billing
     'api-keys', 'api-guide', 'team', 'audit-log', 'settings',
   ]);
 
@@ -136,6 +136,8 @@ test('old hash routes resolve to the merged Health / Statistics views and the ri
     ['#volume', 'view-statistics', 'volume'],
     ['#statistics', 'view-statistics', 'trends'],
     ['#health', 'view-health', 'monitor'],
+    ['#payment-reminders', 'view-billing', 'reminders'],
+    ['#billing', 'view-billing', 'month'],
   ];
   for (const [hash, view, tab] of cases) {
     await page.evaluate((h) => { location.hash = h; }, hash);
@@ -237,6 +239,8 @@ test('AC2 Templates Review is view-only: no Approve/Reject in the list or the de
 });
 
 test('Payment Reminders: "send to all active" previews the recipients; cancelling sends nothing', async () => {
+  // The server leaves out clients with no phone number and ones that joined recently.
+  await pool.query("update clients set status = 'active', contact_phone = '910000000000', created_at = now() - interval '90 days' where id = $1", [clientId]);
   const page = await openAdmin({ width: 1366, height: 800 }, '#payment-reminders');
   await page.waitForSelector('#pr-send-all-btn');
   const sendCalls = [];
@@ -246,8 +250,8 @@ test('Payment Reminders: "send to all active" previews the recipients; cancellin
   await page.waitForSelector('#confirm-modal.open');
   const title = await page.locator('#confirm-modal-title').textContent();
   assert.match(title, /Send payment reminder to \d+ active client/);
-  // The preview lists real recipients (the seeded demo client is active).
-  assert.match(await page.locator('#confirm-modal-body .recipient-list').textContent(), /demo@wasi\.local/);
+  // The preview lists real recipients.
+  assert.match(await page.locator('#confirm-modal-body .recipient-list').textContent(), new RegExp(clientName));
 
   await page.click('#confirm-modal .modal-actions .btn-secondary');
   await page.waitForFunction(() => !document.getElementById('confirm-modal').classList.contains('open'));
