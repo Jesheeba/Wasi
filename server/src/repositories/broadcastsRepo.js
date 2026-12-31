@@ -6,7 +6,7 @@ const { BLOCKED_STATUSES } = require('../services/serviceAccess');
 // between what the webhook knows and what this list shows.
 async function list(db, clientId) {
   const { rows } = await db.query(
-    `select b.id, b.client_id, b.title, b.tag_id, b.contact_list_id, b.segment_id, b.pacing_config, b.status, b.template_name, b.scheduled_date, b.created_at,
+    `select b.id, b.client_id, b.title, b.tag_id, b.contact_list_id, b.segment_id, b.pacing_config, b.status, b.template_name, b.scheduled_date, b.scheduled_at, b.status_reason, b.created_at,
             coalesce(rc.total, 0)::int as recipient_count,
             coalesce(rc.sent, 0)::int as delivered_count,
             coalesce(rc.consent_skipped, 0)::int as skipped_consent_count,
@@ -95,17 +95,17 @@ async function findByIdWithStats(db, clientId, id) {
 
 async function create(db, clientId, {
   title, tag_id, contact_list_id, segment_id, template_name, scheduled_date, param_mappings, header_media_asset_id, pacing_config,
-  smart_sending_hours, limited_time_offer_expiration_ms,
+  smart_sending_hours, limited_time_offer_expiration_ms, scheduledAt,
 }) {
-  // No scheduled_date (or one that's today/past) -> ready to send now.
-  const isFuture = scheduled_date && new Date(scheduled_date) > new Date(new Date().toDateString());
+  // No scheduledAt/scheduled_date (or one that's today/past) -> ready to send now.
+  const isFuture = scheduledAt || (scheduled_date && new Date(scheduled_date) > new Date(new Date().toDateString()));
   const status = isFuture ? 'Scheduled' : 'Sending';
   const { rows } = await db.query(
     `insert into broadcasts (
        client_id, title, tag_id, contact_list_id, segment_id, template_name, scheduled_date, status,
-       param_mappings, header_media_asset_id, pacing_config, smart_sending_hours, limited_time_offer_expiration_ms
+       param_mappings, header_media_asset_id, pacing_config, smart_sending_hours, limited_time_offer_expiration_ms, scheduled_at
      )
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+     values ($1, $2, $3, $4, $5, $6, coalesce(($14::timestamptz at time zone 'Asia/Kolkata')::date, $7::date), $8, $9, $10, $11, $12, $13, $14::timestamptz)
      returning *`,
     [
       clientId, title, tag_id || null, contact_list_id || null, segment_id || null, template_name, scheduled_date || null, status,
@@ -113,6 +113,7 @@ async function create(db, clientId, {
       pacing_config ? JSON.stringify(pacing_config) : null,
       smart_sending_hours || null,
       limited_time_offer_expiration_ms || null,
+      scheduledAt || null,
     ]
   );
   return rows[0];
@@ -126,11 +127,50 @@ async function markStatus(db, id, status) {
   await db.query('update broadcasts set status = $2 where id = $1', [id, status]);
 }
 
-// Every broadcast whose scheduled date has arrived and still has pending
-// recipients - the runner promotes these to 'Sending' each tick.
+// Moves a waiting (or missed) campaign to a new time, or starts it now. Null
+// when it already started or was cancelled. A Limited-Time Offer's expiry
+// moves by the same amount, so the offer keeps its length.
+async function reschedule(db, clientId, id, { at = null, status = 'Scheduled' }) {
+  const { rows } = await db.query(
+    `update broadcasts b
+     set status = $4, status_reason = null, scheduled_at = t.at,
+         scheduled_date = (t.at at time zone 'Asia/Kolkata')::date,
+         limited_time_offer_expiration_ms = b.limited_time_offer_expiration_ms
+           + round(extract(epoch from (t.at - coalesce(b.scheduled_at, t.at))) * 1000)::bigint
+     from (select coalesce($3::timestamptz, now()) as at) t
+     where b.client_id = $1 and b.id = $2 and b.status in ('Scheduled', 'Missed')
+     returning b.*`,
+    [clientId, id, at, status]
+  );
+  return rows[0] || null;
+}
+
+async function cancel(db, clientId, id) {
+  const { rows } = await db.query(
+    "update broadcasts set status = 'Cancelled' where client_id = $1 and id = $2 and status = 'Scheduled' returning *",
+    [clientId, id]
+  );
+  return rows[0] || null;
+}
+
+// The runner's own move out of 'Scheduled'. Re-checks status and time in the
+// same statement, so a Cancel or Change time made meanwhile always wins.
+async function leaveScheduled(db, id, status, reason = null) {
+  const { rowCount } = await db.query(
+    `update broadcasts set status = $2, status_reason = $3
+     where id = $1 and status = 'Scheduled' and (scheduled_at is null or scheduled_at <= now())`,
+    [id, status, reason]
+  );
+  return rowCount > 0;
+}
+
+// Every broadcast whose scheduled time has arrived - the runner starts these
+// each tick (or marks them 'Missed'). scheduled_date alone is the older,
+// day-only form.
 async function listDueScheduled(db) {
   const { rows } = await db.query(
-    `select * from broadcasts where status = 'Scheduled' and (scheduled_date is null or scheduled_date <= current_date)
+    `select * from broadcasts where status = 'Scheduled'
+       and case when scheduled_at is not null then scheduled_at <= now() else scheduled_date is null or scheduled_date <= current_date end
        and client_id not in (select id from clients where status = any($1::text[]) or not whatsapp_enabled)`,
     [BLOCKED_STATUSES]
   );
@@ -146,4 +186,4 @@ async function listActive(db) {
   return rows;
 }
 
-module.exports = { list, findById, findByIdWithStats, create, markStatus, listDueScheduled, listActive };
+module.exports = { list, findById, findByIdWithStats, create, markStatus, reschedule, cancel, leaveScheduled, listDueScheduled, listActive };

@@ -1,3 +1,6 @@
+## feat(campaign-scheduling): send a campaign later (2026-12-31)
+- New Campaign step 4: Send now or Send later, India time, 5 minutes to 30 days ahead. The list has Change time, Send now and Cancel; new statuses Missed (with the reason) and Cancelled. Help bot answer updated. Migration 180.
+
 ## feat(instagram-guide): step-by-step with pictures, and 5 samples (2026-12-31)
 - `/guides/instagram` shows all 8 steps on real screenshots of a sample shop, and 5 complete set-ups to copy (price list, link or WhatsApp channel, choices, ad leads, story thank-you), each with a picture of the result.
 - Pictures are made by `server/scripts/guide-shots.js`; run it again when the Automations screen changes.

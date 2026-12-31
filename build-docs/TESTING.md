@@ -1,5 +1,12 @@
 # Testing
 
+## campaign-scheduling, 2026-12-31
+- New: `campaignScheduling` 14 (AC1, AC2, AC4-AC10, real database and runner, sends recorded) and `campaignSchedulingUI` 6 (AC1, AC3-AC5, browser set to New York time, axe light and dark, 375 px).
+- Found by looking at the screens and fixed: the Date column was a day early; buttons stacked on every row.
+- Regression pass: broadcast pacing, pause/resume (+UI), retry, detail, smart sending, tags, recipient review (+UI), variable check, follow-up, engaged segment, template approval, automation blocked account and safe display, oneSystem, theme, designSystemPhase1, helpBot (+UI), accessibility, firstTimeGuidance.
+- Already failing without this change (checked on origin/master), not touched: `tenantIsolation` test 3 and `templateLanguageHardcodeFixes` flowEngine test.
+- Not tested: a real scheduled send through Meta (MANUAL_TESTS #126).
+
 ## Instagram guide with pictures (2026-12-31)
 - `innerPages` 14 pass (new: every picture loads, Copy works), `marketingBrand` + `seoAeo` 18 pass, site pages in `accessibility` pass. Looked at on laptop, phone and dark.
 

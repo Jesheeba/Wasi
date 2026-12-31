@@ -247,6 +247,9 @@ const pacingConfigSchema = z.object({
   messages_per_minute: z.number().int().min(1).max(300),
 }).optional();
 
+const scheduledAtField = z.string().datetime({ offset: true, message: 'Choose a valid date and time.' });
+const broadcastRescheduleSchema = z.object({ scheduledAt: scheduledAtField });
+
 const broadcastCreateSchema = z.object({
   title: z.string().min(1),
   tag_id: uuid.optional(),
@@ -262,6 +265,8 @@ const broadcastCreateSchema = z.object({
   segment_id: uuid.optional(),
   templateName: z.string().min(1),
   scheduled_date: z.string().optional(),
+  // "Send later": exact time with offset. The allowed range is checked in the route.
+  scheduledAt: scheduledAtField.optional(),
   // Keyed by parameter name (e.g. "customer_name"). Coverage against the
   // chosen template's actual {{params}} is checked in routes/broadcasts.js,
   // not here - this schema only validates the shape of whatever mappings
@@ -1107,6 +1112,7 @@ module.exports = {
   resolveWabaSchema,
   businessProfileUpdateSchema,
   broadcastCreateSchema,
+  broadcastRescheduleSchema,
   broadcastAudiencePreviewSchema,
   broadcastFollowUpSchema,
   contactListCreateSchema,

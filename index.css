@@ -2968,7 +2968,9 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .campaigns-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .campaigns-skipped { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .campaigns-col-actions { width: 150px; text-align: right; }
+.campaigns-when { display: block; margin-top: 4px; max-width: 220px; font-size: var(--fs-caption); color: var(--text-muted); }
 .campaigns-actions { display: inline-flex; gap: var(--sp-2); justify-content: flex-end; }
+.campaigns-actions-grid { display: inline-grid; grid-template-columns: auto auto; justify-items: stretch; }
 .campaigns-state-row td { padding: 0; }
 .campaigns-state-row:hover td { background: transparent !important; }
 .campaigns-skeleton-row td { padding: var(--sp-4); }

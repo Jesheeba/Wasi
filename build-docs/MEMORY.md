@@ -1,5 +1,11 @@
 # Project memory
 
+## 2026-12-31 - Campaign scheduling (owner approved D1-D3)
+- D1 the people ticked on Review are fixed when scheduled; opt-outs and blocks are still checked at send time. D2 under 2 hours late still sends, later is `Missed`, nothing sent. D3 9 pm to 9 am warns, never blocks.
+- Leaving `Scheduled` is always one conditional UPDATE (`broadcastsRepo.leaveScheduled` / `reschedule` / `cancel`); never `markStatus` there, it would undo a Cancel.
+- `scheduled_date` is filled with the India day on purpose: older runner code treats an empty date as due now.
+- Migration 180 shares its number with feat/team-inbox (180-184): the one deployed second renumbers.
+
 ## 2026-12-31 - Button on the first message to a commenter (owner said yes)
 - Replaces "text only until tested live" of 2026-12-25, for the accounts in `IG_FIRST_BUTTON_CLIENTS`. Production is `*` (everyone) since 2026-12-31: the owner opened it before the live test #123; if Instagram refuses the button, the text goes alone.
 

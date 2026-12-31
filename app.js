@@ -328,7 +328,9 @@ document.addEventListener('DOMContentLoaded', () => {
       status: b.status,
       delivered: String(b.delivered_count),
       readRate: `${Number(b.read_rate).toFixed(1)}%`,
-      date: (b.scheduled_date || b.created_at || '').toString().slice(0, 10),
+      date: b.scheduled_at ? toIstInput(new Date(b.scheduled_at).getTime()).slice(0, 10) : (b.scheduled_date || b.created_at || '').toString().slice(0, 10),
+      scheduledAt: b.scheduled_at || null,
+      statusReason: b.status_reason || '',
       // Stage 6 - extra fields the list endpoint already returns, surfaced for
       // the redesigned table (no new request). delivered_count is the SENT
       // count (see broadcastsRepo.list), delivered_rate is delivered/sent.
@@ -4259,8 +4261,44 @@ document.addEventListener('DOMContentLoaded', () => {
   const campaignsView = { q: '', status: '', page: 1, loadState: 'ready' };
   const CAMPAIGN_STATUS_BADGE = {
     Completed: 'badge-success', Sending: 'badge-info', Paused: 'badge-warning',
-    Scheduled: 'badge-neutral',
+    Scheduled: 'badge-neutral', Missed: 'badge-danger', Cancelled: 'badge-neutral',
   };
+
+  // "Send later" (build-docs/features/campaign-scheduling.md). Always India
+  // time, whatever zone the computer is set to: the input's value is read and
+  // written as +05:30, never through the browser's own zone.
+  const IST_OFFSET_MS = 330 * 60000;
+  const toIstInput = (ms) => new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 16);
+  const fromIstInput = (value) => (value ? `${value.slice(0, 16)}:00+05:30` : '');
+  const campaignTimeText = (iso) => `${new Date(iso).toLocaleString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
+  })} India time`;
+
+  // Same limits as the server (utils/campaignSchedule.js), which has the last word.
+  function campaignTimeProblem(value) {
+    const ahead = value ? new Date(fromIstInput(value)).getTime() - Date.now() : NaN;
+    if (Number.isNaN(ahead)) return 'Choose a date and time.';
+    if (ahead < 5 * 60000) return 'Choose a time at least 5 minutes from now.';
+    if (ahead > 30 * 86400000) return 'Choose a time within the next 30 days.';
+    return null;
+  }
+
+  function campaignNightNote(value) {
+    const hour = value ? Number(value.slice(11, 13)) : 12;
+    return hour >= 21 || hour < 9 ? 'This is between 9 pm and 9 am. People may be asleep, and more of them may block your number.' : '';
+  }
+
+  function setCampaignTimeInput(input, ms) {
+    input.min = toIstInput(Date.now() + 5 * 60000);
+    input.max = toIstInput(Date.now() + 30 * 86400000);
+    input.value = toIstInput(ms);
+  }
+
+  // The next 10 am, a sensible first suggestion.
+  function nextTenAm() {
+    const tenToday = new Date(`${toIstInput(Date.now()).slice(0, 10)}T10:00:00+05:30`).getTime();
+    return tenToday > Date.now() + 5 * 60000 ? tenToday : tenToday + 86400000;
+  }
 
   function updateCampaignSummary() {
     const list = state.broadcasts;
@@ -4364,7 +4402,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `<button type="button" class="btn-secondary btn-sm broadcast-pause-btn" data-broadcast-id="${esc(b.id)}" aria-label="Pause ${esc(b.title)}">Pause</button>`
         : b.status === 'Paused'
           ? `<button type="button" class="btn-secondary btn-sm broadcast-resume-btn" data-broadcast-id="${esc(b.id)}" aria-label="Resume ${esc(b.title)}">Resume</button>`
-          : '';
+          : b.scheduledAt && (b.status === 'Scheduled' || b.status === 'Missed')
+            ? `<button type="button" class="btn-secondary btn-sm broadcast-time-btn" data-broadcast-id="${esc(b.id)}" aria-label="Change time of ${esc(b.title)}">Change time</button>
+               <button type="button" class="btn-secondary btn-sm broadcast-send-now-btn" data-broadcast-id="${esc(b.id)}" aria-label="Send ${esc(b.title)} now">Send now</button>`
+              + (b.status === 'Scheduled' ? `<button type="button" class="btn-ghost btn-sm broadcast-cancel-btn" data-broadcast-id="${esc(b.id)}" aria-label="Cancel ${esc(b.title)}">Cancel</button>` : '')
+            : '';
+      const when = b.status === 'Scheduled' && b.scheduledAt ? campaignTimeText(b.scheduledAt) : b.status === 'Missed' ? b.statusReason : '';
       // PLAN.md item 28 - the per-recipient detail view. Available for
       // every status (unlike pause/resume, which only make sense mid-send)
       // since a Completed/Scheduled campaign's recipient list is just as
@@ -4374,14 +4417,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return `
         <tr>
           <td data-label="Campaign" class="campaigns-title-td"><span class="campaigns-title">${esc(b.title)}</span><span class="campaigns-template">${esc(b.templateName || '')}</span></td>
-          <td data-label="Status"><span class="badge status-badge ${badgeCls}">${esc(b.status)}</span></td>
+          <td data-label="Status"><span class="badge status-badge ${badgeCls}">${esc(b.status)}</span>${when ? `<span class="campaigns-when">${esc(when)}</span>` : ''}</td>
           <td data-label="Audience"><span class="tag-badge">${esc(b.audience)}</span> <span class="campaigns-count">${esc(Number(b.recipientCount).toLocaleString())}</span></td>
           <td data-label="Sent" class="campaigns-num">${esc(Number(b.delivered).toLocaleString())}</td>
           <td data-label="Delivered" class="campaigns-num">${esc(b.deliveredRate)}</td>
           <td data-label="Read rate" class="campaigns-num">${esc(b.readRate)}</td>
           <td data-label="Skipped">${skippedCell}</td>
           <td data-label="Date" class="contacts-muted">${esc(b.date)}</td>
-          <td data-label="" class="campaigns-col-actions"><span class="campaigns-actions">${viewBtn}${actionBtn}</span></td>
+          <td data-label="" class="campaigns-col-actions"><span class="campaigns-actions${b.scheduledAt && (b.status === 'Scheduled' || b.status === 'Missed') ? ' campaigns-actions-grid' : ''}">${viewBtn}${actionBtn}</span></td>
         </tr>
       `;
     }).join('');
@@ -4432,6 +4475,25 @@ document.addEventListener('DOMContentLoaded', () => {
       openBroadcastDetail(viewBtn.dataset.broadcastId);
       return;
     }
+    const timeBtn = e.target.closest('.broadcast-time-btn');
+    if (timeBtn) { openCampaignTime(timeBtn.dataset.broadcastId); return; }
+    const sendNowBtn = e.target.closest('.broadcast-send-now-btn');
+    const cancelBtn = e.target.closest('.broadcast-cancel-btn');
+    if (sendNowBtn || cancelBtn) {
+      const b = state.broadcasts.find((x) => x.id === (sendNowBtn || cancelBtn).dataset.broadcastId);
+      if (!b) return;
+      const people = `${Number(b.recipientCount).toLocaleString('en-IN')} ${Number(b.recipientCount) === 1 ? 'contact' : 'contacts'}`;
+      showConfirm(sendNowBtn ? {
+        title: 'Send this campaign now?', confirmLabel: 'Send now', danger: false,
+        body: `<p>"${esc(b.title)}" starts sending to ${people} right away.</p>`,
+        onConfirm: () => campaignScheduleAction(`${b.id}/send-now`, { method: 'POST' }, 'Campaign started.').catch(reportError),
+      } : {
+        title: 'Cancel this campaign?', confirmLabel: 'Cancel campaign',
+        body: `<p>"${esc(b.title)}" will not be sent. To send it later you need to create it again.</p>`,
+        onConfirm: () => campaignScheduleAction(`${b.id}/cancel`, { method: 'POST' }, 'Campaign cancelled. Nothing was sent.').catch(reportError),
+      });
+      return;
+    }
     const btn = pauseBtn || resumeBtn;
     if (!btn) return;
     const action = pauseBtn ? 'pause' : 'resume';
@@ -4441,6 +4503,49 @@ document.addEventListener('DOMContentLoaded', () => {
       renderBroadcasts();
     } catch (err) {
       reportError(err);
+    }
+  });
+
+  // Refreshes the list either way: after a 409 it shows what really happened.
+  async function campaignScheduleAction(path, options, done) {
+    try {
+      await authFetch(`/api/broadcasts/${path}`, options);
+      showToast(done, 'success');
+    } finally {
+      await refreshBroadcasts().then(renderBroadcasts).catch(() => {});
+    }
+  }
+
+  let campaignTimeId = null;
+  function openCampaignTime(id) {
+    const b = state.broadcasts.find((x) => x.id === id);
+    if (!b) return;
+    campaignTimeId = id;
+    const input = document.getElementById('campaign-time-input');
+    setCampaignTimeInput(input, b.status === 'Scheduled' ? new Date(b.scheduledAt).getTime() : nextTenAm());
+    document.getElementById('campaign-time-night').textContent = campaignNightNote(input.value);
+    document.getElementById('campaign-time-error').textContent = '';
+    document.getElementById('modal-campaign-time').classList.add('open');
+  }
+  document.getElementById('campaign-time-input')?.addEventListener('input', (e) => {
+    document.getElementById('campaign-time-night').textContent = campaignNightNote(e.target.value);
+    document.getElementById('campaign-time-error').textContent = '';
+  });
+  document.getElementById('campaign-time-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const value = document.getElementById('campaign-time-input').value;
+    const errorEl = document.getElementById('campaign-time-error');
+    errorEl.textContent = campaignTimeProblem(value) || '';
+    if (errorEl.textContent) return;
+    const restore = withSubmitLoading(e.target, 'Saving…');
+    try {
+      const scheduledAt = fromIstInput(value);
+      await campaignScheduleAction(`${campaignTimeId}/schedule`, { method: 'PATCH', body: JSON.stringify({ scheduledAt }) }, `Now sends ${campaignTimeText(scheduledAt)}.`);
+      document.getElementById('modal-campaign-time').classList.remove('open');
+    } catch (err) {
+      errorEl.textContent = err.message;
+    } finally {
+      restore();
     }
   });
 
@@ -4535,7 +4640,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const metaItems = [
       { label: 'Template', value: meta.template_name || '-' },
       { label: 'Audience', value: `${audience} (${meta.recipient_count.toLocaleString()})` },
-      { label: 'Status', value: meta.status },
+      { label: 'Status', value: meta.status_reason ? `${meta.status}: ${meta.status_reason}` : meta.status },
+      ...(meta.scheduled_at ? [{ label: 'Send time', value: campaignTimeText(meta.scheduled_at) }] : []),
       { label: 'Created', value: (meta.created_at || '').toString().slice(0, 16).replace('T', ' ') || '-' },
     ];
     document.getElementById('broadcast-detail-meta').innerHTML = metaItems.map((item) => `
@@ -8240,6 +8346,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('campaign-list-import-status').textContent = '';
     document.getElementById('new-campaign-pace').value = '';
     document.getElementById('new-campaign-smart-sending').value = '';
+    document.getElementById('campaign-when-now').checked = true;
+    updateCampaignWhenUI();
     document.getElementById(followUp ? 'campaign-audience-mode-list' : 'campaign-audience-mode-tag').checked = true;
     document.getElementById('segment-builder').style.display = 'none';
     document.getElementById('segment-conditions-list').innerHTML = '';
@@ -8662,6 +8770,25 @@ document.addEventListener('DOMContentLoaded', () => {
     return sel && sel.selectedIndex >= 0 ? (sel.options[sel.selectedIndex]?.textContent || '').trim() : '';
   }
 
+  // Chosen send time as ISO +05:30, or null for "Send now".
+  function campaignSendTime() {
+    return document.getElementById('campaign-when-later').checked ? fromIstInput(document.getElementById('new-campaign-time').value) : null;
+  }
+
+  function updateCampaignWhenUI() {
+    const later = document.getElementById('campaign-when-later').checked;
+    const input = document.getElementById('new-campaign-time');
+    document.getElementById('campaign-when-later-fields').hidden = !later;
+    document.getElementById('campaign-when-now-hint').hidden = later;
+    if (later && !input.value) setCampaignTimeInput(input, nextTenAm());
+    if (!later) input.value = '';
+    document.getElementById('new-campaign-time-night').textContent = campaignNightNote(input.value);
+  }
+  document.querySelectorAll('input[name="campaign-when"]').forEach((el) => el.addEventListener('change', updateCampaignWhenUI));
+  document.getElementById('new-campaign-time')?.addEventListener('input', (e) => {
+    document.getElementById('new-campaign-time-night').textContent = campaignNightNote(e.target.value);
+  });
+
   // Returns the first problem with step n, or null. Messages reuse the
   // submit handler's own wording where the same check exists there.
   function campaignStepProblem(n) {
@@ -8675,6 +8802,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!document.getElementById('new-campaign-template').value) {
         return { msg: 'Campaigns send via an approved template - you have none yet. Use "Go to Templates" to create one.', focus: 'campaign-go-templates-btn' };
       }
+    }
+    if (n === 4 && document.getElementById('campaign-when-later').checked) {
+      const msg = campaignTimeProblem(document.getElementById('new-campaign-time').value);
+      if (msg) return { msg, focus: 'new-campaign-time' };
     }
     return null;
   }
@@ -8694,6 +8825,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('campaign-wizard-back').hidden = campaignWizardStep === 1;
     document.getElementById('campaign-wizard-next').hidden = last;
     document.getElementById('campaign-launch-btn').hidden = !last;
+    document.getElementById('campaign-launch-btn').textContent = campaignSendTime() ? 'Schedule campaign' : 'Launch Campaign';
     if (campaignWizardStep === 3) updateCampaignContentStep();
     if (last) renderCampaignReview();
     refreshIcons();
@@ -8749,11 +8881,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     items.push(['Sending pace', selectedOptionText('new-campaign-pace') || 'Normal']);
     items.push(['Smart Sending', smart ? selectedOptionText('new-campaign-smart-sending') : 'Off']);
-    items.push(['Starts', 'Immediately after launch']);
+    const sendTime = campaignSendTime();
+    items.push(['Starts', sendTime ? campaignTimeText(sendTime) : 'Immediately after launch']);
     dl.innerHTML = items.map(([k, v]) => `
       <div class="campaign-review-row"><dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map((x) => `<div>${esc(x)}</div>`).join('') : esc(v)}</dd></div>`).join('');
 
     const alerts = campaignMappingWarnings().map((text) => ({ cls: 'alert-warning', icon: 'alert-triangle', text }));
+    const nightNote = campaignNightNote(document.getElementById('new-campaign-time').value);
+    if (nightNote) alerts.push({ cls: 'alert-warning', icon: 'moon', text: nightNote });
     const tierText = (document.getElementById('campaign-tier-status')?.textContent || '').trim();
     if (tierText) alerts.push({ cls: 'alert-info', icon: 'gauge', text: tierText });
     if (listCount !== null && campaignTierStatus && campaignTierStatus.remaining !== null && campaignTierStatus.remaining !== undefined && listCount > campaignTierStatus.remaining) {
@@ -8960,12 +9095,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     campaignWarningsConfirmed = false;
 
+    const scheduledAt = campaignSendTime();
     const selectedTemplate = state.templates.find(t => t.name === templateName);
     const limitedTimeOfferExpirationMs = selectedTemplate?.limited_time_offer?.hasExpiration
-      ? Date.now() + Number(document.getElementById('new-campaign-lto-hours').value) * 3600000
+      ? (scheduledAt ? new Date(scheduledAt).getTime() : Date.now()) + Number(document.getElementById('new-campaign-lto-hours').value) * 3600000
       : undefined;
 
-    const restoreSubmit = withSubmitLoading(e.target, 'Launching…');
+    const restoreSubmit = withSubmitLoading(e.target, scheduledAt ? 'Scheduling…' : 'Launching…');
     try {
       const created = await authFetch('/api/broadcasts', {
         method: 'POST',
@@ -8977,6 +9113,7 @@ document.addEventListener('DOMContentLoaded', () => {
           smartSendingHours: smartSendingValue ? Number(smartSendingValue) : undefined,
           excludeContactIds: excludeContactIds.length ? excludeContactIds : undefined,
           limitedTimeOfferExpirationMs,
+          scheduledAt: scheduledAt || undefined,
         })
       });
       await refreshBroadcasts();
@@ -8985,6 +9122,7 @@ document.addEventListener('DOMContentLoaded', () => {
       newCampaignHeaderMediaAssetId = null;
       document.getElementById('new-campaign-media-status').textContent = '';
       document.getElementById('modal-create-campaign')?.classList.remove('open');
+      if (scheduledAt) showToast(`Campaign scheduled for ${campaignTimeText(scheduledAt)}.`, 'success');
       if (created?.consentWarning) {
         showToast(created.consentWarning);
       }

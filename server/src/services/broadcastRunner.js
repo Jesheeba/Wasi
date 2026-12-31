@@ -244,12 +244,38 @@ async function processBroadcast(broadcast) {
   }
 }
 
+// A campaign that could not start on time (server down, account suspended)
+// still goes out if it is under 2 hours late; after that it is 'Missed', so an
+// old offer or a 3 am message is never sent (campaign-scheduling.md, D2).
+const LATE_LIMIT_MS = 2 * 60 * 60 * 1000;
+
+async function missedReason(broadcast) {
+  if (!broadcast.scheduled_at) return null; // day-only form, no exact time to be late for
+  if (Date.now() - new Date(broadcast.scheduled_at).getTime() > LATE_LIMIT_MS) {
+    return 'It could not start within 2 hours of its time, so it was not sent. Choose a new time.';
+  }
+  const template = await messageTemplatesRepo.findByNameAndClient(pool, broadcast.client_id, broadcast.template_name);
+  if (!template) return `The template "${broadcast.template_name}" no longer exists, so nothing was sent.`;
+  if (!messagingService.isTemplateSendable(template)) {
+    return `The template "${template.name}" was not approved by Meta at the send time, so nothing was sent.`;
+  }
+  return null;
+}
+
+async function startDue() {
+  for (const broadcast of await broadcastsRepo.listDueScheduled(pool)) {
+    try {
+      const reason = await missedReason(broadcast);
+      await broadcastsRepo.leaveScheduled(pool, broadcast.id, reason ? 'Missed' : 'Sending', reason);
+    } catch (err) {
+      console.error(`broadcastRunner: could not start scheduled broadcast ${broadcast.id} (tried again next tick):`, err.message);
+    }
+  }
+}
+
 async function tick() {
   try {
-    const due = await broadcastsRepo.listDueScheduled(pool);
-    for (const broadcast of due) {
-      await broadcastsRepo.markStatus(pool, broadcast.id, 'Sending');
-    }
+    await startDue();
 
     const active = await broadcastsRepo.listActive(pool);
     for (const broadcast of active) {
@@ -281,4 +307,4 @@ function stop() {
   timer = null;
 }
 
-module.exports = { start, stop, tick, processBroadcast, isTransientSendError };
+module.exports = { start, stop, tick, startDue, processBroadcast, isTransientSendError };

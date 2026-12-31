@@ -1373,3 +1373,9 @@ Use the Instagram app on a phone, with your own accounts.
 Status: PENDING (owner).
 1. Open https://wasi.sirahagents.com/guides/instagram on a laptop and a phone. Read it once: wording and rules are right.
 2. Press "Open Instagram in Wasi": the Instagram page opens after login.
+
+## 126. Schedule a campaign (after deploy, migration 180 first)
+Status: PENDING (owner). Use a tag with only your own test number.
+1. Campaigns > New Campaign, step 4: Send later, about 10 minutes ahead. Review shows that India time; press Schedule campaign.
+2. Change time to 6 minutes ahead. The message arrives within a minute of that time, not before.
+3. Schedule another, press Cancel: it shows Cancelled and nothing arrives.

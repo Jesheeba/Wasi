@@ -6,7 +6,9 @@ const contactSegmentsRepo = require('../repositories/contactSegmentsRepo');
 const contactListsRepo = require('../repositories/contactListsRepo');
 const marketingConsentRepo = require('../repositories/marketingConsentRepo');
 const { asyncHandler } = require('../utils/asyncHandler');
-const { uuid, broadcastCreateSchema, broadcastAudiencePreviewSchema, broadcastFollowUpSchema } = require('../utils/validate');
+const auditLogRepo = require('../repositories/auditLogRepo');
+const { scheduleProblem } = require('../utils/campaignSchedule');
+const { uuid, broadcastCreateSchema, broadcastRescheduleSchema, broadcastAudiencePreviewSchema, broadcastFollowUpSchema } = require('../utils/validate');
 const { recipientRisk } = require('../utils/recipientRisk');
 const { requiredParamNames } = require('../utils/templateParamMapping');
 const { requireRole } = require('../middleware/requireRole');
@@ -93,6 +95,8 @@ router.post('/audience-preview', requireRole('Admin', 'Manager'), asyncHandler(a
 
 router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
   const { templateName, paramMappings, headerMediaAssetId, pacingConfig, smartSendingHours, limitedTimeOfferExpirationMs, excludeContactIds, ...data } = broadcastCreateSchema.parse(req.body);
+  const timeIssue = data.scheduledAt && scheduleProblem(data.scheduledAt);
+  if (timeIssue) return res.status(400).json({ error: timeIssue });
 
   // Fetched once, up front - needed for both the param-coverage check below
   // and the consent-category check further down, and (build plan Phase 4)
@@ -223,7 +227,7 @@ router.post('/', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) 
     const tierStatus = await getMessagingLimitStatus(req.db, req.clientId);
     if (tierStatus.remaining !== null && recipients.length > tierStatus.remaining) {
       const capLabel = tierStatus.capNumber !== null ? `${tierStatus.capNumber.toLocaleString()} conversations/24h` : 'an unlimited cap';
-      tierWarning = `Your account's messaging tier (${tierStatus.tier}, ${capLabel}) has ~${tierStatus.remaining.toLocaleString()} remaining today - this broadcast's ${recipients.length.toLocaleString()} recipients may exceed it, and some sends could be rejected by WhatsApp. This is an estimate based on this app's own send history, not a live count from Meta.`;
+      tierWarning = `Your account's messaging tier (${tierStatus.tier}, ${capLabel}) has ~${tierStatus.remaining.toLocaleString()} remaining today - this broadcast's ${recipients.length.toLocaleString()} recipients may exceed it, and some sends could be rejected by WhatsApp. This is an estimate based on this app's own send history, not a live count from Meta.${data.scheduledAt ? ' It is worked out for today; what is left on the send day may differ.' : ''}`;
     }
   }
 
@@ -368,6 +372,47 @@ router.post('/:id/follow-up', requireRole('Admin', 'Manager'), asyncHandler(asyn
   const count = await broadcastRecipientsRepo.addFollowUpToList(req.db, req.clientId, broadcast.id, buttons, outcome, list.id);
   res.status(201).json({ list, count });
 }));
+
+// "Send later" (build-docs/features/campaign-scheduling.md). Each change is one
+// conditional UPDATE, so a click at the moment the runner starts the campaign
+// either wins or gets this 409, never both.
+async function changeScheduled(req, res, action, change) {
+  const id = uuid.parse(req.params.id);
+  const updated = await change(id);
+  if (!updated) {
+    const existing = await broadcastsRepo.findById(req.db, req.clientId, id);
+    if (!existing) return res.status(404).json({ error: 'Not found' });
+    return res.status(409).json({
+      error: ['Scheduled', 'Missed', 'Cancelled'].includes(existing.status)
+        ? `This campaign is ${existing.status.toLowerCase()}, so this can't be done.`
+        : 'This campaign has already started.',
+    });
+  }
+  await auditLogRepo.record({
+    actor_type: 'client', actor_id: req.clientId, action,
+    target: `${req.clientId}: campaign "${updated.title}" (${updated.id})${action === 'campaign_time_changed' ? ` to ${updated.scheduled_at.toISOString()}` : ''}`,
+  });
+  return res.json(updated);
+}
+
+router.patch('/:id/schedule', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
+  const { scheduledAt } = broadcastRescheduleSchema.parse(req.body);
+  const issue = scheduleProblem(scheduledAt);
+  if (issue) return res.status(400).json({ error: issue });
+  return changeScheduled(req, res, 'campaign_time_changed', (id) => broadcastsRepo.reschedule(req.db, req.clientId, id, { at: scheduledAt }));
+}));
+
+router.post('/:id/send-now', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
+  const broadcast = await broadcastsRepo.findById(req.db, req.clientId, uuid.parse(req.params.id));
+  const template = broadcast && await messageTemplatesRepo.findByNameAndClient(req.db, req.clientId, broadcast.template_name);
+  if (broadcast && ['Scheduled', 'Missed'].includes(broadcast.status) && !(template && isTemplateSendable(template))) {
+    return res.status(400).json({ error: `Template "${broadcast.template_name}" is not approved by Meta, so this campaign can't be sent.` });
+  }
+  return changeScheduled(req, res, 'campaign_sent_now', (id) => broadcastsRepo.reschedule(req.db, req.clientId, id, { status: 'Sending' }));
+}));
+
+router.post('/:id/cancel', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) =>
+  changeScheduled(req, res, 'campaign_cancelled', (id) => broadcastsRepo.cancel(req.db, req.clientId, id))));
 
 router.post('/:id/pause', requireRole('Admin', 'Manager'), asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
