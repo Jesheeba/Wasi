@@ -1,4 +1,9 @@
 # Project memory
+## 2026-12-31 - One login page (owner approved)
+- All logins use one card (`login-one-page.md`), modelled on NUSI and DifAi. No 3D scene or motion behind a form again: the teams found it disturbing.
+- Admin keeps its own address and login check; the public login must not link to it.
+- Doodles go around the card, never behind the fields.
+
 ## 2026-12-31 - Instagram Comments page
 - Features 5, 6 and 7 are one page, not three. "To answer" has one definition, `ANSWERS` in `igEngage.js`; use it, do not write another.
 - AI suggestions are sent only by a person, so schedule and cooldown gates do not apply; legal gate, consent, key, knowledge and cap do (AI spec decision 29, Claude's choice, owner to confirm).
@@ -8,6 +13,9 @@
 - Only the WhatsApp Business app on the same number can send them. Wasi opens it; no QR-scan "unofficial" connection, ever.
 - Send from WhatsApp button removed the day it went live (owner, 2026-12-31): it left Wasi, needed its own login and opened whichever number WhatsApp Web was logged in to. Phone replies in the inbox stay. Do not build a WhatsApp Web hand-off again.
 - `PHONE_CHAT_CLIENT_IDS`: `*` (everyone) since 2026-12-31, owner: the clients only use the API and our own team manages their inboxes. `smb_message_echoes` subscribed the same day. Meta's `smb_message_echoes` is app-wide, so the same list decides whose phone messages are stored.
+
+## Decision 2026-12-30: login and Home in dark green, no leaves
+- Owner's team rejected the leaves (plants on login, leaf shapes on Home). A plain split login and flat Home panel were "basic" to the owner: use the website's own quality (3D scene, depth, real data). No plant or leaf decoration again; the logo stays.
 
 ## 2026-12-30 - WhatsApp switch per account (owner)
 - `clients.whatsapp_enabled` (default true, migration 175) decides WhatsApp access, not the plan. Paying changes it only when the plan changes it.

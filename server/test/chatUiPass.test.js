@@ -69,12 +69,12 @@ async function createChat(name) {
   }).then((r) => r.json());
 }
 
-test('1. team login toggle: clicking "Log in as a team member" swaps to the team-login form', async () => {
+test('1. team login toggle: the Team login tab swaps to the team-login form', async () => {
   const page = await browser.newPage();
   await page.goto(`${baseUrl}/index.html`);
   const ownerCardVisibleBefore = await page.evaluate(() => getComputedStyle(document.getElementById('owner-login-card')).display !== 'none');
   assert.ok(ownerCardVisibleBefore);
-  await page.click('#show-team-login-link');
+  await page.click('#tab-team');
   const teamCardVisible = await page.evaluate(() => getComputedStyle(document.getElementById('team-login-card')).display !== 'none');
   const ownerCardVisibleAfter = await page.evaluate(() => getComputedStyle(document.getElementById('owner-login-card')).display !== 'none');
   assert.ok(teamCardVisible, 'team login form must become visible');

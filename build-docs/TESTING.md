@@ -3,6 +3,13 @@
 
 # Testing
 
+## login-one-page, 2026-12-31
+- `calmTheme` L1 to L6 rewritten for the approved login: 7 screen sizes, light and dark, owner, team, forgot, admin, reset, invite. 16 of 16 pass.
+- Fixed: the panel artwork was not marked as decoration. Test corrected: L1 measured the form while it was still sliding in; `themeAndVisualRefresh` now expects the admin login's own theme button.
+- Regression, all pass (22 files): accessibility, oneSystem, themeAndVisualRefresh, designSystemPhase1, marketingBrand, seoAeo, innerPages, adminUiRedesign, homeDashboard, homeScenes, chatUiPass, sessionSwitchUI, partnerPlanUI, teamInviteFallbackAndRemove and others.
+- Failing before this change too, not fixed: `errorDialogUI` test 2.
+- Not verified: a real phone, Safari, Firefox, a real screen reader, real Google login. The whole suite was not run.
+
 ## instagram-comments-workspace, 2026-12-31
 - New: `igEngage` (26, Meta faked), `igSuggest` (16, model faked), `igCommentsUI` (18, real browser, axe, 320 to 1440 px, light and dark), `igCommentsShellUI` (11): all 8 acceptance criteria.
 - A separate server review: 9 faults, all fixed, each with a test that failed before (nested replies hiding unanswered comments, phone numbers and emails reaching the model, the AI cap passed by parallel presses).
@@ -16,6 +23,12 @@
 - Regression, all pass: chatUiPass, inboxMediaAndUnsupportedUI, coexistenceEchoIngestion, needsPersonAlert, chatAssignment, oneSystem, themeAndVisualRefresh. Accessibility 10 of 11: Analytics in light mode once had low contrast on chart subtitles while the charts were refreshing; not part of this change.
 - Failing before this change too, not fixed: `chatsLastAgentReplyAt` test 9 (does not know `contactMerge.js`).
 - Not verified: a real phone message and real WhatsApp Web (manual test 115). The whole suite was not run.
+
+## login-home-dark-green (2026-12-30)
+- Version 2: calmTheme 13/13 (scene, pause, no-WebGL, next in line); the counts below were run again.
+- calmTheme 11/11 (version 1), doodleBackground 3/3, homeDashboard 10/10, designSystemPhase1 19/19, themeAndVisualRefresh 13/13, oneSystem 8/8, accessibility 11/11, chatUiPass 15/15, googleButtonFits 2/2; 33 more page test files run.
+- Fixed: `--night-card` had split the dark button block that designSystemPhase1 reads.
+- Fail with and without this change: campaignVariableCheck 7, gifTemplatesUI 2, crossTabTenantIsolation 2, errorDialogUI 1, flowMediaUpload AC3.
 
 ## instagram-what-happened, 2026-12-30
 - New `igWhatHappened.test.js` (19, Meta faked, signed webhooks) and `igWhatHappenedUI.test.js` (4, real browser): all 6 acceptance criteria.

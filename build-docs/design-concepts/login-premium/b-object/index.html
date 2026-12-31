@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-brand="emerald" data-theme="light" data-theme-pref="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in to Wasi</title>
+<script>
+  var Q = new URLSearchParams(location.search);
+  if (Q.get('theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.themePref = 'dark'; }
+</script>
+<link rel="stylesheet" href="../../../../breakpoints.css">
+<link rel="stylesheet" href="../../../../index.css">
+<link rel="stylesheet" href="../../../../design-system.css">
+<style>
+  /* One message. The page is a dark green room; the only light in it is the sheet you write on,
+     and the bubble is lit from that side. In dark theme the sheet goes away and the light stays. */
+  body { height: auto; min-height: 100vh; min-height: 100svh; overflow: auto; background: var(--night); }
+  html { background: var(--night); }
+  .page { --gap: 16px; --h-lg: 46px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(440px, 39vw, 640px); min-height: 100vh; min-height: 100svh; padding: var(--gap); background: radial-gradient(90% 120% at 62% 38%, var(--night-card), var(--night-up) 45%, var(--night)); color: var(--night-ink); }
+
+  .stage { position: relative; }
+  .stage canvas { position: absolute; inset: calc(var(--gap) * -1); width: calc(100% + var(--gap) * 2); height: calc(100% + var(--gap) * 2); }
+  .brand { position: absolute; z-index: 1; top: 16px; left: 24px; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
+  .brand svg { width: 29px; height: 21px; }
+  .brand path:first-child { fill: var(--night-accent); }
+  .brand path:last-child { fill: var(--night-accent-2); }
+  .motion { position: absolute; z-index: 1; left: 24px; bottom: 10px; min-height: 28px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-caption); color: var(--night-soft); cursor: pointer; }
+  .motion:hover { color: var(--night-ink); }
+
+  .sheet { position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: 56px 40px 14px; border-radius: 28px; background: var(--bg-app); color: var(--text); }
+  .tools { position: absolute; top: 20px; right: 20px; }
+  .tools .theme-icon-btn { width: 40px; height: 40px; border-color: transparent; background: transparent; }
+  .frame { align-self: center; width: 100%; max-width: 368px; }
+  h1 { margin: 0 0 28px; font: 400 3.5rem/1 var(--font-display); letter-spacing: -0.025em; }
+  .forms { display: grid; }
+  .forms > * { grid-area: 1 / 1; min-width: 0; }
+  .forms > .off { visibility: hidden; }
+
+  .google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 40px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-card); color: var(--text); font: 500 0.875rem/1 'Inter', sans-serif; cursor: pointer; }
+  .google:hover { background: var(--bg-subtle); }
+  .google svg { width: 18px; height: 18px; }
+  .auth-or-divider { margin: 18px 0 14px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-weight: 500; font-size: var(--fs-label); }
+  .form-input, .page .btn-primary { height: var(--h-lg); }
+  .form-input { color: var(--text); }
+  .form-input[aria-invalid="true"] { border-color: var(--danger); }
+  .input-password-wrapper .form-input { padding-right: 48px; }
+  .password-toggle-btn { top: 0; right: 0; width: var(--h-lg); height: var(--h-lg); display: grid; place-items: center; transform: none; }
+  .password-toggle-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .password-toggle-btn[aria-pressed="false"] .slash { display: none; }
+  .link { display: inline-flex; align-items: center; min-height: 28px; color: var(--text); font-weight: 500; text-decoration: none; }
+  .link:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; margin: -8px 0 12px; font-size: var(--fs-label); }
+  .row .link { margin-left: auto; flex: none; }
+  .error { margin: 0; color: var(--danger); font-size: var(--fs-label); line-height: 1.35; }
+  .more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 16px; font-size: var(--fs-label); color: var(--text-muted); }
+  .more span { display: inline-flex; align-items: center; gap: 5px; }
+  .foot { display: flex; gap: 24px; font-size: var(--fs-caption); }
+  .foot a { display: inline-flex; align-items: center; min-height: 28px; color: var(--text-muted); text-decoration: none; }
+  .foot a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+  .page :is(a, button):not(.btn-primary):focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; box-shadow: none; border-radius: 6px; }
+  .page .google:focus-visible { border-radius: 999px; }
+  .page :is(.brand, .motion):focus-visible { outline-color: var(--night-accent); }
+
+  [data-theme="dark"] .sheet { background: none; }
+  [data-theme="dark"] :is(.form-input, .google) { background: var(--night-raised); border-color: color-mix(in srgb, var(--night-ink) 24%, transparent); }
+  [data-theme="dark"] .auth-or-divider::before, [data-theme="dark"] .auth-or-divider::after { background: var(--night-line); }
+  [data-theme="dark"] .google:hover { background: var(--night-line); }
+
+  @media (min-width: 1800px) { .frame { max-width: 400px; } h1 { font-size: 4rem; margin-bottom: 32px; } }
+  @media (max-width: 1100px) { .sheet { padding-inline: 32px; } }
+  @media (min-width: 761px) and (max-height: 700px) { h1 { font-size: 2.75rem; margin-bottom: 20px; } .sheet { padding-top: 32px; } }
+
+  /* Phone: the bubble is a small light at the top, the sheet is the page. */
+  @media (max-width: 760px) {
+    .page { --gap: 0px; grid-template: clamp(64px, 100svh - 588px, 236px) 1fr / minmax(0, 1fr); }
+    .brand { top: 10px; left: 20px; font-size: 1.25rem; }
+    .motion { display: none; }
+    .sheet { position: static; padding: 28px 20px 4px; border-radius: 28px 28px 0 0; }
+    .tools { top: 10px; right: 12px; }
+    .tools .theme-icon-btn { width: 44px; height: 44px; color: var(--night-ink); }
+    .frame { align-self: start; max-width: 420px; }
+    h1 { font-size: 2.5rem; margin-bottom: 18px; }
+    .form-input { font-size: 1rem; }
+    .auth-or-divider { margin: 12px 0 8px; }
+    .form-group { margin-bottom: 12px; }
+    .row { min-height: 44px; margin: -10px 0 2px; }
+    .link, .foot a { min-height: 44px; }
+    .more { margin-top: 6px; }
+    .foot { gap: 28px; }
+  }
+  @media (max-width: 760px) and (max-height: 740px) { .page { grid-template-rows: 64px 1fr; } .stage canvas { display: none; } }
+</style>
+</head>
+<body>
+<div class="page" id="auth-view">
+  <div class="stage">
+    <canvas id="bubble" aria-hidden="true"></canvas>
+    <a class="brand" href="#" aria-label="Wasi home">
+      <svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg>
+      <span>Wasi</span>
+    </a>
+    <button type="button" class="motion" id="login-motion-btn" aria-pressed="false">Pause motion</button>
+  </div>
+
+  <main class="sheet">
+    <div class="tools">
+      <button type="button" class="theme-icon-btn" data-theme-toggle aria-label="Switch theme" title="Switch theme">
+        <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+
+    <div class="frame">
+      <h1 id="login-greeting">Welcome back</h1>
+      <div class="forms">
+        <div id="owner-login-card">
+          <button type="button" class="google" id="google-login-button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            Continue with Google
+          </button>
+          <div class="auth-or-divider"><span>or</span></div>
+          <form id="login-form" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="login-email">Email</label>
+              <input type="email" id="login-email" class="form-input" autocomplete="username" aria-describedby="login-error" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="login-password">Password</label>
+              <div class="input-password-wrapper">
+                <input type="password" id="login-password" class="form-input" autocomplete="current-password" aria-describedby="login-error" required>
+                <button type="button" class="password-toggle-btn" id="toggle-pwd-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button>
+              </div>
+            </div>
+            <div class="row"><p class="error" id="login-error" role="alert"></p><a class="link" href="#" id="forgot-password-link">Forgot password?</a></div>
+            <button type="submit" class="btn-primary">Log in</button>
+            <div class="more">
+              <span>New to Wasi? <a class="link" href="#">Sign up</a></span>
+              <a class="link" href="#" id="show-team-login-link">Log in as a team member</a>
+            </div>
+          </form>
+        </div>
+
+        <div id="team-login-card" class="off">
+          <form id="team-login-form" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="team-login-tenant-slug">Organization ID</label>
+              <input type="text" id="team-login-tenant-slug" class="form-input" placeholder="your-company" autocapitalize="none" spellcheck="false" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="team-login-email">Email</label>
+              <input type="email" id="team-login-email" class="form-input" autocomplete="username" aria-describedby="team-login-error" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="team-login-password">Password</label>
+              <div class="input-password-wrapper">
+                <input type="password" id="team-login-password" class="form-input" autocomplete="current-password" aria-describedby="team-login-error" required>
+                <button type="button" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="team-login-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button>
+              </div>
+            </div>
+            <div class="row"><p class="error" id="team-login-error" role="alert"></p></div>
+            <button type="submit" class="btn-primary">Log in</button>
+            <div class="more"><a class="link" href="#" id="show-owner-login-link">Back to owner login</a></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <nav class="foot" aria-label="Legal and help"><a href="#">Privacy</a><a href="#">Terms</a><a href="mailto:support@sirahdigital.in">Help</a></nav>
+  </main>
+</div>
+
+<script>
+/* ---- Form ---- */
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, root = document.documentElement;
+  function show(team, focus) {
+    $('owner-login-card').classList.toggle('off', team);
+    $('team-login-card').classList.toggle('off', !team);
+    $('login-greeting').textContent = team ? 'Team login' : 'Welcome back';
+    if (focus) $(team ? 'team-login-tenant-slug' : 'login-email').focus();
+  }
+  function setError(form, on) {
+    form.querySelector('.error').textContent = on ? 'Email or password is not correct.' : '';
+    form.querySelectorAll('[aria-describedby]').forEach(function (i) { on ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'); });
+  }
+  $('show-team-login-link').onclick = function (e) { e.preventDefault(); show(true, true); };
+  $('show-owner-login-link').onclick = function (e) { e.preventDefault(); show(false, true); };
+  document.querySelectorAll('.password-toggle-btn').forEach(function (b) {
+    b.onclick = function () {
+      var i = $(b.getAttribute('aria-controls')), on = i.type === 'password';
+      i.type = on ? 'text' : 'password';
+      b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+    };
+  });
+  ['login-form', 'team-login-form'].forEach(function (id) {
+    $(id).onsubmit = function (e) { e.preventDefault(); setError(this, true); };
+    $(id).oninput = function () { setError(this, false); };
+  });
+  document.querySelector('[data-theme-toggle]').onclick = function () {
+    root.dataset.theme = root.dataset.themePref = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  };
+  if (Q.get('form') === 'team') show(true);
+  if (Q.get('error')) { setError($('login-form'), true); setError($('team-login-form'), true); }
+})();
+
+/* ---- The bubble: one solid, pillow-shaped message made of fine points, lit from the form's side ---- */
+(function () {
+  var cv = document.getElementById('bubble'), btn = document.getElementById('login-motion-btn');
+  var gl = cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
+  if (!gl) { btn.hidden = true; return; }
+
+  /* 1. Outline: a rounded message with a short tail towards the form. Signed distance, y up. */
+  function outline(x, y) {
+    var box = (Math.pow(Math.pow(Math.abs(x), 2.8) + Math.pow(Math.abs(y - 0.08) / 0.7, 2.8), 1 / 2.8) - 1) * 0.76;
+    var tail = 9;
+    for (var i = 0; i <= 14; i++) {
+      var t = i / 14, u = 1 - t;
+      var cx = u * u * 0.46 + 2 * u * t * 0.64 + t * t * 0.87, cy = u * u * -0.24 + 2 * u * t * -0.60 + t * t * -0.77;
+      tail = Math.min(tail, Math.hypot(x - cx, y - cy) - (0.25 * u + 0.012));
+    }
+    var k = 0.07, h = Math.max(0, Math.min(1, 0.5 + 0.5 * (box - tail) / k));
+    return box * (1 - h) + tail * h - k * h * (1 - h);
+  }
+
+  /* 2. Inflate it: solve laplace(f) = -1 inside, height = sqrt(f). Gives a soft pillow with no ridge. */
+  /* The edge falls between grid cells, so its true distance is used there; that keeps the rim smooth. */
+  var W = 260, H = 226, X0 = -1.12, Y0 = -0.96, S = 2.24 / (W - 1), f = new Float32Array(W * H), D = new Float32Array(W * H), edge = new Float32Array(W * H), cells = [[], []], i, j, q;
+  for (j = 0; j < H; j++) for (i = 0; i < W; i++) D[j * W + i] = outline(X0 + i * S, Y0 + j * S);
+  function cut(q, o) { return Math.max(0.12, D[q] / (D[q] - D[o])); }
+  for (j = 1; j < H - 1; j++) for (i = 1; i < W - 1; i++) if (D[q = j * W + i] < 0) {
+    cells[(i + j) & 1].push(q);
+    edge[q] = [1, -1, W, -W].reduce(function (sum, o) { return sum + (D[q + o] < 0 ? 1 : 1 / cut(q, q + o)); }, 0);
+  }
+  for (var it = 0; it < 320; it++) cells.forEach(function (list) {
+    for (var c = 0; c < list.length; c++) { var q = list[c]; f[q] += 1.96 * ((f[q - 1] + f[q + 1] + f[q - W] + f[q + W] + S * S) / edge[q] - f[q]); }
+  });
+  /* Store f as distance times a smooth factor, so f runs cleanly to zero at the edge when read between cells. */
+  var G = new Float32Array(W * H), known = new Uint8Array(W * H);
+  for (q = 0; q < G.length; q++) if (D[q] < -0.4 * S) { G[q] = -f[q] / D[q]; known[q] = 1; }
+  for (it = 0; it < 4; it++) { var was = known.slice();
+    for (j = 1; j < H - 1; j++) for (i = 1; i < W - 1; i++) if (!was[q = j * W + i]) {
+      var sum = 0, cnt = 0; [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W].forEach(function (o) { if (was[q + o]) { sum += G[q + o]; cnt++; } });
+      if (cnt) { G[q] = sum / cnt; known[q] = 1; }
+    } }
+  function F(x, y) {
+    var gx = (x - X0) / S, gy = (y - Y0) / S, a = Math.floor(gx), b = Math.floor(gy), u = gx - a, v = gy - b, q = b * W + a;
+    function mix(m) { return (m[q] * (1 - u) + m[q + 1] * u) * (1 - v) + (m[q + W] * (1 - u) + m[q + W + 1] * u) * v; }
+    return a < 0 || b < 0 || a > W - 2 || b > H - 2 ? 0 : -mix(D) * mix(G);
+  }
+  var peak = 0, px = 0, py = 0;
+  for (q = 0; q < f.length; q++) if (f[q] > peak) { peak = f[q]; px = X0 + (q % W) * S; py = Y0 + Math.floor(q / W) * S; }
+  var K = 0.40 / Math.sqrt(peak), E = S * 1.5;
+
+  /* 3. Points */
+  var seed = 7, rnd = function () { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  var pts = [];
+  function add(x, y) {
+    var v = Math.max(F(x, y), 1e-6), z = K * Math.sqrt(v), g = K / (2 * Math.sqrt(v));
+    var nx = -(F(x + E, y) - F(x - E, y)) / (2 * E) * g, ny = -(F(x, y + E) - F(x, y - E)) / (2 * E) * g, l = Math.hypot(nx, ny, 1);
+    pts.push(x, y, z, rnd(), nx / l, ny / l, 1 / l);
+    pts.push(x, y, -z, rnd(), nx / l, ny / l, -1 / l);
+  }
+  /* Evenly spaced points on lines of equal height, like an engraving. Fewer lines when it is drawn
+     small, so the lines never shimmer into patterns. Returns x y z seed nx ny nz per point. */
+  function build(LINES) {
+    var STEP = 0.43 / LINES; pts = []; seed = 7;
+    for (var L = 0; L < LINES; L++) {
+      var level = Math.pow(Math.sin((L + 0.35) / LINES * Math.PI / 2), 2) * peak, x = px, y = py;
+      while (F(x, y) > level) x -= 0.002;
+      var sx = x, sy = y;
+      for (var n = 0; n < 1400; n++) {
+        var gx, gy, g;
+        for (var c = 0; c < 2; c++) {
+          gx = (F(x + E, y) - F(x - E, y)) / (2 * E); gy = (F(x, y + E) - F(x, y - E)) / (2 * E); g = Math.hypot(gx, gy) + 1e-5;
+          var e = Math.max(-0.01, Math.min(0.01, (level - F(x, y)) / g)) / g; x += gx * e; y += gy * e;
+        }
+        add(x, y); x -= gy / g * STEP; y += gx / g * STEP;
+        if (n > 8 && Math.hypot(x - sx, y - sy) < STEP * 0.9) break;
+      }
+    }
+    return new Float32Array(pts);
+  }
+
+  /* 4. Draw */
+  var VS = 'attribute vec4 p;attribute vec3 n;uniform vec4 v;uniform vec2 s;uniform float yaw,pit,px,fat;varying float a;varying float b;' +
+    'vec3 R(vec3 q){float c=cos(yaw),d=sin(yaw);q=vec3(c*q.x+d*q.z,q.y,c*q.z-d*q.x);c=cos(pit);d=sin(pit);return vec3(q.x,c*q.y-d*q.z,d*q.y+c*q.z);}' +
+    'void main(){vec3 w=R(p.xyz),m=R(n);float z=5.0-w.z;vec2 q=w.xy*5.0/z*v.z+v.xy;gl_Position=vec4(q/s*2.0,0.,1.);' +
+    'vec3 e=normalize(vec3(-w.xy,z));float face=dot(m,e);' +
+    'float key=max(dot(m,normalize(vec3(.80,.44,.46))),0.);float rim=pow(1.-clamp(face,0.,1.),3.);' +
+    'float side=smoothstep(-.9,1.,m.x*.8+m.y*.5);float lit=pow(key,1.9)*.92+rim*side*.45;' +
+    'float front=smoothstep(-.02,.10,face);' +
+    'a=front*(.12+rim*.16+lit*1.05)*(.75+.25*p.w);b=clamp(lit*1.05,0.,1.);' +
+    'gl_PointSize=max(1.,px*v.z*fat*(.0044+.0030*b)*(5.0/z));if(front<.01)gl_Position=vec4(9.);}';
+  var FS = 'precision mediump float;varying float a;varying float b;uniform vec3 c0,c1,c2;void main(){float d=length(gl_PointCoord-.5);float m=1.-smoothstep(.30,.5,d);' +
+    'vec3 c=mix(mix(c0,c1,smoothstep(0.,.55,b)),c2,smoothstep(.5,1.,b));float o=clamp(a,0.,1.)*m;gl_FragColor=vec4(c*o,o);}';
+  function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; }
+  var P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); gl.useProgram(P);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  var lp = gl.getAttribLocation(P, 'p'), ln = gl.getAttribLocation(P, 'n'), U = function (k) { return gl.getUniformLocation(P, k); };
+  gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(ln); gl.vertexAttribPointer(ln, 3, gl.FLOAT, false, 28, 16);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  function rgb(t) { var h = getComputedStyle(document.documentElement).getPropertyValue(t).trim(); return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); }
+  gl.uniform3fv(U('c0'), rgb('--night-accent-2')); gl.uniform3fv(U('c1'), rgb('--night-accent-hi')); gl.uniform3fv(U('c2'), rgb('--night-ink'));
+
+  var N = 0, lines = 0, LOOP = 28, clock = 0, last = 0, raf = 0;
+  var still = Q.get('still') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 761, paused = still || small; /* phones: always still */
+  function draw() {
+    var d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
+    var phone = w < 761 && h < 300, size = phone ? 78 : Math.min(w * 0.31, h * 0.33), t = clock / LOOP * Math.PI * 2;
+    var want = Math.round(Math.max(20, Math.min(72, size * d / 5.4)));
+    if (Math.abs(want - lines) > lines * 0.12) { lines = want; var data = build(lines); N = data.length / 7; gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.uniform1f(U('fat'), 54 / lines); }
+    gl.uniform2f(U('s'), w, h); gl.uniform4f(U('v'), 0, phone ? -14 : size * 0.06, size, 0); gl.uniform1f(U('px'), d);
+    gl.uniform1f(U('yaw'), -0.30 + 0.20 * Math.sin(t)); gl.uniform1f(U('pit'), 0.12 + 0.05 * Math.cos(t));
+    gl.drawArrays(gl.POINTS, 0, N);
+  }
+  function tick(now) { raf = 0; if (paused || document.hidden) return; clock += Math.min(0.05, (now - last) / 1000); last = now; draw(); raf = requestAnimationFrame(tick); }
+  function run() { if (!paused && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  btn.hidden = paused;
+  btn.onclick = function () { paused = !paused; btn.textContent = paused ? 'Play motion' : 'Pause motion'; run(); };
+  document.addEventListener('visibilitychange', run);
+  new ResizeObserver(draw).observe(cv); draw(); run();
+})();
+</script>
+</body>
+</html>

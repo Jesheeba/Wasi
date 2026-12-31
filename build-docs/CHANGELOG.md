@@ -1,3 +1,9 @@
+## feat(login-one-page): one login page for everyone, with doodles (2026-12-31, live)
+- Owner, team, forgot password, Wasi admin, reset password and team invite share one card: green panel left, form right.
+- Doodles on the dark green around the card; on phones on the green panel.
+- Wrong details and forgot password now show on the card, not in a pop-up.
+- The 3D message scene is gone from the login. The website is unchanged. No migration.
+
 ## fix(whatsapp-admin-switch): adding a channel offers one plan (2026-12-31)
 - "Add WhatsApp" and "Add Instagram" show only the plan that adds it, with the price split, instead of all three plans.
 
@@ -30,6 +36,10 @@
 ## feat(whatsapp-admin-switch): WhatsApp pages grouped in the menu, with the plans (2026-12-30)
 - WhatsApp off: what works comes first, then all WhatsApp pages under one heading with an "Add" button. They open; using anything on them shows the plans.
 - After paying, the page reloads so the new plan's pages work at once.
+
+## 2026-12-30 - login-home-dark-green (branch, waiting for the owner)
+- Login: the website's 3D message scene behind a raised form card. Home: dark green header with number tiles and "Next in line" (real chats, one click to open). Leaves and plants removed. See `features/login-home-dark-green.md`.
+
 - A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.
 - No migration.
 

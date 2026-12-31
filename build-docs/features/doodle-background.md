@@ -1,6 +1,6 @@
 # Doodle background: login and chat (built 2026-12-30)
 - **Purpose:** a clustered line pattern like a chat app's wallpaper, drawn only from our own products (owner, 2026-12-30).
-- **Where:** login screen and chat screen only.
+- **Where:** login pages (around the card; on phones on the green panel, see `login-one-page.md`) and chat screen only.
 - **In it:** logos of Wasi, Auratel, NUSI, DifAi, Sirah Digital, TNPSC Mentors; chats, automation, calls, nutrition, law, software, exams.
 
 ## Architecture
@@ -12,7 +12,7 @@
 |---|---|
 | `--chat-bubble-out` dark is now solid | public site chat previews (same colour, no longer see-through) |
 | `.chat-messages` has no paper of its own | the parent `.chat-conversation` carries it |
-| `.login` stacking | plants, form |
+| `.login` stacking | card, form |
 
 ## Edge cases
 - No mask support: the wall is a faint flat tint. Print: no wall. Customer previews keep `--wa-*`.

@@ -591,7 +591,7 @@ async function handleLoginSubmit(e) {
 
   setInlineError('login-error', null);
   submitBtn.disabled = true;
-  submitLabel.textContent = 'Signing in…';
+  submitLabel.textContent = 'Logging in…';
 
   try {
     const res = await fetch(`${API_BASE}/api/admin/auth/login`, {
@@ -612,7 +612,7 @@ async function handleLoginSubmit(e) {
     setInlineError('login-error', err.message || 'Login failed. Check your credentials.');
   } finally {
     submitBtn.disabled = false;
-    submitLabel.textContent = 'Sign In';
+    submitLabel.textContent = 'Log in';
   }
 }
 
@@ -629,7 +629,7 @@ function handleLogout() {
 
 function showLoginView() {
   stopPaymentRemindersPolling();
-  document.getElementById('login-view').style.display = 'flex';
+  document.getElementById('login-view').style.display = '';
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-password').value = '';
   setInlineError('login-error', null);
@@ -3763,7 +3763,11 @@ function initEventListeners() {
 
   on('toggle-password-btn', 'click', () => {
     const input = document.getElementById('login-password');
-    input.type = input.type === 'password' ? 'text' : 'password';
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    const eye = document.getElementById('toggle-password-btn');
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
 
   on('logout-btn', 'click', handleLogout);

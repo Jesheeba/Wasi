@@ -120,8 +120,8 @@ test('AC3: CRM and admin carry the identical theme script, before the first styl
   assert.equal(a.replace(/\r/g, ''), b.replace(/\r/g, ''), 'the two copies drifted');
   assert.ok(crm.indexOf(a) < crm.indexOf('<link rel="stylesheet"'), 'CRM: script runs before CSS (no flash)');
   assert.ok(adm.indexOf(b) < adm.indexOf('<link rel="stylesheet"'), 'admin: script runs before CSS (no flash)');
-  // The CRM's login page has its own toggle since calm-theme (2026-12-30).
-  for (const [html, toggles] of [[crm, 2], [adm, 1]]) {
+  // Both login pages have their own toggle (login-one-page, 2026-12-31).
+  for (const [html, toggles] of [[crm, 2], [adm, 2]]) {
     // One icon button in the sidebar header (top corner), not a row in the sidebar footer.
     const header = html.slice(html.indexOf('<div class="sidebar-header">'), html.indexOf('<nav class="sidebar-nav"'));
     assert.match(header, /<button type="button" class="theme-icon-btn"[^>]*data-theme-toggle[^>]*aria-label=/);

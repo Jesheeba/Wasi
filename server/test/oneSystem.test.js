@@ -59,7 +59,7 @@ test('AC1: every class the converted markup uses is defined', () => {
   }
   const phase6 = ['view-pad', 'text-muted', 'text-faint', 'text-danger', 'text-warning', 'text-success', 'text-body',
     'fs-caption', 'fs-label', 'note', 'label-block', 'check-row', 'statement-box', 'dialog-body', 'actions-end',
-    'wordmark', 'login-link', 'login-links', 'avatar-sm', 'sk-title', 'sk-line', 'pick-row', 'pick-empty', 'edge-row',
+    'wordmark', 'login-link', 'avatar-sm', 'sk-title', 'sk-line', 'pick-row', 'pick-empty', 'edge-row',
     'issue-box', 'flow-node-card', 'stacked-row', 'list-box', 'or-divider', 'btn-xs', 'link-btn'];
   for (const c of phase6) {
     assert.ok(used.has(c) || /sk-title|flow-node-card/.test(c), `${c} is used`);

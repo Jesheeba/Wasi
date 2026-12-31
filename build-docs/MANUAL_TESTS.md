@@ -1293,3 +1293,12 @@ Status: PENDING.
 1. Login page and Chat on your phone and computer, light and dark: the doodles show behind, all words are easy to read.
 2. Scroll a long chat on your phone: it stays smooth and the doodles do not move.
 3. Home and the other pages have no doodles.
+
+## 117. One login page (after deploy, no migration)
+Status: PENDING. Replaces step 1 of 110 (the plants are gone).
+1. Open wasi.sirahagents.com/app logged out, on your phone and computer: the card shows, doodles around it.
+2. Press Team login, then Owner login. Log in as owner, with Google, and as a team member.
+3. Type a wrong password: red text on the card, no pop-up.
+4. Press Forgot password, send the link, open it from the email and set a new password.
+5. Log in to Wasi admin.
+6. Invite a team member and open the invite link.
