@@ -10,7 +10,7 @@ Status: step 1 PASSED (owner, 2026-12-31). Steps 2 to 4 PENDING. Send only to th
 1. From the WhatsApp Business app on the client's phone, write to the test number. It appears in the Wasi chat as "Sent from phone".
 2. Open a chat older than 24 hours: no "Send from WhatsApp" button.
 3. Set an away message in that app, then write from the test number: does it appear as "Sent from phone"? If yes, tell Claude (it would quiet the AI).
-4. React to a message from Wasi, from the phone, and from the test number. The badge says "You" or "Customer", and a phone reaction is on the message, not a new "[reaction]" line.
+4. React to a message from Wasi, from the phone, and from the test number. Hovering over the badge says "You" or "Customer", and a phone reaction is on the message, not a new "[reaction]" line.
 
 ## 118. Adding a channel charges only that channel (migration 178, then deploy)
 Status: PENDING.
