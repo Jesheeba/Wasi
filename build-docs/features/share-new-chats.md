@@ -103,4 +103,4 @@ Read with [team-logins](team-logins.md), which comes first: people must be able 
 12. An unanswered shared chat moves once per person and never moves after a reply.
 
 ### Decision change
-- D1: was "wait for a client with 2+ agents". Now recommended: steps 1 and 2 now, step 3 straight after. D2 changes to "keep the person": returning customers want the same person, and an `auto` chat does not silence the AI.
+- D1: was "wait for a client with 2+ agents". Now recommended: steps 1 and 2 now, step 3 straight after. D2 changes to "keep the person, and set `assigned_by` back to `auto` on resolve": returning customers get the same person, and the AI may answer again until that person replies.
