@@ -10649,19 +10649,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // in the app; POST /api/billing/checkout already existed and worked, it
   // just had no UI calling it. Uses the Razorpay Checkout.js widget.
   let selectedPlanId = null;
-  let appliedCouponCode = null; // server-confirmed, never trust the input alone
+  let appliedCoupon = null; // the server's answer, never trust the input alone
 
   function renderPlanPrice(el, planRow) {
     const original = `₹${esc(planTotal(planRow).toLocaleString('en-IN'))}`;
-    if (appliedCouponCode && el.dataset.planId === selectedPlanId) {
-      el.innerHTML = `<span class="strike-price">${original}</span> ₹1<small>/mo</small>`;
+    if (appliedCoupon && el.closest('.plan-option')?.dataset.planId === selectedPlanId) {
+      el.innerHTML = `<span class="strike-price">${original}</span> ₹${esc(appliedCoupon.amountInr.toLocaleString('en-IN'))}<small> this payment</small>`;
     } else {
       el.innerHTML = `${original}<small>/mo</small>`;
     }
   }
 
   function resetCouponUi() {
-    appliedCouponCode = null;
+    appliedCoupon = null;
     const status = document.getElementById('choose-plan-coupon-status');
     if (status) status.textContent = '';
     document.querySelectorAll('#choose-plan-options .plan-option-price').forEach(priceEl => {
@@ -10683,7 +10683,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (IS_ANDROID_APP) return;
     plans = offeredPlans(plans);
     selectedPlanId = null;
-    appliedCouponCode = null;
+    appliedCoupon = null;
     currentPlansForModal = plans;
     document.getElementById('choose-plan-title').textContent = 'Choose a Plan';
     document.getElementById('choose-plan-reason').textContent = '';
@@ -10729,13 +10729,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!code) return;
     try {
       const result = await authFetch('/api/billing/coupon', { method: 'POST', body: JSON.stringify({ plan: selectedPlanId, couponCode: code }) });
-      appliedCouponCode = result.couponApplied;
-      status.innerHTML = `<span class="text-success">Coupon applied - ₹${esc(result.amountInr)}/mo instead of ₹${esc(result.originalAmountInr)}.</span>`;
+      appliedCoupon = result;
+      status.innerHTML = `<span class="text-success">Coupon applied: ₹${esc(result.amountInr.toLocaleString('en-IN'))} for this payment. Later months are ₹${esc(result.originalAmountInr.toLocaleString('en-IN'))}.${result.extraInstagramDays ? ` Instagram is free for ${esc(result.extraInstagramDays)} days.` : ''}</span>`;
       const priceEl = document.querySelector(`.plan-option[data-plan-id="${CSS.escape(selectedPlanId)}"] .plan-option-price`);
       const plan = currentPlansForModal.find(p => p.id === selectedPlanId);
       if (priceEl && plan) renderPlanPrice(priceEl, plan);
     } catch (err) {
-      appliedCouponCode = null;
+      resetCouponUi();
       status.innerHTML = `<span class="text-danger">${escapeHtml(err.message || 'Invalid coupon code.')}</span>`;
     }
   });
@@ -10746,7 +10746,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.disabled = true;
     try {
       const body = { plan: selectedPlanId };
-      if (appliedCouponCode) body.couponCode = appliedCouponCode;
+      if (appliedCoupon) body.couponCode = appliedCoupon.couponApplied;
       const order = await authFetch('/api/billing/checkout', { method: 'POST', body: JSON.stringify(body) });
       document.getElementById('modal-choose-plan')?.classList.remove('open');
 

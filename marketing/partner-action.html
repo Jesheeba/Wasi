@@ -242,7 +242,7 @@
                 try {
                   const r = await post('/link/coupon', { token, couponCode: code });
                   couponCode = r.couponApplied;
-                  setCoupon(`Coupon ${r.couponApplied} applied: ${rupees(r.amountInr)} instead of ${rupees(r.originalAmountInr)}.`, true, r.amountInr);
+                  setCoupon(`Coupon ${r.couponApplied} applied: ${rupees(r.amountInr)} for this payment. Later months are ${rupees(r.originalAmountInr)}.`, true, r.amountInr);
                 } catch (err) {
                   setCoupon(err.message, false, info.plan.price_inr);
                 } finally {

@@ -94,6 +94,8 @@ test('admin.js: data-deletion completion, test alerts, and the Meta library refr
 test('admin.js: billing routes require billing or full-access roles', () => {
   assertRouteGated(ADMIN_JS, "router.get('/billing/overview'", 'GET /billing/overview');
   assertRouteGated(ADMIN_JS, "router.post('/payment-notifications/send-reminders'", 'POST /payment-notifications/send-reminders');
+  // Everything in adminBilling.js (and adminCoupons.js inside it) is gated by this one line.
+  assert.match(ADMIN_JS, /router\.use\('\/billing', billingOrFull, require\('\.\/adminBilling'\)\)/);
 });
 
 test('clients.js: password reset and client deletion require the full-access roles', () => {

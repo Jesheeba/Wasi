@@ -2,15 +2,14 @@ const { Router } = require('express');
 const { z } = require('zod');
 const { pool } = require('../db/pool');
 const clientsRepo = require('../repositories/clientsRepo');
-const { confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
+const { openCheckout, confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
 const subscriptionsRepo = require('../repositories/subscriptionsRepo');
 const invoicesRepo = require('../repositories/invoicesRepo');
 const plansRepo = require('../repositories/plansRepo');
-const razorpayClient = require('../utils/razorpayClient');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { checkoutSchema, couponCheckSchema } = require('../utils/validate');
 const { findConnectApp } = require('./partner');
-const { resolveCouponAmount, couponRefusal, planTotal } = require('../services/coupons');
+const coupons = require('../services/coupons');
 const partnerTrial = require('../services/partnerTrial');
 
 const router = Router();
@@ -47,11 +46,12 @@ router.post('/coupon', asyncHandler(async (req, res) => {
   const planRow = await plansRepo.findById(plan);
   if (!planRow) return res.status(400).json({ error: `Unknown plan: ${plan}` });
 
-  const { amountInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
-  if (!couponApplied) return res.status(400).json({ error: 'Invalid coupon code.' });
-  const refusal = await couponRefusal(req.db, req.clientId, couponApplied, plan);
-  if (refusal) return res.status(400).json({ error: refusal });
-  res.json({ couponApplied, amountInr, originalAmountInr: planTotal(planRow) });
+  // The coupon tables are read on the privileged pool: do not hold this
+  // request's own connection meanwhile.
+  await req.commitAndRelease();
+  const result = await coupons.preview(req.clientId, planRow, couponCode);
+  if (result.refusal) return res.status(400).json({ error: result.refusal });
+  res.json(result);
 }));
 
 // Public plans, plus the partner plan this client is on (so it can renew it).
@@ -114,53 +114,25 @@ router.post('/checkout', asyncHandler(async (req, res) => {
     }
   }
 
-  const { amountInr, gstInr, couponApplied } = resolveCouponAmount(planRow, couponCode);
-  if (couponCode && !couponApplied) {
-    return res.status(400).json({ error: 'Invalid coupon code.' });
-  }
-  const refusal = couponApplied && await couponRefusal(req.db, req.clientId, couponApplied, plan);
-  if (refusal) return res.status(400).json({ error: refusal });
-  const amountInPaise = amountInr * 100;
-
-  try {
-    const order = await razorpayClient.createOrder({
-      amountInPaise,
-      receipt: `client_${req.clientId}_${plan}`.slice(0, 50), // Razorpay limits the length; notes carry the full plan
-      notes: { client_id: req.clientId, plan, ...(couponApplied ? { coupon: couponApplied } : {}) },
-    });
-
-    const subscription = await subscriptionsRepo.create(req.db, {
-      client_id: req.clientId,
-      plan,
-      status: 'pending_payment',
-      payment_provider_ref: order.id,
-    });
-
-    await invoicesRepo.create(req.db, {
-      client_id: req.clientId,
-      subscription_id: subscription.id,
-      plan,
-      amount_inr: amountInr,
-      gst_inr: gstInr,
-      razorpay_order_id: order.id,
-      coupon_code: couponApplied,
-    });
-
-    res.json({
-      subscription,
-      razorpayOrderId: order.id,
-      amount: order.amount,
-      currency: order.currency,
-      keyId: process.env.RAZORPAY_KEY_ID || null,
-      couponApplied,
-    });
-  } catch (err) {
-    res.status(502).json({
+  await req.commitAndRelease(); // openCheckout calls Razorpay
+  const checkout = await openCheckout({ clientId: req.clientId, planRow, couponCode });
+  if (checkout.refusal) return res.status(400).json({ error: checkout.refusal });
+  if (checkout.busy) return res.status(409).json({ error: 'This payment is already being opened. Try again in a few seconds.', code: 'checkout_busy' });
+  if (checkout.failed) {
+    return res.status(502).json({
       error: 'Checkout failed',
-      detail: err.message,
+      detail: checkout.failed,
       hint: 'This usually means RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET are not configured yet.',
     });
   }
+  res.json({
+    subscription: checkout.subscription,
+    razorpayOrderId: checkout.orderId,
+    amount: checkout.amountPaise,
+    currency: checkout.currency,
+    keyId: process.env.RAZORPAY_KEY_ID || null,
+    couponApplied: checkout.couponApplied,
+  });
 }));
 
 // Client-initiated cancellation. We use Razorpay's one-off Orders API (not
@@ -176,7 +148,5 @@ router.post('/cancel', asyncHandler(async (req, res) => {
   const updated = await subscriptionsRepo.updateByProviderRef(req.db, subscription.payment_provider_ref, { status: 'cancelled' });
   res.json(updated);
 }));
-
-router.couponRefusal = couponRefusal; // exposed for tests (expiry needs a fixed clock)
 
 module.exports = router;

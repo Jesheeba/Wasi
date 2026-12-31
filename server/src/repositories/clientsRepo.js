@@ -1,3 +1,5 @@
+const { pool } = require('../db/pool');
+
 // Every function takes `db` first - see tagsRepo.js's module comment for the
 // convention. findById/update explicitly select a column list that excludes
 // password_hash (no caller anywhere needs it back from these two - auth.js's
@@ -11,7 +13,9 @@ const SAFE_COLUMNS = `id, name, email, status, tenant_slug, created_at, email_ve
   integration_requirements, additional_notes,
   activated_at, payment_status, payment_marked_unpaid_at,
   payment_warning_sent_at, auto_suspended_for_nonpayment, last_reminder_sent_on,
-  last_login_at, trial_ends_at, instagram_enabled, whatsapp_enabled`;
+  last_login_at, trial_ends_at, instagram_enabled, whatsapp_enabled,
+  payment_hold_until::text as payment_hold_until, billing_reminders,
+  payment_last_step_day, payment_told_at, paid_confirmed_on::text as paid_confirmed_on`;
 
 async function list(db) {
   const { rows } = await db.query(`select ${SAFE_COLUMNS} from clients order by created_at desc`);
@@ -79,27 +83,99 @@ async function remove(db, id) {
   return rowCount > 0;
 }
 
-// Payment reminder runner (services/paymentReminderRunner.js) - every
-// currently-active client, so the runner can check today's date against
-// each one's own activated_at cycle anchor. Kept as a plain list rather
-// than a date-filtered query since "today matches this client's
-// day-of-month" involves month-end fallback logic that's much clearer done
-// once in JS than duplicated across SQL and JS.
-async function listActive(db) {
-  const { rows } = await db.query(`select ${SAFE_COLUMNS} from clients where status = 'active'`);
+// ---- Admin billing (admin-billing-spec.md). Privileged pool: these read and
+// write admin-only tables. ----
+
+// Everything services/billingRules.js and reminderAudience.js decide on, for
+// each account that is on, on trial, or switched off for not paying. One query,
+// so the runner and the admin screens see the same facts.
+async function listBilling(id = null) {
+  const { rows } = await pool.query(
+    `select c.*, c.last_reminder_sent_on::text as last_reminder_sent_on,
+            coalesce(nullif(c.contact_phone, ''), nullif(regexp_replace(w.display_phone_number, '\\D', '', 'g'), '')) as phone,
+            p.plan, p.api_only,
+            s.renews_at as online_until, s.renewal_checked,
+            o.covers_until::text as offline_until,
+            least(i.first_paid, o.first_paid) as first_paid_at,
+            i.refund_inr, i.refund_of_inr,
+            n.last_ok_warning_at, n.last_joining_at,
+            lw.created_at as last_warning_at, lw.status as last_warning_status,
+            lm.message as last_message
+       from (select ${SAFE_COLUMNS} from clients
+              where ($1::uuid is null or id = $1)
+                and (status in ('active', 'payment_confirmed', 'trial') or (status = 'suspended' and auto_suspended_for_nonpayment))) c
+       left join lateral (select display_phone_number from wabas where client_id = c.id order by created_at desc limit 1) w on true
+       left join lateral (
+         select x.plan, pl.api_only from subscriptions x join plans pl on pl.id = x.plan
+          where x.client_id = c.id and (x.status in ('active', 'trial') or (x.status = 'cancelled' and x.renews_at is not null))
+          order by x.created_at desc limit 1) p on true
+       left join lateral (
+         select renews_at, renewal_checked from subscriptions
+          where client_id = c.id and status in ('active', 'cancelled') and renews_at is not null
+          order by renews_at desc limit 1) s on true
+       left join lateral (
+         select max(covers_until) as covers_until, min(paid_on)::timestamp at time zone 'Asia/Kolkata' as first_paid
+           from offline_payments where client_id = c.id and voided_at is null) o on true
+       left join lateral (
+         select min(created_at) as first_paid,
+                (array_agg(refunded_inr order by created_at desc))[1] as refund_inr,
+                (array_agg(amount_inr order by created_at desc))[1] as refund_of_inr
+           from invoices where client_id = c.id and status in ('paid', 'refunded')) i on true
+       left join lateral (
+         select max(created_at) filter (where kind = 'suspension_warning' and status <> 'failed') as last_ok_warning_at,
+                max(created_at) filter (where trigger = 'scheduled') as last_joining_at
+           from payment_notifications where client_id = c.id) n on true
+       left join lateral (
+         select created_at, status from payment_notifications
+          where client_id = c.id and kind = 'suspension_warning' order by created_at desc limit 1) lw on true
+       left join lateral (
+         select json_build_object('kind', kind, 'status', status, 'at', created_at, 'error', error_message) as message
+           from payment_notifications where client_id = c.id order by created_at desc limit 1) lm on true
+      order by lower(c.name), c.id`, [id]);
   return rows;
 }
 
-// Same runner's other half - every client currently flagged unpaid, to
-// check the day-3-warning/day-5-suspend timeline against
-// payment_marked_unpaid_at. Scoped to status = 'active' here (not left to
-// the runner) since only a currently-active client can meaningfully be
-// warned or suspended for nonpayment.
-async function listUnpaidActive(db) {
-  const { rows } = await db.query(
-    `select ${SAFE_COLUMNS} from clients where status = 'active' and payment_status = 'unpaid'`
-  );
-  return rows;
+// The claims below are single conditional updates made BEFORE a message is
+// sent: of two checks running at once, only one gets the row.
+
+// One reminder a day per client; refused too if the account changed since the list was made.
+async function claimReminder(id, day) {
+  const { rowCount } = await pool.query(
+    `update clients set last_reminder_sent_on = $2::date
+      where id = $1 and status = 'active' and billing_reminders
+        and (payment_hold_until is null or payment_hold_until < $2::date)
+        and last_reminder_sent_on is distinct from $2::date`, [id, day]);
+  return rowCount > 0;
+}
+
+// The send failed, so the client was not reminded today.
+async function releaseReminder(id, day) {
+  await pool.query('update clients set last_reminder_sent_on = null where id = $1 and last_reminder_sent_on = $2::date', [id, day]);
+}
+
+// JS dates hold milliseconds, the column microseconds.
+const sameTime = (col, n) => `date_trunc('milliseconds', ${col}) is not distinct from $${n}::timestamptz`;
+
+// One follow-up message. c is the row the decision was made on; any change
+// since (Paid pressed, another check, extra time) makes the claim fail.
+async function claimFollowUp(c, { step, warning, now }) {
+  const { rowCount } = await pool.query(
+    `update clients set payment_last_step_day = $2,
+            payment_warning_sent_at = case when $3::boolean then $4::timestamptz else payment_warning_sent_at end
+      where id = $1 and status = $5 and payment_status = $6 and payment_last_step_day = $7
+        and ${sameTime('payment_marked_unpaid_at', 8)} and ${sameTime('payment_warning_sent_at', 9)}
+        and payment_hold_until is not distinct from $10::date`,
+    [c.id, step, warning, now, c.status, c.payment_status, c.payment_last_step_day, c.payment_marked_unpaid_at, c.payment_warning_sent_at, c.payment_hold_until]);
+  return rowCount > 0;
+}
+
+async function claimSuspension(c) {
+  const { rowCount } = await pool.query(
+    `update clients set status = 'suspended', auto_suspended_for_nonpayment = true
+      where id = $1 and status = 'active' and payment_status = 'unpaid'
+        and ${sameTime('payment_marked_unpaid_at', 2)} and payment_hold_until is not distinct from $3::date`,
+    [c.id, c.payment_marked_unpaid_at, c.payment_hold_until]);
+  return rowCount > 0;
 }
 
 // Session invalidation (password reset item 3) - same reasoning as
@@ -119,6 +195,7 @@ async function touchLastLogin(db, id) {
 }
 
 module.exports = {
-  list, findById, findByEmail, slugExists, create, update, remove, listActive, listUnpaidActive,
+  list, findById, findByEmail, slugExists, create, update, remove,
+  listBilling, claimReminder, releaseReminder, claimFollowUp, claimSuspension,
   bumpTokenVersion, touchLastLogin,
 };

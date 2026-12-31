@@ -24,10 +24,8 @@ const partnerActionLinks = require('../services/partnerActionLinks');
 const partnerPlan = require('../services/partnerPlan');
 const plansRepo = require('../repositories/plansRepo');
 const subscriptionsRepo = require('../repositories/subscriptionsRepo');
-const invoicesRepo = require('../repositories/invoicesRepo');
-const razorpayClient = require('../utils/razorpayClient');
-const { confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
-const { resolveCouponAmount, couponRefusal, planTotal } = require('../services/coupons');
+const { openCheckout, confirmSubscriptionPayment, validPaymentSignature } = require('../services/subscriptionPayment');
+const coupons = require('../services/coupons');
 
 const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
@@ -251,31 +249,26 @@ publicRouter.post('/link', linkLimiter, asyncHandler(async (req, res) => {
   res.json({
     purpose: link.purpose,
     business_name: link.client_name,
-    plan: plan ? { id: plan.id, price_inr: planTotal(plan) } : null,
+    plan: plan ? { id: plan.id, price_inr: coupons.planTotal(plan) } : null,
     expires_at: link.expires_at,
   });
 }));
 
-// The price for this link's plan with an optional coupon (services/coupons.js,
-// same rules as signup and CRM renewal), or a readable refusal.
-async function linkPrice(link, plan, couponCode) {
-  if (couponCode !== undefined && (typeof couponCode !== 'string' || couponCode.length > 40)) {
-    return { refusal: 'Invalid coupon code.' };
-  }
-  const { amountInr, gstInr, couponApplied } = resolveCouponAmount(plan, couponCode);
-  if (couponCode && couponCode.trim() && !couponApplied) return { refusal: 'Invalid coupon code.' };
-  const refusal = couponApplied && await couponRefusal(pool, link.client_id, couponApplied, plan.id);
-  return refusal ? { refusal } : { amountInr, gstInr, couponApplied };
-}
+// This page is public: a coupon that is not a short string never reaches the lookup.
+const badCouponInput = (code) => code !== undefined && (typeof code !== 'string' || code.length > 40);
 
 publicRouter.post('/link/coupon', linkLimiter, asyncHandler(async (req, res) => {
   const link = await liveLink(req, res, 'pay');
   if (!link) return;
   const plan = await planFor(link.client_id);
   if (!plan) return res.status(409).json({ error: 'no_plan', message: 'This account has no plan to pay for.' });
-  const price = await linkPrice(link, plan, req.body.couponCode || '');
-  if (price.refusal || !price.couponApplied) return res.status(400).json({ error: 'coupon_refused', message: price.refusal || 'Enter a coupon code.' });
-  res.json({ couponApplied: price.couponApplied, amountInr: price.amountInr, originalAmountInr: planTotal(plan) });
+  const { couponCode = '' } = req.body;
+  const refuse = (message) => res.status(400).json({ error: 'coupon_refused', message });
+  if (badCouponInput(couponCode)) return refuse('Invalid coupon code.');
+  if (!couponCode.trim()) return refuse('Enter a coupon code.');
+  const result = await coupons.preview(link.client_id, plan, couponCode);
+  if (result.refusal) return refuse(result.refusal);
+  res.json(result);
 }));
 
 publicRouter.post('/link/checkout', linkLimiter, asyncHandler(async (req, res) => {
@@ -283,23 +276,17 @@ publicRouter.post('/link/checkout', linkLimiter, asyncHandler(async (req, res) =
   if (!link) return;
   const plan = await planFor(link.client_id);
   if (!plan) return res.status(409).json({ error: 'no_plan', message: 'This account has no plan to pay for.' });
-  const price = await linkPrice(link, plan, req.body.couponCode);
-  if (price.refusal) return res.status(400).json({ error: 'coupon_refused', message: price.refusal });
-  const { amountInr, gstInr, couponApplied } = price;
-  let order;
-  try {
-    order = await razorpayClient.createOrder({
-      amountInPaise: amountInr * 100,
-      receipt: `client_${link.client_id}_${plan.id}`.slice(0, 50),
-      notes: { client_id: link.client_id, plan: plan.id, partner_link: link.id, ...(couponApplied ? { coupon: couponApplied } : {}) },
-    });
-  } catch (err) {
-    console.error('[partner] link checkout failed:', err.message);
+  const { couponCode } = req.body;
+  const checkout = badCouponInput(couponCode)
+    ? { refusal: 'Invalid coupon code.' }
+    : await openCheckout({ clientId: link.client_id, planRow: plan, couponCode, notes: { partner_link: link.id } });
+  if (checkout.refusal) return res.status(400).json({ error: 'coupon_refused', message: checkout.refusal });
+  if (checkout.busy) return res.status(409).json({ error: 'checkout_busy', message: 'This payment is already being opened. Try again in a few seconds.' });
+  if (checkout.failed) {
+    console.error('[partner] link checkout failed:', checkout.failed);
     return res.status(502).json({ error: 'checkout_failed', message: 'Payment is not available right now. Please try again later.' });
   }
-  const subscription = await subscriptionsRepo.create(pool, { client_id: link.client_id, plan: plan.id, status: 'pending_payment', payment_provider_ref: order.id });
-  await invoicesRepo.create(pool, { client_id: link.client_id, subscription_id: subscription.id, plan: plan.id, amount_inr: amountInr, gst_inr: gstInr, razorpay_order_id: order.id, coupon_code: couponApplied });
-  res.json({ razorpayOrderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID || null, businessName: link.client_name, plan: plan.id, couponApplied });
+  res.json({ razorpayOrderId: checkout.orderId, amount: checkout.amountPaise, currency: checkout.currency, keyId: process.env.RAZORPAY_KEY_ID || null, businessName: link.client_name, plan: plan.id, couponApplied: checkout.couponApplied });
 }));
 
 const linkPaymentSchema = z.object({

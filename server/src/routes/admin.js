@@ -17,7 +17,9 @@ const { describeMessageFailure } = require('../utils/metaMessageErrorMessages');
 const metaTemplateLibraryRepo = require('../repositories/metaTemplateLibraryRepo');
 const metaTemplateLibraryRefreshRunner = require('../services/metaTemplateLibraryRefreshRunner');
 const paymentNotificationsRepo = require('../repositories/paymentNotificationsRepo');
-const paymentNotificationService = require('../services/paymentNotificationService');
+const paymentReminderRunner = require('../services/paymentReminderRunner');
+const reminderAudience = require('../services/reminderAudience');
+const billingRules = require('../services/billingRules');
 const clientNotifier = require('../services/clientNotifier');
 const paymentReminderSchedulesRepo = require('../repositories/paymentReminderSchedulesRepo');
 const alertNotifier = require('../services/alertNotifier');
@@ -436,6 +438,9 @@ router.get('/billing/overview', billingOrFull, asyncHandler(async (req, res) => 
   });
 }));
 
+// Everything else under /billing (admin-billing-spec.md).
+router.use('/billing', billingOrFull, require('./adminBilling'));
+
 // --- Templates Review (spec §5 "Templates Review" row) ---
 // View-only. A template's status comes from Meta only (status webhook, sync,
 // the live check before a send). The old PATCH /templates/:id changed Wasi's
@@ -689,7 +694,8 @@ router.post('/payment-notifications/schedules', billingOrFull, asyncHandler(asyn
 
 router.patch('/payment-notifications/schedules/:id', billingOrFull, asyncHandler(async (req, res) => {
   const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
-  const schedule = await paymentReminderSchedulesRepo.setEnabled(req.params.id, enabled);
+  const existing = await paymentReminderSchedulesRepo.findById(req.params.id);
+  const schedule = existing && await paymentReminderSchedulesRepo.update(existing, billingRules.planEdit(existing, { enabled }));
   if (!schedule) return res.status(404).json({ error: 'Schedule not found' });
   await auditLogRepo.record({
     actor_type: 'admin', actor_id: req.adminId, action: enabled ? 'payment_reminder_schedule_enabled' : 'payment_reminder_schedule_disabled',
@@ -707,27 +713,28 @@ router.delete('/payment-notifications/schedules/:id', billingOrFull, asyncHandle
   res.status(204).end();
 }));
 
-// Sends the payment reminder to every client currently status='active'.
+// Sends the payment reminder now to everyone reminderAudience includes.
 // Outward-facing, so the UI gates it behind an explicit confirm and this
 // route refuses without { confirm: true }. Sequential, with a per-client
 // failure boundary; every attempt (including a failed one) is logged.
+// schedule_id: this makes up for that date's missed run, which is then done.
 router.post('/payment-notifications/send-reminders', billingOrFull, asyncHandler(async (req, res) => {
   if (req.body?.confirm !== true) return res.status(400).json({ error: 'Send requires { "confirm": true }.' });
-  const clients = await clientsRepo.listActive(pool);
-  let sent = 0;
-  let failed = 0;
-  for (const client of clients) {
-    const result = await paymentNotificationService.sendAndLog(client, {
-      kind: 'payment_reminder', trigger: 'manual_bulk', name: 'wasi_payment_reminder',
-      bodyParams: { client_name: client.name }, triggeredBy: req.adminId,
-    });
-    if (result.ok) sent += 1; else failed += 1;
-  }
+  const scheduleId = z.string().uuid().nullish().parse(req.body.schedule_id);
+  const schedule = scheduleId ? await paymentReminderSchedulesRepo.findById(scheduleId) : null;
+  if (scheduleId && !schedule) return res.status(404).json({ error: 'Schedule not found' });
+
+  const { included, left_out: leftOut } = await reminderAudience.forRun();
+  const missed = schedule && billingRules.missedOn(schedule);
+  if (missed) await paymentReminderSchedulesRepo.update(schedule, { last_run_on: missed });
+  const { sent, failed, skipped } = await paymentReminderRunner.remindAll(included, { trigger: 'manual_bulk', triggeredBy: req.adminId });
+  const summary = `${sent} sent, ${failed} failed, ${leftOut.length + skipped} left out`;
+  if (missed) await paymentReminderSchedulesRepo.recordSummary(schedule.id, summary);
   await auditLogRepo.record({
     actor_type: 'admin', actor_id: req.adminId, action: 'payment_reminders_bulk_sent',
-    target: `${clients.length} active clients: ${sent} sent, ${failed} failed`,
+    target: missed ? `${summary} (instead of the missed ${missed})` : summary,
   });
-  res.json({ total: clients.length, sent, failed });
+  res.json({ total: included.length, sent, failed, left_out: leftOut.length + skipped });
 }));
 
 // Backs the Health Monitor's "Alerts are not configured" banner -

@@ -22,7 +22,7 @@ const { readStateData } = require('../src/routes/ads');
 const SUITE = '__test_suite__partner_links_';
 const realFetch = global.fetch;
 const rzpOrders = [];
-let server, base;
+let server, base, couponEnd;
 const c = {}; // unpaid (Zeedra, pending payment), fb (Zeedra, active), plain (no plan)
 
 function fakeGraph(u) {
@@ -62,6 +62,9 @@ before(async () => {
   server = createApp().listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;
+  // The coupon really ends on 31 Dec 2026 (couponSirah1year.test.js); these tests must pass later too.
+  ({ rows: [{ ends_at: couponEnd }] } = await pool.query("select ends_at from coupons where code = 'SIRAH1YEAR'"));
+  await pool.query("update coupons set ends_at = now() + interval '1 day' where code = 'SIRAH1YEAR'");
   c.unpaid = await makeClient('unpaid', { status: 'pending_setup', plan: 'Zeedra', subStatus: 'pending_payment' });
   c.fb = await makeClient('fb', { status: 'active', plan: 'Zeedra', subStatus: 'active' });
   c.plain = await makeClient('plain', { status: 'active' });
@@ -69,6 +72,7 @@ before(async () => {
 
 after(async () => {
   global.fetch = realFetch;
+  await pool.query("update coupons set ends_at = $1 where code = 'SIRAH1YEAR'", [couponEnd]);
   const ids = Object.values(c).map((x) => x.id);
   await pool.query('delete from meta_lead_pages where client_id = any($1)', [ids]);
   await pool.query('delete from clients where id = any($1)', [ids]);
@@ -266,7 +270,7 @@ test('AC12 (UI) the pay page shows a coupon box; SIRAH1YEAR changes the button t
     await page.fill('#coupon-code', 'sirah1year');
     await page.click('#coupon-apply-btn');
     await page.waitForSelector('#coupon-status.ok');
-    assert.equal(await page.textContent('#coupon-status'), 'Coupon SIRAH1YEAR applied: ₹1 instead of ₹2,500.');
+    assert.equal(await page.textContent('#coupon-status'), 'Coupon SIRAH1YEAR applied: ₹1 for this payment. Later months are ₹2,500.');
     assert.equal(await page.textContent('#action-btn'), 'Pay ₹1');
     const checkout = page.waitForRequest((r) => r.url().endsWith('/api/partner/link/checkout'));
     await page.click('#action-btn');

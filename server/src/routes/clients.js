@@ -6,6 +6,8 @@ const clientsRepo = require('../repositories/clientsRepo');
 const apiKeysRepo = require('../repositories/apiKeysRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const renewalCheck = require('../services/renewalCheck');
+const featureGrants = require('../services/featureGrants');
+const { UNPAID_CLEARED } = require('../services/unpaidCountdown');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { uuid, clientCreateSchema, clientUpdateSchema } = require('../utils/validate');
 const { hashPassword } = require('../utils/auth');
@@ -165,6 +167,8 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
   // Turning an account on by hand moves it to offline billing: the renewal
   // check (renewal-check.md) would otherwise suspend it again within the hour.
   if (data.status === 'active') await renewalCheck.stopChecking(pool, req.params.id);
+  // So does the Unpaid countdown (admin-billing-spec.md B2).
+  if (data.status === 'active' && existing.status !== 'active') Object.assign(fields, UNPAID_CLEARED);
 
   const client = await clientsRepo.update(pool, req.params.id, fields);
   if (!client) return res.status(404).json({ error: 'Not found' });
@@ -183,6 +187,8 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
       actor_type: 'admin', actor_id: req.adminId,
       action: `${channel}_${enabled ? 'enabled' : 'disabled'}`, target: client.id,
     });
+    // An admin's own choice replaces free days from a coupon.
+    if (channel === 'instagram') await featureGrants.closeForClient(client.id);
   }
 
   res.json(omitPasswordHash(client));
@@ -200,22 +206,17 @@ router.post('/:id/payment-status', billingOrFull, asyncHandler(async (req, res) 
   const existing = await clientsRepo.findById(pool, req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
 
-  const fields = paid
-    ? { payment_status: 'paid', payment_marked_unpaid_at: null, payment_warning_sent_at: null }
-    : { payment_status: 'unpaid', payment_marked_unpaid_at: new Date().toISOString(), payment_warning_sent_at: null };
-
-  // Marking paid restores Service automatically, but ONLY if THIS feature
-  // was what suspended it - an admin who suspended a client for an
-  // unrelated reason (abuse, a support dispute, anything else) shouldn't
-  // have that decision silently undone by a payment status flip.
-  if (paid && existing.auto_suspended_for_nonpayment) {
-    fields.status = 'active';
-    fields.auto_suspended_for_nonpayment = false;
+  // Pressed twice, Unpaid keeps the first date (admin-billing-spec.md B5).
+  if (!paid && existing.payment_status === 'unpaid' && existing.payment_marked_unpaid_at) {
+    return res.json(omitPasswordHash(existing));
   }
-  // Paid offline: the renewal check stops until the next online payment.
-  if (paid) await renewalCheck.stopChecking(pool, req.params.id);
 
-  const client = await clientsRepo.update(pool, req.params.id, fields);
+  const client = paid
+    ? await renewalCheck.markPaidOffline(pool, existing)
+    : await clientsRepo.update(pool, req.params.id, {
+      payment_status: 'unpaid', payment_marked_unpaid_at: new Date().toISOString(),
+      payment_warning_sent_at: null, payment_last_step_day: 0, payment_told_at: null, paid_confirmed_on: null,
+    });
 
   await auditLogRepo.record({
     actor_type: 'admin', actor_id: req.adminId,

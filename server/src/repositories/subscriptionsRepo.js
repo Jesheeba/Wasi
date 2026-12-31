@@ -34,6 +34,33 @@ async function updateByProviderRef(db, payment_provider_ref, fields) {
   return rows[0] || null;
 }
 
+// The first confirmation of an order, or null when it was confirmed before.
+// created_at becomes the payment time: the current plan is the newest PAID
+// one, and an order can be paid well after it was opened.
+async function activate(db, id, renewsAt) {
+  const { rows } = await db.query(
+    `update subscriptions set status = 'active', renews_at = $2, created_at = clock_timestamp()
+      where id = $1 and status in ('pending_payment', 'payment_failed') returning *`, [id, renewsAt]);
+  return rows[0] || null;
+}
+
+// A failed attempt never undoes a confirmed payment on the same order.
+async function markFailed(db, orderId) {
+  const { rows } = await db.query(
+    "update subscriptions set status = 'payment_failed' where payment_provider_ref = $1 and status = 'pending_payment' returning *", [orderId]);
+  return rows[0] || null;
+}
+
+// The plan row this client is on, read inside the caller's transaction. Same
+// choice as partnerPlan.activePlan.
+async function currentPlan(db, clientId) {
+  const { rows } = await db.query(
+    `select p.* from subscriptions s join plans p on p.id = s.plan
+      where s.client_id = $1 and (s.status in ('active', 'trial') or (s.status = 'cancelled' and s.renews_at is not null))
+      order by s.created_at desc limit 1`, [clientId]);
+  return rows[0] || null;
+}
+
 // Current subscription per client (same choice as findByClientId), joined with client identity - powers the
 // admin Billing page (spec §5 "Billing" row). Admin-only, privileged.
 async function listAllWithClient(db) {
@@ -47,4 +74,4 @@ async function listAllWithClient(db) {
   return rows;
 }
 
-module.exports = { findByClientId, create, updateByProviderRef, listAllWithClient };
+module.exports = { findByClientId, create, activate, markFailed, currentPlan, updateByProviderRef, listAllWithClient };

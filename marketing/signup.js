@@ -531,7 +531,7 @@
     try {
       const r = await api('/api/billing/coupon', { method: 'POST', body: { plan: state.selectedPlan, couponCode: code } });
       state.couponCode = r.couponApplied;
-      setCouponStatus(`Coupon ${r.couponApplied} applied: ₹${r.amountInr}/month instead of ₹${r.originalAmountInr}.`, true);
+      setCouponStatus(`Coupon ${r.couponApplied} applied: ₹${r.amountInr.toLocaleString('en-IN')} for this payment. Later months are ₹${r.originalAmountInr.toLocaleString('en-IN')}.${r.extraInstagramDays ? ` Instagram is free for ${r.extraInstagramDays} days.` : ''}`, true);
     } catch (err) {
       setCouponStatus(err.message || 'Invalid coupon code.', false);
     } finally {

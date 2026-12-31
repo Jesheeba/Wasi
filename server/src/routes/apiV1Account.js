@@ -128,7 +128,7 @@ router.get('/', asyncHandler(async (req, res) => {
   // Partner trial (partner-trial.md): the end of the free days, null when not on trial.
   const trialEndsAt = client?.status === 'trial' ? client.trial_ends_at : null;
   // Renewal check (renewal-check.md): end of the paid month; the account is
-  // blocked GRACE_DAYS later unless paid. Null for offline billing.
+  // blocked some days later (billing_settings) unless paid. Null for offline billing.
   const paidUntil = renewal ? renewal.paidUntil : null;
   if (!waba) {
     return res.json({ client_id: req.clientId, connected: false, status: 'not_connected', trial_ends_at: trialEndsAt, paid_until: paidUntil, marketing_consent: marketingConsent });

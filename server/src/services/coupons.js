@@ -1,40 +1,67 @@
-// Coupons (build-docs/features/coupon-sirah1year.md). Single source of truth
-// for coupon pricing, used by every checkout: signup and CRM renewal
-// (routes/billing.js) and the partner pay link (routes/partner.js), each with a
-// live preview and the real checkout, so the price shown can't drift from what
-// is charged. Hardcoded rather than a coupons table: no admin UI requested yet.
+// Coupon rules and prices (build-docs/features/admin-billing-spec.md). Coupons
+// are made in admin (routes/adminCoupons.js). Every place that shows or charges
+// a coupon price uses discountedPrice, so they cannot disagree. A coupon is for
+// one payment; the next month is full price.
+const { pool } = require('../db/pool');
+const couponsRepo = require('../repositories/couponsRepo');
 const invoicesRepo = require('../repositories/invoicesRepo');
+const renewalCheck = require('./renewalCheck');
 
-// Optional per coupon: plans (only these plan ids), expiresAt (instant it
-// stops working) and oncePerClient (refused once an invoice charged with it is paid).
-const COUPONS = {
-  WASIMR10: { amountInr: 1 },
-  // Owner, 2026-12-21: Zeedra plan only, Rs 1 for the first month, once per
-  // account, until the end of 31 Dec 2026 India time (build-docs/features/coupon-sirah1year.md).
-  SIRAH1YEAR: { amountInr: 1, plans: ['Zeedra'], expiresAt: '2026-12-31T18:30:00Z', oncePerClient: true },
-};
+const MAX_DAYS_AHEAD = 35;
+const INVALID = 'Invalid coupon code.';
 
-// amountInr is what is charged: price plus the plan's GST (instagram-plans.md).
-// A coupon amount is a fixed total with no separate GST line.
+// What is charged: the plan's price plus its GST (instagram-plans.md).
 const planTotal = (planRow) => planRow.price_inr + (planRow.gst_inr || 0);
 
-function resolveCouponAmount(planRow, couponCode) {
-  const code = (couponCode || '').trim().toUpperCase();
-  if (!code) return { amountInr: planTotal(planRow), gstInr: planRow.gst_inr || 0, couponApplied: null };
-  const coupon = COUPONS[code];
-  if (!coupon) return { amountInr: null, couponApplied: null };
-  return { amountInr: coupon.amountInr, gstInr: 0, couponApplied: code };
+// Total with GST after the offer: at least Rs 1 (Razorpay's minimum) and never
+// more than the normal price. The GST share goes down in proportion.
+function discountedPrice(planRow, offer) {
+  const total = planTotal(planRow);
+  const wanted = {
+    fixed_price: () => offer.offer_value,
+    amount_off: () => total - offer.offer_value,
+    percent_off: () => Math.round((total * (100 - offer.offer_value)) / 100),
+  }[offer.offer_type]();
+  const amountInr = Math.min(total, Math.max(1, wanted));
+  return { amountInr, gstInr: Math.round(((planRow.gst_inr || 0) * amountInr) / total) };
 }
 
-// Why this client may not use a known coupon right now, or null.
-async function couponRefusal(db, clientId, code, planId, now = new Date()) {
-  const coupon = COUPONS[code];
-  if (coupon.plans && !coupon.plans.includes(planId)) return `This coupon is only for the ${coupon.plans.join(' / ')} plan.`;
-  if (coupon.expiresAt && now >= new Date(coupon.expiresAt)) return 'This coupon has expired.';
-  if (coupon.oncePerClient && await invoicesRepo.hasPaidWithCoupon(db, clientId, code)) {
+// End of the time already paid for. Takes a pool connection of its own, so
+// read it before opening a transaction.
+const paidAheadUntil = (clientId) => renewalCheck.nextPeriodStart(clientId, '');
+
+// Why this account may not use this coupon for this plan now, or null.
+async function refusalFor(db, coupon, { clientId, planId, now = new Date(), paidAhead }) {
+  if (!coupon) return INVALID;
+  if (!coupon.enabled) return 'This coupon is switched off.';
+  if (now < coupon.starts_at) return 'This coupon has not started yet.';
+  if (coupon.ends_at && now >= coupon.ends_at) return 'This coupon has expired.';
+  if (!coupon.plans.includes(planId)) return `This coupon is only for the ${coupon.plans.join(' / ')} plan${coupon.plans.length > 1 ? 's' : ''}.`;
+  if (coupon.once_per_client && await invoicesRepo.hasPaidWithCoupon(db, clientId, coupon.code)) {
     return 'This coupon has already been used on your account.';
+  }
+  if (coupon.max_uses && await couponsRepo.countTaken(db, coupon.code, { clientId, planId }) >= coupon.max_uses) {
+    return 'This coupon has been used the most times it allows.';
+  }
+  if (paidAhead - now > MAX_DAYS_AHEAD * 24 * 60 * 60 * 1000) {
+    return `Your account is already paid for more than ${MAX_DAYS_AHEAD} days ahead. Use this coupon closer to your renewal date.`;
   }
   return null;
 }
 
-module.exports = { COUPONS, planTotal, resolveCouponAmount, couponRefusal };
+// The price shown when a client presses Apply: { refusal } or the answer the
+// three checkout pages use. Privileged pool: coupons are not readable as wasi_app.
+async function preview(clientId, planRow, code, now) {
+  const coupon = await couponsRepo.findByCode(pool, code);
+  const paidAhead = coupon && await paidAheadUntil(clientId);
+  const refusal = await refusalFor(pool, coupon, { clientId, planId: planRow.id, now, paidAhead });
+  if (refusal) return { refusal };
+  return {
+    couponApplied: coupon.code,
+    amountInr: discountedPrice(planRow, coupon).amountInr,
+    originalAmountInr: planTotal(planRow),
+    ...(coupon.extra_instagram_days ? { extraInstagramDays: coupon.extra_instagram_days } : {}),
+  };
+}
+
+module.exports = { MAX_DAYS_AHEAD, planTotal, discountedPrice, paidAheadUntil, refusalFor, preview };

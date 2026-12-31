@@ -8,7 +8,7 @@ const { startEmbeddedPostgres } = require('./support/embeddedPostgres');
 
 const STAMP = Date.now();
 const realFetch = global.fetch;
-let pgServer; let server; let pool; let base; let billing;
+let pgServer; let server; let pool; let base; let coupons; let endsAt;
 const who = {};
 
 const post = (c, path, body) => realFetch(`${base}${path}`, {
@@ -37,10 +37,13 @@ before(async () => {
     : realFetch(url, opts));
   const { createApp } = require('../src/app');
   pool = require('../src/db/pool').pool;
-  billing = require('../src/routes/billing');
+  coupons = require('../src/services/coupons');
   server = createApp().listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;
+  // The real end date is checked in AC4; the other tests must also pass after it.
+  ({ rows: [{ ends_at: endsAt }] } = await pool.query("select ends_at from coupons where code = 'SIRAH1YEAR'"));
+  await pool.query("update coupons set ends_at = now() + interval '1 day' where code = 'SIRAH1YEAR'");
   who.a = await register('a');
   who.b = await register('b');
 });
@@ -91,8 +94,10 @@ test('AC3: an unpaid checkout does not use it up; once paid, the same account is
 });
 
 test('AC4: it works until the end of 31 Dec 2026 India time and is refused from 1 Jan 2027 00:00 IST', async () => {
-  const at = (iso) => billing.couponRefusal(pool, who.b.id, 'SIRAH1YEAR', 'Zeedra', new Date(iso));
-  assert.equal(await at('2026-12-31T23:59:59+05:30'), null);
+  await pool.query("update coupons set ends_at = $1 where code = 'SIRAH1YEAR'", [endsAt]);
+  const { rows: [plan] } = await pool.query("select * from plans where id = 'Zeedra'");
+  const at = async (iso) => (await coupons.preview(who.b.id, plan, 'SIRAH1YEAR', new Date(iso))).refusal;
+  assert.equal(await at('2026-12-31T23:59:59+05:30'), undefined);
   assert.equal(await at('2027-01-01T00:00:00+05:30'), 'This coupon has expired.');
 });
 
@@ -100,7 +105,8 @@ test('AC5: WASIMR10 keeps working with no limits, unknown codes are refused', as
   await pool.query("update invoices set status = 'paid', coupon_code = 'WASIMR10' where client_id = $1", [who.b.id]);
   let res = await post(who.a, '/api/billing/coupon', { plan: 'Growth', couponCode: 'WASIMR10' });
   assert.equal(res.status, 200);
-  assert.equal(await billing.couponRefusal(pool, who.a.id, 'WASIMR10', 'Growth', new Date('2030-01-01')), null);
+  const { rows: [growth] } = await pool.query("select * from plans where id = 'Growth'");
+  assert.equal((await coupons.preview(who.a.id, growth, 'WASIMR10', new Date('2030-01-01'))).amountInr, 1);
   res = await post(who.a, '/api/billing/coupon', { plan: 'Growth', couponCode: 'NOPE' });
   assert.equal(res.status, 400);
   assert.equal((await res.json()).error, 'Invalid coupon code.');

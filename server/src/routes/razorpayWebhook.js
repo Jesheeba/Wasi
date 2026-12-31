@@ -67,15 +67,18 @@ router.post('/', asyncHandler(async (req, res) => {
       await auditLogRepo.record({ actor_type: 'razorpay_webhook', actor_id: walletTx.client_id, action: 'wallet_recharge_completed', target: orderId });
     }
   } else if (event === 'payment.failed' && orderId) {
-    const subscription = await subscriptionsRepo.updateByProviderRef(pool, orderId, { status: 'payment_failed' });
-    await invoicesRepo.markStatusByOrderId(pool, orderId, 'failed', payment?.id);
+    const subscription = await subscriptionsRepo.markFailed(pool, orderId);
+    await invoicesRepo.markFailed(pool, orderId);
     if (subscription) {
       await auditLogRepo.record({ actor_type: 'razorpay_webhook', actor_id: subscription.client_id, action: event, target: orderId });
     }
-    await walletRepo.markStatusByOrderId(pool, orderId, 'failed');
+    // Same rule as above: a late or repeated failure never undoes a paid recharge.
+    await pool.query("update wallet_transactions set status = 'failed' where razorpay_order_id = $1 and status <> 'completed'", [orderId]);
   } else if (event === 'refund.processed' && refund?.payment_id) {
-    await invoicesRepo.markStatusByPaymentId(pool, refund.payment_id, 'refunded');
-    await auditLogRepo.record({ actor_type: 'razorpay_webhook', actor_id: null, action: event, target: refund.payment_id });
+    // amount_refunded is the payment's total so far, in paise, so a repeated
+    // event or several part refunds add up correctly. Service is not changed.
+    const invoice = await invoicesRepo.recordRefund(pool, refund.payment_id, payment?.amount_refunded || refund.amount);
+    await auditLogRepo.record({ actor_type: 'razorpay_webhook', actor_id: invoice?.client_id, action: event, target: refund.payment_id });
   } else if (event === 'payment_link.paid') {
     const linkId = req.body.payload?.payment_link?.entity?.id;
     if (linkId) {

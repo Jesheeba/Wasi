@@ -114,3 +114,13 @@ changing message wording (Meta approval).
 - Follow-ups form adds the switch "Send a WhatsApp warning when the wait starts" (online_warning, off).
 - Coupon extra: None / Instagram only. No Rs 0: a coupon that brings a plan under Rs 1 charges Rs 1.
 - Up to 4 steps. No 409 screens: last save wins, both in the audit log.
+
+## API clarifications (final)
+- The new list is GET /api/admin/billing/month (GET /billing/overview already exists and
+  keeps feeding Subscriptions, unchanged). Rows also carry paid_confirmed_on, trial_ends_at
+  and off_since (null when not known).
+- /audience left_out[].reason is finished text as in the screen design.
+- /coupons/:id/uses -> [{client_id,client_name,plan,paid_inr,paid_at,extra_ends_at|null,extra_open}].
+- /schedules rows also carry missed_on, last_run_on, last_run_summary. Skipped = moved_from set, moved_to null.
+- Coupon wire fields: starts_on, ends_on (YYYY-MM-DD IST, both included), otherwise the column
+  names. 400 {error, field} uses the same names. Offline payments: column names.
