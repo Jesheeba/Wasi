@@ -2252,6 +2252,8 @@ document.addEventListener('DOMContentLoaded', () => {
       state.teamMembers.map(m => `<option value="${m.id}" ${m.id === chat.assignedTeamMemberId ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.role)})</option>`).join('');
 
     document.getElementById('chat-unassign-btn').style.display = chat.assignedTeamMemberId ? '' : 'none';
+    document.getElementById('chat-needs-bar').hidden = !chat.aiHandoverReason || isResolved;
+    document.getElementById('chat-needs-text').textContent = `Needs a person: ${chat.aiHandoverReason || ''}`;
     renderChatAiState(chat);
     document.getElementById('chat-resolve-btn').style.display = isResolved ? 'none' : '';
     document.getElementById('chat-reopen-btn').style.display = isResolved ? '' : 'none';
@@ -2301,7 +2303,7 @@ document.addEventListener('DOMContentLoaded', () => {
     muteBtn.hidden = false;
     document.getElementById('chat-ai-mute-label').textContent = chat.aiMuted ? 'Resume AI in this chat' : 'Pause AI in this chat';
     const cooling = chat.aiCooldownUntil && new Date(chat.aiCooldownUntil) > new Date();
-    if (chat.aiHandoverReason) return setNote(`Needs a person: ${chat.aiHandoverReason}`, 'handover');
+    if (chat.aiHandoverReason) return; // said in the line under the header
     if (chat.aiMuted) return setNote('AI paused in this chat', 'muted');
     if (chat.aiPausedUntilPerson) return setNote('AI paused until your team replies', 'muted');
     if (cooling) return setNote(`AI paused until ${new Date(chat.aiCooldownUntil).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} after handing over`, 'muted');
@@ -2325,6 +2327,22 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       reportError(err);
     }
+  });
+
+  document.getElementById('chat-needs-done-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const chat = state.chats.find((c) => c.id === state.activeChatId);
+    if (!chat) return;
+    btn.disabled = true;
+    try {
+      await authFetch(`/api/chats/${encodeURIComponent(chat.id)}/needs-person-done`, { method: 'POST' });
+      chat.aiHandoverReason = null; // also right if another chat was opened meanwhile
+      await refreshActiveChatFromServer();
+      pollNeedsPerson(); // the count in the menu
+      showToast('Marked done', 'success');
+    } catch (err) {
+      reportError(err);
+    } finally { btn.disabled = false; }
   });
 
   async function refreshActiveChatFromServer() {

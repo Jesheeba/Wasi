@@ -1,3 +1,8 @@
+## needs-person-alert "Mark done", 2026-12-31
+- `needsPersonAlert`: 2 new tests (computer and phone in a real browser; another account gets 404; an "until my team replies" AI pause ends). 4 of 4 pass.
+- First version squeezed the button into the header and overlapped Resolve on a phone; moved to its own line.
+- Regression, all pass: aiAgentUI, chatUiPass, chatAssignment, oneSystem, accessibility, themeAndVisualRefresh.
+
 ## template-category-change notifications, 2026-12-31
 - New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.
 - Not verified: a real event from Meta. The whole suite was not run.
