@@ -14,7 +14,7 @@ Status: first real ones stored 2026-12-31 (two clients); the owner's own check P
 ## 112. WhatsApp switch per account (migration 175 first, then deploy)
 Status: PENDING.
 1. Admin > Clients > Zeedra Digital > Billing & Service: switch WhatsApp off. One click, no question. The tile says "Off".
-2. Log in as that client (or reload): Chat, Campaigns, Templates and the others sit under "WhatsApp" with an Add button, and open. Press New Campaign: the plans open with Growth + Instagram selected. Close without paying. Instagram works.
+2. Log in as that client (or reload): Chat, Campaigns, Templates and the others sit under "WhatsApp" with an Add button, and open. Press New Campaign: "Add WhatsApp" opens with one plan, Growth + Instagram. Close without paying. Instagram works.
 3. Clients list: the account shows "WhatsApp off".
 4. Demo account (number connected): switching off asks first. Then a message from the inbox or API is refused, and a message from 9092766740 is still stored.
 5. Switch it on again: sending works, and the message from step 4 is in the inbox.

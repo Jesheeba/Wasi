@@ -1,3 +1,6 @@
+## fix(whatsapp-admin-switch): adding a channel offers one plan (2026-12-31)
+- "Add WhatsApp" and "Add Instagram" show only the plan that adds it, with the price split, instead of all three plans.
+
 ## fix(send-from-whatsapp): Send from WhatsApp button removed (2026-12-31)
 - Owner: no use, it opened the wrong WhatsApp number. Button and `GET /api/chats/phone-send` gone. Messages sent from the phone still show in the chat.
 

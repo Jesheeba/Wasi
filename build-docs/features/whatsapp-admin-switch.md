@@ -36,8 +36,9 @@ turn on and off".
   "Add" button, in a lighter colour (no "Locked" words; screen readers hear "needs
   WhatsApp"). Settings sections and the Rules and Sequences tabs keep their place
   and are lighter too. They open and show what
-  they are; using any control there opens "Choose a Plan" with the plan that adds
-  WhatsApp selected (Growth + Instagram, or Growth). One capture listener on
+  they are; using any control there opens "Add WhatsApp" with only the plan that adds
+  it (Growth + Instagram when they have Instagram, else Growth) and the price split
+  (owner, 2026-12-31: never the plan they already have). "Add Instagram" is the same. One capture listener on
   `.wa-locked-area` in `app.js` does it, so a new control is covered by itself. A
   new WhatsApp page or Settings section must be added to `WHATSAPP_VIEWS` or
   `WHATSAPP_SETTINGS`.

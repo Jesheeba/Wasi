@@ -896,7 +896,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function offerWhatsapp() {
     const isTeam = state.actorType === 'team_member';
     if (!isTeam && !state.user.whatsappInPlan && !IS_ANDROID_APP) {
-      openPlanPicker(waPlan(), 'This is part of WhatsApp, which is not on for your account. Choose a plan with WhatsApp to use it.');
+      openAddChannel('WhatsApp', waPlan());
       return;
     }
     showConfirm({
@@ -10662,6 +10662,7 @@ document.addEventListener('DOMContentLoaded', () => {
     selectedPlanId = null;
     appliedCouponCode = null;
     currentPlansForModal = plans;
+    document.getElementById('choose-plan-title').textContent = 'Choose a Plan';
     document.getElementById('choose-plan-reason').textContent = '';
     const optionsEl = document.getElementById('choose-plan-options');
     const confirmBtn = document.getElementById('choose-plan-confirm-btn');
@@ -13415,13 +13416,19 @@ document.addEventListener('DOMContentLoaded', () => {
       el('ig-locked-price').hidden = false;
     }
   }
-  document.getElementById('ig-add-plan').addEventListener('click', () => openPlanPicker(IG_PLAN));
-  async function openPlanPicker(planId, reason = '') {
+  document.getElementById('ig-add-plan').addEventListener('click', () => openAddChannel('Instagram', IG_PLAN));
+  // Adding a channel: only the plan that adds it, never one that would drop
+  // the channel they already have (whatsapp-admin-switch.md).
+  async function openAddChannel(channel, planId) {
     try {
       const [subscription, plans] = await Promise.all([authFetch('/api/billing/subscription'), authFetch('/api/billing/plans')]);
-      openChoosePlanModal(plans, subscription?.plan);
-      document.querySelector(`#choose-plan-options .plan-option[data-plan-id="${CSS.escape(planId)}"]`)?.click();
-      document.getElementById('choose-plan-reason').textContent = reason;
+      openChoosePlanModal(plans.filter((p) => p.id === planId), subscription?.plan);
+      const price = (id) => `₹${planTotal(plans.find((p) => p.id === id)).toLocaleString('en-IN')}`;
+      document.getElementById('choose-plan-title').textContent = `Add ${channel}`;
+      document.getElementById('choose-plan-reason').textContent = planId === IG_PLAN
+        ? `You keep ${channel === 'WhatsApp' ? 'Instagram' : 'WhatsApp'} and get ${channel} too: WhatsApp ${price('Growth')} + Instagram ${price('Instagram')} a month. Days left on a plan you already paid for are kept.`
+        : `${channel} is not on for your account. This plan adds it.`;
+      document.querySelector('#choose-plan-options .plan-option')?.click();
     } catch (err) { reportError(err); }
   }
   document.getElementById('ig-ask-team').addEventListener('click', () => {
