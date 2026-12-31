@@ -486,7 +486,8 @@ async function insertEcho(db, clientId, chatId, { metaMessageId, body, sentAt, s
       `update chats
           set last_message_at = now(),
               unread_count = 0,
-              last_agent_reply_at = greatest(coalesce(last_agent_reply_at, $3::timestamptz), $3::timestamptz)
+              last_agent_reply_at = greatest(coalesce(last_agent_reply_at, $3::timestamptz), $3::timestamptz),
+              ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL}
         where client_id = $1 and id = $2`,
       [clientId, chatId, rows[0].sent_at]
     );

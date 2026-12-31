@@ -50,6 +50,7 @@ let calls;
 before(async () => {
   savedSecret = process.env.META_APP_SECRET;
   process.env.META_APP_SECRET = TEST_APP_SECRET;
+  process.env.PHONE_CHAT_CLIENT_IDS = '*';
   server = createApp().listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://localhost:${server.address().port}`;

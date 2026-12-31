@@ -1,3 +1,8 @@
+## feat(send-from-whatsapp): normal messages after 24 hours, from WhatsApp itself (2026-12-31)
+- After 24 hours the chat shows "Send from WhatsApp": opens the customer in WhatsApp Web (or the app) with the typed text. Only for numbers that are also on the WhatsApp Business app.
+- Messages sent from the client's phone appear in the chat and clear "needs a person".
+- Only for accounts in `PHONE_CHAT_CLIENT_IDS`. No migration.
+
 ## feat(instagram-what-happened): see what Wasi did with every comment and message (2026-12-30)
 - Inbox: one line under each comment and message, e.g. "Answered by "Brick prices"." or "Not answered: no automation listens for these words."
 - Automations > What happened: the newest ones, All / Not answered / Answered. A row opens the chat.

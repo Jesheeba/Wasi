@@ -1,5 +1,12 @@
 # Testing
 
+## send-from-whatsapp, 2026-12-31
+- New `sendFromWhatsapp.test.js` (4, real browser, signed webhooks): all 4 acceptance criteria, computer and phone.
+- `automationHumanTakeover`, `hiddenPhoneNumbers`, `inboxSharedContent`, `metaWebhookEchoRouting` now set `PHONE_CHAT_CLIENT_IDS`: the phone messages they test are off by default.
+- Regression, all pass: chatUiPass, inboxMediaAndUnsupportedUI, coexistenceEchoIngestion, needsPersonAlert, chatAssignment, oneSystem, themeAndVisualRefresh. Accessibility 10 of 11: Analytics in light mode once had low contrast on chart subtitles while the charts were refreshing; not part of this change.
+- Failing before this change too, not fixed: `chatsLastAgentReplyAt` test 9 (does not know `contactMerge.js`).
+- Not verified: a real phone message and real WhatsApp Web (manual test 115). The whole suite was not run.
+
 ## instagram-what-happened, 2026-12-30
 - New `igWhatHappened.test.js` (19, Meta faked, signed webhooks) and `igWhatHappenedUI.test.js` (4, real browser): all 6 acceptance criteria.
 - A separate agent reviewed it: eight findings, all lines that could be untrue, all fixed with tests: a live automation called "switched off"; a stopped run shown as answered; an unclear next message shown as "Went on"; the next run's messages counted in the earlier one; a lost file hidden by a later text; AI handovers counted as answers; STOP noted before the opt-out was saved; "Go to" credited to the wrong automation.

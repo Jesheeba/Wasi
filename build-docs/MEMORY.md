@@ -1,4 +1,8 @@
 # Project memory
+## 2026-12-31 - Normal messages after 24 hours (owner)
+- Only the WhatsApp Business app on the same number can send them. Wasi opens it; no QR-scan "unofficial" connection, ever.
+- `PHONE_CHAT_CLIENT_IDS`: Riyaz's Sirah Digital account first, then `*` when the owner says so. Meta's `smb_message_echoes` is app-wide, so the same list decides whose phone messages are stored.
+
 ## 2026-12-30 - WhatsApp switch per account (owner)
 - `clients.whatsapp_enabled` (default true, migration 175) decides WhatsApp access, not the plan. Paying changes it only when the plan changes it.
 - WhatsApp pages are not hidden: they sit under one "WhatsApp" heading with one "Add" button, lighter, and using one shows the plans (owner chose this over a "Locked" word on every page).
