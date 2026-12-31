@@ -6,6 +6,7 @@
 - Removed: two scenario steps that moved to a smaller plan in mid-month; fair-plan-changes refuses that. 5b now waits until the end of the month.
 - `adminBillingUI` 27 (every tab and dialog, axe, light and dark, 375px).
 - All 194 files without a browser: 3 tests fail, the same 3 on the live code (458c148): templateLanguageHardcodeFixes, tenantIsolation 3, teamInviteFallbackAndRemove. The suite needs `META_APP_ID` set and `db:seed:template-library` run, or many more tests fail.
+- All 120 browser files on the version that went live. Failing, also on the live code: chatsLastAgentReplyAt (1), errorDialogUI (1), settingsRedesign webhook (expects 4 events, there are 6), flowMediaUpload AC3 (expects no `retryTransient`).
 - Not tested: a real Razorpay payment, a real WhatsApp reminder.
 
 ## admin-billing merged with fair-plan-changes, 2026-12-31
