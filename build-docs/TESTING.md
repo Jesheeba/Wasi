@@ -1,3 +1,5 @@
+# Testing
+
 ## fair-plan-changes, 2026-12-31
 - New `fairPlanChanges.test.js` (13, Razorpay faked): AC1-AC11.
 - Found and fixed: after an upgrade the old plan could win a tie by microseconds; a paid row without a payment reference was not counted, so its days were lost; the "WhatsApp number connected" answer was hidden by the newer "plan running" one.
@@ -5,10 +7,19 @@
 - Regression: instagramPlans, instagramPlansUI, whatsappAdminSwitch, instagramAdminSwitch, renewalCheck, renewalCheckUI, partnerTrial, partnerActionLinks, partnerPlan, couponSirah1year, unpaidSignupBlock, clientSuspensionPaywall, oneSystem, comingSoonPages.
 - Not verified: a real Razorpay payment, and how the Razorpay window looks. The whole suite was not run.
 
+## template-category-change notifications, 2026-12-31
+- New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.
+- Not verified: a real event from Meta. The whole suite was not run.
+
 ## fix(send-from-whatsapp): button removed (2026-12-31)
 - `phoneReplies.test.js` (replaces `sendFromWhatsapp.test.js`) 2/2, automationHumanTakeover 8/8, coexistenceEchoIngestion 9/9, chatUiPass 15/15.
 
-# Testing
+## login-one-page, 2026-12-31
+- `calmTheme` L1 to L6 rewritten for the approved login: 7 screen sizes, light and dark, owner, team, forgot, admin, reset, invite. 16 of 16 pass.
+- Fixed: the panel artwork was not marked as decoration. Test corrected: L1 measured the form while it was still sliding in; `themeAndVisualRefresh` now expects the admin login's own theme button.
+- Regression, all pass (22 files): accessibility, oneSystem, themeAndVisualRefresh, designSystemPhase1, marketingBrand, seoAeo, innerPages, adminUiRedesign, homeDashboard, homeScenes, chatUiPass, sessionSwitchUI, partnerPlanUI, teamInviteFallbackAndRemove and others.
+- Failing before this change too, not fixed: `errorDialogUI` test 2.
+- Not verified: a real phone, Safari, Firefox, a real screen reader, real Google login. The whole suite was not run.
 
 ## instagram-comments-workspace, 2026-12-31
 - New: `igEngage` (26, Meta faked), `igSuggest` (16, model faked), `igCommentsUI` (18, real browser, axe, 320 to 1440 px, light and dark), `igCommentsShellUI` (11): all 8 acceptance criteria.
@@ -23,6 +34,12 @@
 - Regression, all pass: chatUiPass, inboxMediaAndUnsupportedUI, coexistenceEchoIngestion, needsPersonAlert, chatAssignment, oneSystem, themeAndVisualRefresh. Accessibility 10 of 11: Analytics in light mode once had low contrast on chart subtitles while the charts were refreshing; not part of this change.
 - Failing before this change too, not fixed: `chatsLastAgentReplyAt` test 9 (does not know `contactMerge.js`).
 - Not verified: a real phone message and real WhatsApp Web (manual test 115). The whole suite was not run.
+
+## login-home-dark-green (2026-12-30)
+- Version 2: calmTheme 13/13 (scene, pause, no-WebGL, next in line); the counts below were run again.
+- calmTheme 11/11 (version 1), doodleBackground 3/3, homeDashboard 10/10, designSystemPhase1 19/19, themeAndVisualRefresh 13/13, oneSystem 8/8, accessibility 11/11, chatUiPass 15/15, googleButtonFits 2/2; 33 more page test files run.
+- Fixed: `--night-card` had split the dark button block that designSystemPhase1 reads.
+- Fail with and without this change: campaignVariableCheck 7, gifTemplatesUI 2, crossTabTenantIsolation 2, errorDialogUI 1, flowMediaUpload AC3.
 
 ## instagram-what-happened, 2026-12-30
 - New `igWhatHappened.test.js` (19, Meta faked, signed webhooks) and `igWhatHappenedUI.test.js` (4, real browser): all 6 acceptance criteria.
@@ -993,6 +1010,7 @@ The first run caught the booking date being shown a day early.
 Regression, all green: whatsappFlows 17, flowLiveBooking 9,
 chatsLastAgentReplyAt 17, metaWebhookDispatch 3, webhookForwarding 8,
 productMessages 6, whatsappQuickWins 11.
+
 ## hub-api-template-media, messaging-limit-visibility, template-preview-crop (2026-11-24)
 `apiV1TemplateMediaAndMessagingLimit.test.js` (local embedded Postgres, Meta
 faked), 13/13 first run: AC1 multipart image -> handle in Meta payload,
@@ -1063,6 +1081,7 @@ mid-run. A clean re-run passed 15/15.
 Regression, all green: whatsappFlows 17, woocommerce 13, woocommerceUI 3,
 chatUiPass 15, chatsLastAgentReplyAt 17, metaWebhookDispatch 3,
 webhookForwarding 8, whatsappQuickWins 11, apiV1 14.
+
 ## ai-agent: UI (unit 2)
 `server/test/aiAgentUI.test.js` (Playwright, own port 4107 opened as
 `http://[::1]` so app.js calls its own origin, every request to :4000 aborted -

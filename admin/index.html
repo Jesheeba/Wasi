@@ -77,42 +77,48 @@
 <body>
 
   <!-- ===================== LOGIN VIEW ===================== -->
-  <div id="login-view" class="auth-container">
-    <div class="auth-banner">
-      <div class="auth-banner-content">
-        <div class="admin-logo-mark">
-          <i data-lucide="shield-check"></i>
-        </div>
-        <h1 class="login-heading">Wasi Admin Panel</h1>
-        <p class="login-blurb">
-          Internal operations console for managing clients, onboarding, WhatsApp Business
-          Account health, and platform audit history.
-        </p>
-      </div>
+  <!-- The one login card (build-docs/features/login-one-page.md), with its own address and no tabs. -->
+  <div id="login-view" class="login">
+    <div class="login-card">
+    <div class="login-panel">
+      <div class="login-art" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <a class="login-brand" href="/" aria-label="Wasi home"><svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><span>Wasi</span></a>
+      <p class="login-line">WhatsApp and Instagram, <em>answered in one place.</em></p>
     </div>
-    <div class="auth-card-container">
-      <div class="auth-card">
-        <h2 class="auth-title">Admin Sign In</h2>
-        <div id="login-error" class="inline-error" role="alert" style="display:none;"></div>
-        <form id="login-form">
-          <div class="form-group">
-            <label class="form-label" for="login-email">Email</label>
-            <input type="email" id="login-email" class="form-input" placeholder="admin@wasi.local" autocomplete="username" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="login-password">Password</label>
-            <div class="input-password-wrapper">
-              <input type="password" id="login-password" class="form-input" placeholder="••••••••" autocomplete="current-password" required />
-              <button type="button" class="password-toggle-btn" id="toggle-password-btn" aria-label="Show or hide password"><i data-lucide="eye"></i></button>
-            </div>
-          </div>
-          <button type="submit" class="btn-primary" id="login-submit-btn">
-            <span id="login-submit-label">Sign In</span>
+      <div class="login-side">
+        <div class="login-tools">
+          <button type="button" class="theme-icon-btn" data-theme-toggle aria-label="Theme: Light. Switch theme" title="Theme: Light">
+            <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="ti ti-system" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           </button>
-        </form>
+        </div>
+        <section class="login-view is-short">
+          <h1>Wasi admin</h1>
+          <p class="login-sub">Only for the Wasi team.</p>
+          <div id="login-error" class="inline-error" role="alert" style="display:none;"></div>
+          <form id="login-form">
+            <div class="form-group">
+              <label class="form-label" for="login-email">Email</label>
+              <div class="login-field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>
+                <input type="email" id="login-email" class="form-input" autocomplete="username" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="login-password">Password</label>
+              <div class="login-field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+                <input type="password" id="login-password" class="form-input has-toggle" autocomplete="current-password" required />
+                <button type="button" id="toggle-password-btn" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password"><i data-lucide="eye" aria-hidden="true"></i></button>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" id="login-submit-btn"><span id="login-submit-label">Log in</span></button>
+          </form>
+        </section>
       </div>
     </div>
+    <nav class="login-foot" aria-label="Legal and help"><a href="/marketing/privacy.html">Privacy</a><a href="/marketing/terms.html">Terms</a><a href="mailto:support@sirahdigital.in">Help</a></nav>
   </div>
+
 
   <!-- ===================== APP SHELL ===================== -->
   <div id="app-shell" style="display:none;">
@@ -609,6 +615,7 @@
                 <option value="pending">Pending</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
+                <option value="category-changed">Category changed by Meta</option>
               </select>
               <div class="toolbar-count" id="templates-review-count" aria-live="polite"></div>
             </div>

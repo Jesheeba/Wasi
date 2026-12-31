@@ -72,24 +72,6 @@ body {
   width: 100%;
 }
 
-.auth-banner {
-  width: 50%;
-  background-color: rgba(67, 183, 81, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-}
-
-.auth-banner-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rem;
-  max-width: 450px;
-  text-align: center;
-}
-
 .auth-card-container {
   flex: 1;
   display: flex;
@@ -118,68 +100,6 @@ body {
   text-align: center;
   margin-bottom: 1.5rem;
 }
-
-/* ---- Login (build-docs/features/calm-theme.md): one line drawing. login-meadow.js
-   draws the plants and the water line in .meadow. ---- */
-.login { --leaf-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 6 24 20'%3E%3Cpath transform='translate(1 23) rotate(69) scale(.9) translate(-12.5 -26)' d='M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z'/%3E%3C/svg%3E"); position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: center; min-height: 100vh; min-height: 100svh; overflow-x: clip; isolation: isolate; background: var(--bg-app); }
-.login-tools { position: absolute; top: 20px; right: 24px; z-index: 2; display: flex; gap: 8px; }
-.login-tools [hidden] { display: none; }
-.login-main { align-self: end; position: relative; z-index: 1; width: 100%; max-width: 420px; padding-top: 72px; display: flex; flex-direction: column; align-items: center; }
-.login-frame { position: relative; width: 100%; padding: 24px 44px 26px; border: 1.25px solid var(--border-strong); border-radius: var(--r-xl); background: var(--bg-card); box-shadow: var(--shadow-card); }
-.login-mark { position: absolute; left: 50%; bottom: calc(100% - 4px); width: 60px; height: 42px; margin-left: -30px; overflow: visible; }
-.login-mark path { transform-box: fill-box; }
-.login-mark path:first-child { fill: var(--leaf-a); transform-origin: 80% 100%; }
-.login-mark path:last-child { fill: var(--leaf-b); transform-origin: 20% 100%; }
-.login-frame > .wordmark { display: block; text-align: center; line-height: 1.3; }
-.login-title { margin: 6px 0 0; font: 400 2.25rem/1.15 var(--font-display); letter-spacing: -0.01em; text-align: center; color: var(--text); }
-.login-sub { margin: 6px 0 20px; text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
-.login .form-group { position: relative; margin-bottom: 14px; gap: 5px; }
-.login .form-input, .login .btn-primary { height: var(--h-lg); }
-.login .input-password-wrapper .form-input { padding-right: 48px; }
-.login .password-toggle-btn { right: 0; width: var(--h-lg); height: var(--h-lg); display: grid; place-items: center; }
-.login .password-toggle-btn svg { width: 18px; height: 18px; }
-/* A leaf grows on the field being filled in. */
-.login .form-group::after { content: ''; position: absolute; right: 26px; bottom: calc(var(--h-lg) - 1px); width: 18px; height: 15px; background: var(--leaf-b); -webkit-mask: var(--leaf-shape) center / contain no-repeat; mask: var(--leaf-shape) center / contain no-repeat; transform: scale(0); transform-origin: 0 100%; transition: transform 0.28s var(--ease); pointer-events: none; }
-.login .form-group:has(.form-input:focus)::after { transform: scale(1); }
-.login-link { color: var(--brand-dark); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.login-link:hover { text-decoration-color: currentColor; }
-.login-forgot, .login-links { font-size: var(--fs-label); color: var(--text-muted); }
-.login-forgot { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
-.login-links { margin-top: 12px; text-align: center; }
-.login-forgot a, .login-links a, .login-ground a { display: inline-flex; align-items: center; min-height: 28px; }
-.login-stem { width: 1.25px; height: clamp(24px, 26vh - 155px, 180px); background: var(--border-strong); }
-.login-ground { position: relative; background: var(--bg-app); width: 100%; padding: 14px 24px 18px; display: flex; justify-content: center; gap: 4px 20px; font-size: var(--fs-caption); color: var(--text-muted); }
-.login-ground a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.meadow { position: absolute; left: 50%; bottom: 100%; width: 1440px; height: 560px; margin-left: -720px; pointer-events: none; overflow: visible; }
-.meadow path { fill: none; stroke: color-mix(in srgb, var(--border-strong) 70%, var(--text-muted)); stroke-width: 1.25; stroke-linecap: round; }
-.meadow .l { fill: var(--bg-app); stroke-width: calc(1.25px / var(--s)); }
-.meadow .l.a { fill: var(--leaf-a); stroke: none; opacity: 0.34; }
-.login::before { opacity: 0.65; }
-.meadow .l.b { fill: var(--leaf-b); stroke: none; opacity: 0.5; }
-[data-login-motion="on"] .icon-play, [data-login-motion="off"] .icon-pause { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  [data-login-motion="on"] .login-mark path:first-child { animation: login-leaf-l 14s ease-in-out infinite alternate; }
-  [data-login-motion="on"] .login-mark path:last-child { animation: login-leaf-r 14s ease-in-out infinite alternate; }
-}
-@keyframes login-leaf-l { from { transform: rotate(-7deg); } to { transform: rotate(5deg); } }
-@keyframes login-leaf-r { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
-@media (prefers-reduced-motion: reduce) { .login .form-group::after { transition: none; } }
-@media (min-width: 1700px) { .meadow { width: 1800px; height: 700px; margin-left: -900px; } }
-@media (max-width: 640px) {
-  .login-tools { top: 8px; right: 8px; }
-  .login-main { width: calc(100% - 32px); }
-  .login-frame { padding: 20px 22px 14px; }
-  /* 44px touch targets, and 16px text so iPhones do not zoom in on a field. */
-  .login { --h-lg: 44px; }
-  .login .form-input { font-size: 1rem; }
-  .login-forgot a, .login-links a, .login-ground a { min-height: 44px; }
-}
-@media (max-width: 640px), (max-height: 760px) {
-  .login-main { padding-top: 52px; }
-  .login-stem { height: 24px; }
-  .login-ground { padding: 6px 16px; }
-}
-@media (max-width: 359px) { .login-frame { padding-inline: 14px; } }
 
 .form-group {
   display: flex;
@@ -1296,19 +1216,19 @@ html.booting #app-shell { visibility: hidden; }
   gap: 12px;
 }
 
-/* Doodle wall (build-docs/features/doodle-background.md): behind the login page and
-   the chat, nowhere else. One tile used as a mask, so --doodle colours it in both
+/* Doodle wall (build-docs/features/doodle-background.md): behind the chat, and around the
+   login card (design-system.css); nowhere else. One tile used as a mask, so --doodle colours it in both
    themes; it sits behind the scrolling messages and never moves. The inbox wears
    Wasi colours; WhatsApp-faithful --wa-* colours are for previews only. */
 .chat-conversation, .chat-empty-placeholder { position: relative; isolation: isolate; }
-.login::before, .chat-conversation::before, .chat-empty-placeholder::before {
+.chat-conversation::before, .chat-empty-placeholder::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--doodle);
   -webkit-mask: url(/img/doodle-tile.svg?v=1) center top / 570px; mask: url(/img/doodle-tile.svg?v=1) center top / 570px;
 }
 /* Clear paper behind the words of the empty screen. */
 .chat-empty-placeholder::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 380px 260px at center, var(--chat-wallpaper) 62%, transparent); }
-@media (max-width: 640px) { .login::before, .chat-conversation::before { -webkit-mask-size: 460px; mask-size: 460px; } }
-@media print { .login::before, .chat-conversation::before { display: none; } }
+@media (max-width: 640px) { .chat-conversation::before { -webkit-mask-size: 460px; mask-size: 460px; } }
+@media print { .chat-conversation::before { display: none; } }
 
 .msg-bubble {
   position: relative;
@@ -1955,16 +1875,6 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
      stacks the form card and the fixed-width preview card into one column. */
   .profile-workspace-grid {
     grid-template-columns: 1fr;
-  }
-
-  /* Login screen - the decorative left banner contains an inline SVG with
-     a hard 280px width that overflows a 375px viewport on its own, well
-     before .auth-banner's own 50% width is the limiting factor. Hiding
-     the banner (shared class - admin/index.html's login view gets the
-     same treatment for free) leaves the actual login form as the sole,
-     full-width focus, which is the only actionable content anyway. */
-  .auth-banner {
-    display: none;
   }
 
   .auth-card-container {

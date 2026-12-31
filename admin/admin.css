@@ -39,10 +39,6 @@ body {
 }
 .admin-view.active { display: block; }
 
-/* ----------------------------------------------------------- login */
-.login-heading { font-size: 1.75rem; font-weight: 700; color: var(--color-heading); }
-.login-blurb { color: var(--text-muted); font-size: 0.95rem; }
-
 .admin-logo-mark {
   width: 64px;
   height: 64px;

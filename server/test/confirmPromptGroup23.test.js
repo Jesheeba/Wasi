@@ -121,24 +121,18 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 375, height: 812 
     await page.close();
   });
 
-  test(`${label}: forgot-password prompt() site - input autofocuses on open, Enter submits`, async () => {
+  test(`${label}: forgot password is on the login card - its field gets the focus, Enter submits`, async () => {
     const page = await browser.newPage({ viewport });
     await page.goto(`${baseUrl}/app`);
-    await page.waitForTimeout(500);
-
+    await page.fill('#login-email', 'someone@example.com');
     await page.click('#forgot-password-link');
-    await page.waitForSelector('#modal-confirm.open', { timeout: 3000 });
-    const input = page.locator('#modal-confirm-prompt-input');
-    await input.waitFor({ state: 'attached', timeout: 3000 });
-    assert.ok(await input.evaluate((el) => el === document.activeElement), 'the prompt input must autofocus on open');
-
-    await input.fill('someone@example.com');
+    const input = page.locator('#forgot-email');
+    assert.ok(await input.evaluate((el) => el === document.activeElement));
+    assert.equal(await input.inputValue(), 'someone@example.com', 'the typed email is kept');
     await input.press('Enter');
-    // A real submit was driven by Enter (not just typing) - the modal
-    // closes and the real backend response reaches the user as a toast.
-    await page.waitForFunction(() => !document.getElementById('modal-confirm').classList.contains('open'), { timeout: 3000 });
-    await assert.doesNotReject(() => page.locator('.toast').first().waitFor({ state: 'attached', timeout: 3000 }));
-
+    await page.waitForFunction(() => /reset link/.test(document.querySelector('#forgot-card .login-sub').textContent) && !document.querySelector('#forgot-card .is-bad'), { timeout: 3000 });
+    await page.click('#forgot-card .login-link');
+    assert.ok(await page.isVisible('#login-email'));
     await page.close();
   });
 

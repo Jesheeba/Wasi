@@ -11,7 +11,7 @@ Status: first real ones stored 2026-12-31 (two clients); the owner's own check P
 2. Open a chat older than 24 hours: no "Send from WhatsApp" button.
 3. Set an away message in that app, then write from the test number: does it appear as "Sent from phone"? If yes, tell Claude (it would quiet the AI).
 
-## 117. Adding a channel charges only that channel (migration 178, then deploy)
+## 118. Adding a channel charges only that channel (migration 178, then deploy)
 Status: PENDING.
 1. Zeedra Digital (Instagram on, no payment in Wasi): press Add beside WhatsApp. One plan, Growth, "Pay ₹2,999", and "Instagram stays on and is not charged here". Close without paying.
 2. Sirah Digital main account: open Instagram, Add Instagram. "Pay ₹944", "WhatsApp stays on and is not charged here". Close.
@@ -74,7 +74,7 @@ Use your own number and email only.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
 
-## 116. Instagram Comments page (migration 177 first, then deploy)
+## 116. Instagram Comments page (live since 2026-12-31)
 Status: PENDING. Use our own Instagram account and a second phone.
 1. From the second phone, comment on a post. Instagram > Comments > To answer: it is there. Press Reply, write, Send: it appears on Instagram once, and the next comment opens.
 2. From the second phone, mention our account in the caption of a post, and in a comment on another post. Both are under Mentions. Answer both: each answer appears under the right post.
@@ -584,6 +584,7 @@ Deploy first (migration 109).
    ask them to) so the notes appear.
 4. If Meta later recategorises one, the card first says "Meta will change
    the category to Marketing on <date>", then the changed note.
+5. 2026-12-31: step 1 done. Admin > Dashboard: "Template Category Changes (7 days)" opens the list. A client changed in the last 7 days has a line under Home > Needs you now.
 
 Status: PENDING
 
@@ -1300,3 +1301,12 @@ Status: PENDING.
 1. Login page and Chat on your phone and computer, light and dark: the doodles show behind, all words are easy to read.
 2. Scroll a long chat on your phone: it stays smooth and the doodles do not move.
 3. Home and the other pages have no doodles.
+
+## 117. One login page (after deploy, no migration)
+Status: PENDING. Replaces step 1 of 110 (the plants are gone).
+1. Open wasi.sirahagents.com/app logged out, on your phone and computer: the card shows, doodles around it.
+2. Press Team login, then Owner login. Log in as owner, with Google, and as a team member.
+3. Type a wrong password: red text on the card, no pop-up.
+4. Press Forgot password, send the link, open it from the email and set a new password.
+5. Log in to Wasi admin.
+6. Invite a team member and open the invite link.

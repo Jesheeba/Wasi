@@ -591,7 +591,7 @@ async function handleLoginSubmit(e) {
 
   setInlineError('login-error', null);
   submitBtn.disabled = true;
-  submitLabel.textContent = 'Signing in…';
+  submitLabel.textContent = 'Logging in…';
 
   try {
     const res = await fetch(`${API_BASE}/api/admin/auth/login`, {
@@ -612,7 +612,7 @@ async function handleLoginSubmit(e) {
     setInlineError('login-error', err.message || 'Login failed. Check your credentials.');
   } finally {
     submitBtn.disabled = false;
-    submitLabel.textContent = 'Sign In';
+    submitLabel.textContent = 'Log in';
   }
 }
 
@@ -629,7 +629,7 @@ function handleLogout() {
 
 function showLoginView() {
   stopPaymentRemindersPolling();
-  document.getElementById('login-view').style.display = 'flex';
+  document.getElementById('login-view').style.display = '';
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-password').value = '';
   setInlineError('login-error', null);
@@ -859,6 +859,7 @@ function renderDashboard(overview) {
     { icon: 'users', label: 'Total Clients', val: totalClients, onNavigate: () => { state.clientsStatusFilter = null; switchView('clients'); } },
     { icon: 'check-circle', label: 'Active Clients', val: activeCount, onNavigate: () => { state.clientsStatusFilter = 'active'; switchView('clients'); } },
     { icon: 'alert-triangle', label: 'Failed Onboardings (WABA)', val: failedOnboardings, tone: failedOnboardings > 0 ? 'warning' : undefined, onNavigate: () => switchView('onboarding') },
+    { icon: 'tag', label: 'Template Category Changes (7 days)', val: overview.templateCategoryChanges || 0, tone: overview.templateCategoryChanges > 0 ? 'warning' : undefined, onNavigate: () => { document.getElementById('templates-review-status-filter').value = 'category-changed'; switchView('templates-review'); } },
     { icon: 'send', label: 'Messages Sent Today', val: sent, onNavigate: () => switchView('volume') },
     { icon: 'inbox', label: 'Messages Received Today', val: received, onNavigate: () => switchView('volume') },
   ];
@@ -3130,7 +3131,7 @@ async function loadTemplatesReview() {
 
   const status = document.getElementById('templates-review-status-filter').value;
   try {
-    const rows = await apiFetch(`/api/admin/templates${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+    const rows = await apiFetch(`/api/admin/templates${status === 'category-changed' ? '?categoryChanged=true' : status ? `?status=${encodeURIComponent(status)}` : ''}`);
     state.templatesReviewRows = rows;
     resetPage('templates');
     renderTemplatesReview();
@@ -3149,6 +3150,14 @@ function templatesReviewFiltered() {
     (t.body || '').toLowerCase().includes(q));
 }
 
+// "Marketing", then what Meta changed or will change, and when.
+function templateCategoryHtml(t) {
+  const notes = [];
+  if (t.previous_category && t.previous_category !== t.category) notes.push(`Was ${t.previous_category}${t.category_changed_at ? ` until ${formatDate(t.category_changed_at)}` : ''}`);
+  if (t.upcoming_category && t.upcoming_category !== t.category) notes.push(`Meta ${t.upcoming_category_at && new Date(t.upcoming_category_at) < new Date() ? 'planned to' : 'will'} change it to ${t.upcoming_category}${t.upcoming_category_at ? ` on ${formatDate(t.upcoming_category_at)}` : ''}`);
+  return `${esc(t.category || '-')}${notes.map((n) => `<div class="cell-secondary">${esc(n)}</div>`).join('')}`;
+}
+
 function renderTemplatesReview() {
   const tbody = document.getElementById('templates-review-table-body');
   const all = templatesReviewFiltered();
@@ -3164,7 +3173,7 @@ function renderTemplatesReview() {
     <tr data-template-id="${esc(t.id)}">
       <td data-label="Client">${esc(t.client_name)}</td>
       <td data-label="Name" class="cell-mono cell-break">${esc(t.name)}</td>
-      <td data-label="Category">${esc(t.category || '-')}</td>
+      <td data-label="Category">${templateCategoryHtml(t)}</td>
       <td data-label="Body"><div class="cell-clamp" title="${esc(t.body || '')}">${esc(t.body || '')}</div></td>
       <td data-label="Status">${statusBadge(t.status)}</td>
       <td data-label="Actions">
@@ -3187,7 +3196,7 @@ function openTemplateReviewModal(t) {
   document.getElementById('template-review-body').innerHTML = `
     <dl class="meta-grid">
       <div><dt>Client</dt><dd>${esc(t.client_name)}</dd></div>
-      <div><dt>Category</dt><dd>${esc(t.category || '-')}</dd></div>
+      <div><dt>Category</dt><dd>${templateCategoryHtml(t)}</dd></div>
       <div><dt>Status</dt><dd>${statusBadge(t.status)}</dd></div>
     </dl>
     <div class="form-label">Body</div>
@@ -3763,7 +3772,11 @@ function initEventListeners() {
 
   on('toggle-password-btn', 'click', () => {
     const input = document.getElementById('login-password');
-    input.type = input.type === 'password' ? 'text' : 'password';
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    const eye = document.getElementById('toggle-password-btn');
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
 
   on('logout-btn', 'click', handleLogout);

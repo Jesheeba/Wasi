@@ -651,16 +651,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
     return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   }
-  document.getElementById('login-greeting').textContent = greetingNow();
-  const togglePwdBtn = document.getElementById('toggle-pwd-btn');
-  const loginPwdInput = document.getElementById('login-password');
-
-  togglePwdBtn?.addEventListener('click', () => {
-    const type = loginPwdInput.getAttribute('type') === 'password' ? 'text' : 'password';
-    loginPwdInput.setAttribute('type', type);
-    togglePwdBtn.setAttribute('aria-pressed', String(type === 'text'));
-    togglePwdBtn.setAttribute('aria-label', type === 'text' ? 'Hide password' : 'Show password');
+  // One page for every login: owner, team and forgot password share the card.
+  const LOGIN_CARDS = { owner: 'owner-login-card', team: 'team-login-card', forgot: 'forgot-card' };
+  function showLogin(kind, focus) {
+    authView.dataset.form = kind;
+    Object.entries(LOGIN_CARDS).forEach(([k, id]) => { document.getElementById(id).hidden = k !== kind; });
+    sayLogin(kind);
+    ['owner', 'team'].forEach((k) => {
+      const tab = document.getElementById(`tab-${k}`);
+      const on = (kind === 'team') === (k === 'team');
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+    if (focus) document.querySelector(`#${LOGIN_CARDS[kind]} input`).focus();
+  }
+  // The line under the heading: an error, a result, or (no text) what it said at first.
+  function sayLogin(kind, text, bad) {
+    const card = document.getElementById(LOGIN_CARDS[kind]);
+    const line = card.querySelector('.login-sub');
+    line.dataset.first ||= line.textContent;
+    line.textContent = text || line.dataset.first;
+    line.classList.toggle('is-bad', !!bad);
+    card.querySelectorAll('input').forEach((i) => (bad ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
+  }
+  authView.addEventListener('click', (e) => {
+    const to = e.target.closest('[data-login]');
+    if (to) { e.preventDefault(); showLogin(to.dataset.login, !to.matches('.login-tab')); }
+    const eye = e.target.closest('.password-toggle-btn');
+    if (!eye) return;
+    const input = document.getElementById(eye.getAttribute('aria-controls'));
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
+  authView.querySelector('.login-tabs').addEventListener('keydown', (e) => {
+    if (!e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    const to = authView.dataset.form === 'team' ? 'owner' : 'team';
+    showLogin(to);
+    document.getElementById(`tab-${to}`).focus();
+  });
+  authView.addEventListener('input', () => { if (authView.querySelector('.login-view:not([hidden]) .is-bad')) sayLogin(authView.dataset.form); });
 
   // No WebSocket/SSE in v1 - short-interval polling while the chat view is
   // open is the simplest correct way to surface inbound WhatsApp messages
@@ -935,8 +967,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `${what} ended on ${day(renewal.paidUntil)}`
       : `${what} ends on ${day(renewal.paidUntil)}`;
     document.getElementById('renewal-banner-text').textContent = renewal.lapsed
-      ? `Pay by ${day(renewal.graceEndsAt)} to keep it running. After that, ${renewal.addOn ? 'it is switched off' : 'sending stops'} until you pay.`
-      : 'Pay now to keep it running without a break. Your new month starts when this one ends.';
+      ? `Pay by ${day(renewal.graceEndsAt)} to keep ${renewal.addOn ? 'it' : 'Wasi'} running. After that, ${renewal.addOn ? 'it is switched off' : 'sending stops'} until you pay.`
+      : `Pay now to keep ${renewal.addOn ? 'it' : 'Wasi'} running without a break. Your new month starts when this one ends.`;
     // Same plan picker as the suspended screen, with the current plan chosen.
     document.getElementById('renewal-banner-pay').onclick = async () => {
       try {
@@ -1044,7 +1076,7 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem('actor_type', 'owner');
       await enterApp(data.client, { type: 'owner', role: 'Owner', id: data.client.id });
     } catch (err) {
-      reportError(err);
+      sayLogin('owner', err.message, true);
     } finally {
       restoreSubmit();
     }
@@ -1096,10 +1128,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const drawGoogleButton = () => {
       const el = document.getElementById('google-login-button');
       el.innerHTML = '';
-      const room = el.parentElement.clientWidth || 300; // 0 while the team login is shown
+      const room = el.parentElement.clientWidth || 300; // 0 while another login is shown
       google.accounts.id.renderButton(el, {
         theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large', text: 'continue_with', shape: 'rectangular', width: Math.min(300, room),
+        size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(400, room),
       });
     };
     document.getElementById('google-login').hidden = false; // before drawing: its width is measured
@@ -1140,44 +1172,35 @@ document.addEventListener('DOMContentLoaded', () => {
       const me = await authFetch('/api/auth/team/me');
       await enterApp({ name: me.name, email: me.email, status: me.clientStatus, whatsapp: me.whatsapp }, { type: 'team_member', role: me.role, id: me.id });
     } catch (err) {
-      reportError(err);
+      sayLogin('team', err.message, true);
     } finally {
       restoreSubmit();
     }
   });
 
-  document.getElementById('show-team-login-link')?.addEventListener('click', (e) => {
+  document.getElementById('forgot-password-link').addEventListener('click', (e) => {
     e.preventDefault();
-    document.getElementById('owner-login-card').style.display = 'none';
-    document.getElementById('team-login-card').style.display = '';
+    document.getElementById('forgot-email').value = document.getElementById('login-email').value.trim();
+    showLogin('forgot', true);
   });
-  document.getElementById('show-owner-login-link')?.addEventListener('click', (e) => {
+  const forgotForm = document.getElementById('forgot-form');
+  forgotForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    document.getElementById('team-login-card').style.display = 'none';
-    document.getElementById('owner-login-card').style.display = '';
-  });
-
-  document.getElementById('forgot-password-link')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    showPrompt({
-      title: 'Reset your password',
-      label: 'Enter your account email - we’ll send a reset link:',
-      placeholder: 'you@example.com',
-      confirmLabel: 'Send reset link',
-      onConfirm: async (email) => {
-        try {
-          const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email })
-          });
-          const data = await res.json();
-          showToast(data.message || 'If that email is registered, a reset link has been sent.');
-        } catch (err) {
-          showToast('Could not reach the server. Please try again.');
-        }
-      },
-    });
+    const restoreSubmit = withSubmitLoading(forgotForm, 'Sending…');
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('forgot-email').value.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      sayLogin('forgot', data.message || 'If that email is registered, a reset link has been sent.');
+    } catch (err) {
+      sayLogin('forgot', err instanceof TypeError || !err.message ? 'Could not reach the server. Please try again.' : err.message, true);
+    } finally {
+      restoreSubmit();
+    }
   });
 
   document.getElementById('user-profile-item')?.addEventListener('click', () => {
@@ -6223,7 +6246,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta changed the category from ${esc(t.previous_category)} to ${esc(t.category)}${t.category_changed_at ? ' (' + esc(when(t.category_changed_at)) + ')' : ''}.${cost}</p>`;
     }
     if (t.upcoming_category) {
-      return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta will change the category to ${esc(t.upcoming_category)}${t.upcoming_category_at ? ' on ' + esc(when(t.upcoming_category_at)) : ''}.</p>`;
+      return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta ${t.upcoming_category_at && new Date(t.upcoming_category_at) < new Date() ? 'planned to' : 'will'} change the category to ${esc(t.upcoming_category)}${t.upcoming_category_at ? ' on ' + esc(when(t.upcoming_category_at)) : ''}.</p>`;
     }
     return '';
   }
@@ -12573,10 +12596,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return row;
   }
   // One of the two big leaves: a count, what it counts, and the queue it opens.
-  function attentionLeaf(side, count, text, queue) {
+  function attentionTile(kind, count, text, queue) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `now-leaf ${side}${count ? '' : ' is-zero'}`;
+    b.className = `now-tile ${kind}${count ? '' : ' is-zero'}`;
     const number = document.createElement('b'); number.textContent = fmtN(count);
     if (number.textContent.length > 3) number.className = 'is-long';
     const label = document.createElement('span'); label.textContent = text;
@@ -12584,6 +12607,28 @@ document.addEventListener('DOMContentLoaded', () => {
     b.append(number, ' ', label, ' ', go);
     b.addEventListener('click', () => openChatQueue(queue));
     return b;
+  }
+  // The customers behind the numbers: who needs a person first, then the newest.
+  const NEXT_SHOWN = 4;
+  function nextInLine(chats) {
+    const box = document.createElement('div');
+    box.className = 'now-next';
+    const title = document.createElement('p'); title.className = 'now-next-title'; title.textContent = 'Next in line';
+    const ul = document.createElement('ul');
+    [...chats].sort((a, b) => Boolean(b.aiHandoverReason) - Boolean(a.aiHandoverReason) || String(b.time || '').localeCompare(String(a.time || '')))
+      .slice(0, NEXT_SHOWN).forEach((c) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'now-chat';
+        const part = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; b.append(x, ' '); return x; };
+        part('span', 'now-chat-avatar', initialsFor(c.name)).setAttribute('aria-hidden', 'true');
+        part('b', 'now-chat-name', c.name);
+        part('span', 'now-chat-time', chatListTimeLabel(c.time));
+        part('span', `now-chat-why${c.aiHandoverReason ? ' is-person' : ''}`, c.aiHandoverReason ? 'Needs a person' : 'Waiting to be picked up');
+        b.addEventListener('click', () => openChatById(c.id));
+        li.append(b); ul.append(li);
+      });
+    box.append(title, ul);
+    return box;
   }
   function openChatQueue(queue) {
     switchView('chat');
@@ -12596,6 +12641,29 @@ document.addEventListener('DOMContentLoaded', () => {
     try { undeliveredCodes = await authFetch('/api/chats/undelivered-codes'); } catch { undeliveredCodes = []; }
   }
   const UNDELIVERED_SHOWN = 5;
+  // Meta changed a template's category in the last 7 days, or said it will
+  // (build-docs/features/template-category-change.md). Same rule as the admin
+  // tile (messageTemplatesRepo.countRecentCategoryChanges).
+  function templateCategoryNews() {
+    const since = (days) => Date.now() - days * 86400000;
+    return state.templates.filter((t) => !t.orphaned_at).map((t) => {
+      const upcoming = t.upcoming_category && t.upcoming_category !== t.category
+        && (!t.upcoming_category_at || new Date(t.upcoming_category_at).getTime() > since(2));
+      if (!upcoming && !(templateCategoryChanged(t) && new Date(t.category_changed_at).getTime() > since(7))) return null;
+      const to = upcoming ? t.upcoming_category : t.category;
+      const at = upcoming ? t.upcoming_category_at : t.category_changed_at;
+      const on = at ? ` on ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}` : '';
+      return `Meta ${upcoming ? 'is changing' : 'changed'} the template "${t.name}" to ${to}${on}.${to === 'Marketing' ? ' Each message may cost more.' : ''}`;
+    }).filter(Boolean);
+  }
+  function openChangedTemplates() {
+    templatesView.q = ''; templatesView.status = ''; templatesView.category = 'changed';
+    document.getElementById('template-search').value = '';
+    document.getElementById('template-status-filter').value = '';
+    document.getElementById('template-category-filter').value = 'changed';
+    switchView('template');
+    renderTemplates();
+  }
   let googleSheetsStopped = false;
   function renderHomeAttention(daily) {
     const host = document.getElementById('home-attention');
@@ -12622,21 +12690,24 @@ document.addEventListener('DOMContentLoaded', () => {
       more.textContent = `and ${ovPlural(moreCodes, 'more login code', 'more login codes')} not delivered in the last 24 hours`;
       list.append(more);
     }
+    const categoryNews = hasWhatsapp() && state.actorRole !== 'Agent' ? templateCategoryNews() : [];
+    if (categoryNews.length > 3) list.append(attentionItem('tag', `Meta changed or is changing the category of ${categoryNews.length} templates.${categoryNews.some((x) => x.includes('cost more')) ? ' Some may cost more.' : ''}`, 'See templates', openChangedTemplates, 'warning'));
+    else categoryNews.forEach((text) => list.append(attentionItem('tag', text, 'See template', openChangedTemplates, 'warning')));
     if (googleSheetsStopped) list.append(attentionItem('sheet', 'New rows are not reaching your Google sheet. Connect Google again to continue.', 'Open', () => switchView('integrations'), 'warning'));
     if (waiting || needsPerson) {
       const pair = document.createElement('div');
       pair.className = 'now-pair';
       pair.append(
-        attentionLeaf('is-left', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
-        attentionLeaf('is-right', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
+        attentionTile('is-waiting', waiting, waiting === 1 ? 'chat waiting to be picked up' : 'chats waiting to be picked up', 'unassigned'),
+        attentionTile('is-person', needsPerson, needsPerson === 1 ? 'chat needs a person' : 'chats need a person', 'needs-person'),
       );
-      host.append(pair);
+      host.append(pair, nextInLine(open.filter((c) => c.aiHandoverReason || !c.assignedTeamMemberId)));
     }
     if (list.children.length) host.append(list);
     if (!host.children.length) {
       const ok = document.createElement('div');
       ok.className = 'attention-empty';
-      ok.innerHTML = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
+      ok.innerHTML = '<i data-lucide="check" aria-hidden="true"></i><p>You’re all caught up</p><span>Nothing is waiting for you.</span>';
       host.append(ok);
     }
     refreshIcons();
@@ -12745,7 +12816,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
     const sheets = loadGoogleSheets().then((s) => { googleSheetsStopped = Boolean(s?.connected && s.status !== 'active'); });
     renderHomeCosts();
-    await Promise.all([codes, sheets]);
+    await Promise.all([codes, sheets, reloadTemplatesWithState()]);
     renderHomeAttention(null);
     const daily = await renderOverview('home');
     if (daily) renderHomeAttention(daily);
@@ -12808,10 +12879,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const done = SETUP_STEPS.filter((s) => status[s.key]).length;
     if (done === SETUP_STEPS.length) { card.hidden = true; return; }
     document.getElementById('home-setup-progress').textContent = `${done} of ${SETUP_STEPS.length} done`;
-    document.getElementById('home-setup-sprig').replaceChildren(...SETUP_STEPS.map((_, i) => {
-      const leaf = document.createElement('span');
-      if (i < done) leaf.className = 'is-done';
-      return leaf;
+    document.getElementById('home-setup-steps').replaceChildren(...SETUP_STEPS.map((_, i) => {
+      const step = document.createElement('span');
+      if (i < done) step.className = 'is-done';
+      return step;
     }));
     const list = document.getElementById('home-setup-list');
     list.replaceChildren();

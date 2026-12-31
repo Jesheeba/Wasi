@@ -46,7 +46,7 @@ RUN cd server && npm ci --omit=dev
 
 # App code.
 COPY server ./server
-COPY index.html index.css breakpoints.css design-system.css app.js charts.js login-meadow.js ig-automations.js ig-comments.js help-content.js embeddedSignup.js ./
+COPY index.html index.css breakpoints.css design-system.css app.js charts.js ig-automations.js ig-comments.js help-content.js embeddedSignup.js ./
 COPY img ./img
 COPY marketing ./marketing
 # Built blog (blog/dist, committed; build-docs/features/blog-site.md).

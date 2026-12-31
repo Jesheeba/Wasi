@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-brand="emerald" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in to Wasi</title>
+<script>
+  /* Review switches: ?theme=dark ?form=team ?error=1 ?still=1 */
+  var Q = new URLSearchParams(location.search);
+  document.documentElement.dataset.theme = document.documentElement.dataset.themePref = Q.get('theme') === 'dark' ? 'dark' : 'light';
+</script>
+<link rel="stylesheet" href="../../../../breakpoints.css">
+<link rel="stylesheet" href="../../../../index.css">
+<link rel="stylesheet" href="../../../../design-system.css">
+<style>
+  html, body { height: auto; overflow: visible; }
+  body { margin: 0; background: var(--night); }
+
+  .page {
+    --edge: max(48px, calc(50vw - 620px)); --pad: 48px; --h-lg: 46px;
+    position: relative; isolation: isolate; overflow: clip;
+    display: grid; grid-template: 88px 1fr 72px / 1fr 448px; align-items: center;
+    min-height: 100vh; min-height: 100svh; padding: 0 var(--edge);
+    background: var(--grain, none), var(--night) radial-gradient(ellipse 75% 95% at 34% 62%, color-mix(in srgb, var(--night-up) 88%, var(--night-card)) 0%, var(--night) 78%);
+    color: var(--night-ink);
+  }
+  .threads { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+  .brand { display: inline-flex; align-items: center; gap: 10px; justify-self: start; min-height: 44px; color: var(--night-ink); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; }
+  .brand svg { width: 30px; height: 21px; }
+  .brand path:first-child { fill: var(--night-accent); }
+  .brand path:last-child { fill: var(--night-accent-2); }
+  .tools { justify-self: end; }
+  .tools .theme-icon-btn { width: 40px; height: 40px; margin-right: -10px; color: var(--night-soft); background: transparent; border-color: transparent; }
+  .tools .theme-icon-btn:hover { color: var(--night-ink); background: var(--night-raised); }
+  .brand:focus-visible, .tools :focus-visible, .foot :focus-visible { outline: 2px solid var(--night-accent-text); outline-offset: 3px; border-radius: 4px; box-shadow: none; }
+
+  /* The sheet: light paper on the dark page. In the dark theme there is no
+     sheet, the form sits on the page itself. */
+  .sheet { position: relative; grid-column: 2; padding: 40px var(--pad) 28px; border-radius: 4px; background: var(--bg-app); color: var(--text); }
+  [data-theme="dark"] .sheet { background: none; padding-right: 0; }
+
+  .title { margin: 0; font: 400 3.5rem/1 var(--font-display); letter-spacing: -0.025em; color: var(--text); }
+  /* Where every thread ends: the drawn line meets this rule at the sheet's edge. */
+  .rule { height: 1px; margin: 28px 0 32px calc(-1 * var(--pad)); background: var(--brand-dark); }
+  [data-theme="dark"] .rule { background: var(--night-accent-text); }
+
+  /* Both forms share one cell, so switching never moves the page. */
+  .forms { display: grid; }
+  .forms > form { grid-area: 1 / 1; min-width: 0; }
+  .forms > form[inert] { visibility: hidden; }
+  .form-group { margin-bottom: 16px; }
+  .page .form-input:not(:focus) { border-color: var(--border-control); }
+  .form-input, .page .btn-primary { height: var(--h-lg); }
+  .input-password-wrapper .form-input { padding-right: 48px; }
+  .password-toggle-btn { right: 0; width: var(--h-lg); height: var(--h-lg); display: grid; place-items: center; padding: 0; border-radius: var(--r-md); }
+  .password-toggle-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .password-toggle-btn:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -4px; }
+  .password-toggle-btn .slash { display: none; }
+  .password-toggle-btn[aria-pressed="true"] .slash { display: block; }
+
+  /* Stand-in for Google's own button. */
+  .google { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 40px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-card); color: var(--text); font: 500 0.875rem/1 'Inter', sans-serif; cursor: pointer; }
+  .google:hover { background: var(--bg-subtle); }
+  .google:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+  .google svg { width: 18px; height: 18px; }
+  .or { margin: 12px 0 8px; text-align: center; font-size: var(--fs-label); line-height: 20px; color: var(--text-muted); }
+
+  .under { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px 16px; min-height: 28px; margin: -8px 0 12px; font-size: var(--fs-label); line-height: 28px; }
+  .under a { margin-left: auto; white-space: nowrap; }
+  .error { margin: 0; color: var(--danger); }
+  .link { color: var(--brand-dark); font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+  .link:hover { text-decoration-color: currentColor; }
+  .link:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; border-radius: 2px; }
+  .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 14px; font-size: var(--fs-label); color: var(--text-muted); }
+  .links > * , .links a { display: inline-flex; align-items: center; min-height: 28px; }
+
+  .foot { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding-left: var(--pad); font-size: var(--fs-label); color: var(--night-soft); }
+  .foot a, .foot button { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  .foot a:hover, .foot button:hover { color: var(--night-ink); }
+  .foot button { margin-left: auto; }
+  .foot button[hidden] { display: none; }
+
+  @media (max-height: 800px) and (min-width: 861px) {
+    .page { grid-template-rows: 72px 1fr 56px; }
+    .sheet { padding-top: 32px; padding-bottom: 20px; }
+    .rule { margin-top: 20px; margin-bottom: 24px; }
+    .form-group { margin-bottom: 14px; }
+  @media (max-height: 660px) and (min-width: 861px) { .sheet { padding-top: 24px; padding-bottom: 14px; } }
+  }
+  @media (max-width: 1100px) { .page { --edge: 40px; --pad: 40px; grid-template-columns: 1fr 416px; } }
+
+  /* Phone and small tablet: the threads settle onto the sheet's top edge. */
+  @media (max-width: 860px) {
+    .page { --edge: 0px; --pad: 24px; grid-template: 64px minmax(72px, 1fr) auto auto / 1fr 1fr; align-items: start; }
+    .brand { margin: 10px 0 0 20px; } .tools { margin: 10px 20px 0 0; }
+    .tools .theme-icon-btn { width: 44px; height: 44px; margin-right: -12px; }
+    .sheet, [data-theme="dark"] .sheet { grid-area: 3 / 1 / 4 / 3; height: 100%; padding: 28px max(var(--pad), calc(50vw - 200px)) 8px; border-radius: 0; }
+    .title { font-size: 2.75rem; }
+    .rule { height: 0; margin: 24px 0 0; }
+    .foot { grid-area: 4 / 1 / 5 / 3; justify-content: center; padding: 6px 16px 4px; background: var(--bg-app); color: var(--text-muted); }
+    .foot a:hover, .foot button:hover { color: var(--text); } .foot :focus-visible { outline-color: var(--focus-color); }
+    [data-theme="dark"] .foot { background: none; }
+    .foot button { margin: 0; }
+  }
+  @media (max-width: 640px) {
+    .form-input { font-size: 1rem; }
+    .google::after { content: ''; position: absolute; inset: -3px 0; }
+    .under { min-height: 44px; margin: -14px 0 2px; }
+    .under a { display: inline-flex; align-items: center; min-height: 44px; }
+    .error { align-self: center; line-height: 20px; }
+    .links { margin-top: 4px; }
+    .links > *, .links a, .foot a, .foot button { min-height: 44px; }
+  }
+  @media (max-width: 360px), (max-width: 860px) and (max-height: 700px) {
+    .page { --pad: 20px; grid-template-rows: 64px 0 1fr auto; }
+    .threads { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="auth-view" class="page">
+  <canvas class="threads" id="threads" aria-hidden="true"></canvas>
+
+  <a class="brand" href="/" aria-label="Wasi home">
+    <svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 5c0-2 1.4-3.5 3.5-3.5C14 1.5 19 8 19 15c0 6-3 11-8 11C6 26 3 19 3 5z"/><path d="M37 5c0-2-1.4-3.5-3.5-3.5C26 1.5 21 8 21 15c0 6 3 11 8 11 5 0 8-7 8-21z"/></svg>
+    <span>Wasi</span>
+  </a>
+  <div class="tools">
+    <button type="button" class="theme-icon-btn" id="theme-btn">
+      <svg class="ti ti-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <svg class="ti ti-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+    </button>
+  </div>
+
+  <main class="sheet" id="sheet">
+    <h1 class="title" id="login-greeting">Welcome back</h1>
+    <div class="rule" id="rule" aria-hidden="true"></div>
+    <div class="forms">
+      <form id="login-form" novalidate>
+        <button type="button" class="google" id="google-login-button">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+        <p class="or">or</p>
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email</label>
+          <input type="email" id="login-email" class="form-input" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <div class="input-password-wrapper">
+            <input type="password" id="login-password" class="form-input" autocomplete="current-password" required>
+            <button type="button" class="password-toggle-btn" id="toggle-pwd-btn" aria-label="Show password" aria-pressed="false" aria-controls="login-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button>
+          </div>
+        </div>
+        <div class="under"><p class="error" role="alert"></p><a class="link" href="#" id="forgot-password-link">Forgot password?</a></div>
+        <button type="submit" class="btn-primary">Log in</button>
+        <div class="links"><span>New to Wasi?&nbsp;<a class="link" href="/marketing/signup.html">Sign up</a></span><a class="link" href="#" id="show-team-login-link">Log in as a team member</a></div>
+      </form>
+
+      <form id="team-login-form" novalidate inert>
+        <div class="form-group">
+          <label class="form-label" for="team-login-tenant-slug">Organization ID</label>
+          <input type="text" id="team-login-tenant-slug" class="form-input" placeholder="your-company" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="team-login-email">Email</label>
+          <input type="email" id="team-login-email" class="form-input" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="team-login-password">Password</label>
+          <div class="input-password-wrapper">
+            <input type="password" id="team-login-password" class="form-input" autocomplete="current-password" required>
+            <button type="button" class="password-toggle-btn" aria-label="Show password" aria-pressed="false" aria-controls="team-login-password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button>
+          </div>
+        </div>
+        <div class="under"><p class="error" role="alert"></p></div>
+        <button type="submit" class="btn-primary">Log in</button>
+        <div class="links"><a class="link" href="#" id="show-owner-login-link">Back to owner login</a></div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <a href="/marketing/privacy.html">Privacy</a><a href="/marketing/terms.html">Terms</a><a href="mailto:support@sirahdigital.in">Help</a>
+    <button type="button" id="login-motion-btn">Pause motion</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, root = document.documentElement;
+
+  /* ---- theme ---- */
+  function nameTheme() {
+    var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    $('theme-btn').setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    $('theme-btn').title = 'Switch to ' + next + ' theme';
+  }
+  $('theme-btn').onclick = function () {
+    root.dataset.theme = root.dataset.themePref = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    nameTheme(); layout();
+  };
+  nameTheme();
+
+  /* ---- forms ---- */
+  var owner = $('login-form'), team = $('team-login-form');
+  function show(isTeam, focus) {
+    owner.inert = isTeam; team.inert = !isTeam;
+    $('login-greeting').textContent = isTeam ? 'Team log in' : 'Welcome back';
+    fail(owner, ''); fail(team, '');
+    if (focus) (isTeam ? team : owner).querySelector('input').focus({ preventScroll: true });
+  }
+  function fail(form, text) {
+    form.querySelector('.error').textContent = text;
+    form.querySelectorAll('input').forEach(function (i) { text ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'); });
+  }
+  $('show-team-login-link').onclick = function (e) { e.preventDefault(); show(true, true); };
+  $('show-owner-login-link').onclick = function (e) { e.preventDefault(); show(false, true); };
+  [owner, team].forEach(function (f) {
+    f.onsubmit = function (e) { e.preventDefault(); fail(f, 'Email or password is not correct.'); };
+    f.oninput = function () { fail(f, ''); };
+  });
+  document.querySelectorAll('.password-toggle-btn').forEach(function (b) {
+    b.onclick = function () {
+      var i = $(b.getAttribute('aria-controls')), on = i.type === 'password';
+      i.type = on ? 'text' : 'password'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+    };
+  });
+  if (Q.get('form') === 'team') show(true);
+  if (Q.get('error')) fail(Q.get('form') === 'team' ? team : owner, 'Email or password is not correct.');
+
+  /* A trace of grain, so the dark gradient has no visible steps. */
+  (function () {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), d; c.width = c.height = 160; d = x.createImageData(160, 160);
+    for (var i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() < 0.5 ? 0 : 255; d.data[i + 3] = Math.random() * 3.6; }
+    x.putImageData(d, 0, 0); $('auth-view').style.setProperty('--grain', 'url(' + c.toDataURL() + ')');
+  })();
+
+  /* ---- the threads ----
+     One cloth of N fine threads. Thread s (0..1) starts far away on the left
+     and every thread ends on the same point, the rule under the greeting.
+     The cloth folds once, and the side facing us catches more light. */
+  var cv = $('threads'), g = cv.getContext('2d'), W, H, ex, ey, ink, phone, up, span, clock = 0;
+  function smooth(a, b, v) { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * v * (v * (v * 6 - 15) + 10); }
+  function layout() {
+    $('sheet').style.top = '0';               /* keep the rule on a whole pixel, so it stays one crisp line */
+    var y = $('rule').getBoundingClientRect().top + scrollY; $('sheet').style.top = (Math.round(y) - y) + 'px';
+    var p = $('auth-view').getBoundingClientRect(), s = $('sheet').getBoundingClientRect(), r = $('rule').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    phone = innerWidth <= 860; W = p.width; H = p.height;
+    ex = phone ? W : s.left - p.left; ey = (phone ? s.top : r.top) - p.top + 0.5 * (phone ? -1 : 1);
+    cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    g.fillStyle = getComputedStyle(root).getPropertyValue('--night-accent-text'); g.fillRect(0, 0, 1, 1);
+    ink = [].slice.call(g.getImageData(0, 0, 1, 1).data, 0, 3).join(',');
+    /* Fit the cloth between the logo and the foot, at every point of its drift. */
+    var lo = 9, hi = -9, top = phone ? 64 : 112, bottom = phone ? ey : H * P.bot;
+    for (var i = 0; i <= 40; i++) for (var j = 0; j <= (phone ? 40 : 12); j++) for (var k = -1; k < 2; k++) {
+      var v = i / 40 + P.a * Math.sin(P.k * i / 40 + P.tw * j / 40 + P.ph + k * P.sway); lo = Math.min(lo, v); hi = Math.max(hi, v);
+    }
+    span = (bottom - top) / (hi - lo); up = top - ey - span * lo;
+    draw();
+  }
+  var P = { N: 90, bot: 0.88, a: 0.24, k: 6.3, tw: 4, ph: 4.4, sway: 0.35, end: 0.98, pow: 1.1, lw: 0.6 };
+  function draw() {
+    if (!W || getComputedStyle(cv).display === 'none') return;
+    g.clearRect(0, 0, W, H);
+    var N = phone ? 46 : P.N, steps = phone ? 60 : 130, stops = 18, ph = P.ph + P.sway * Math.sin(clock * 0.09);
+    g.lineWidth = P.lw;
+    function at(s, t) {                      /* [distance from the line, how much the cloth faces us, spread] */
+      var e = Math.pow(1 - smooth(0, P.end, t), P.pow), w = P.k * s + P.tw * t + ph;
+      return [e * (up + span * (s + P.a * Math.sin(w))), 1 + P.a * P.k * Math.cos(w), e];
+    }
+    for (var i = 0; i < N; i++) {
+      var s = i / (N - 1), grad = g.createLinearGradient(0, 0, ex, 0), j, q;
+      for (j = 0; j <= stops; j++) {
+        q = at(s, j / stops);
+        var light = smooth(-1.2, 2.2, q[1]);                                /* facing the light, or turned away */
+        var gap = Math.abs(q[2] * span * q[1]) / N;                  /* pixels between neighbours */
+        var al = (0.1 + 0.85 * light) * Math.min(1, 0.22 + 0.3 * gap) * (0.3 + 0.7 * smooth(0, 0.55, j / stops));
+        grad.addColorStop(j / stops, 'rgba(' + ink + ',' + al.toFixed(3) + ')');
+      }
+      g.strokeStyle = grad; g.beginPath();
+      for (j = 0; j <= steps; j++) { q = at(s, j / steps); g[j ? 'lineTo' : 'moveTo'](ex * j / steps, ey + q[0]); }
+      g.stroke();
+    }
+    var one = g.createLinearGradient(0, 0, ex, 0);                          /* the one line they become */
+    one.addColorStop(0.84, 'rgba(' + ink + ',0)'); one.addColorStop(0.97, 'rgb(' + ink + ')');
+    g.fillStyle = one; g.fillRect(0, ey - 0.5, ex, 1);
+  }
+
+  /* ---- motion: one very slow drift ---- */
+  var calm = matchMedia('(prefers-reduced-motion: reduce)'), paused = Q.get('still') === '1', last = 0, btn = $('login-motion-btn');
+  function tick(now) {
+    if (paused || calm.matches) return;
+    if (now - last > 40) { clock += Math.min(now - last, 100) / 1000; last = now; if (!document.hidden) draw(); }
+    requestAnimationFrame(tick);
+  }
+  function label() { btn.hidden = calm.matches || getComputedStyle(cv).display === 'none'; btn.textContent = paused ? 'Play motion' : 'Pause motion'; }
+  btn.onclick = function () { paused = !paused; label(); if (!paused) { last = performance.now(); requestAnimationFrame(tick); } };
+  label();
+  calm.addEventListener('change', function () { label(); requestAnimationFrame(tick); });
+  new ResizeObserver(function () { layout(); label(); }).observe($('auth-view'));
+  if (document.fonts) document.fonts.ready.then(layout);
+  layout(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

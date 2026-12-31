@@ -18,7 +18,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await new Promise((r) => server.close(r)); });
 
-for (const [name, url, full] of [['login', '/app', 300], ['signup', '/marketing/signup.html', 320]]) {
+for (const [name, url, full] of [['login', '/app', 400], ['signup', '/marketing/signup.html', 320]]) {
   test(`Google button: the ${name} page is never wider than the phone, and the button keeps its size on a laptop`, async () => {
     for (const width of [320, 360, 390, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
@@ -26,7 +26,7 @@ for (const [name, url, full] of [['login', '/app', 300], ['signup', '/marketing/
       await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'application/javascript', body: GSI }));
       await page.goto(base + url);
       await page.waitForSelector('#gsi');
-      const past = await page.evaluate(() => [...document.querySelectorAll('.login-frame, .wizard-panel, #gsi')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > window.innerWidth).map((e) => e.id || e.className));
+      const past = await page.evaluate(() => [...document.querySelectorAll('.login-card, .wizard-panel, #gsi')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().right > window.innerWidth).map((e) => e.id || e.className));
       assert.deepEqual(past, [], `${width}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} scrolls sideways`);
       const drawn = await page.$eval('#gsi', (e) => e.offsetWidth);
