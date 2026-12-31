@@ -1,6 +1,7 @@
 # Project memory
 ## 2026-12-31 - Normal messages after 24 hours (owner)
 - Only the WhatsApp Business app on the same number can send them. Wasi opens it; no QR-scan "unofficial" connection, ever.
+- Send from WhatsApp button removed the day it went live (owner, 2026-12-31): it left Wasi, needed its own login and opened whichever number WhatsApp Web was logged in to. Phone replies in the inbox stay. Do not build a WhatsApp Web hand-off again.
 - `PHONE_CHAT_CLIENT_IDS`: `*` (everyone) since 2026-12-31, owner: the clients only use the API and our own team manages their inboxes. `smb_message_echoes` subscribed the same day. Meta's `smb_message_echoes` is app-wide, so the same list decides whose phone messages are stored.
 
 ## 2026-12-30 - WhatsApp switch per account (owner)

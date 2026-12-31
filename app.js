@@ -2115,42 +2115,10 @@ document.addEventListener('DOMContentLoaded', () => {
       banner.textContent = window_.lastInboundAt
         ? 'Their last message was over 24 hours ago, so WhatsApp only takes a template from here. Type / to choose one.'
         : 'They have not written to you yet, so WhatsApp only takes a template from here. Type / to choose one.';
-      if (chatMessageInput) chatMessageInput.placeholder = state.phoneSendNumber ? 'Type a message, or / for templates' : "Type '/' to send a template";
+      if (chatMessageInput) chatMessageInput.placeholder = "Type '/' to send a template";
       if (sendMsgBtn) sendMsgBtn.disabled = true;
     }
-    renderPhoneSend(!window_.open);
   }
-
-  // "Send from WhatsApp" (build-docs/features/send-from-whatsapp.md): outside
-  // the 24 hours a person can still write from the WhatsApp Business app on the
-  // same number. The message comes back into this chat through the webhook.
-  function renderPhoneSend(closed) {
-    const box = document.getElementById('chat-phone-send');
-    if (!box) return;
-    if (state.phoneSendNumber === undefined) {
-      state.phoneSendNumber = null;
-      authFetch('/api/chats/phone-send').then(({ number }) => {
-        state.phoneSendNumber = number;
-        if (number) renderChatWindowStatus();
-      }).catch(() => { state.phoneSendNumber = undefined; }); // asked again on the next refresh
-    }
-    const chat = state.chats.find((c) => c.id === state.activeChatId);
-    // A customer who hides their number cannot be opened this way.
-    box.hidden = !(closed && state.phoneSendNumber && /^\+?\d{10,15}$/.test(chat?.phone || ''));
-    if (!box.hidden) document.getElementById('chat-phone-send-note').textContent = `Sends a normal message. Check that WhatsApp is open as ${state.phoneSendNumber}.`;
-  }
-
-  document.getElementById('chat-phone-send-link')?.addEventListener('click', (e) => {
-    const chat = state.chats.find((c) => c.id === state.activeChatId);
-    const phone = String(chat?.phone || '').replace(/\D/g, '');
-    const text = encodeURIComponent(chatMessageInput?.value.trim() || '');
-    const onPhone = IS_ANDROID_APP || window.matchMedia('(pointer: coarse)').matches;
-    e.currentTarget.href = onPhone ? `https://wa.me/${phone}?text=${text}` : `https://web.whatsapp.com/send?phone=${phone}&text=${text}`;
-    // On a computer: a window beside Wasi, the same one each time. If the
-    // browser blocks it, the link opens a tab instead. The draft stays here,
-    // because WhatsApp may ask to log in first and lose it.
-    if (!onPhone && window.open(e.currentTarget.href, 'wasi-whatsapp', 'popup,width=1000,height=760')) e.preventDefault();
-  });
 
   // First letter of the first two words of a name - used to replace what
   // was a hardcoded "AK" (Alex Kumar's initials) shown for every contact

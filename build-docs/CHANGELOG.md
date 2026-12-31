@@ -1,3 +1,6 @@
+## fix(send-from-whatsapp): Send from WhatsApp button removed (2026-12-31)
+- Owner: no use, it opened the wrong WhatsApp number. Button and `GET /api/chats/phone-send` gone. Messages sent from the phone still show in the chat.
+
 ## feat(send-from-whatsapp): normal messages after 24 hours, from WhatsApp itself (2026-12-31)
 - After 24 hours the chat shows "Send from WhatsApp": opens the customer in WhatsApp Web (or the app) with the typed text. Only for numbers that are also on the WhatsApp Business app.
 - Messages sent from the client's phone appear in the chat and clear "needs a person".

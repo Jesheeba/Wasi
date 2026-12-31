@@ -2788,9 +2788,6 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
 
 .chat-messages { padding: 20px 24px; }
 .chat-window-status { padding: 8px 20px; font-size: 0.78rem; font-weight: 500; border-top: 1px solid var(--border); }
-.chat-phone-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 20px; font-size: 0.78rem; color: var(--text-muted); background: var(--bg-card); border-top: 1px solid var(--border); }
-.chat-phone-send a { text-decoration: none; }
-.chat-phone-send[hidden] { display: none; }
 .chat-composer { position: relative; }
 .chat-input-bar { padding: 12px 20px; gap: 10px; border-top: 1px solid var(--border); }
 .chat-input { height: 42px; border-radius: var(--r-pill); border-color: var(--border); background: var(--bg-subtle); }

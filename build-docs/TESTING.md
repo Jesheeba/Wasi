@@ -1,3 +1,6 @@
+## fix(send-from-whatsapp): button removed (2026-12-31)
+- `phoneReplies.test.js` (replaces `sendFromWhatsapp.test.js`) 2/2, automationHumanTakeover 8/8, coexistenceEchoIngestion 9/9, chatUiPass 15/15.
+
 # Testing
 
 ## send-from-whatsapp, 2026-12-31
