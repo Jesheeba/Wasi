@@ -227,7 +227,7 @@ test('coupon (UI): the signup plan step checks a coupon with the server and send
   await p.fill('#coupon-code', 'wasimr10');
   await p.click('#coupon-apply-btn');
   await p.waitForFunction(() => document.getElementById('coupon-status').classList.contains('ok'));
-  assert.match(await p.textContent('#coupon-status'), /WASIMR10 applied: ₹1\/month/);
+  assert.match(await p.textContent('#coupon-status'), /WASIMR10 applied: ₹1 for this payment/);
 
   const checkout = p.waitForRequest((r) => r.url().endsWith('/api/billing/checkout'));
   await p.click('#step2-checkout-btn');
