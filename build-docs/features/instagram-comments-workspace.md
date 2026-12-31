@@ -1,6 +1,6 @@
 # Instagram: the Comments page (mentions, likes, AI suggestions, comments on/off)
 
-Status: built and verified locally 2026-12-31 (Meta and the AI model faked). Live check pending: `build-docs/MANUAL_TESTS.md` #116. Features 5, 6 and 7 of [instagram-engagement-overview](instagram-engagement-overview.md), and a plain message when Instagram refuses private messages. Migration 177.
+Status: live since 2026-12-31 (migration 177 applied). Tested with Meta and the AI model faked. Live check pending: `build-docs/MANUAL_TESTS.md` #116. Features 5, 6 and 7 of [instagram-engagement-overview](instagram-engagement-overview.md), and a plain message when Instagram refuses private messages. Migration 177.
 
 ## Purpose
 An owner answers every comment and mention from one calm list, in seconds. Today the inbox is per person, mentions
