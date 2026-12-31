@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wasi login: three designs</title>
+<style>
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:#E9EDE8;color:#18271D;font:500 14px/1 Inter,system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:center;padding:8px 16px;background:#fff;border-bottom:1px solid #CED5CD}
+nav div{display:flex;gap:4px}
+button{min-height:34px;padding:0 14px;border:0;border-radius:8px;background:none;color:#445046;font:inherit;cursor:pointer}
+button:hover{background:#EFF3EE}button[aria-pressed=true]{background:#143518;color:#fff}button:focus-visible{outline:2px solid #143518;outline-offset:2px}
+main{flex:1;min-height:0;display:grid;place-items:center}
+iframe{width:100%;height:100%;border:0;background:#fff}
+.phone iframe{width:390px;height:min(844px,100% - 32px);border-radius:32px;box-shadow:0 0 0 8px #18271D}
+</style></head><body>
+<nav aria-label="Design options">
+<div data-k="d"><button data-v="c-type">1. Good evening (my pick)</button><button data-v="b-object">2. One message</button><button data-v="a-threads">3. Lines</button></div>
+<div data-k="s"><button data-v="">Computer</button><button data-v="phone">Phone</button></div>
+<div data-k="t"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+<div data-k="h"><button data-v="8">Morning</button><button data-v="13">Afternoon</button><button data-v="19">Evening</button></div>
+</nav><main><iframe title="Login design"></iframe></main>
+<script>
+var st={d:'c-type',s:'',t:'light',h:'19'},f=document.querySelector('iframe'),last;
+function go(){document.querySelectorAll('nav div').forEach(function(g){g.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',st[g.dataset.k]===b.dataset.v)})});
+document.querySelector('[data-k=h]').style.visibility=st.d==='c-type'?'':'hidden';document.querySelector('main').className=st.s;
+var u=st.d+'/index.html?theme='+st.t+'&hour='+st.h;if(u!==last)f.src=last=u}
+document.querySelector('nav').onclick=function(e){var b=e.target.closest('button');if(b){st[b.parentNode.dataset.k]=b.dataset.v;go()}};go();
+</script></body></html>

@@ -24,3 +24,8 @@
 - AC1 login: scene behind the form, nothing over logo, headline or fields, pause remembered, still under reduced motion, doodles without WebGL, no sideways scroll from 320px, Log in on the first phone screen.
 - AC2 Home: each chat counted once, tiles open their queue, next in line order and click, empty state.
 - AC3 Home never scrolls sideways. AC4 only shared tokens.
+
+## Login round 3 (2026-12-31): HTML designs, waiting for the owner's choice
+- The full-screen 3D message scene on the login was rejected (congested, disturbing behind a form). It must not ship.
+- Three HTML designs in `build-docs/design-concepts/login-premium/` (open `index.html`; brief in `BRIEF.md`): 1 Good evening (recommended), 2 One message, 3 Lines. Wasi tokens and typefaces only, one idea each.
+- Nothing is built into the app until the owner chooses.
