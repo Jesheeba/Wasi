@@ -11,7 +11,7 @@ People tap "Yes, send it" instead of typing YES. Asked for by the owner, 2026-12
 - Choices as the first message are real buttons too.
 
 ## Who has it
-Env `IG_FIRST_BUTTON_CLIENTS`: client ids or `*`. Unset = nobody: text only, form unchanged. First our own account; `*` after the live test (MANUAL_TESTS #123), and then add it to the help answers.
+Env `IG_FIRST_BUTTON_CLIENTS`: client ids or `*`. Unset = nobody: text only, form unchanged. Production: `*` since 2026-12-31 (owner, before the live test MANUAL_TESTS #123). To close it again, set it to empty and recreate the container.
 
 ## Impact map
 `igFlowSteps.js` (first send), `socialMeta.firstButtonOpen`, `igAutomationDrafts.list` (`firstButton`), `ig-automations.js` (form, preview, Test). Existing automations change only when edited and published. Switching the button on or off makes a new first step: whoever waits on the old one goes to the team when they answer. WhatsApp and old Instagram flows: unchanged.

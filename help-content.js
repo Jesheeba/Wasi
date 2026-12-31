@@ -929,7 +929,7 @@
       a: [
         'Open Instagram, then the Automations tab. Press New automation (or Pick a post if you have none yet).',
         'Pick a post, or Any post. Type the words people should comment, for example: price.',
-        'Write the public reply and the private message. You can also send a file or give choices.',
+        'Write the public reply and the private message. "Add a button to it" gives people a button to tap instead of typing YES. You can also send a file or give choices.',
         'Press Test to check it, then Go live.',
         'Instagram allows one private message per comment, within 7 days. You can chat more after they answer.',
       ],
