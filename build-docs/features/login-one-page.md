@@ -1,6 +1,6 @@
 # One login page (approved by the owner 2026-12-31)
 
-**Status:** built and tested locally on branch `login-home-dark-green`. Not live until the owner says so. Replaces the login part of `calm-theme.md` and `login-home-dark-green.md`; the Home part of that doc still stands.
+**Status:** live since 2026-12-31 (`2cda2ba`). Replaces the login part of `calm-theme.md` and `login-home-dark-green.md`; the Home part of that doc still stands.
 
 **Purpose:** every login looks like one page, in the family of the sister products (NUSI, DifAi). Three earlier rounds were rejected: leaves, a 3D scene (congested), three concepts.
 

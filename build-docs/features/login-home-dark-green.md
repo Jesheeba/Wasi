@@ -2,7 +2,7 @@
 
 **Login part replaced on 2026-12-31 by `login-one-page.md` (approved and built). The Home part below still stands.**
 
-**Status:** built and tested locally on branch `login-home-dark-green`. Waiting for the owner's yes before it goes to master or live. Replaces the look in `calm-theme.md`; other pages are unchanged.
+**Status:** Home part live since 2026-12-31 (`2cda2ba`). Replaces the look in `calm-theme.md`; other pages are unchanged.
 
 **Why:** the owner's team did not like the leaves; the owner wanted dark green matching the design system and the website. The first version (signup-style split login, flat panel) was "basic", so version 2 uses the website's own 3D scene and a richer Home header.
 

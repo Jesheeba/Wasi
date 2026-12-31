@@ -1,4 +1,4 @@
-## feat(login-one-page): one login page for everyone, with doodles (2026-12-31, not live yet)
+## feat(login-one-page): one login page for everyone, with doodles (2026-12-31, live)
 - Owner, team, forgot password, Wasi admin, reset password and team invite share one card: green panel left, form right.
 - Doodles on the dark green around the card; on phones on the green panel.
 - Wrong details and forgot password now show on the card, not in a pop-up.
