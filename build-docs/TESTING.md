@@ -2433,3 +2433,5 @@ Four files failed on master. No app code changed; three tests were stale.
 - One failure under load: `igLiveComments` "500 comments at once" (slowest answer 1.8 s while four lanes ran); passes alone. Timing only, no code change.
 - Not tested: a real Instagram message (MANUAL_TESTS #124).
 
+
+- Live test by the owner 2026-12-31 (Chrome): follow check, "I've followed" and "Open link" worked. Then the double link was removed from the text: igFlowEngine 97/97, igAutomationsUI 63/63, files, rich, flows, API and help bot 103/103.

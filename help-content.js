@@ -952,7 +952,7 @@
         'Write the full address with https:// at the start. Wasi then puts an "Open link" button under your message.',
         'People who do not follow you get the first message after a comment under "Message requests". A link there may not open until they accept.',
         'The safer way: ask a question in the first message, for example "Shall I send the link? Reply YES", and put the link in the message after it.',
-        'Buttons do not show on Instagram on a computer, and a message over 640 letters keeps the link as plain text.',
+        'A message over 640 letters keeps the link as plain text.',
       ],
       keys: 'link links clickable click open tap url website button',
       ask: ['link not clickable in instagram dm', 'instagram link is not opening', 'customers cannot tap the link', 'link click aagala', 'website link in dm not working'] },

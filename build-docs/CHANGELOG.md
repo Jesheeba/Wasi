@@ -1,3 +1,6 @@
+## fix(instagram-link-buttons): the link is not written twice (2026-12-31)
+- With an "Open link" button, the link and the button's name are left out of the text. Checked live: buttons work, also on a computer. No migration.
+
 ## fix(instagram-follow-first): faster answer to "I've followed" (2026-12-31)
 - When Instagram says they do not follow yet, Wasi answers about 6 seconds after the tap instead of about 12. Answers Wasi did not understand are also asked again sooner. No migration.
 

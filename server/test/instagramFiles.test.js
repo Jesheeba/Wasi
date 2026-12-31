@@ -382,7 +382,7 @@ test('Comment file AC6: a DM that leaves no room for the added line is refused, 
 const texts = (start) => posts(start).map((c) => c.body.message.text || c.body.message.attachment?.payload?.text || c.body.message.attachment?.payload?.elements?.[0]?.title || c.body.message.attachment?.type);
 const tapFile = (mid, from, id) => dm(mid, from, { text: 'tap', quick_reply: { payload: `wasi_file:${id}` } });
 
-const invites = (start) => texts(start).filter((t) => /instagram\.com\/tnpsc_test\/$/.test(t));
+const invites = (start) => posts(start).filter((c) => c.body.message.attachment?.payload?.buttons?.[0]?.url === 'https://www.instagram.com/tnpsc_test/');
 test('Invite AC1: the file always goes; then people who do not follow are invited, followers are not', async () => {
   // These tests send more than the default 30 automatic replies an hour.
   await pool.query('insert into ig_settings (client_id, hourly_cap, daily_cap) values ($1, 200, 1000) on conflict (client_id) do update set hourly_cap = 200, daily_cap = 1000', [clientA]);
@@ -391,7 +391,8 @@ test('Invite AC1: the file always goes; then people who do not follow are invite
   follows = false;
   let start = graphCalls.length;
   await tapFile('g1', 'IGG1', made.id);
-  assert.deepEqual(texts(start), ['gf', 'Follow us please\n\nhttps://www.instagram.com/tnpsc_test/']);
+  assert.deepEqual(texts(start), ['gf', 'Follow us please']);
+  assert.equal(invites(start).length, 1, 'the profile is the button');
   follows = true;
   start = graphCalls.length;
   await tapFile('g2', 'IGG2', made.id);

@@ -17,14 +17,24 @@ function linksIn(text) {
   return [...found];
 }
 
-// Pure: the Graph `message` with a button for each link, or null when it stays a text. The link
-// stays readable in the text too. Quick replies come along as buttons, because Instagram takes
+// What the buttons already say is left out of the text: the reply names written under it, and the
+// link when it ends a line. A link inside a sentence, or one of several, stays, or the words
+// around it would make no sense. Copied by linked() in ig-automations.js.
+function withoutButtons(text, titles, links) {
+  const names = `\n\n${titles.join(' / ')}`;
+  let t = titles.length && text.endsWith(names) ? text.slice(0, -names.length) : text;
+  if (links === 1) t = t.replace(/[ \t]*(?<![\w/.@-])(?:https:\/\/|www\.)[^\s<>"]+[ \t]*$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
+  return t || text;
+}
+
+// Pure: the Graph `message` with a button for each link, or null when it stays a text. Quick replies come along as buttons, because Instagram takes
 // them only with a text; `qr:` marks them, so tapOf() knows them from a card's own button.
 const TAP = 'qr:';
 function linkMessage(text, quickReplies, username) {
   const links = linksIn(text);
   const replies = quickReplies || [];
-  if (!links.length || [...text].length > MAX_TEXT || (replies.length && links.length + replies.length > MAX_BUTTONS)) return null;
+  const shown = withoutButtons(text, replies.map((q) => (typeof q === 'string' ? q : q.title)), links.length);
+  if (!links.length || [...shown].length > MAX_TEXT || (replies.length && links.length + replies.length > MAX_BUTTONS)) return null;
   const ours = `https://www.instagram.com/${username}/`.toLowerCase();
   const buttons = links.slice(0, MAX_BUTTONS).map((url, i) => ({
     type: 'web_url', url, title: url.toLowerCase() === ours ? 'Open our profile' : i ? `Open link ${i + 1}` : 'Open link',
@@ -33,7 +43,7 @@ function linkMessage(text, quickReplies, username) {
     const title = typeof q === 'string' ? q : q.title;
     buttons.push({ type: 'postback', title, payload: `${TAP}${typeof q === 'string' ? q : q.payload || title}` });
   }
-  return { attachment: { type: 'template', payload: { template_type: 'button', text, buttons } } };
+  return { attachment: { type: 'template', payload: { template_type: 'button', text: shown, buttons } } };
 }
 
 // The payload of the reply button this person tapped, or undefined when they wrote.

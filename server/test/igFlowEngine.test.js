@@ -768,7 +768,7 @@ test('Follow AC6: as the first message to a comment everyone is asked, then chec
   await automation([GATE, ['send_text', { body: 'DETAILS' }]], [[0, 1, 'button_id', 'f']]);
   whoFollows('P1');
   await comment('P1', 'price'); await comment('P2', 'price');
-  assert.deepEqual(texts(), [ASK, ASK]);
+  assert.deepEqual(texts(), Array(2).fill("Follow us first\n\nI've followed"), 'the profile is a button; the answer to write stays, since no button carries it here');
   await dm('P1', 'hello'); await dm('P2', 'hello');
   assert.deepEqual(await said('P1'), [ASK, 'DETAILS']);
   assert.deepEqual(await said('P2'), [ASK]);
@@ -1054,11 +1054,11 @@ test('a linked contact whose number is hidden has not given a WhatsApp number', 
 const shape = (p) => { const m = p.body.message; return m.text !== undefined ? m.text : m.attachment.payload.buttons.map((b) => [b.type, b.title, b.url || b.payload]); };
 const tapPostback = (who, title, payload) => { n += 1; return webhook({ messaging: [{ sender: { id: who }, recipient: { id: IG }, timestamp: Date.now(), postback: { mid: `m.${STAMP}.${n}`, title, payload } }] }); };
 
-test('Link AC1: a link in the first message to a comment is a button, and stays readable in the text', async () => {
+test('Link AC1: a link in the first message to a comment is a button, not written twice; the inbox keeps it', async () => {
   await rule({ dmText: 'Our plans: https://evokz.in/plans.' });
   await comment('P1', 'price');
   assert.deepEqual(shape(posts[0]), [['web_url', 'Open link', 'https://evokz.in/plans']]);
-  assert.deepEqual(texts(), ['Our plans: https://evokz.in/plans.']);
+  assert.deepEqual(texts(), ['Our plans:']);
   const [row] = await sends('P1');
   assert.deepEqual([row.status, row.body, row.extra.linkButton], ['sent', 'Our plans: https://evokz.in/plans.', true]);
 });
@@ -1084,6 +1084,7 @@ test('Link AC4: the follow step has the profile and the reply button, and a tap 
   const gate = await stepSaying(a.id, 'Follow us first');
   const at = `qr:wf:${gate.id}:f`;
   assert.deepEqual(shape(posts.at(-1)), [['web_url', 'Open our profile', 'https://www.instagram.com/shop/'], ['postback', "I've followed", at]]);
+  assert.equal(texts().at(-1), 'Follow us first', 'neither the link nor the button name is written again');
   whoFollows('P1');
   await tapPostback('P1', "I've followed", at);
   assert.equal((await said('P1')).at(-1), 'DETAILS');
@@ -1093,6 +1094,12 @@ test('Link AC5: what is a link, and what stays a text', () => {
   assert.deepEqual(linksIn('A https://a.in/x?y=1&z=2, (see www.b.in) and https://a.in/x?y=1&z=2!'), ['https://a.in/x?y=1&z=2', 'https://www.b.in/']);
   assert.deepEqual(linksIn('https://en.wikipedia.org/wiki/Brick_(a)'), ['https://en.wikipedia.org/wiki/Brick_(a)']);
   assert.deepEqual(linksIn('\u0bb5\u0bbf\u0bb2\u0bc8: https://Brainlit.in\nmail me@www.x.in http://www.old.in https:// www. 1.5 kg'), ['https://brainlit.in/']);
+  const text = (t, q = null) => linkMessage(t, q, 'shop').attachment.payload.text;
+  assert.equal(text('Join our channel for the details:\nhttps://a.in/x?s=1&p=2'), 'Join our channel for the details:');
+  assert.equal(text('Hi\n\nhttps://a.in\n\nBye'), 'Hi\n\nBye');
+  assert.equal(text('Go to https://a.in for more'), 'Go to https://a.in for more', 'inside a sentence it stays');
+  assert.equal(text('Red https://a.in\nBlue https://b.in'), 'Red https://a.in\nBlue https://b.in', 'several stay, to tell them apart');
+  assert.equal(text('https://a.in'), 'https://a.in', 'never an empty message');
   assert.equal(linkMessage('no link', null, 'shop'), null);
   assert.equal(linkMessage(`https://a.in ${'x'.repeat(640)}`, null, 'shop'), null, 'over 640 letters');
   assert.equal(linkMessage('https://a.in', ['A', 'B', 'C'], 'shop'), null, 'more than three buttons');

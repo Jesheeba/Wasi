@@ -459,7 +459,7 @@ test('Only after they follow you: switched on, warned, saved between the first m
   await page.getByText("This is against Instagram's rules.").waitFor();
   await page.getByLabel('Ask them to follow').fill('Follow us please');
   await page.getByLabel('If they tap it but do not follow').fill('You are not following yet');
-  assert.match(await page.locator('.iga-side [data-part="phone"]').innerText(), /Follow us please[\s\S]*instagram\.com[\s\S]*I've followed[\s\S]*Open our profile[\s\S]*Rs 38 a piece/);
+  assert.match(await page.locator('.iga-side [data-part="phone"]').innerText(), /Follow us please\s*Open our profile\s*I've followed\s*I've followed\s*Rs 38 a piece/);
   await saved();
   await shot('follow-first-1440-light');
   const id = await page.evaluate(async () => (await (await fetch('/api/instagram/automations', { headers: { Authorization: `Bearer ${localStorage.getItem('client_token')}` } })).json()).automations.find((a) => a.starts.some((s) => s.words.includes('price')) && a.status === 'draft').id);
