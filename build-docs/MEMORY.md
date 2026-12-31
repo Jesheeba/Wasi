@@ -1,4 +1,9 @@
 # Project memory
+## 2026-12-31 - Instagram Comments page
+- Features 5, 6 and 7 are one page, not three. "To answer" has one definition, `ANSWERS` in `igEngage.js`; use it, do not write another.
+- AI suggestions are sent only by a person, so schedule and cooldown gates do not apply; legal gate, consent, key, knowledge and cap do (AI spec decision 29, Claude's choice, owner to confirm).
+- Likes stay closed until App Review and one live test: Meta documents them for Facebook Login only, and locks an account for an hour after 50 in 5 seconds.
+
 ## 2026-12-31 - Normal messages after 24 hours (owner)
 - Only the WhatsApp Business app on the same number can send them. Wasi opens it; no QR-scan "unofficial" connection, ever.
 - `PHONE_CHAT_CLIENT_IDS`: `*` (everyone) since 2026-12-31, owner: the clients only use the API and our own team manages their inboxes. `smb_message_echoes` subscribed the same day. Meta's `smb_message_echoes` is app-wide, so the same list decides whose phone messages are stored.

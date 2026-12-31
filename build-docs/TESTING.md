@@ -1,5 +1,12 @@
 # Testing
 
+## instagram-comments-workspace, 2026-12-31
+- New: `igEngage` (26, Meta faked), `igSuggest` (16, model faked), `igCommentsUI` (18, real browser, axe, 320 to 1440 px, light and dark), `igCommentsShellUI` (11): all 8 acceptance criteria.
+- A separate server review: 9 faults, all fixed, each with a test that failed before (nested replies hiding unanswered comments, phone numbers and emails reaching the model, the AI cap passed by parallel presses).
+- A separate tester used the page as a shop owner: 11 faults. 10 fixed with tests (two people answering the same comment, new comments not shown on a phone, Undo doing nothing from another view, overlapping tabs with big letters). Not this page and not fixed: an Agent sees "Forbidden for this role" at every start.
+- Regression, all pass: every `ig*`, `instagram*` and `mc6*` suite, flowEngine (3), leadAds, aiAgent, mc7aFlowAiStep, accessibility, oneSystem, firstTimeGuidance, comingSoonPages, themeAndVisualRefresh, api, sendFromWhatsapp. Migration 177 goes down and up.
+- Not verified: real Instagram (manual test 116), a real phone, a real screen reader. The whole suite was not run.
+
 ## send-from-whatsapp, 2026-12-31
 - New `sendFromWhatsapp.test.js` (4, real browser, signed webhooks): all 4 acceptance criteria, computer and phone.
 - `automationHumanTakeover`, `hiddenPhoneNumbers`, `inboxSharedContent`, `metaWebhookEchoRouting` now set `PHONE_CHAT_CLIENT_IDS`: the phone messages they test are off by default.

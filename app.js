@@ -1420,7 +1420,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
     if (targetView === 'ctwa') renderAdsView();
-    if (targetView === 'instagram') renderInstagram();
+    if (targetView === 'instagram') renderInstagram(); else window.igComments?.hide();
     if (targetView === 'integrations') renderIntegrations();
     if (targetView === 'whatsapp-flows') renderWaForms();
     if (targetView === 'ecommerce') { renderEcommerce(); renderCatalogSetting(); }
@@ -13465,14 +13465,32 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !document.getElementById('view-instagram').classList.contains('active')) return;
     const st = await authFetch('/api/instagram/status').catch(() => null);
-    if (st && Boolean(st.enabled) !== state.socialEnabled) renderInstagram();
+    if (!st) return;
+    if (Boolean(st.enabled) !== state.socialEnabled) renderInstagram(); else drawIgDmBlocked(st.accounts);
   });
+
+  // Instagram refuses our private messages (instagram-comments-workspace.md): says so on every
+  // tab, with the steps. Read again after every send, because the next one that goes out clears it.
+  function drawIgDmBlocked(accounts = []) {
+    const active = accounts.filter((a) => a.status !== 'revoked');
+    const blocked = active.filter((a) => a.dmBlocked);
+    document.getElementById('ig-dm-blocked').hidden = !blocked.length;
+    document.getElementById('ig-dm-blocked-who').textContent = active.length > 1 ? ` (${blocked.map((a) => `@${a.username || a.igUserId}`).join(', ')})` : '';
+    if (!blocked.length) openIgDmFix(false); // the next warning starts closed
+  }
+  function openIgDmFix(on) {
+    document.getElementById('ig-dm-fix-btn').setAttribute('aria-expanded', String(on));
+    document.getElementById('ig-dm-fix').hidden = !on;
+  }
+  document.getElementById('ig-dm-fix-btn').addEventListener('click', (e) => openIgDmFix(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+  const refreshIgDmBlocked = () => authFetch('/api/instagram/status').then((st) => { if (st.enabled) drawIgDmBlocked(st.accounts); }, () => {});
 
   async function renderInstagram() {
     const box = document.getElementById('ig-connect');
     const layout = document.getElementById('ig-layout');
     let st;
     try { st = await authFetch('/api/instagram/status'); } catch (err) {
+      box.hidden = false;
       box.innerHTML = `<p class="settings-muted">Couldn't load Instagram: ${esc(err.message || 'error')}</p>`;
       hideIgPanels();
       return;
@@ -13545,7 +13563,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ['rules', 'cleanup', 'settings'].forEach((t) => { document.getElementById(`ig-tab-${t}`).hidden = !canManage; });
     layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox');
     igView.accounts = active;
+    drawIgDmBlocked(active);
     setIgTab(igView.tab);
+    if (igView.tab !== 'comments') refreshIgCount(); // that tab counts by itself
   }
 
   async function loadIgList({ append }) {
@@ -13592,7 +13612,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
 
-  function igTimelineItem(t) {
+  function igTimelineItem(t, canLike) {
     if (t.type === 'in') {
       const replyable = ['comment', 'live_comment', 'mention'].includes(t.kind) && !t.deleted;
       return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
@@ -13606,7 +13626,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${t.kind === 'live_comment' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>`}
           ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
-        ${t.kind === 'comment' ? igCommentActionsHtml(t) : ''}
+        ${t.kind === 'comment' ? igCommentActionsHtml(t, canLike) : ''}
         ${t.canReact ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
           <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
@@ -13709,7 +13729,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
-        <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
         <form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
           ${igView.quote && !igView.target ? `<div class="ig-file-chosen" id="ig-quote-box"><span>Quoting: ${esc((igView.quote.text || 'their message').slice(0, 80))}</span>
@@ -13739,7 +13759,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ig-reply-text').focus();
       }));
       document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
-      bindIgCommentActions(box, () => openIgConversation(id));
+      bindIgCommentActions(box, () => { openIgConversation(id); refreshIgCount(); });
+      box.querySelectorAll('[data-ig-like]').forEach((b) => b.addEventListener('click', () => likeIgComment(b, c.timeline.find((t) => t.id === b.dataset.igLike))));
       box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
         const ev = c.timeline.find((t) => t.id === b.dataset.igQuote);
         igView.target = null;
@@ -13846,7 +13867,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
           else showToast('Sent', 'success');
           openIgConversation(id);
+          refreshIgCount();
         } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
+        refreshIgDmBlocked();
       });
       const tl = box.querySelector('.ig-timeline');
       tl.scrollTop = tl.scrollHeight;
@@ -13903,23 +13926,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function hideIgPanels() {
-    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+    ['ig-dm-blocked', 'ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
     igAutomations.hide();
+    igComments.hide();
   }
 
   function setIgTab(tab) {
-    igView.tab = (state.actorRole === 'Agent' ? ['automations'] : ['automations', 'rules', 'cleanup', 'settings']).includes(tab) ? tab : 'inbox';
+    igView.tab = (state.actorRole === 'Agent' ? ['comments', 'automations'] : ['comments', 'automations', 'rules', 'cleanup', 'settings']).includes(tab) ? tab : 'inbox';
     document.querySelectorAll('.ig-page-tab').forEach((b) => {
       const on = b.dataset.igTab === igView.tab;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
+      if (on) { // on a phone the tabs slide: bring the chosen one to the middle, without moving the page
+        const strip = b.parentElement;
+        strip.scrollLeft += b.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - b.offsetWidth) / 2;
+      }
     });
+    // Answering comments needs the room; a connection that has a problem still shows.
+    document.getElementById('ig-connect').hidden = igView.tab === 'comments' && igView.accounts.every((a) => a.status === 'active' && a.webhookSubscribed);
     document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
     document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
     document.getElementById('ig-cleanup').hidden = igView.tab !== 'cleanup';
     document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
     if (igView.tab === 'automations') igAutomations.show(igView.accounts); else igAutomations.hide();
+    if (igView.tab === 'comments') igComments.show(igView.accounts); else igComments.hide();
     if (igView.tab === 'rules') loadIgRules();
     else if (igView.tab === 'cleanup') loadIgClean();
     else if (igView.tab === 'settings') loadIgSettings();
@@ -13935,15 +13966,33 @@ document.addEventListener('DOMContentLoaded', () => {
     setIgTab(next.dataset.igTab);
   });
 
-  // The Automations tab (ig-automations.js) works with this page's own helpers.
+  // The Automations and Comments tabs (ig-automations.js, ig-comments.js) work with this page's own helpers.
   const { igAutomations } = window;
-  igAutomations.init({
+  const nothing = () => {};
+  const igComments = window.igComments || { init: nothing, show: nothing, hide: nothing }; // not loaded: the other tabs still work
+  const igHelpers = {
     authFetch, esc, showToast, reportError, showConfirm, connectInstagram,
     isAgent: () => state.actorRole === 'Agent',
     isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
     openPerson: (id) => { setIgTab('inbox'); openIgConversation(id).then(() => document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' })); },
+  };
+  // Comments and mentions still to answer, on the tab.
+  function setIgCount(n) {
+    const el = document.getElementById('ig-comments-count');
+    el.hidden = !(n > 0);
+    el.firstElementChild.textContent = n > 99 ? '99+' : n || '';
+  }
+  const refreshIgCount = () => authFetch('/api/instagram/engage/counts').then((r) => setIgCount(r.todo), () => {});
+  igComments.init({
+    ...igHelpers,
+    role: () => state.actorRole,
+    openAiSettings: () => goToSetupStep(['settings', 'ai-assistant']),
+    setCount: setIgCount,
+  });
+  igAutomations.init({
+    ...igHelpers,
     // A rule the new page cannot show opens in its own form.
     openRule: async (id, why) => {
       try {
@@ -14575,10 +14624,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Hide, show again or delete one comment. True when it worked.
   const igCommentAct = (eventId, what) => authFetch(`/api/instagram/comments/${encodeURIComponent(eventId)}${what === 'delete' ? '' : `/${what}`}`, { method: what === 'delete' ? 'DELETE' : 'POST' });
-  function igCommentActionsHtml(t) {
+  function igCommentActionsHtml(t, canLike) {
     if (t.deleted) return '<span class="badge badge-neutral">Deleted on Instagram</span>';
     return `<span class="ig-msg-actions"><button type="button" class="btn-secondary btn-sm" data-ig-comment="${t.hidden ? 'show' : 'hide'}" data-ig-event="${esc(t.id)}">${t.hidden ? 'Show again' : 'Hide'}</button>
-      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}</span>`;
+      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}
+      ${canLike ? `<button type="button" class="icon-btn ig-like" data-ig-like="${esc(t.id)}" aria-pressed="${Boolean(t.liked)}" aria-label="Like this comment" title="Like"><i data-lucide="heart" class="icon-14"></i></button>` : ''}</span>`;
+  }
+  // The heart answers at once and goes back when Instagram refuses.
+  async function likeIgComment(btn, t) {
+    if (btn.getAttribute('aria-busy')) return;
+    const look = (on) => { t.liked = on; btn.setAttribute('aria-pressed', String(on)); };
+    const on = !t.liked;
+    look(on);
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      await authFetch(`/api/instagram/engage/${encodeURIComponent(t.id)}/like`, { method: 'POST', body: JSON.stringify({ on }) });
+    } catch (err) { look(!on); reportError(err); } finally { btn.removeAttribute('aria-busy'); }
   }
   function bindIgCommentActions(box, reload) {
     box.querySelectorAll('[data-ig-comment]').forEach((b) => b.addEventListener('click', () => {
@@ -14703,7 +14764,22 @@ document.addEventListener('DOMContentLoaded', () => {
       : !s.ai.agentReady ? 'Set up and switch on your AI assistant first (Settings, AI assistant). It uses the same knowledge as WhatsApp.'
         : s.ai.mode !== 'live' ? 'Your assistant is in practice mode: its replies show as drafts in the conversation and are not sent.'
           : 'Uses the same knowledge, key and monthly limit as your WhatsApp AI assistant. Questions it cannot answer go to Needs a person.';
+    const suggest = document.getElementById('ig-set-suggest');
+    suggest.checked = s.suggestReplies;
+    suggest.disabled = !s.ai.allowed && !s.suggestReplies; // can always be switched off
+    document.getElementById('ig-set-suggest-closed').hidden = !suggest.disabled;
   }
+  // Saves by itself. What is typed in the form below and not saved yet stays there and is not sent.
+  document.getElementById('ig-set-suggest').addEventListener('change', async (e) => {
+    const box = e.currentTarget;
+    const on = box.checked;
+    box.disabled = true;
+    try {
+      const saved = await authFetch('/api/instagram/settings');
+      await authFetch('/api/instagram/settings', { method: 'PUT', body: JSON.stringify({ ...saved, suggestReplies: on }) });
+      showToast(on ? 'Suggestions are on' : 'Suggestions are off', 'success');
+    } catch (err) { box.checked = !on; reportError(err); } finally { box.disabled = false; box.focus(); }
+  });
   async function loadIgSettings() {
     try { fillIgSettings(await authFetch('/api/instagram/settings')); } catch (err) { reportError(err); }
     try { fillIgProfile(await authFetch('/api/instagram/profile')); } catch (err) { reportError(err); }
