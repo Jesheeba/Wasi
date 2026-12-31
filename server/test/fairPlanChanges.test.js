@@ -236,3 +236,8 @@ test('AC11 a separately paid channel is not charged again inside a bigger plan, 
   assert.match(q['Growth + Instagram'].message, /no paid days are lost/);
   assert.deepEqual([q.Instagram.kind, q.Instagram.amountInr], ['add_on', 944]);
 });
+test('Razorpay window: its site may load our logo, only images are opened up', async () => {
+  const cors = async (p) => (await realFetch(base + p)).headers.get('cross-origin-resource-policy');
+  assert.equal(await cors('/img/wasi-mark-512.png'), 'cross-origin');
+  assert.equal(await cors('/app.js'), 'same-origin');
+});

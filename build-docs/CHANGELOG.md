@@ -1,3 +1,7 @@
+## fix(fair-plan-changes): Razorpay window shows our logo and green (2026-12-31)
+- The logo was blocked: our server let only Wasi pages load `/img`. Now other sites may load images there.
+- Colour is the design system's dark green.
+
 ## fix(fair-plan-changes): never pay twice for a channel (2026-12-31)
 - Adding WhatsApp to paid Instagram (or the other way): pay only for the new one, only for the days left. The end date stays.
 - A channel that is on without a Wasi payment is not charged: the new channel is paid on its own and ends on its own.

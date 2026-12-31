@@ -657,7 +657,7 @@
         image: 'https://wasi.sirahagents.com/img/wasi-mark-512.png',
         description: `${state.selectedPlan} plan${data.couponApplied ? ` (coupon ${data.couponApplied})` : ''}`,
         prefill: { email: state.client && state.client.email, name: state.client && state.client.name },
-        theme: { color: '#1D7F34' },
+        theme: { color: '#143518' },
         handler: (response) => { confirmPayment(response); },
         modal: {
           ondismiss: () => {

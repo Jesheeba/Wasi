@@ -10805,7 +10805,7 @@ document.addEventListener('DOMContentLoaded', () => {
         image: 'https://wasi.sirahagents.com/img/wasi-mark-512.png',
         description: `${selectedPlanId} plan${order.couponApplied ? ` (coupon ${order.couponApplied})` : ''}`,
         prefill: { name: state.user.name, email: state.user.email, contact: state.user.contact_phone || undefined },
-        theme: { color: '#1D7F34' },
+        theme: { color: '#143518' },
         handler: async (response) => {
           showToast('Payment received - confirming…');
           try {
