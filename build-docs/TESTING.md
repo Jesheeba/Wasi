@@ -14,7 +14,7 @@
 
 ## phone reactions, 2026-12-31
 - `phoneReplies` 4/4, after the change to emoji only with the name on hover, and chatUiPass 15 again. First: 3/3 (real browser; one new test for reactions from the phone). Regression, all pass: coexistenceEchoIngestion 9, automationHumanTakeover 8, chatUiPass 15, oneSystem and accessibility.
-- Not verified: a real reaction from a phone. Meta's page for this event does not list reactions; Wasi reads the shape Meta uses for the customer's reactions and logs any other. The whole suite was not run.
+- Real reactions confirmed by the owner (2026-12-31). Meta's page for this event does not list reactions; Wasi reads the shape Meta uses for the customer's reactions and logs any other. The whole suite was not run.
 
 ## template-category-change notifications, 2026-12-31
 - New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.

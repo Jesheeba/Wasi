@@ -6,14 +6,14 @@ PASSED only when the owner confirms. Test sends: **demo account only, to
 9092766740 only.**
 
 ## 115. Phone replies in the inbox
-Status: step 1 PASSED (owner, 2026-12-31). Steps 2 to 4 PENDING. Send only to the test numbers.
+Status: PASSED (owner, 2026-12-31). Open question on step 3: does the away message show as "Sent from phone"? Send only to the test numbers.
 1. From the WhatsApp Business app on the client's phone, write to the test number. It appears in the Wasi chat as "Sent from phone".
 2. Open a chat older than 24 hours: no "Send from WhatsApp" button.
 3. Set an away message in that app, then write from the test number: does it appear as "Sent from phone"? If yes, tell Claude (it would quiet the AI).
 4. React to a message from Wasi, from the phone, and from the test number. Hovering over the badge says "You" or "Customer", and a phone reaction is on the message, not a new "[reaction]" line.
 
 ## 118. Adding a channel charges only that channel (migration 178, then deploy)
-Status: PENDING.
+Status: price window PASSED (owner, 2026-12-31). Steps 3 and 4 PENDING.
 1. Zeedra Digital (Instagram on, no payment in Wasi): press Add beside WhatsApp. One plan, Growth, "Pay ₹2,999", and "Instagram stays on and is not charged here". Close without paying.
 2. Sirah Digital main account: open Instagram, Add Instagram. "Pay ₹944", "WhatsApp stays on and is not charged here". Close.
 3. Press Pay once and look at the Razorpay window: Wasi logo, green, name and email filled in. Close without paying.
