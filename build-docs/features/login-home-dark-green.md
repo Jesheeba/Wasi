@@ -29,3 +29,9 @@
 - The full-screen 3D message scene on the login was rejected (congested, disturbing behind a form). It must not ship.
 - Three HTML designs in `build-docs/design-concepts/login-premium/` (open `index.html`; brief in `BRIEF.md`): 1 Good evening (recommended), 2 One message, 3 Lines. Wasi tokens and typefaces only, one idea each.
 - Nothing is built into the app until the owner chooses.
+
+## Login round 4 (2026-12-31): one page for every login, waiting for approval
+- Round 3's three designs were rejected. The owner wants one page for all logins, in the family of the sister products.
+- Studied about 25 live login pages. NUSI (`nusi.in/auth`) and DifAi (`difai.in/auth`) share one pattern: a card, brand panel left, form right; NUSI switches client/nutritionist with tabs cut into the panel.
+- Design: `build-docs/design-concepts/login-one-page/` (`preview.html` to review, `index.html` the page). Same card for owner, team, forgot password and Wasi admin (admin keeps its own address and its own login check; no tab for it on the public page). Artwork is layered message shapes in Wasi greens. Existing tokens, fonts, buttons and fields.
+- If approved, build order: `/app` login, then admin login, reset password and team invite pages.
