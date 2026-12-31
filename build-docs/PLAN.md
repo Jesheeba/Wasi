@@ -4,6 +4,12 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2026-12-31 - Help bot inside Wasi (awaiting approval)
+- Goal: people using Wasi ask a question in the Help and support panel and get a written answer at once.
+- Owner's choice: keyword matching, no AI; every logged-in client. Out of scope: public website, storing questions.
+- Build order: 1 answers + matcher; 2 chat in the panel; 3 regression.
+- Design doc: [help-bot](features/help-bot.md).
+
 ## Parked 2026-12-31 - AI Assistant v2 (not what the owner asked for; safety bugs S1-S10 still open)
 - Goal: the LLM assistant answers every question about the business, never talks over a person, and an owner can set it up alone.
 - Out of scope: general questions, bookings/payments, voice transcription, vector search.
