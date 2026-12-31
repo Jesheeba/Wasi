@@ -31,8 +31,11 @@ turn on and off".
 - The number stays connected. Customer messages are still stored and forwarded
   to the client's webhook. Unlike Instagram, nothing that arrives is lost.
 - No "needs a person" alert and no ringing call for WhatsApp.
-- Client app (owner, 2026-12-30): nothing is hidden. WhatsApp pages, Settings
-  sections and the Rules and Sequences tabs say "Locked". They open and show what
+- Client app (owner, 2026-12-30): nothing is hidden. In the menu, what works
+  comes first; every WhatsApp page follows under one "WhatsApp" heading with one
+  "Add" button, in a lighter colour (no "Locked" words; screen readers hear "needs
+  WhatsApp"). Settings sections and the Rules and Sequences tabs keep their place
+  and are lighter too. They open and show what
   they are; using any control there opens "Choose a Plan" with the plan that adds
   WhatsApp selected (Growth + Instagram, or Growth). One capture listener on
   `.wa-locked-area` in `app.js` does it, so a new control is covered by itself. A
@@ -62,6 +65,6 @@ turn on and off".
 - AC6 paying follows a plan change; a renewal keeps the switch.
 - AC7 migration 175 switches off only accounts on a plan without WhatsApp.
 - AC8 one click without a number, asks first with one; the Clients list shows "WhatsApp off".
-- AC9 with WhatsApp off every page stays in the menu and opens; using a WhatsApp page shows the plans (or "Message the Wasi team"), and Instagram pages work as before.
+- AC9 with WhatsApp off every page stays in the menu, WhatsApp ones grouped, and opens; using a WhatsApp page shows the plans (or "Message the Wasi team"), and Instagram pages work as before.
 
 Tests: `server/test/whatsappAdminSwitch.test.js`.

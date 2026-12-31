@@ -28,6 +28,7 @@ const flowEngine = require('../services/flowEngine');
 const aiAgentRunner = require('../services/aiAgentRunner');
 const sendabilityMonitorRunner = require('../services/sendabilityMonitorRunner');
 const partnerPlan = require('../services/partnerPlan');
+const phoneChat = require('../services/phoneChat');
 const handoverOffer = require('../services/aiAgent/handoverOffer');
 const forwardRunner = require('../services/forwardRunner');
 const displayNameService = require('../services/displayNameService');
@@ -1096,7 +1097,9 @@ router.post('/', asyncHandler(async (req, res) => {
         // of silently vanishing.
         const echoList = value?.message_echoes || value?.smb_message_echoes || (field === 'smb_message_echoes' ? value?.messages : null);
         if (waba && Array.isArray(echoList) && echoList.length > 0) {
-          await handleMessageEchoes(waba, value);
+          // Meta sends this field for every client once it is on; only
+          // accounts in the test have their phone messages stored.
+          if (phoneChat.enabledFor(waba.client_id)) await handleMessageEchoes(waba, value);
           handled = true;
         }
 

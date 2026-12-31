@@ -72,24 +72,6 @@ body {
   width: 100%;
 }
 
-.auth-banner {
-  width: 50%;
-  background-color: rgba(67, 183, 81, 0.1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-}
-
-.auth-banner-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2rem;
-  max-width: 450px;
-  text-align: center;
-}
-
 .auth-card-container {
   flex: 1;
   display: flex;
@@ -117,69 +99,6 @@ body {
   color: var(--text-main);
   text-align: center;
   margin-bottom: 1.5rem;
-}
-
-/* ---- Login (build-docs/features/login-home-dark-green.md): the website's opening
-   scene over the whole page, the form on a raised card. Without the scene the
-   doodle wall shows instead. ---- */
-.login { --doodle: var(--night-doodle); --h-lg: 46px; --login-edge: max(56px, calc(50vw - 640px)); position: relative; isolation: isolate; overflow: clip; display: grid; grid-template: 1fr auto / minmax(0, 1fr) 440px; gap: 0 48px; min-height: 100vh; min-height: 100svh; padding: 0 var(--login-edge); background: var(--night) var(--night-scene); color: var(--night-ink); }
-.login.has-scene::before { display: none; }
-.login-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; -webkit-mask: linear-gradient(transparent 76px, var(--night) 150px); mask: linear-gradient(transparent 76px, var(--night) 150px); }
-.login-side { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 104px 0 72px; }
-/* Quiet dark behind the headline, so flying messages never cross the words. */
-.has-scene .login-side::before { content: ''; position: absolute; z-index: -1; top: 50%; left: -48%; width: 176%; height: 620px; translate: 0 -50%; background: radial-gradient(closest-side, var(--night-veil) 52%, transparent); }
-.login-brand { position: absolute; top: 32px; left: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
-.login-brand svg { width: 32px; height: 23px; }
-.login-brand path:first-child { fill: var(--night-accent); }
-.login-brand path:last-child { fill: var(--night-accent-2); }
-.login-line { margin: 0; font: 400 clamp(3.25rem, 5.6vw, 5.25rem)/0.95 var(--font-display); letter-spacing: -0.03em; }
-.login-line em { display: block; font-style: normal; color: var(--night-accent); }
-.login-tools { position: absolute; top: 32px; right: var(--login-edge); z-index: 2; }
-.login-tools .theme-icon-btn { color: var(--night-ink); background: var(--night-up); border-color: var(--night-line); }
-.login-brand:focus-visible, .login-tools :focus-visible, .login-foot :focus-visible { outline: 3px solid var(--night-accent); outline-offset: 3px; box-shadow: none; }
-.login-main { display: grid; align-items: center; padding: 88px 0 16px; }
-.login-frame { width: 100%; padding: 40px; border-radius: 24px; background: var(--bg-card); color: var(--text); box-shadow: var(--night-shadow); }
-.login-title { margin: 0; font: 400 2.75rem/1.05 var(--font-display); letter-spacing: -0.02em; color: var(--text); }
-.login-sub { margin: 8px 0 24px; color: var(--text-muted); font-size: var(--fs-body); }
-.login .form-group { margin-bottom: 16px; }
-.login .form-input, .login .btn-primary { height: var(--h-lg); }
-.login .input-password-wrapper .form-input { padding-right: 48px; }
-.login .password-toggle-btn { right: 0; width: var(--h-lg); height: var(--h-lg); display: grid; place-items: center; }
-.login .password-toggle-btn svg { width: 18px; height: 18px; }
-.login-link { color: var(--brand-dark); font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.login-link:hover { text-decoration-color: currentColor; }
-.login-forgot, .login-links { font-size: var(--fs-label); color: var(--text-muted); }
-.login-forgot { display: flex; justify-content: flex-end; margin: -8px 0 12px; }
-.login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin-top: 16px; }
-.login-forgot a, .login-links > *, .login-links a, .login-foot a { display: inline-flex; align-items: center; min-height: 28px; }
-.login-foot { grid-column: 1 / -1; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 20px; margin: 8px 0 16px; padding: 4px 18px; border-radius: 999px; background: var(--night-veil); font-size: var(--fs-caption); color: var(--night-ink); }
-.login-foot a, .login-foot button { color: inherit; text-decoration: underline; text-decoration-color: var(--night-soft); text-underline-offset: 3px; }
-.login-foot button { min-height: 28px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
-.login-foot button[hidden] { display: none; }
-.login-foot button[aria-pressed="true"] { color: var(--night-accent); }
-@media (max-width: 1100px) {
-  .login { --login-edge: 32px; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 32px; }
-  .login-frame { padding: 32px; }
-}
-@media (max-width: 900px) {
-  .login { --login-edge: 16px; grid-template: auto 1fr auto / minmax(0, 1fr); }
-  .login-side { padding: 80px 4px 24px; }
-  /* Clear of the logo and the headline, which sit at the top here. */
-  .login-scene { -webkit-mask-image: linear-gradient(transparent 150px, var(--night) 230px); mask-image: linear-gradient(transparent 150px, var(--night) 230px); }
-  .has-scene .login-side::before { display: none; }
-  .login-brand { top: 14px; left: 4px; }
-  .login-tools { top: 14px; }
-  .login-line { font-size: 2.25rem; line-height: 1; }
-  .login-main { align-items: start; justify-items: center; padding: 0; }
-  .login-frame { max-width: 460px; padding: 24px 20px 16px; }
-  .login-title { font-size: 2.125rem; }
-  .login-sub { margin-bottom: 18px; }
-}
-@media (max-width: 640px) {
-  /* 44px touch targets, and 16px text so iPhones do not zoom in on a field. */
-  .login .form-input { font-size: 1rem; }
-  .login-forgot a, .login-links > *, .login-links a, .login-foot a, .login-foot button { min-height: 44px; }
-  .login-links { margin-top: 8px; }
 }
 
 .form-group {
@@ -1297,19 +1216,19 @@ html.booting #app-shell { visibility: hidden; }
   gap: 12px;
 }
 
-/* Doodle wall (build-docs/features/doodle-background.md): behind the login page (when its 3D scene cannot run) and
-   behind the chat, nowhere else. One tile used as a mask, so --doodle colours it in both
+/* Doodle wall (build-docs/features/doodle-background.md): behind the chat, and around the
+   login card (design-system.css); nowhere else. One tile used as a mask, so --doodle colours it in both
    themes; it sits behind the scrolling messages and never moves. The inbox wears
    Wasi colours; WhatsApp-faithful --wa-* colours are for previews only. */
 .chat-conversation, .chat-empty-placeholder { position: relative; isolation: isolate; }
-.login::before, .chat-conversation::before, .chat-empty-placeholder::before {
+.chat-conversation::before, .chat-empty-placeholder::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--doodle);
   -webkit-mask: url(/img/doodle-tile.svg?v=1) center top / 570px; mask: url(/img/doodle-tile.svg?v=1) center top / 570px;
 }
 /* Clear paper behind the words of the empty screen. */
 .chat-empty-placeholder::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 380px 260px at center, var(--chat-wallpaper) 62%, transparent); }
-@media (max-width: 640px) { .login::before, .chat-conversation::before { -webkit-mask-size: 460px; mask-size: 460px; } }
-@media print { .login::before, .chat-conversation::before { display: none; } }
+@media (max-width: 640px) { .chat-conversation::before { -webkit-mask-size: 460px; mask-size: 460px; } }
+@media print { .chat-conversation::before { display: none; } }
 
 .msg-bubble {
   position: relative;
@@ -1956,16 +1875,6 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
      stacks the form card and the fixed-width preview card into one column. */
   .profile-workspace-grid {
     grid-template-columns: 1fr;
-  }
-
-  /* Login screen - the decorative left banner contains an inline SVG with
-     a hard 280px width that overflows a 375px viewport on its own, well
-     before .auth-banner's own 50% width is the limiting factor. Hiding
-     the banner (shared class - admin/index.html's login view gets the
-     same treatment for free) leaves the actual login form as the sole,
-     full-width focus, which is the only actionable content anyway. */
-  .auth-banner {
-    display: none;
   }
 
   .auth-card-container {
@@ -2789,6 +2698,9 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
 
 .chat-messages { padding: 20px 24px; }
 .chat-window-status { padding: 8px 20px; font-size: 0.78rem; font-weight: 500; border-top: 1px solid var(--border); }
+.chat-phone-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 20px; font-size: 0.78rem; color: var(--text-muted); background: var(--bg-card); border-top: 1px solid var(--border); }
+.chat-phone-send a { text-decoration: none; }
+.chat-phone-send[hidden] { display: none; }
 .chat-composer { position: relative; }
 .chat-input-bar { padding: 12px 20px; gap: 10px; border-top: 1px solid var(--border); }
 .chat-input { height: 42px; border-radius: var(--r-pill); border-color: var(--border); background: var(--bg-subtle); }
@@ -3940,8 +3852,26 @@ a.ig-file { text-decoration: none; }
 .ig-cards { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ig-card-edit { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--border-light); border-radius: var(--r-sm); }
 .ig-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ig-page-tabs { margin-bottom: 1rem; }
-.nav-item.is-locked .nav-soon:not([data-wa-lock]), .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
+.ig-page-tabs { margin-bottom: 1rem; max-width: 100%; overflow-x: auto; }
+.ig-page-tabs .tab { flex-shrink: 0; }
+#ig-tab-comments { display: inline-flex; align-items: center; }
+.ig-tab-count { display: inline-block; min-width: 20px; margin: -2px 0 -2px 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--brand-strong); color: var(--on-brand); font-size: var(--fs-caption); font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.ig-tab-count[hidden], .alert.ig-dm-blocked[hidden], .ig-dm-fix[hidden] { display: none; }
+.alert.ig-dm-blocked { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; margin-bottom: 1rem; }
+.ig-dm-blocked p, .ig-dm-blocked ol { margin: 0; }
+.ig-dm-blocked-t { font-weight: 600; overflow-wrap: anywhere; }
+.ig-dm-blocked button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ig-dm-fix { grid-column: 2 / -1; display: grid; gap: 8px; color: var(--text); }
+.ig-dm-fix ol { padding-left: 20px; display: grid; gap: 4px; }
+.ig-msg .ig-like { width: var(--h-sm); height: var(--h-sm); }
+.ig-msg .ig-like[aria-pressed="true"] { color: var(--danger); }
+.ig-like[aria-pressed="true"] svg { fill: currentColor; }
+.ig-card .ig-switch-head { flex-wrap: nowrap; }
+/* WhatsApp off (whatsapp-admin-switch.md): pages that need it are lighter. */
+.is-locked:not(.active) { color: var(--text-faint); }
+.nav-wa-label { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-3); border-top: 1px solid var(--border); }
+#nav-wa-add { min-height: 28px; height: 28px; padding: 0 var(--sp-3); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
+.nav-item.is-locked .nav-soon, .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
 .ig-locked { max-width: 520px; margin: 0 auto; }
 .ig-locked .plan-card-features { display: inline-block; text-align: left; margin: var(--sp-4) 0; }
 .ig-locked-price { font-weight: 600; color: var(--text); }
@@ -4040,8 +3970,9 @@ a.ig-file { text-decoration: none; }
 .ig-clean textarea.form-input { min-height: 0; }
 .ig-msg-off > p { text-decoration: line-through; }
 @media (max-width: 640px) {
-  .ig-page-tabs { max-width: 100%; overflow-x: auto; }
-  .ig-page-tabs .tab { flex-shrink: 0; }
+  .ig-page-tabs .tab, #ig-dm-fix-btn { min-height: 44px; }
+  .ig-msg .ig-like { width: 44px; height: 44px; }
+  .ig-switch-head .wasi-toggle { min-height: 44px; }
   .ig-clean-more { grid-column: 1 / -1; }
   .ig-clean-item { flex-direction: column; }
 }
@@ -4319,3 +4250,146 @@ button.iga-post:hover { border-color: var(--brand-dark); transform: translateY(-
   .iga-mi { min-height: 48px; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { .iga-post, .iga-row { transition: none; } }
+
+/* ---- Instagram > Comments (ig-comments.js) ---- */
+.igc p, .igc h2 { margin: 0; }
+.igc button { font-family: inherit; }
+.igc-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.igc-i-more { stroke-width: 3; }
+.igc .icon-btn svg { width: 18px; height: 18px; }
+.igc .igc-views { gap: var(--sp-5); margin-bottom: var(--sp-4); }
+.igc .igc-views .tab { padding: 10px 0; }
+.igc .igc-views .tab { flex: none; }
+.igc-new { position: sticky; top: var(--sp-2); z-index: 2; display: flex; justify-content: center; height: 0; }
+.igc-new .btn-primary { transform: translateY(-50%); border-radius: var(--r-pill); box-shadow: var(--shadow-overlay); }
+.igc-views .tab:focus-visible { outline-offset: -2px; border-radius: var(--r-xs); }
+.igc-n { margin-left: 6px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.igc-link { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-label); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.igc-link:hover { text-decoration-thickness: 2px; }
+.igc a.btn-ghost, .igc a.menu-item { text-decoration: none; }
+.igc .empty-title:focus { outline: none; }
+
+/* The list, and from 1200 px the post beside it */
+.igc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+.igc-card { overflow: hidden; }
+.igc-list { margin: 0; padding: 0; list-style: none; }
+.igc-row, .igc-post { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 0 var(--sp-4); padding: var(--sp-4); border-top: 1px solid var(--border); }
+.igc-row:first-child, .igc-post:first-child { border-top: 0; }
+.igc-pic, .igc-side-pic { position: relative; display: grid; place-items: center; overflow: hidden; background: var(--bg-muted); color: var(--text-muted); }
+.igc-pic { width: 56px; height: 56px; border-radius: var(--r-md); }
+.igc-pic .igc-i { width: 20px; height: 20px; }
+.igc-pic img, .igc-side-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.igc-main { min-width: 0; }
+.igc-who { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-label); line-height: 1.4; color: var(--text-muted); }
+.igc-who b { min-width: 0; overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.igc-who time { flex: none; }
+.igc .igc-text { margin-top: 2px; color: var(--text); font-size: 1rem; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.igc .igc-text.is-cut { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+.igc .igc-text.is-none { color: var(--text-muted); font-size: var(--fs-body); }
+.igc-line { color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
+.igc-row .igc-line { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.igc .igc-mark { display: flex; gap: 6px; margin-top: var(--sp-2); color: var(--text-muted); font-size: var(--fs-label); line-height: 1.5; }
+.igc-mark .igc-i { margin-top: 2px; color: var(--success); }
+.igc-mark + .igc-mark .igc-i, .igc-line + .igc-mark:has([d^="M9.88"]) .igc-i { color: var(--text-muted); }
+.igc-mark > span { min-width: 0; overflow-wrap: anywhere; }
+.igc-said { display: block; white-space: pre-line; }
+.igc-acts { display: flex; align-items: center; align-self: center; gap: var(--sp-1); }
+.igc-acts .btn-secondary { margin-left: var(--sp-2); }
+.igc-like[aria-pressed="true"] { color: var(--danger); }
+.igc-like[aria-pressed="true"] svg { fill: currentColor; }
+.igc-more { display: flex; justify-content: center; padding: var(--sp-4); border-top: 1px solid var(--border); }
+.igc-more:empty { display: none; }
+.igc-only { margin-bottom: var(--sp-3); }
+.igc-only .chip-btn { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+/* Your reply, in the row */
+.igc-box { grid-column: 2 / -1; margin-top: var(--sp-3); min-width: 0; }
+.igc .igc-label { display: flex; gap: var(--sp-2); margin-bottom: 6px; font-size: var(--fs-label); color: var(--text-muted); }
+.igc-label label { font-weight: 600; color: var(--text); }
+.igc textarea.igc-area { display: block; width: 100%; height: auto; min-height: 64px; max-height: 40vh; padding: 10px 12px; resize: vertical; field-sizing: content; }
+.igc-area[aria-invalid="true"] { border-color: var(--danger); }
+.igc-msg { font-size: var(--fs-label); line-height: 1.5; color: var(--text-muted); overflow-wrap: anywhere; }
+.igc-box .igc-msg { margin-top: var(--sp-2); }
+.igc-msg.is-bad { color: var(--danger); }
+.igc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-3); }
+.igc-ai { flex: 1 1 auto; }
+.igc-noai { font-size: var(--fs-label); line-height: 1.5; color: var(--text-muted); }
+.igc-ai [aria-disabled="true"] { cursor: default; }
+.igc-ai .spinner { width: 14px; height: 14px; }
+
+/* Posts, and the switch */
+.igc-cap { display: -webkit-box; overflow: hidden; color: var(--text); font-size: var(--fs-body); line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.igc-post { align-items: center; }
+.igc-post .igc-pic { align-self: start; }
+.igc-post .igc-cap { font-weight: 500; }
+.igc-post .igc-line { margin-top: 2px; }
+.igc-post .igc-main .igc-link { margin-top: var(--sp-1); }
+.igc-post .igc-msg.is-bad { margin-top: var(--sp-1); }
+.igc-switch .wasi-toggle { gap: var(--sp-3); }
+.igc-switch .wasi-toggle-label { font-size: var(--fs-label); font-weight: 500; }
+.igc-switch .is-saving { cursor: default; }
+.igc-switch .is-saving input { opacity: 0.5; cursor: default; }
+.igc-state { font-size: var(--fs-label); font-weight: 500; }
+.igc-post .igc-switch { max-width: 260px; text-wrap: balance; }
+.igc-post .igc-switch, .igc-post .igc-switch p { text-align: right; }
+
+.igc-side { display: none; }
+@media (min-width: 1200px) {
+  .igc-grid:not(.is-single) { grid-template-columns: minmax(0, 1fr) 336px; }
+  .igc-row.is-on { background: var(--bg-subtle); }
+  .igc-side { position: sticky; top: 0; display: block; overflow: hidden; }
+}
+.igc-side-pic { width: 100%; aspect-ratio: 1; max-height: 40vh; border-radius: 0; }
+.igc-side-pic .igc-i { width: 28px; height: 28px; }
+.igc-side-body { padding: var(--sp-4); }
+.igc-side .igc-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 8; }
+.igc-side .igc-cap { -webkit-line-clamp: 3; }
+.igc-side .igc-line { margin-top: var(--sp-1); }
+.igc-side .igc-side-at { width: 20px; height: 20px; margin-bottom: var(--sp-2); color: var(--text-muted); }
+.igc-side .igc-switch { margin-top: var(--sp-3); }
+.igc-side .wasi-toggle { display: flex; justify-content: space-between; min-height: 32px; }
+.igc-side .igc-msg.is-bad { margin-top: var(--sp-1); }
+.igc-side-acts { display: grid; gap: var(--sp-1); margin-top: var(--sp-3); }
+.igc .igc-side-acts > * { width: 100%; justify-content: center; }
+
+.igc-menu { position: fixed; width: 224px; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-raised); color: var(--text); box-shadow: var(--shadow-overlay); }
+.igc-menu::backdrop { background: transparent; }
+.igc-menu .menu-item { gap: 10px; }
+.igc-menu .menu-item:focus-visible { box-shadow: var(--focus-ring); }
+.toast.igc-toast { align-items: center; }
+.igc-toast button { padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.igc-toast button:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
+
+.igc-grid[aria-busy] .igc-main { min-height: 65px; }
+.igc-sk-name { width: 120px; margin: 4px 0 12px; }
+.igc-sk-36 { width: 36%; } .igc-sk-42 { width: 42%; } .igc-sk-50 { width: 50%; } .igc-sk-64 { width: 64%; } .igc-sk-72 { width: 72%; }
+
+@media (max-width: 640px) {
+  .igc .igc-views { justify-content: space-between; gap: var(--sp-2); margin-bottom: 0; border-bottom: 0; }
+  .igc .igc-views .tab { min-width: 44px; justify-content: center; }
+  .igc-new:not(:empty) { height: auto; padding: var(--sp-2) 0; }
+  .igc-new .btn-primary { min-height: 44px; transform: none; }
+  .igc-panel { margin: 0 calc(var(--sp-4) * -1); }
+  .igc .igc-card { border-width: 1px 0; border-radius: 0; box-shadow: none; }
+  .igc-only { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
+  .igc-only .chip-btn { height: 44px; }
+  .igc-row, .igc-post { grid-template-columns: 56px minmax(0, 1fr); gap: 0 var(--sp-3); }
+  .igc-acts { grid-column: 2; align-self: auto; margin: var(--sp-2) 0 -6px -13px; }
+  .igc-acts .icon-btn { width: 44px; height: 44px; }
+  .igc-acts .btn-secondary { margin-left: auto; }
+  .igc-box { grid-column: 1 / -1; }
+  .igc textarea.igc-area { min-height: 88px; font-size: 1rem; }
+  .igc-box .btn-ghost { min-height: 44px; }
+  .igc-foot .igc-ai:has(.igc-noai) { flex-basis: 100%; }
+  .igc-link { min-height: 44px; }
+  .igc-post .igc-main .igc-link { margin: 0; }
+  .igc-post .igc-switch { grid-column: 2; max-width: none; }
+  .igc-post .igc-switch, .igc-post .igc-switch p { text-align: left; }
+  .igc-post .wasi-toggle { display: flex; justify-content: space-between; min-height: 44px; }
+  .igc-menu { inset: auto 0 0 0 !important; width: 100%; max-width: none; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .igc-menu::backdrop { background: var(--scrim); }
+  .igc-menu .menu-item { min-height: 48px; }
+  .igc-toast button { min-height: 44px; }
+}
+@media (max-width: 900px) { .igc-row { scroll-margin-top: 64px; } } /* under the menu button */
+@media (max-width: 360px) { .igc-foot .igc-ai:not(:empty) { flex-basis: 100%; } }

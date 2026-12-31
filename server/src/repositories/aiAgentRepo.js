@@ -129,6 +129,13 @@ async function rollPeriod(db, clientId) {
 async function incrementReplies(db, clientId) {
   await db.query('update ai_agents set replies_used = replies_used + 1 where client_id = $1', [clientId]);
 }
+// Before the call, so many at once cannot pass the cap: false when nothing is left.
+async function takeReply(db, clientId) {
+  return (await db.query('update ai_agents set replies_used = replies_used + 1 where client_id = $1 and replies_used < monthly_cap', [clientId])).rowCount > 0;
+}
+async function giveReplyBack(db, clientId) {
+  await db.query('update ai_agents set replies_used = greatest(replies_used - 1, 0) where client_id = $1', [clientId]);
+}
 // Returns true only the first time in a period (so the client is told once).
 async function markCapNotified(db, clientId) {
   const { rowCount } = await db.query(
@@ -227,7 +234,7 @@ async function latestForChat(db, clientId, chatId) {
 module.exports = {
   findByClientId, findEncryptedKey, ensure, updateSettings, setEnabled, setKey, recordConsent,
   listSources, createSource, updateSource, deleteSource, setKnowledge,
-  rollPeriod, incrementReplies, markCapNotified,
+  rollPeriod, incrementReplies, takeReply, giveReplyBack, markCapNotified,
   replyExistsForInbound, countRecentSentInChat, insertReply, insertGateLog, purgeOldGateLog,
   activitySummary, recentReplies, gateCounts, latestForChat, EDITABLE,
 };

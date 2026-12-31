@@ -606,9 +606,8 @@ hr { border: 0; border-top: 1px solid var(--border); }
 a { color: inherit; }
 ::selection { background: var(--brand-soft); }
 
-/* Sign-in screens: the left banner and card follow the theme too. */
-.auth-banner { background: var(--brand-soft); }
-.auth-banner h2, .auth-banner .login-heading, .auth-title { color: var(--text) !important; }
+/* Suspended and API-only screens. */
+.auth-title { color: var(--text) !important; }
 .auth-card { border-radius: var(--r-xl); }
 
 
@@ -1291,3 +1290,108 @@ main[tabindex="-1"]:focus { outline: none; }
 
 /* API keys and secrets: plain text inputs (not type=password) so the browser's password manager never offers to save one as the login password; masked with text-security where the browser supports it. */
 .secret-input { -webkit-text-security: disc; font-family: var(--font-mono, monospace); }
+
+/* ---- One login page (build-docs/features/login-one-page.md) --------------------
+   The same card for owner, team, forgot password (index.html), Wasi admin
+   (admin/index.html), reset password and team invite (marketing/). */
+.login { --doodle: var(--night-doodle); position: relative; isolation: isolate; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 0; min-height: 100vh; min-height: 100svh; padding: 32px 32px 0;
+  background: radial-gradient(70% 90% at 50% 38%, color-mix(in srgb, var(--night-card) 92%, var(--night-accent-2)), var(--night) 100%) fixed; }
+/* Doodles on the green around the card (build-docs/features/doodle-background.md). */
+.login::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--doodle);
+  -webkit-mask: url(/img/doodle-tile.svg?v=1) center top / 570px; mask: url(/img/doodle-tile.svg?v=1) center top / 570px; }
+@media print { .login::before { display: none; } }
+.login-card { --sheet: var(--bg-card); --pw: 440px; --tab: 56px; --tabgap: 12px; --taby: 256px; --bite: 26px;
+  position: relative; display: grid; grid-template-columns: var(--pw) minmax(0, 1fr); width: min(1040px, 100%); height: 608px; border-radius: 28px; box-shadow: 0 60px 110px -30px rgba(0, 0, 0, 0.55), 0 18px 40px -20px rgba(0, 0, 0, 0.4); }
+
+/* ---- Panel: a conversation in layered paper. Each layer is a message: three round corners, one tight. ---- */
+.login-panel { position: relative; border-radius: 28px 0 0 28px; color: var(--night-ink); }
+.login-art { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; background: linear-gradient(160deg, color-mix(in srgb, var(--night-card) 80%, var(--night-accent-2)), var(--night-card)); }
+.login-art i { position: absolute; transition: translate 900ms cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 0 30px 60px -12px rgba(3, 16, 6, 0.55), 0 8px 18px -8px rgba(3, 16, 6, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.login-art i:nth-child(1) { width: 520px; height: 350px; right: -250px; top: -170px; border-radius: 150px 150px 30px 150px; background: linear-gradient(215deg, var(--night-accent-text) 8%, var(--night-accent) 46%, var(--night-accent-2) 96%); }
+.login-art i:nth-child(2) { width: 560px; height: 390px; left: -262px; top: 104px; border-radius: 170px 170px 170px 30px; background: linear-gradient(135deg, var(--night-accent-2) 20%, color-mix(in srgb, var(--night-accent-2) 45%, var(--night-card)) 92%); }
+.login-art i:nth-child(3) { width: 640px; height: 470px; right: -262px; top: 196px; border-radius: 190px 190px 30px 190px; background: linear-gradient(200deg, color-mix(in srgb, var(--night-accent-2) 40%, var(--night-card)), color-mix(in srgb, var(--night-accent-2) 6%, var(--night-card)) 58%); }
+.login-art i:nth-child(4) { width: 760px; height: 420px; left: -210px; top: 438px; border-radius: 190px 190px 190px 30px; background: linear-gradient(170deg, color-mix(in srgb, var(--night-card) 80%, var(--night)), var(--night) 60%); }
+.login[data-form="team"] i:nth-child(1) { translate: 26px 14px; } .login[data-form="team"] i:nth-child(2) { translate: -18px 30px; } .login[data-form="team"] i:nth-child(3) { translate: 22px 18px; } .login[data-form="team"] i:nth-child(4) { translate: -10px 8px; }
+
+.login-brand { position: absolute; top: 28px; left: 32px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
+.login-brand svg { width: 30px; height: 21px; }
+.login-brand path:first-child { fill: var(--night-accent); } .login-brand path:last-child { fill: var(--night-accent-text); }
+.login-line { position: absolute; left: 32px; right: 32px; bottom: 30px; margin: 0; font: 400 1.75rem/1.12 var(--font-display); letter-spacing: -0.01em; }
+.login-line em { display: block; font-style: normal; color: var(--night-accent-text); }
+
+/* ---- Tabs: the chosen one is cut from the same sheet as the form ---- */
+.login-tabs { position: absolute; right: 0; top: var(--taby); display: grid; gap: var(--tabgap); width: 212px; }
+.login-notch { position: absolute; top: 0; right: -1px; width: 213px; height: var(--tab); border-radius: 28px 0 0 28px; background: var(--sheet); transition: translate 620ms cubic-bezier(0.3, 0.9, 0.25, 1); }
+.login-notch::before, .login-notch::after { content: ''; position: absolute; right: 0; width: var(--bite); height: var(--bite); }
+.login-notch::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--bite) - 0.5px), var(--sheet) var(--bite)); }
+.login-notch::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--bite) - 0.5px), var(--sheet) var(--bite)); }
+.login[data-form="team"] .login-notch { translate: 0 calc(var(--tab) + var(--tabgap)); }
+.login-tab { position: relative; height: var(--tab); padding: 0 24px 0 28px; border: 0; background: none; color: var(--night-ink); font: 600 0.9375rem/1 Inter, sans-serif; text-align: left; cursor: pointer; transition: color 260ms ease; }
+.login-tab[aria-selected="true"] { color: var(--text); cursor: default; }
+.login-tab[aria-selected="false"]:hover { text-decoration: underline; text-decoration-color: var(--night-accent); text-underline-offset: 6px; }
+
+/* ---- Form ---- */
+.login-side { position: relative; display: grid; align-items: center; min-width: 0; padding: 0 96px; border-radius: 0 28px 28px 0; background: var(--sheet); }
+.login-tools { position: absolute; top: 20px; right: 20px; }
+.login-tools .theme-icon-btn { background: transparent; border-color: transparent; }
+.login-view { width: 100%; max-width: 408px; min-height: 452px; margin: 0 auto; animation: login-in 380ms ease both; }
+@keyframes login-in { from { opacity: 0; translate: 0 8px; } }
+.login-view[hidden] { display: none; }
+.login-view.is-short { min-height: 0; }
+.login-view h1 { margin: 0; font: 400 2.875rem/1 var(--font-display); letter-spacing: -0.02em; color: var(--text); }
+.login-sub { min-height: 22px; margin: 10px 0 22px; font-size: 0.9375rem; line-height: 22px; color: var(--text-muted); }
+.login-sub.is-bad { color: var(--danger); font-weight: 500; }
+.login-view .form-group { position: relative; margin: 0 0 16px; }
+.login-field { position: relative; }
+.login-field > svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; margin-top: -9px; fill: none; stroke: var(--text-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.login-field:focus-within > svg { stroke: var(--brand-dark); }
+.login-field .form-input { height: 46px; padding-left: 44px; border-color: var(--border-control); font-size: 0.9375rem; color: var(--text); }
+.login-field .form-input[aria-invalid="true"] { border-color: var(--danger); }
+.login-field .has-toggle { padding-right: 48px; }
+.login-field .password-toggle-btn { top: 0; right: 0; transform: none; margin: 0; width: 46px; height: 46px; display: grid; place-items: center; }
+.login-field .password-toggle-btn svg { width: 18px; height: 18px; stroke-width: 1.6; }
+.login-view .btn-primary { width: 100%; height: 46px; margin-top: 4px; font-size: 0.9375rem; }
+/* Links sit inside sentences, so they are told apart by weight and colour. */
+.login-link { color: var(--brand-dark); font-weight: 600; text-decoration: none; }
+.login-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.login-forgot { position: absolute; top: -2px; right: 0; font-size: var(--fs-label); line-height: 20px; }
+.login-view .google-login { margin: 16px 0 0; gap: 16px; }
+#google-login-button { min-height: 40px; }
+.login-end { margin: 20px 0 0; text-align: center; text-wrap: balance; font-size: 0.875rem; line-height: 22px; color: var(--text-muted); }
+
+.login-foot { display: flex; gap: 28px; padding: 14px 0 18px; font-size: var(--fs-label); }
+.login-foot a { color: var(--night-soft); line-height: 24px; text-decoration: none; } .login-foot a:hover { color: var(--night-ink); text-decoration: underline; text-underline-offset: 3px; }
+.login-side :focus-visible:not(.form-input), .login-tab:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; border-radius: 8px; box-shadow: none; }
+.login-tab[aria-selected="false"]:focus-visible, .login-brand:focus-visible, .login-foot a:focus-visible { outline: 2px solid var(--night-ink); outline-offset: 2px; border-radius: 28px; }
+
+@media (max-width: 1080px) { .login-art i:nth-child(1) { right: -330px; } .login-card { --pw: 38%; } .login-side { padding-left: 48px; padding-right: 48px; } .login-tabs { width: 190px; } .login-notch { width: 191px; } }
+@media (min-width: 861px) and (max-height: 720px) { .login { padding-top: 16px; } .login-card { height: 572px; --taby: 236px; } .login-view { min-height: 432px; } .login-sub { margin: 8px 0 16px; } .login-view .google-login { margin-top: 12px; gap: 12px; } .login-end { margin-top: 16px; } .login-foot { padding: 6px 0 10px; } }
+
+/* ---- Phone and small tablet: the panel on top, the tabs open downwards ---- */
+@media (max-width: 860px) {
+  .login { padding: 0; align-items: stretch; background: var(--bg-card); }
+  .login-card { --ph: 184px; --tab: 50px; --bite: 18px; display: block; width: 100%; height: auto; border-radius: 0; box-shadow: none; }
+  .login::before { display: none; }
+  .login-art::after { content: ''; position: absolute; inset: 0; background: var(--doodle); -webkit-mask: url(/img/doodle-tile.svg?v=1) center top / 420px; mask: url(/img/doodle-tile.svg?v=1) center top / 420px; }
+  .login-panel { height: var(--ph); border-radius: 0; }
+  .login-art { top: 0; } .login-art i { zoom: 0.62; }
+  .login-art i:nth-child(1) { top: -190px; right: -190px; } .login-art i:nth-child(2) { top: 104px; left: -190px; } .login-art i:nth-child(3) { top: 120px; right: -130px; } .login-art i:nth-child(4) { display: none; }
+  .login-brand { top: 12px; left: 20px; } .login-line { display: none; }
+  .login-tabs { inset: auto 20px 0; top: auto; width: auto; grid-template-columns: 1fr 1fr; gap: 0; }
+  .login-notch { top: auto; bottom: -1px; right: auto; left: 0; width: 50%; height: calc(var(--tab) + 1px); border-radius: 22px 22px 0 0; }
+  .login-notch::before, .login-notch::after { top: auto; bottom: 0; right: auto; }
+  .login-notch::before { right: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--bite) - 0.5px), var(--sheet) var(--bite)); }
+  .login-notch::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent calc(var(--bite) - 0.5px), var(--sheet) var(--bite)); }
+  .login[data-form="team"] .login-notch { translate: 100% 0; }
+  .login-tab { padding: 0; text-align: center; }
+  .login-side { position: static; display: block; padding: 28px 24px 0; border-radius: 0; } .login-view { max-width: 440px; min-height: 0; }
+  .login-tools { top: 12px; right: 12px; } .login-tools .theme-icon-btn { width: 44px; height: 44px; color: var(--night-ink); }
+  .login-view h1 { font-size: 2.5rem; }
+  .login-field .form-input { font-size: 1rem; }
+  .login-forgot { line-height: 44px; top: -12px; }
+  .login-link, .login-end .login-link { display: inline-block; } .login-end { margin-top: 10px; } .login-end .login-link { padding: 11px 0; }
+  .login-foot { justify-content: center; } .login-foot a { color: var(--text-muted); line-height: 44px; } .login-foot a:hover { color: var(--text); }
+  .login:not(:has(.login-tabs)) .login-card { --ph: 120px; }
+}
+@media (max-width: 860px) and (max-height: 760px) { .login-art i:nth-child(2) { display: none; } .login-art i:nth-child(3) { top: 92px; right: -60px; } .login-card { --ph: 122px; } .login-side { padding-top: 18px; } .login-sub { margin: 4px 0 8px; } .login-view .form-group { margin-bottom: 10px; } .login-view .google-login { margin-top: 10px; gap: 10px; } .login-foot { padding: 0; } .login-end { margin-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { .login-view { animation: none; } .login-art i, .login-notch, .login-tab { transition: none; } }

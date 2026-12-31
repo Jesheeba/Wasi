@@ -2,6 +2,7 @@
 // (build-docs/features/instagram-what-happened.md). Read from what is stored anyway
 // (ig_sends, contact_flow_state); only an answer that never began leaves a note on the event.
 const { pool } = require('../db/pool');
+const { plainReason } = require('../utils/socialMeta');
 
 const DAYS = 30;
 const PAGE = 30;
@@ -95,7 +96,7 @@ function outcomeOf(e) {
   };
   const out = ([state, text]) => ({ state, text });
   if (['stop', 'ai_refused', 'ai_empty', 'ai_offered'].includes(e.auto_note?.code) && e.auto_state !== 'interrupted') return e.team && say()[0] === 'missed' ? { state: 'team', text: 'Your team replied.' } : out(say());
-  const sends = e.sends || [];
+  const sends = (e.sends || []).map((s) => ({ ...s, reason: plainReason(s.reason) }));
   const auto = sends.filter((s) => s.source !== 'human');
   if (e.auto_note?.code === 'moot' && !auto.some((s) => s.ok)) return e.team ? { state: 'team', text: 'Your team replied.' } : out(say());
   if (e.auto_state === 'waiting') return { state: 'waiting', text: auto.filter((s) => !s.ok).at(-1)?.reason || 'Waits in line and goes out when there is room.' };
@@ -104,7 +105,7 @@ function outcomeOf(e) {
   // Not sent, and nothing later made up for it. In a chat only the same file does (a refused PDF
   // card, then the PDF itself): a text that arrived does not replace a file that did not.
   const lost = auto.filter((s, i) => !s.ok && s.status !== 'shadow' && !auto.slice(i + 1).some((l) => l.ok && l.channel === s.channel && (s.channel !== 'dm' || (s.file && s.file === l.file)))).at(-1)
-    || (e.stalled && !auto.some((s) => !s.ok && !s.file) && { channel: 'dm', reason: e.stalled });
+    || (e.stalled && !auto.some((s) => !s.ok && !s.file) && { channel: 'dm', reason: plainReason(e.stalled) });
   const name = e.run_name || auto.find((s) => s.name)?.name;
   const team = e.team || sends.some((s) => s.source === 'human' && s.ok);
   if (e.went_on && !lost && !e.held) return out(say());
@@ -132,6 +133,12 @@ function outcomeOf(e) {
 async function forConversation(db, clientId, conversationId) {
   const { rows } = await db.query(`${ROWS} where e.client_id = $1 and e.conversation_id = $2 order by e.created_at limit 500`, [clientId, conversationId]);
   return new Map(rows.map((e) => [e.id, outcomeOf(e)]));
+}
+
+// The same for these events, with the name of the automation that answered: { outcome, name }.
+async function forEvents(db, clientId, ids) {
+  const { rows } = await db.query(`${ROWS} where e.client_id = $1 and e.id = any($2::uuid[])`, [clientId, ids]);
+  return new Map(rows.map((e) => [e.id, { outcome: outcomeOf(e), name: e.run_name || (e.sends || []).find((s) => s.name)?.name || null }]));
 }
 
 // Rules and automations by the id the Automations page uses.
@@ -202,7 +209,11 @@ async function results(db, clientId, ids) {
        coalesce((select json_agg(json_build_object('reason', m.why, 'people', m.n) order by m.n desc) from
            (select why, count(*)::int as n from people p where p.auto = a.id and not p.got and why is not null group by 1) m), '[]') as missed
      from autos a`, [clientId, ids, HAD_IT]);
-  return new Map(rows.map(({ id, ...r }) => [id, { days: DAYS, ...r }]));
+  return new Map(rows.map(({ id, missed, ...r }) => {
+    const people = new Map(); // older rows hold Meta's words for the same reason
+    for (const m of missed) people.set(plainReason(m.reason), (people.get(plainReason(m.reason)) || 0) + m.people);
+    return [id, { days: DAYS, ...r, missed: [...people].map(([reason, n]) => ({ reason, people: n })).sort((a, b) => b.people - a.people) }];
+  }));
 }
 
-module.exports = { note, outcomeOf, forConversation, recent, results, HAD_IT };
+module.exports = { note, outcomeOf, forConversation, forEvents, recent, results, HAD_IT };

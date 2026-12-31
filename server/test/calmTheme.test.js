@@ -1,4 +1,4 @@
-// Login and Home (build-docs/features/login-home-dark-green.md, which replaced calm-theme.md).
+// Login and Home (build-docs/features/login-one-page.md and login-home-dark-green.md).
 // Test names carry the acceptance criterion they cover. Uses :4000 like every
 // UI suite; run serially, against a LOCAL Postgres.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -70,7 +70,7 @@ test('AC4: login and Home use the design system: same colours and typefaces as e
   await ctx.close();
   // Only tokens in the login and Home rules, never a literal colour.
   const rules = (file, re) => read(file).replace(/\r/g, '').split('\n').filter((l) => re.test(l) && /#[0-9A-Fa-f]{3,8}\b(?!-)/.test(l.replace(/url\([^)]*\)|#[a-z]+-[a-z-]+/g, '')));
-  assert.deepEqual(rules('index.css', /^\s*\.login/), []);
+  assert.deepEqual(rules('design-system.css', /^\s*[.#](login|google-login)/), []);
   assert.deepEqual(rules('design-system.css', /^\s*\.(home-|now-|app-card|attention-|setup-)/), []);
 });
 
@@ -78,68 +78,117 @@ test('AC1: no plants and no leaves left: markup, styles, script and image list',
   for (const f of ['index.html', 'index.css', 'design-system.css', 'app.js', 'Dockerfile', 'server/src/app.js']) assert.doesNotMatch(read(f), /meadow|now-leaf|setup-sprig/, f);
 });
 
-test('AC1: login fits every width, in both themes, with the owner and the team form', async () => {
+const FITS = [[320, 640], [375, 812], [390, 664], [768, 1024], [1024, 768], [1366, 633], [1440, 900]];
+const loginPage = async (url, theme, [width, height]) => {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
+  await page.goto(`${BASE}${url}`);
+  await page.waitForSelector('.login-card');
+  return page;
+};
+const spill = (page) => page.evaluate(async () => {
+  await Promise.all(document.querySelector('.login').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))); // the form slides in
+  const card = document.querySelector('.login-side').getBoundingClientRect();
+  const out = [...document.querySelectorAll('.login-view:not([hidden]) :is(h1, p, input, button, a)')].filter((e) => e.checkVisibility()).filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > card.bottom + 1 || r.right > card.right + 1 || r.left < card.left - 1; }).map((e) => e.id || e.textContent.trim());
+  return { side: document.documentElement.scrollWidth - innerWidth, down: document.documentElement.scrollHeight - innerHeight, out };
+});
+
+test('L1: every login fits its card and its screen, in both themes, at every size', async () => {
   for (const theme of ['light', 'dark']) {
-    for (const width of [320, 375, 768, 1366, 1440]) {
-      const page = await browser.newPage({ viewport: { width, height: 768 } });
-      await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
-      await page.goto(`${BASE}/app`);
-      const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      assert.ok(await over() <= 0, `owner ${theme} ${width}`);
-      await page.click('#show-team-login-link');
-      assert.ok(await page.isVisible('#team-login-tenant-slug'), `team form ${theme} ${width}`);
-      assert.equal(await page.isVisible('#login-email'), false);
-      assert.ok(await over() <= 0, `team ${theme} ${width}`);
-      await page.click('#show-owner-login-link');
-      assert.ok(await page.isVisible('#login-email'));
+    for (const size of FITS) {
+      const page = await loginPage('/app', theme, size);
+      for (const go of [null, '#tab-team', '#tab-owner', '#forgot-password-link']) {
+        if (go) await page.click(go);
+        const r = await spill(page);
+        assert.ok(r.side <= 0 && r.down <= 8, `${go} ${theme} ${size} ${JSON.stringify(r)}`);
+        assert.deepEqual(r.out, [], `${go} ${theme} ${size}`);
+      }
+      assert.deepEqual(page.errors, []);
       await page.close();
+      for (const url of ['/admin/index.html', '/marketing/reset-password.html?token=x', '/marketing/accept-team-invite.html?token=x']) {
+        const other = await loginPage(url, theme, size);
+        const r = await spill(other);
+        assert.ok(r.side <= 0 && r.down <= 8, `${url} ${theme} ${size} ${JSON.stringify(r)}`);
+        assert.deepEqual(r.out, [], `${url} ${size}`);
+        await other.close();
+      }
     }
   }
 });
 
-test('AC1: the 3D scene is behind the form, never over the logo or headline; it pauses on request and remembers it', async () => {
-  for (const theme of ['light', 'dark']) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.addInitScript((t) => localStorage.setItem('wasi-theme', t), theme);
-    await page.goto(`${BASE}/app`);
-    await page.waitForSelector('#auth-view.has-scene');
-    const look = () => page.evaluate(() => {
-      const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-      const at = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return document.elementFromPoint(b.left + 5, b.top + b.height / 2).closest(sel) !== null; };
-      return { line: r('.login-line'), form: r('.login-frame'), clear: at('.login-line') && at('.login-brand') && at('#login-email') };
-    });
-    const wide = await look();
-    assert.ok(wide.line.r <= wide.form.l && wide.clear, 'headline beside the form, nothing on top');
-    await page.click('#login-motion-btn');
-    assert.equal(await page.getAttribute('#login-motion-btn', 'aria-pressed'), 'true');
-    await page.reload();
-    await page.waitForSelector('#login-motion-btn[aria-pressed="true"]');
-    await page.setViewportSize({ width: 375, height: 812 });
-    const phone = await look();
-    assert.ok(phone.line.b <= phone.form.t && phone.clear, 'headline above the form');
-    assert.ok(await page.$eval('#login-form button[type="submit"]', (b) => b.getBoundingClientRect().bottom < 812), 'Log in is on the first screen');
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
+test('L2: tabs switch owner and team by click and by arrow key; one form at a time, the heading does not jump', async () => {
+  const page = await loginPage('/app', 'light', [1440, 900]);
+  const top = () => page.$eval('.login-view:not([hidden]) h1', (e) => e.getBoundingClientRect().top);
+  await page.waitForTimeout(500);
+  const before = await top();
+  await page.click('#tab-team');
+  await page.waitForTimeout(700);
+  assert.equal(await top(), before);
+  assert.deepEqual([await page.isVisible('#team-login-tenant-slug'), await page.isVisible('#login-email')], [true, false]);
+  assert.equal(await page.getAttribute('#tab-team', 'aria-selected'), 'true');
+  await page.keyboard.press('ArrowUp');
+  assert.deepEqual([await page.isVisible('#team-login-tenant-slug'), await page.isVisible('#login-email')], [false, true]);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'tab-owner');
+  await page.close();
 });
 
-test('AC1: with reduced motion the scene stands still with no pause button; without WebGL the doodles show', async () => {
-  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
-  await page.goto(`${BASE}/app`);
-  await page.waitForSelector('#auth-view.has-scene');
-  assert.equal(await page.isVisible('#login-motion-btn'), false);
-  await ctx.close();
-  const plain = await browser.newPage();
-  await plain.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
-  await plain.goto(`${BASE}/app`);
-  await plain.waitForTimeout(500);
-  assert.match(await plain.$eval('#auth-view', (e) => getComputedStyle(e, '::before').maskImage), /doodle-tile/);
-  assert.equal(await plain.isVisible('#login-motion-btn'), false);
-  assert.ok(await plain.isVisible('#login-email'));
-  await plain.close();
+test('L3: a wrong password is said on the card and cleared on typing; a team login works and shows its errors there too', async () => {
+  const page = await loginPage('/app', 'light', [1440, 900]);
+  await page.fill('#login-email', EMAIL);
+  await page.fill('#login-password', 'not-the-password');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#owner-login-card .is-bad');
+  assert.equal(await page.getAttribute('#login-password', 'aria-invalid'), 'true');
+  await page.type('#login-password', 'x');
+  assert.equal(await page.textContent('#owner-login-card .login-sub'), 'Log in to your Wasi account.');
+  assert.equal(await page.getAttribute('#login-password', 'aria-invalid'), null);
+  await page.click('#tab-team');
+  await page.fill('#team-login-tenant-slug', 'nobody');
+  await page.fill('#team-login-email', EMAIL);
+  await page.fill('#team-login-password', 'x');
+  await page.click('#toggle-team-pwd-btn');
+  assert.equal(await page.getAttribute('#team-login-password', 'type'), 'text');
+  await page.click('#team-login-form button[type="submit"]');
+  await page.waitForSelector('#team-login-card .is-bad');
+  await page.close();
+});
+
+test('L4: forgot password without a connection says so and keeps the email', async () => {
+  const page = await loginPage('/app', 'light', [1440, 900]);
+  await page.click('#forgot-password-link');
+  await page.fill('#forgot-email', EMAIL);
+  await page.route('**/api/auth/forgot-password', (r) => r.abort());
+  await page.click('#forgot-form button[type="submit"]');
+  await page.waitForSelector('#forgot-card .is-bad');
+  assert.match(await page.textContent('#forgot-card .login-sub'), /Could not reach the server/);
+  assert.equal(await page.inputValue('#forgot-email'), EMAIL);
+  await page.close();
+});
+
+test('L5: the admin login keeps its own address: no tab or link to it on the public page, and no tabs on it', async () => {
+  const html = read('index.html');
+  const login = html.slice(html.indexOf('id="auth-view"'), html.indexOf('SUSPENDED-ACCOUNT'));
+  assert.doesNotMatch(login, /admin\//i);
+  const page = await loginPage('/admin/index.html', 'light', [1440, 900]);
+  assert.equal(await page.locator('.login-tab').count(), 0);
+  await page.fill('#login-password', 'x');
+  await page.click('#toggle-password-btn');
+  assert.equal(await page.getAttribute('#login-password', 'type'), 'text');
+  assert.equal(await page.getAttribute('#toggle-password-btn', 'aria-pressed'), 'true');
+  await page.close();
+});
+
+test('L6: the doodles lie on the green around the card, never behind the form', async () => {
+  for (const url of ['/app', '/admin/index.html', '/marketing/reset-password.html?token=x', '/marketing/accept-team-invite.html?token=x']) {
+    const page = await loginPage(url, 'light', [1440, 900]);
+    const r = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.login'), '::before'); return { mask: s.maskImage || s.webkitMaskImage, z: s.zIndex, sheet: getComputedStyle(document.querySelector('.login-side')).backgroundColor }; });
+    assert.match(r.mask, /doodle-tile/, url);
+    assert.equal(r.z, '-1');
+    assert.match(r.sheet, /^rgb\(/, 'the sheet is solid');
+    await page.close();
+  }
 });
 
 test('AC2: next in line lists who needs a person first, four at most, and a name opens that chat', async () => {

@@ -7,6 +7,7 @@
 // Real embedded Postgres and the real signed webhook; sends are recorded, never
 // sent (support/automationHarness.js).
 const crypto = require('crypto');
+process.env.PHONE_CHAT_CLIENT_IDS = '*'; // phone replies: send-from-whatsapp.md
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startHarness } = require('./support/automationHarness');

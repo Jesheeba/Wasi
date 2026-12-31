@@ -1,14 +1,36 @@
+## feat(login-one-page): one login page for everyone, with doodles (2026-12-31, not live yet)
+- Owner, team, forgot password, Wasi admin, reset password and team invite share one card: green panel left, form right.
+- Doodles on the dark green around the card; on phones on the green panel.
+- Wrong details and forgot password now show on the card, not in a pop-up.
+- The 3D message scene is gone from the login. The website is unchanged. No migration.
+
+## feat(instagram-comments-workspace): answer every comment and mention from one page (2026-12-31)
+- Instagram > Comments: To answer, All, Mentions, Posts. Reply in the row; after Send the next comment is ready.
+- Mentions are shown for the first time and can be answered. Comments on or off per post.
+- If somebody else answered meanwhile, nothing is sent until the person decides.
+- AI reply suggestions, sent only by a person. Closed until the legal texts are approved (`AI_IG_LIVE_CLIENTS`).
+- Likes. Closed until Meta approves the permission (`IG_LIKES_CLIENTS`).
+- When Instagram refuses private messages, every Instagram tab says so and how to fix it.
+- Migration 177.
+
+## feat(send-from-whatsapp): normal messages after 24 hours, from WhatsApp itself (2026-12-31)
+- After 24 hours the chat shows "Send from WhatsApp": opens the customer in WhatsApp Web (or the app) with the typed text. Only for numbers that are also on the WhatsApp Business app.
+- Messages sent from the client's phone appear in the chat and clear "needs a person".
+- Only for accounts in `PHONE_CHAT_CLIENT_IDS`. No migration.
+
 ## feat(instagram-what-happened): see what Wasi did with every comment and message (2026-12-30)
 - Inbox: one line under each comment and message, e.g. "Answered by "Brick prices"." or "Not answered: no automation listens for these words."
 - Automations > What happened: the newest ones, All / Not answered / Answered. A row opens the chat.
 - Each automation shows its last 30 days: people reached, wrote back, gave their number, reached the end, not reached and why.
 - Migration 176.
 
+## feat(whatsapp-admin-switch): WhatsApp pages grouped in the menu, with the plans (2026-12-30)
+- WhatsApp off: what works comes first, then all WhatsApp pages under one heading with an "Add" button. They open; using anything on them shows the plans.
+- After paying, the page reloads so the new plan's pages work at once.
+
 ## 2026-12-30 - login-home-dark-green (branch, waiting for the owner)
 - Login: the website's 3D message scene behind a raised form card. Home: dark green header with number tiles and "Next in line" (real chats, one click to open). Leaves and plants removed. See `features/login-home-dark-green.md`.
 
-## feat(whatsapp-admin-switch): show WhatsApp pages as Locked, with the plans (2026-12-30)
-- WhatsApp off: the client sees the whole menu again. WhatsApp pages say "Locked" and open; using anything on them shows the plans.
 - A plan that already includes WhatsApp, a team member and the Android app get "Message the Wasi team" instead.
 - No migration.
 

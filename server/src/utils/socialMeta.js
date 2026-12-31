@@ -43,6 +43,20 @@ function verifySignature(rawBody, signatureHeader) {
   return false;
 }
 
+// Instagram comment likes need a permission Meta grants after App Review: IG_LIKES_CLIENTS
+// lists the client ids that may use them, or `*`. Unset or empty means nobody.
+function likesOpen(clientId) {
+  const list = (process.env.IG_LIKES_CLIENTS || '').split(',').map((s) => s.trim());
+  return list.includes('*') || list.includes(clientId);
+}
+
+// Instagram refuses every private message while the account keeps other apps away from its messages.
+const DM_BLOCKED = 'Private messages from other apps are switched off in your Instagram account. In the Instagram app, open Settings, then Messages and story replies, Message controls, Connected tools, and switch on "Allow access to messages".';
+const DM_BLOCKED_TEXT = /disabled access to Instagram Direct Messaging/i;
+const isDmBlocked = (err) => Boolean(err?.metaError) && ((err.metaError.code === 200 && err.metaError.error_subcode === 2534041) || DM_BLOCKED_TEXT.test(err.message));
+// A stored reason as people read it; older rows hold Meta's own words.
+const plainReason = (reason) => (DM_BLOCKED_TEXT.test(reason || '') ? DM_BLOCKED : reason);
+
 // Graph call on this app's default version; callers pass the token explicitly.
 const graph = (path, opts = {}) => graphFetch(path, { version: config().graphVersion, ...opts });
 
@@ -73,4 +87,4 @@ async function graphAll(path, accessToken, max = 5000, version = undefined, done
   return items.slice(0, max);
 }
 
-module.exports = { config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };
+module.exports = { likesOpen, DM_BLOCKED, isDmBlocked, plainReason, config, isConfigured, verifySignature, graph, graphAll, exchangeCodeForLongLivedToken };

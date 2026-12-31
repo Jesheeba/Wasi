@@ -111,7 +111,7 @@
   const ease = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => a + (b - a) * t;
 
-  window.wasiBubbles = function create(canvas, { count = 420, ratio = 2, order = 0, still = false, up = 0.75, size = 1, speed = 1 } = {}) {
+  window.wasiBubbles = function create(canvas, { count = 420, ratio = 2, order = 0, still = false, up = 0.75, size = 1 } = {}) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: false });
     if (!gl) return null;
     const prog = gl.createProgram();
@@ -207,7 +207,7 @@
     }
     function tick(now) {
       const real = Math.min(0.3, (now - before) / 1000 || 0.016); const dt = Math.min(0.05, real); before = now;
-      if (!paused) time += dt * speed;
+      if (!paused) time += dt;
       // Weak devices: first draw fewer pixels, then stop the idle drift. Scrolling still moves everything.
       drawn += 1; slow += real > 0.042 ? 1 : -1; if (slow < 0) slow = 0;
       if (drawn > 20 && slow > 24) { slow = 0; if (cap > 1) cap = 1; else paused = true; }

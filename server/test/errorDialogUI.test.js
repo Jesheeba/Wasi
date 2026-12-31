@@ -14,7 +14,7 @@
 // This test proves both real end-to-end paths, not just that the two
 // helper functions exist:
 //  1. A genuinely short, single-string server error (a real login
-//     rejection) still surfaces as a toast, not a dialog.
+//     rejection) shows in place on the login card, not in a dialog.
 //  2. A genuine multi-reason `details` array (two malformed {{...}}
 //     placeholders in one template body - templateParams.js's
 //     malformedPlaceholderErrors, one entry per placeholder) opens the
@@ -81,7 +81,7 @@ async function login(page) {
   }
 }
 
-test('a short, real server error (wrong password) stays a toast, not the error dialog', async () => {
+test('a short, real server error (wrong password) shows on the login card, not in the error dialog', async () => {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   await page.goto(`${baseUrl}/app`);
   await page.waitForTimeout(500);
@@ -90,9 +90,8 @@ test('a short, real server error (wrong password) stays a toast, not the error d
   await page.fill('#login-password', 'definitely-the-wrong-password');
   await page.click('#login-form button[type="submit"]');
 
-  const toast = page.locator('.toast').first();
-  await assert.doesNotReject(() => toast.waitFor({ state: 'attached', timeout: 3000 }));
-  assert.equal(await toast.locator('.toast-msg').textContent(), 'Invalid email or password');
+  await page.waitForSelector('#owner-login-card .login-sub.is-bad', { timeout: 3000 });
+  assert.equal(await page.textContent('#owner-login-card .login-sub'), 'Invalid email or password');
 
   // .modal-overlay only ever toggles opacity/pointer-events via .open
   // (index.css), never display:none - confirm the dialog's .open class was

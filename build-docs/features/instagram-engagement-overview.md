@@ -27,9 +27,9 @@ sees what happened, without learning a tool. Uses only `instagram_basic`,
 | 2 | Start from a link, QR or Instagram ad | Brings new people in | [instagram-links-and-ads](instagram-links-and-ads.md) | M |
 | 3 | Live video comments | Reuses 2's start picker (built 2026-12-30) | [instagram-live-comments](instagram-live-comments.md) | M |
 | 4 | "What happened" on every comment + results per automation | Joins the planned history step of the new builder; no second history | [instagram-what-happened](instagram-what-happened.md), built 2026-12-30 | M |
-| 5 | Reply to @mentions; comments on/off per post | Needs two live checks first | written before build | S |
-| 6 | AI public replies to comments: suggested, a person sends | Same AI legal gate as DMs | written before build | M |
-| 7 | Like comments | Needs `instagram_manage_engagement` and App Review | after a live test | S |
+| 5 | Reply to @mentions; comments on/off per post | Built 2026-12-31, live check pending | [instagram-comments-workspace](instagram-comments-workspace.md) | S |
+| 6 | AI public replies to comments: suggested, a person sends | Built 2026-12-31, closed until the legal gate (`AI_IG_LIVE_CLIENTS`) | [instagram-comments-workspace](instagram-comments-workspace.md) | M |
+| 7 | Like comments | Built 2026-12-31, closed (`IG_LIKES_CLIENTS`) until App Review | [instagram-comments-workspace](instagram-comments-workspace.md) | S |
 
 2 and 3 start only after `feat/instagram-screens` is merged: they add starts to its picker.
 Each feature: tests, docs, one commit, push, then the next.

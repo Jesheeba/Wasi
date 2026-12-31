@@ -256,7 +256,18 @@ test('AC9 WhatsApp off: every page stays in the menu and opens; using a WhatsApp
   const LOCKED = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
   const menu = await page.locator('.nav-item[data-view]:visible').evaluateAll((els) => els.map((e) => [e.dataset.view, e.classList.contains('is-locked')]));
   assert.equal(menu.length, 16, 'nothing is hidden');
-  assert.deepEqual(menu.filter(([, l]) => l).map(([v]) => v).sort(), [...LOCKED].sort());
+  assert.deepEqual(menu.map(([v]) => v), ['home', 'instagram', 'contacts', 'automation', 'support', ...LOCKED, 'settings'], 'what works first, then WhatsApp');
+  assert.deepEqual(menu.filter(([, l]) => l).map(([v]) => v), LOCKED);
+  assert.equal(await page.getByText('Locked', { exact: true }).locator('visible=true').count(), 0);
+  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await page.waitForTimeout(400);
+    const bad = await page.evaluate(async () => (await window.axe.run('.sidebar')).violations.map((v) => `${v.id}: ${v.nodes[0].html}`));
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/menu-${theme}.png` });
+    assert.deepEqual(bad, [], theme);
+  }
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
 
   const plans = page.locator('#modal-choose-plan.open');
   const offered = async (what) => {
@@ -267,6 +278,8 @@ test('AC9 WhatsApp off: every page stays in the menu and opens; using a WhatsApp
     await page.click('#modal-choose-plan .close-modal-btn');
     await page.waitForFunction(() => !document.querySelector('.modal-overlay.open'));
   };
+  await page.click('#nav-wa-add');
+  await offered('Add');
   // Every page opens, and the first thing you can use on it shows the plans.
   for (const v of LOCKED) {
     await page.click(`.nav-item[data-view="${v}"]`);

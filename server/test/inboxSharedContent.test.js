@@ -1,6 +1,7 @@
 // inbox-shared-location-contacts.md: AC1-AC5. Real webhook, local database.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 process.env.META_APP_SECRET = process.env.META_APP_SECRET || 'test-suite-secret';
+process.env.PHONE_CHAT_CLIENT_IDS = '*';
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');

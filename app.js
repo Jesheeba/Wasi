@@ -651,44 +651,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const hour = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
     return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   }
-  document.getElementById('login-greeting').textContent = greetingNow();
-  // The website's 3D messages behind the login form, slower. Built the first time
-  // the login page is on screen, asleep once signed in; the doodles stay when the
-  // device cannot draw it or saves data.
-  (function initLoginScene() {
-    const canvas = document.getElementById('login-scene');
-    const btn = document.getElementById('login-motion-btn');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!window.wasiBubbles || navigator.connection?.saveData || navigator.deviceMemory < 2) return;
-    new IntersectionObserver(([en], watch) => {
-      if (!en.isIntersecting) return;
-      watch.disconnect();
-      const small = window.innerWidth <= 900;
-      const scene = window.wasiBubbles(canvas, { count: small ? 130 : 320, ratio: 1.5, still, speed: 0.45 });
-      if (!scene) return;
-      document.getElementById('auth-view').classList.add('has-scene');
-      if (still) return;
-      const pause = (on) => {
-        scene.pause(on);
-        btn.setAttribute('aria-pressed', String(on));
-        try { localStorage.setItem('wasi-login-motion', on ? 'off' : 'on'); } catch { /* private window */ }
-      };
-      btn.hidden = false;
-      btn.addEventListener('click', () => pause(btn.getAttribute('aria-pressed') !== 'true'));
-      let saved = null;
-      try { saved = localStorage.getItem('wasi-login-motion'); } catch { /* private window */ }
-      if (saved === 'off') pause(true);
-    }).observe(canvas);
-  })();
-  const togglePwdBtn = document.getElementById('toggle-pwd-btn');
-  const loginPwdInput = document.getElementById('login-password');
-
-  togglePwdBtn?.addEventListener('click', () => {
-    const type = loginPwdInput.getAttribute('type') === 'password' ? 'text' : 'password';
-    loginPwdInput.setAttribute('type', type);
-    togglePwdBtn.setAttribute('aria-pressed', String(type === 'text'));
-    togglePwdBtn.setAttribute('aria-label', type === 'text' ? 'Hide password' : 'Show password');
+  // One page for every login: owner, team and forgot password share the card.
+  const LOGIN_CARDS = { owner: 'owner-login-card', team: 'team-login-card', forgot: 'forgot-card' };
+  function showLogin(kind, focus) {
+    authView.dataset.form = kind;
+    Object.entries(LOGIN_CARDS).forEach(([k, id]) => { document.getElementById(id).hidden = k !== kind; });
+    sayLogin(kind);
+    ['owner', 'team'].forEach((k) => {
+      const tab = document.getElementById(`tab-${k}`);
+      const on = (kind === 'team') === (k === 'team');
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+    if (focus) document.querySelector(`#${LOGIN_CARDS[kind]} input`).focus();
+  }
+  // The line under the heading: an error, a result, or (no text) what it said at first.
+  function sayLogin(kind, text, bad) {
+    const card = document.getElementById(LOGIN_CARDS[kind]);
+    const line = card.querySelector('.login-sub');
+    line.dataset.first ||= line.textContent;
+    line.textContent = text || line.dataset.first;
+    line.classList.toggle('is-bad', !!bad);
+    card.querySelectorAll('input').forEach((i) => (bad ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
+  }
+  authView.addEventListener('click', (e) => {
+    const to = e.target.closest('[data-login]');
+    if (to) { e.preventDefault(); showLogin(to.dataset.login, !to.matches('.login-tab')); }
+    const eye = e.target.closest('.password-toggle-btn');
+    if (!eye) return;
+    const input = document.getElementById(eye.getAttribute('aria-controls'));
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
+  authView.querySelector('.login-tabs').addEventListener('keydown', (e) => {
+    if (!e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    const to = authView.dataset.form === 'team' ? 'owner' : 'team';
+    showLogin(to);
+    document.getElementById(`tab-${to}`).focus();
+  });
+  authView.addEventListener('input', () => { if (authView.querySelector('.login-view:not([hidden]) .is-bad')) sayLogin(authView.dataset.form); });
 
   // No WebSocket/SSE in v1 - short-interval polling while the chat view is
   // open is the simplest correct way to surface inbound WhatsApp messages
@@ -871,8 +875,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // WhatsApp off (Instagram-only plan, or an admin's switch: instagram-plans.md,
   // whatsapp-admin-switch.md): the WhatsApp pages, settings and automation tabs
-  // stay in the menus, marked Locked. They open, and using anything on them
-  // shows the plans. Only the Home sections are hidden. The server refuses WhatsApp changes too
+  // stay, in a lighter colour; the menu groups the pages under "WhatsApp". They
+  // open, and using anything on them shows the plans. Only the Home sections are hidden. The server refuses WhatsApp changes too
   // (requireActiveSubscription.js).
   const WHATSAPP_VIEWS = ['chat', 'campaigns', 'template', 'template-library', 'whatsapp-flows', 'ctwa', 'payments', 'ecommerce', 'analytics', 'integrations'];
   const WHATSAPP_SETTINGS = ['whatsapp', 'ai-assistant', 'marketing-consent', 'canned-responses', 'developer', 'webhook'];
@@ -889,10 +893,22 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll(locked.join()).forEach((el) => {
       el.classList.toggle('is-locked', off);
       el.querySelector('[data-wa-lock]')?.remove();
-      if (off) el.insertAdjacentHTML('beforeend', ' <span class="nav-soon" data-wa-lock>Locked</span>');
+      if (off) el.insertAdjacentHTML('beforeend', '<span class="sr-only" data-wa-lock>, needs WhatsApp</span>');
     });
+    if (off) groupWhatsappMenu();
     document.querySelectorAll('[data-whatsapp-only]').forEach((el) => el.classList.toggle('plan-hidden', off));
     document.getElementById('page-help-tour').hidden = off; // the tour shows the WhatsApp pages
+  }
+
+  // What works first, then every WhatsApp page under one heading with one "Add"
+  // button. Never undone in place: the page reloads when WhatsApp is switched on.
+  function groupWhatsappMenu() {
+    if (document.getElementById('nav-wa-add')) return;
+    const nav = document.querySelector('.sidebar-nav');
+    nav.querySelectorAll('.nav-group-label').forEach((label) => label.classList.add('plan-hidden'));
+    nav.insertAdjacentHTML('beforeend', '<div class="nav-group-label nav-wa-label">WhatsApp <button type="button" class="btn-secondary btn-auto" id="nav-wa-add" aria-label="Add WhatsApp">Add</button></div>');
+    nav.append(...WHATSAPP_VIEWS.map((v) => nav.querySelector(`[data-view="${v}"]`)));
+    document.getElementById('nav-wa-add').addEventListener('click', offerWhatsapp);
   }
 
   // Everything a client works with that belongs to WhatsApp.
@@ -1061,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
       localStorage.setItem('actor_type', 'owner');
       await enterApp(data.client, { type: 'owner', role: 'Owner', id: data.client.id });
     } catch (err) {
-      reportError(err);
+      sayLogin('owner', err.message, true);
     } finally {
       restoreSubmit();
     }
@@ -1113,10 +1129,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const drawGoogleButton = () => {
       const el = document.getElementById('google-login-button');
       el.innerHTML = '';
-      const room = el.parentElement.clientWidth || 300; // 0 while the team login is shown
+      const room = el.parentElement.clientWidth || 300; // 0 while another login is shown
       google.accounts.id.renderButton(el, {
         theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large', text: 'continue_with', shape: 'rectangular', width: Math.min(300, room),
+        size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(400, room),
       });
     };
     document.getElementById('google-login').hidden = false; // before drawing: its width is measured
@@ -1157,44 +1173,35 @@ document.addEventListener('DOMContentLoaded', () => {
       const me = await authFetch('/api/auth/team/me');
       await enterApp({ name: me.name, email: me.email, status: me.clientStatus, whatsapp: me.whatsapp }, { type: 'team_member', role: me.role, id: me.id });
     } catch (err) {
-      reportError(err);
+      sayLogin('team', err.message, true);
     } finally {
       restoreSubmit();
     }
   });
 
-  document.getElementById('show-team-login-link')?.addEventListener('click', (e) => {
+  document.getElementById('forgot-password-link').addEventListener('click', (e) => {
     e.preventDefault();
-    document.getElementById('owner-login-card').style.display = 'none';
-    document.getElementById('team-login-card').style.display = '';
+    document.getElementById('forgot-email').value = document.getElementById('login-email').value.trim();
+    showLogin('forgot', true);
   });
-  document.getElementById('show-owner-login-link')?.addEventListener('click', (e) => {
+  const forgotForm = document.getElementById('forgot-form');
+  forgotForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    document.getElementById('team-login-card').style.display = 'none';
-    document.getElementById('owner-login-card').style.display = '';
-  });
-
-  document.getElementById('forgot-password-link')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    showPrompt({
-      title: 'Reset your password',
-      label: 'Enter your account email - we’ll send a reset link:',
-      placeholder: 'you@example.com',
-      confirmLabel: 'Send reset link',
-      onConfirm: async (email) => {
-        try {
-          const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email })
-          });
-          const data = await res.json();
-          showToast(data.message || 'If that email is registered, a reset link has been sent.');
-        } catch (err) {
-          showToast('Could not reach the server. Please try again.');
-        }
-      },
-    });
+    const restoreSubmit = withSubmitLoading(forgotForm, 'Sending…');
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('forgot-email').value.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      sayLogin('forgot', data.message || 'If that email is registered, a reset link has been sent.');
+    } catch (err) {
+      sayLogin('forgot', err instanceof TypeError || !err.message ? 'Could not reach the server. Please try again.' : err.message, true);
+    } finally {
+      restoreSubmit();
+    }
   });
 
   document.getElementById('user-profile-item')?.addEventListener('click', () => {
@@ -1436,7 +1443,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (targetView === 'analytics') renderMessageAnalytics();
     if (targetView === 'payments') renderPaymentsTable();
     if (targetView === 'ctwa') renderAdsView();
-    if (targetView === 'instagram') renderInstagram();
+    if (targetView === 'instagram') renderInstagram(); else window.igComments?.hide();
     if (targetView === 'integrations') renderIntegrations();
     if (targetView === 'whatsapp-flows') renderWaForms();
     if (targetView === 'ecommerce') { renderEcommerce(); renderCatalogSetting(); }
@@ -2122,19 +2129,51 @@ document.addEventListener('DOMContentLoaded', () => {
       const remaining = new Date(window_.closesAt).getTime() - Date.now();
       banner.style.display = '';
       banner.classList.add('is-open'); banner.classList.remove('is-closed');
-      banner.textContent = `Session window open - closes in ${formatDuration(remaining)}. Free-form text and templates both work.`;
+      banner.textContent = `You can reply freely for ${formatDuration(remaining)}. Each new message from the customer gives you 24 hours again.`;
       if (chatMessageInput) { chatMessageInput.disabled = false; chatMessageInput.placeholder = "Type a message or '/' for templates..."; }
       if (sendMsgBtn) sendMsgBtn.disabled = false;
     } else {
       banner.style.display = '';
       banner.classList.add('is-closed'); banner.classList.remove('is-open');
       banner.textContent = window_.lastInboundAt
-        ? 'Session window closed - free-form text will fail. Type / to send a template instead.'
-        : 'No inbound message yet from this contact - only a template can start the conversation.';
-      if (chatMessageInput) chatMessageInput.placeholder = "Window closed - type '/' to send a template";
+        ? 'Their last message was over 24 hours ago, so WhatsApp only takes a template from here. Type / to choose one.'
+        : 'They have not written to you yet, so WhatsApp only takes a template from here. Type / to choose one.';
+      if (chatMessageInput) chatMessageInput.placeholder = state.phoneSendNumber ? 'Type a message, or / for templates' : "Type '/' to send a template";
       if (sendMsgBtn) sendMsgBtn.disabled = true;
     }
+    renderPhoneSend(!window_.open);
   }
+
+  // "Send from WhatsApp" (build-docs/features/send-from-whatsapp.md): outside
+  // the 24 hours a person can still write from the WhatsApp Business app on the
+  // same number. The message comes back into this chat through the webhook.
+  function renderPhoneSend(closed) {
+    const box = document.getElementById('chat-phone-send');
+    if (!box) return;
+    if (state.phoneSendNumber === undefined) {
+      state.phoneSendNumber = null;
+      authFetch('/api/chats/phone-send').then(({ number }) => {
+        state.phoneSendNumber = number;
+        if (number) renderChatWindowStatus();
+      }).catch(() => { state.phoneSendNumber = undefined; }); // asked again on the next refresh
+    }
+    const chat = state.chats.find((c) => c.id === state.activeChatId);
+    // A customer who hides their number cannot be opened this way.
+    box.hidden = !(closed && state.phoneSendNumber && /^\+?\d{10,15}$/.test(chat?.phone || ''));
+    if (!box.hidden) document.getElementById('chat-phone-send-note').textContent = `Sends a normal message. Check that WhatsApp is open as ${state.phoneSendNumber}.`;
+  }
+
+  document.getElementById('chat-phone-send-link')?.addEventListener('click', (e) => {
+    const chat = state.chats.find((c) => c.id === state.activeChatId);
+    const phone = String(chat?.phone || '').replace(/\D/g, '');
+    const text = encodeURIComponent(chatMessageInput?.value.trim() || '');
+    const onPhone = IS_ANDROID_APP || window.matchMedia('(pointer: coarse)').matches;
+    e.currentTarget.href = onPhone ? `https://wa.me/${phone}?text=${text}` : `https://web.whatsapp.com/send?phone=${phone}&text=${text}`;
+    // On a computer: a window beside Wasi, the same one each time. If the
+    // browser blocks it, the link opens a tab instead. The draft stays here,
+    // because WhatsApp may ask to log in first and lose it.
+    if (!onPhone && window.open(e.currentTarget.href, 'wasi-whatsapp', 'popup,width=1000,height=760')) e.preventDefault();
+  });
 
   // First letter of the first two words of a name - used to replace what
   // was a hardcoded "AK" (Alex Kumar's initials) shown for every contact
@@ -2988,7 +3027,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // a message that looked sent (input cleared optimistically below) but
     // never left, with only a toast that's easy to miss as the only sign.
     if (state.sessionWindowOpen === false) {
-      showToast('Session window is closed - use / to send a template instead.');
+      showToast('WhatsApp only takes a template here now. Type / to choose one.');
       return;
     }
     chatMessageInput.value = '';
@@ -10766,6 +10805,7 @@ document.addEventListener('DOMContentLoaded', () => {
               window.location.reload(); // unblocked: load the app properly
               return;
             }
+            if (!hasWhatsapp()) { window.location.reload(); return; } // the new plan may switch WhatsApp on
             renderSubscriptionTab();
           } catch (err) {
             reportError(err);
@@ -13470,14 +13510,32 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden || !document.getElementById('view-instagram').classList.contains('active')) return;
     const st = await authFetch('/api/instagram/status').catch(() => null);
-    if (st && Boolean(st.enabled) !== state.socialEnabled) renderInstagram();
+    if (!st) return;
+    if (Boolean(st.enabled) !== state.socialEnabled) renderInstagram(); else drawIgDmBlocked(st.accounts);
   });
+
+  // Instagram refuses our private messages (instagram-comments-workspace.md): says so on every
+  // tab, with the steps. Read again after every send, because the next one that goes out clears it.
+  function drawIgDmBlocked(accounts = []) {
+    const active = accounts.filter((a) => a.status !== 'revoked');
+    const blocked = active.filter((a) => a.dmBlocked);
+    document.getElementById('ig-dm-blocked').hidden = !blocked.length;
+    document.getElementById('ig-dm-blocked-who').textContent = active.length > 1 ? ` (${blocked.map((a) => `@${a.username || a.igUserId}`).join(', ')})` : '';
+    if (!blocked.length) openIgDmFix(false); // the next warning starts closed
+  }
+  function openIgDmFix(on) {
+    document.getElementById('ig-dm-fix-btn').setAttribute('aria-expanded', String(on));
+    document.getElementById('ig-dm-fix').hidden = !on;
+  }
+  document.getElementById('ig-dm-fix-btn').addEventListener('click', (e) => openIgDmFix(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+  const refreshIgDmBlocked = () => authFetch('/api/instagram/status').then((st) => { if (st.enabled) drawIgDmBlocked(st.accounts); }, () => {});
 
   async function renderInstagram() {
     const box = document.getElementById('ig-connect');
     const layout = document.getElementById('ig-layout');
     let st;
     try { st = await authFetch('/api/instagram/status'); } catch (err) {
+      box.hidden = false;
       box.innerHTML = `<p class="settings-muted">Couldn't load Instagram: ${esc(err.message || 'error')}</p>`;
       hideIgPanels();
       return;
@@ -13550,7 +13608,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ['rules', 'cleanup', 'settings'].forEach((t) => { document.getElementById(`ig-tab-${t}`).hidden = !canManage; });
     layout.setAttribute('role', 'tabpanel'); layout.setAttribute('aria-labelledby', 'ig-tab-inbox');
     igView.accounts = active;
+    drawIgDmBlocked(active);
     setIgTab(igView.tab);
+    if (igView.tab !== 'comments') refreshIgCount(); // that tab counts by itself
   }
 
   async function loadIgList({ append }) {
@@ -13597,7 +13657,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
 
-  function igTimelineItem(t) {
+  function igTimelineItem(t, canLike) {
     if (t.type === 'in') {
       const replyable = ['comment', 'live_comment', 'mention'].includes(t.kind) && !t.deleted;
       return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
@@ -13611,7 +13671,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${t.kind === 'live_comment' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-reply="public" data-ig-event="${esc(t.id)}">Reply publicly</button>`}
           ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
-        ${t.kind === 'comment' ? igCommentActionsHtml(t) : ''}
+        ${t.kind === 'comment' ? igCommentActionsHtml(t, canLike) : ''}
         ${t.canReact ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
           <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
@@ -13714,7 +13774,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
-        <ul class="ig-timeline">${c.timeline.map(igTimelineItem).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
         <form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
           ${igView.quote && !igView.target ? `<div class="ig-file-chosen" id="ig-quote-box"><span>Quoting: ${esc((igView.quote.text || 'their message').slice(0, 80))}</span>
@@ -13744,7 +13804,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('ig-reply-text').focus();
       }));
       document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
-      bindIgCommentActions(box, () => openIgConversation(id));
+      bindIgCommentActions(box, () => { openIgConversation(id); refreshIgCount(); });
+      box.querySelectorAll('[data-ig-like]').forEach((b) => b.addEventListener('click', () => likeIgComment(b, c.timeline.find((t) => t.id === b.dataset.igLike))));
       box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
         const ev = c.timeline.find((t) => t.id === b.dataset.igQuote);
         igView.target = null;
@@ -13851,7 +13912,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
           else showToast('Sent', 'success');
           openIgConversation(id);
+          refreshIgCount();
         } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
+        refreshIgDmBlocked();
       });
       const tl = box.querySelector('.ig-timeline');
       tl.scrollTop = tl.scrollHeight;
@@ -13908,23 +13971,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function hideIgPanels() {
-    ['ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
+    ['ig-dm-blocked', 'ig-page-tabs', 'ig-layout', 'ig-rules', 'ig-cleanup', 'ig-settings'].forEach((id) => { document.getElementById(id).hidden = true; });
     igAutomations.hide();
+    igComments.hide();
   }
 
   function setIgTab(tab) {
-    igView.tab = (state.actorRole === 'Agent' ? ['automations'] : ['automations', 'rules', 'cleanup', 'settings']).includes(tab) ? tab : 'inbox';
+    igView.tab = (state.actorRole === 'Agent' ? ['comments', 'automations'] : ['comments', 'automations', 'rules', 'cleanup', 'settings']).includes(tab) ? tab : 'inbox';
     document.querySelectorAll('.ig-page-tab').forEach((b) => {
       const on = b.dataset.igTab === igView.tab;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
+      if (on) { // on a phone the tabs slide: bring the chosen one to the middle, without moving the page
+        const strip = b.parentElement;
+        strip.scrollLeft += b.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - b.offsetWidth) / 2;
+      }
     });
+    // Answering comments needs the room; a connection that has a problem still shows.
+    document.getElementById('ig-connect').hidden = igView.tab === 'comments' && igView.accounts.every((a) => a.status === 'active' && a.webhookSubscribed);
     document.getElementById('ig-layout').hidden = igView.tab !== 'inbox';
     document.getElementById('ig-rules').hidden = igView.tab !== 'rules';
     document.getElementById('ig-cleanup').hidden = igView.tab !== 'cleanup';
     document.getElementById('ig-settings').hidden = igView.tab !== 'settings';
     if (igView.tab === 'automations') igAutomations.show(igView.accounts); else igAutomations.hide();
+    if (igView.tab === 'comments') igComments.show(igView.accounts); else igComments.hide();
     if (igView.tab === 'rules') loadIgRules();
     else if (igView.tab === 'cleanup') loadIgClean();
     else if (igView.tab === 'settings') loadIgSettings();
@@ -13940,15 +14011,33 @@ document.addEventListener('DOMContentLoaded', () => {
     setIgTab(next.dataset.igTab);
   });
 
-  // The Automations tab (ig-automations.js) works with this page's own helpers.
+  // The Automations and Comments tabs (ig-automations.js, ig-comments.js) work with this page's own helpers.
   const { igAutomations } = window;
-  igAutomations.init({
+  const nothing = () => {};
+  const igComments = window.igComments || { init: nothing, show: nothing, hide: nothing }; // not loaded: the other tabs still work
+  const igHelpers = {
     authFetch, esc, showToast, reportError, showConfirm, connectInstagram,
     isAgent: () => state.actorRole === 'Agent',
     isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
     openPerson: (id) => { setIgTab('inbox'); openIgConversation(id).then(() => document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' })); },
+  };
+  // Comments and mentions still to answer, on the tab.
+  function setIgCount(n) {
+    const el = document.getElementById('ig-comments-count');
+    el.hidden = !(n > 0);
+    el.firstElementChild.textContent = n > 99 ? '99+' : n || '';
+  }
+  const refreshIgCount = () => authFetch('/api/instagram/engage/counts').then((r) => setIgCount(r.todo), () => {});
+  igComments.init({
+    ...igHelpers,
+    role: () => state.actorRole,
+    openAiSettings: () => goToSetupStep(['settings', 'ai-assistant']),
+    setCount: setIgCount,
+  });
+  igAutomations.init({
+    ...igHelpers,
     // A rule the new page cannot show opens in its own form.
     openRule: async (id, why) => {
       try {
@@ -14580,10 +14669,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Hide, show again or delete one comment. True when it worked.
   const igCommentAct = (eventId, what) => authFetch(`/api/instagram/comments/${encodeURIComponent(eventId)}${what === 'delete' ? '' : `/${what}`}`, { method: what === 'delete' ? 'DELETE' : 'POST' });
-  function igCommentActionsHtml(t) {
+  function igCommentActionsHtml(t, canLike) {
     if (t.deleted) return '<span class="badge badge-neutral">Deleted on Instagram</span>';
     return `<span class="ig-msg-actions"><button type="button" class="btn-secondary btn-sm" data-ig-comment="${t.hidden ? 'show' : 'hide'}" data-ig-event="${esc(t.id)}">${t.hidden ? 'Show again' : 'Hide'}</button>
-      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}</span>`;
+      ${state.actorRole === 'Agent' ? '' : `<button type="button" class="btn-secondary btn-sm" data-ig-comment="delete" data-ig-event="${esc(t.id)}">Delete</button>`}
+      ${canLike ? `<button type="button" class="icon-btn ig-like" data-ig-like="${esc(t.id)}" aria-pressed="${Boolean(t.liked)}" aria-label="Like this comment" title="Like"><i data-lucide="heart" class="icon-14"></i></button>` : ''}</span>`;
+  }
+  // The heart answers at once and goes back when Instagram refuses.
+  async function likeIgComment(btn, t) {
+    if (btn.getAttribute('aria-busy')) return;
+    const look = (on) => { t.liked = on; btn.setAttribute('aria-pressed', String(on)); };
+    const on = !t.liked;
+    look(on);
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      await authFetch(`/api/instagram/engage/${encodeURIComponent(t.id)}/like`, { method: 'POST', body: JSON.stringify({ on }) });
+    } catch (err) { look(!on); reportError(err); } finally { btn.removeAttribute('aria-busy'); }
   }
   function bindIgCommentActions(box, reload) {
     box.querySelectorAll('[data-ig-comment]').forEach((b) => b.addEventListener('click', () => {
@@ -14708,7 +14809,22 @@ document.addEventListener('DOMContentLoaded', () => {
       : !s.ai.agentReady ? 'Set up and switch on your AI assistant first (Settings, AI assistant). It uses the same knowledge as WhatsApp.'
         : s.ai.mode !== 'live' ? 'Your assistant is in practice mode: its replies show as drafts in the conversation and are not sent.'
           : 'Uses the same knowledge, key and monthly limit as your WhatsApp AI assistant. Questions it cannot answer go to Needs a person.';
+    const suggest = document.getElementById('ig-set-suggest');
+    suggest.checked = s.suggestReplies;
+    suggest.disabled = !s.ai.allowed && !s.suggestReplies; // can always be switched off
+    document.getElementById('ig-set-suggest-closed').hidden = !suggest.disabled;
   }
+  // Saves by itself. What is typed in the form below and not saved yet stays there and is not sent.
+  document.getElementById('ig-set-suggest').addEventListener('change', async (e) => {
+    const box = e.currentTarget;
+    const on = box.checked;
+    box.disabled = true;
+    try {
+      const saved = await authFetch('/api/instagram/settings');
+      await authFetch('/api/instagram/settings', { method: 'PUT', body: JSON.stringify({ ...saved, suggestReplies: on }) });
+      showToast(on ? 'Suggestions are on' : 'Suggestions are off', 'success');
+    } catch (err) { box.checked = !on; reportError(err); } finally { box.disabled = false; box.focus(); }
+  });
   async function loadIgSettings() {
     try { fillIgSettings(await authFetch('/api/instagram/settings')); } catch (err) { reportError(err); }
     try { fillIgProfile(await authFetch('/api/instagram/profile')); } catch (err) { reportError(err); }

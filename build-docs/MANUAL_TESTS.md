@@ -5,10 +5,19 @@ automated tests (which fake them) can't close them. Status changes to
 PASSED only when the owner confirms. Test sends: **demo account only, to
 9092766740 only.**
 
+## 115. Send from WhatsApp, phone replies (after deploy)
+Status: PENDING. Account: Sirah Digital, riyaz.livechat@gmail.com, +91 97899 61631. Send only to 9092766740.
+1. DONE 2026-12-31: deployed, `PHONE_CHAT_CLIENT_IDS=*`, `smb_message_echoes` subscribed.
+2. From the WhatsApp Business app on that phone, write to 9092766740. It appears in the Wasi chat as "Sent from phone".
+3. Log in to web.whatsapp.com with that number (once). In Wasi open a chat older than 24 hours, type a message, press Send from WhatsApp, press send there. It appears in Wasi.
+4. Answer from 9092766740: the line says "You can reply freely for 24h" and Wasi sends a normal message.
+5. A number that is not on the WhatsApp Business app (demo account) shows no button.
+6. Set an away message in the WhatsApp Business app, then write from 9092766740: check whether it appears as "Sent from phone" (it would quiet the AI)./
+
 ## 112. WhatsApp switch per account (migration 175 first, then deploy)
 Status: PENDING.
 1. Admin > Clients > Zeedra Digital > Billing & Service: switch WhatsApp off. One click, no question. The tile says "Off".
-2. Log in as that client (or reload): Chat, Campaigns, Templates and the others say "Locked" and open. Press New Campaign: the plans open with Growth + Instagram selected. Close without paying. Instagram works.
+2. Log in as that client (or reload): Chat, Campaigns, Templates and the others sit under "WhatsApp" with an Add button, and open. Press New Campaign: the plans open with Growth + Instagram selected. Close without paying. Instagram works.
 3. Clients list: the account shows "WhatsApp off".
 4. Demo account (number connected): switching off asks first. Then a message from the inbox or API is refused, and a message from 9092766740 is still stored.
 5. Switch it on again: sending works, and the message from step 4 is in the inbox.
@@ -60,6 +69,15 @@ Use your own number and email only.
 3. Rename the tab and sort it; send from another new number: the row still arrives.
 4. Move the sheet to the bin, then delete it forever. After the next new enquiry the card says "Stopped" and Home shows a notice. Connect again: a new sheet with the missed row.
 5. Disconnect, then sign in to Wasi with "Continue with Google": it still works (Google may ask for permission again).
+
+## 116. Instagram Comments page (migration 177 first, then deploy)
+Status: PENDING. Use our own Instagram account and a second phone.
+1. From the second phone, comment on a post. Instagram > Comments > To answer: it is there. Press Reply, write, Send: it appears on Instagram once, and the next comment opens.
+2. From the second phone, mention our account in the caption of a post, and in a comment on another post. Both are under Mentions. Answer both: each answer appears under the right post.
+3. Posts: switch comments off for an old post. Instagram shows comments off. Switch it on again.
+4. Answer a comment in the Instagram app: it leaves "To answer" within a minute.
+5. On a phone: answer three comments in a row.
+6. In the Instagram app turn off "Allow access to messages" and send a private message from Wasi: the warning with the steps shows. Turn it on, send again: the warning goes away.
 
 ## 114. Instagram "What happened" (migration 176 first, then deploy)
 Status: PENDING. Use our own Instagram account and a second phone, with one live automation for the word "price".
@@ -1278,3 +1296,12 @@ Status: PENDING.
 1. Login page and Chat on your phone and computer, light and dark: the doodles show behind, all words are easy to read.
 2. Scroll a long chat on your phone: it stays smooth and the doodles do not move.
 3. Home and the other pages have no doodles.
+
+## 117. One login page (after deploy, no migration)
+Status: PENDING. Replaces step 1 of 110 (the plants are gone).
+1. Open wasi.sirahagents.com/app logged out, on your phone and computer: the card shows, doodles around it.
+2. Press Team login, then Owner login. Log in as owner, with Google, and as a team member.
+3. Type a wrong password: red text on the card, no pop-up.
+4. Press Forgot password, send the link, open it from the email and set a new password.
+5. Log in to Wasi admin.
+6. Invite a team member and open the invite link.

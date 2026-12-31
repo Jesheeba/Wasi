@@ -25,9 +25,9 @@ This file tracks features built under the global build workflow going forward.
   whenever something did not happen. Existing permissions only.
 - Out of scope: follow-to-get-it (Meta forbids), automatic deleting, publishing, insights.
 - Build order: 1 hide/delete + clean-up (built 2026-12-29); 2 links, QR, ads (built 2026-12-30); 3 live comments (built 2026-12-30); 4 what happened
-  + results (built 2026-12-30); 5 mentions, comments on/off; 6 AI comment suggestions; 7 likes (needs App Review).
-- `feat/instagram-screens` merged 2026-12-29. Next: 5.
-- Design doc: [instagram-engagement-overview](features/instagram-engagement-overview.md).
+  + results (built 2026-12-30); 5 mentions, comments on/off, 6 AI comment suggestions, 7 likes (all built 2026-12-31 as one Comments page; 6 and 7 stay closed until legal approval and App Review).
+- `feat/instagram-screens` merged 2026-12-29. Next: live checks.
+- Design doc: [instagram-engagement-overview](features/instagram-engagement-overview.md), [instagram-comments-workspace](features/instagram-comments-workspace.md).
 
 ## In progress - Sales leads, demo calls and follow-ups in Admin (approved 2026-12-26; all 6 steps built 2026-12-28)
 - Goal: track businesses that may buy Wasi, book demo calls, and follow up automatically. For the Wasi team.
@@ -45,7 +45,8 @@ This file tracks features built under the global build workflow going forward.
 2. [campaign-follow-up](features/campaign-follow-up.md): built. Follow up with people who read, replied, tapped or were missed.
 3. [quality-alerts](features/quality-alerts.md): built. Tell the client when Meta lowers their number's quality.
 - All three live since 2026-12-25 (a633ca6).
-- [share-new-chats](features/share-new-chats.md): plan written, waiting for the owner. No client has two agents yet, so Google Sheets first is recommended.
+- [team-logins](features/team-logins.md): plan written 2026-12-31, waiting for the owner. Admin sets email and password; one login form.
+- [share-new-chats](features/share-new-chats.md): plan updated 2026-12-31, waiting for the owner. Comes after team-logins.
 - [google-sheets](features/google-sheets.md): built 2026-12-26 (migration 168). New enquiries, leads and form answers become rows in a sheet Wasi creates. Waits for the Google secret and deploy.
 - After these, each with its own plan and approval. Medium: share new chats out automatically, Google Sheets, HubSpot/Zoho. Large: Shopify orders, several numbers per account.
 
