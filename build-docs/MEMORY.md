@@ -954,3 +954,10 @@ further since the account was confirmed working.
 - An old rule becomes an automation only when somebody changes it and goes live. No bulk conversion.
 - "Go live" with past comments is all or nothing; the person can always choose to go live without them.
 - A disconnected browser does not cancel a save. A handler that never answers loses its connection after 60 seconds.
+
+## 2026-12-31 - Coupons and payment follow-ups in admin (planned, not approved)
+- Found: follow-ups start only when an admin clicks Unpaid, and that has never
+  led to a warning; most clients get two reminders a month (schedule + joining day).
+- Found: WASIMR10 is Rs 1 on every plan, no end, no limit.
+- Proposed: Unpaid stays manual; coupons can include only plans and the
+  Instagram/WhatsApp switches. Open questions are in the two feature docs.
