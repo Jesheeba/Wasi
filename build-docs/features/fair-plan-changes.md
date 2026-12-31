@@ -33,7 +33,7 @@ Examples: Instagram with 9 days left adds WhatsApp: 2,999 x 9/30 = ₹900 now, t
 - Not covered: refunds, and automatic monthly charging (Razorpay orders are one-off).
 
 ## Razorpay window
-Logo, name "Wasi", green #1D7F34 (white text readable) and the client's name, email and phone filled in. More styling is in the Razorpay Dashboard: Accounts & Settings > Checkout Styling (background, font, border, sidebar graphic). A page fully our own needs Razorpay Custom Checkout; not built.
+Logo, name "Wasi", the design system green #143518 (`--brand-strong`) and the client's name, email and phone filled in. More styling is in the Razorpay Dashboard: Accounts & Settings > Checkout Styling (background, font, border, sidebar graphic). A page fully our own needs Razorpay Custom Checkout; not built.
 
 ## Acceptance criteria
 - AC1 one channel paid, the other added: only the new one, only days left, same end date; GST split right.

@@ -326,7 +326,8 @@ function createApp() {
   app.get('/ig-comments.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'ig-comments.js')));
   app.get('/help-content.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'help-content.js')));
   app.get('/embeddedSignup.js', (req, res) => res.sendFile(path.join(REPO_ROOT, 'embeddedSignup.js')));
-  app.use('/img', express.static(path.join(REPO_ROOT, 'img')));
+  // The Razorpay payment window loads our logo from its own site.
+  app.use('/img', (req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next(); }, express.static(path.join(REPO_ROOT, 'img')));
   // Served as-is from its real location (server/src/utils/, not a
   // frontend-owned file) so the Create/Edit Template modal's live "flag
   // while typing" validation (app.js) runs the EXACT same functions
