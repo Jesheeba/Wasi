@@ -8,6 +8,10 @@
 ## fix(needs-person-alert): "Mark done" on WhatsApp chats (2026-12-31)
 - After 24 hours nobody can type a reply, so a chat handled by phone kept its "Needs a person" tag. The full reason now shows under the chat header with a "Mark done" button that closes it and leaves the chat open, as on Instagram. All roles. No migration.
 
+## fix(phone-replies): reactions say who reacted (2026-12-31)
+- The badge on a message says "Customer" or "You".
+- A reaction made on the client's phone goes on the message it belongs to, instead of a separate "[reaction]" line; taking it off removes it. Older "[reaction]" lines stay: their emoji was never stored. No migration.
+
 ## feat(template-category-change): Home and the admin Dashboard say when Meta changes a category (2026-12-31)
 - Home names the template and the date; the admin Dashboard counts changes of the last 7 days and opens the list across clients.
 - Meta now tells Wasi by itself (`template_category_update` on). No migration.

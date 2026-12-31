@@ -1413,7 +1413,9 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
   border-radius: 10px;
   padding: 1px 5px;
   box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.08));
+  white-space: nowrap;
 }
+.msg-reaction-who { font-size: var(--fs-caption); color: var(--text-muted); }
 
 .chat-reply-banner {
   display: flex;

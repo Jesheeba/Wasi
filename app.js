@@ -1862,9 +1862,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Each party has at most one active reaction on a message (Meta's own
     // model - see migration 102's comment), so at most 2 badges ever show:
     // the customer's and the agent's, never stacked beyond that.
-    const reactionBadges = [m.customer_reaction_emoji, m.agent_reaction_emoji].filter(Boolean);
+    // Each badge names its side, so nobody has to guess who reacted.
+    const reactionBadges = [
+      { who: 'Customer', title: 'The customer reacted', emoji: m.customer_reaction_emoji },
+      { who: 'You', title: 'Your business reacted', emoji: m.agent_reaction_emoji },
+    ].filter((r) => r.emoji);
     const reactionHtml = reactionBadges.length
-      ? `<div class="msg-reactions">${reactionBadges.map((e) => `<span class="msg-reaction-badge">${escapeHtml(e)}</span>`).join('')}</div>`
+      ? `<div class="msg-reactions">${reactionBadges.map((r) => `<span class="msg-reaction-badge" title="${r.title}"><span class="msg-reaction-who">${r.who}</span> ${escapeHtml(r.emoji)}</span>`).join('')}</div>`
       : '';
 
     // Hover-reveal action icons, matching WhatsApp's own convention - react

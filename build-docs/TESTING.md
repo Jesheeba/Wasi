@@ -12,6 +12,10 @@
 - First version squeezed the button into the header and overlapped Resolve on a phone; moved to its own line.
 - Regression, all pass: aiAgentUI, chatUiPass, chatAssignment, oneSystem, accessibility, themeAndVisualRefresh.
 
+## phone reactions, 2026-12-31
+- `phoneReplies` 3/3 (real browser; one new test for reactions from the phone). Regression, all pass: coexistenceEchoIngestion 9, automationHumanTakeover 8, chatUiPass 15, oneSystem and accessibility.
+- Not verified: a real reaction from a phone. Meta's page for this event does not list reactions; Wasi reads the shape Meta uses for the customer's reactions and logs any other. The whole suite was not run.
+
 ## template-category-change notifications, 2026-12-31
 - New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.
 - Not verified: a real event from Meta. The whole suite was not run.
