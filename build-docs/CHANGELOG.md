@@ -21,7 +21,7 @@
 - After 24 hours nobody can type a reply, so a chat handled by phone kept its "Needs a person" tag. The full reason now shows under the chat header with a "Mark done" button that closes it and leaves the chat open, as on Instagram. All roles. No migration.
 
 ## fix(phone-replies): reactions say who reacted (2026-12-31)
-- The badge on a message says "Customer" or "You".
+- The badge shows the emoji; hovering says "Customer" or "You". The next message no longer covers it.
 - A reaction made on the client's phone goes on the message it belongs to, instead of a separate "[reaction]" line; taking it off removes it. Older "[reaction]" lines stay: their emoji was never stored. No migration.
 
 ## feat(template-category-change): Home and the admin Dashboard say when Meta changes a category (2026-12-31)

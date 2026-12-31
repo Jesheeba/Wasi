@@ -4,6 +4,25 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2026-12-31 - Instagram: answer a comment by DM, with a file (awaiting approval)
+- Goal: the closed chat box shows that a comment can still be answered; a file can go with that DM through a "Send me the PDF" button.
+- Out of scope: a file directly in the first DM, bulk sending by hand. No migration.
+- Build order: 1 closed box; 2 file, server; 3 file, screen; 4 regression.
+- Design doc, decision D1: [instagram-dm-from-comment](features/instagram-dm-from-comment.md).
+
+## Proposed 2026-12-31 - Help bot inside Wasi (awaiting approval)
+- Goal: people using Wasi ask a question in the Help and support panel and get a written answer at once.
+- Owner's choice: keyword matching, no AI; every logged-in client. Out of scope: public website, storing questions.
+- Build order: 1 answers + matcher; 2 chat in the panel; 3 regression.
+- Design doc: [help-bot](features/help-bot.md).
+
+## Parked 2026-12-31 - AI Assistant v2 (not what the owner asked for; safety bugs S1-S10 still open)
+- Goal: the LLM assistant answers every question about the business, never talks over a person, and an owner can set it up alone.
+- Out of scope: general questions, bookings/payments, voice transcription, vector search.
+- Respects: business scope only, consent by Owner/Admin, client's own key, legal gate before real customers.
+- Build order: A safety bugs; B better answers + evaluation; C guided setup + teach an answer + file import; D per-account switch, consent, privacy.
+- Design doc, decisions D1-D5: [ai-assistant-v2](features/ai-assistant-v2.md).
+
 ## Built 2026-12-30 - WhatsApp on/off per account (owner request 2026-12-30)
 - `features/whatsapp-admin-switch.md`: an admin switch beside Instagram, for accounts that buy only Instagram. Migration 175.
 

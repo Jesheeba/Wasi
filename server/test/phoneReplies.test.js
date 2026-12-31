@@ -75,6 +75,10 @@ test('a reaction from the phone goes on the message, not in a new one', async ()
   await pool.query(`update messages set customer_reaction_emoji = '\u{1F44D}' where id = $1`, [m.id]);
 });
 
+test('setup: a second message right after the reacted one', async () => {
+  await pool.query(`insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at) select chat_id, client_id, 'in', 'hello again', 'delivered', 'wamid.${crypto.randomUUID()}', sent_at + interval '5 seconds' from messages where chat_id = $1 and customer_reaction_emoji is not null`, [oldChat]);
+});
+
 test('the inbox shows the phone message, and no button that leaves Wasi', async () => {
   page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
@@ -88,7 +92,16 @@ test('the inbox shows the phone message, and no button that leaves Wasi', async 
   assert.match(await page.locator('#chat-window-status').innerText(), /only takes a template from here/);
   assert.equal(await page.getByText('Send from WhatsApp').count(), 0);
   assert.equal(await page.locator('a[href*="web.whatsapp.com"]:visible').count(), 0);
-  assert.deepEqual(await page.locator('.msg-reaction-badge').allInnerTexts(), ['Customer \u{1F44D}', 'You \u{1F64F}']);
+  // The emoji only; hovering says whose it is.
+  const badges = page.locator('.msg-reaction-badge');
+  const shown = async () => (await badges.allInnerTexts()).map((s) => s.trim());
+  assert.deepEqual(await shown(), ['\u{1F44D}', '\u{1F64F}']);
+  await badges.nth(0).hover(); assert.deepEqual(await shown(), ['Customer \u{1F44D}', '\u{1F64F}']);
+  await badges.nth(1).hover(); assert.deepEqual(await shown(), ['\u{1F44D}', 'You \u{1F64F}']);
+  assert.match(await badges.nth(0).getAttribute('aria-label'), /The customer reacted/);
+  // The next message in the same group does not cover the badge.
+  const box = await page.locator('.msg-bubble', { has: badges }).first().evaluate((b) => { const n = b.nextElementSibling; return n && n.getBoundingClientRect().top - b.querySelector('.msg-reactions').getBoundingClientRect().bottom; });
+  assert.ok(box !== null && box >= 0, `gap ${box}`);
   if (process.env.SHOT) await page.locator('#view-chat').screenshot({ path: process.env.SHOT });
   await open('Fresh');
   assert.match(await page.locator('#chat-window-status').innerText(), /You can reply freely for 2[23]h/);
