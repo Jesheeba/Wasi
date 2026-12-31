@@ -2,6 +2,9 @@
 - A link in an Instagram message now has an "Open link" button under it (up to 3), and "Open our profile" for your own page. Before, it went as plain text that often could not be tapped.
 - If Instagram refuses the button, the plain text goes as before. Go live warns about a link in the first message to a comment. No migration.
 
+## feat(instagram-first-button): a button on the first message after a comment (2026-12-31)
+- "Yes, send it" instead of only "Reply YES"; typing still works, and the text goes alone if Instagram refuses the button. Choices become real buttons there too. Open for `IG_FIRST_BUTTON_CLIENTS`; every client since 2026-12-31.
+
 ## feat(instagram-follow-first): only after they follow you (2026-12-31)
 - A client can switch on "Only after they follow you" for a file or a message in an Instagram automation. Wasi checks with Instagram, asks people who do not follow, and sends once they do. Off by default, with a warning that it is against Instagram's rules. No migration.
 

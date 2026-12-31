@@ -9,7 +9,7 @@
 // 'flow', counted in the account's hourly/daily caps. Anything not sent
 // throws, so runSteps records the step as stalled with the reason.
 // In an automation published from the Automations page (chat.isNew) that first message may
-// also be buttons, written out as words, and the public reply of its start (chat.startRuleId)
+// also be buttons, written out as words (real buttons where firstButtonOpen), and the public reply of its start (chat.startRuleId)
 // follows once Instagram accepted it. chat.firstWaits: a DM start of an automation that also
 // answers comments waits after its first text too, so both take the same path.
 // Returns { skipped } for a step that needs a linked WhatsApp contact when
@@ -23,6 +23,7 @@ const igLive = require('./igLive');
 const contactsRepo = require('../repositories/contactsRepo');
 const { parseWhatsappNumber } = require('../utils/igMatch');
 const { cleanParam } = require('../utils/renderVariables');
+const { firstButtonOpen } = require('../utils/socialMeta');
 
 const MEDIA_KIND = { image: 'image', video: 'video', document: 'file' };
 const NEEDS_CONTACT = new Set([...flowEngine.TAG_FIELD_ACTIONS, 'subscribe_sequence', 'unsubscribe_sequence']);
@@ -197,10 +198,11 @@ const choices = (text, buttons = []) => ({
   channel: 'dm', body: `${text}\n\n${buttons.map((b) => b.title).join(' / ')}`, quickReplies: buttons.map((b) => ({ title: b.title, payload: b.id })),
 });
 
-// The first message to a commenter: text only. The reply under the comment comes after it,
+// The first message to a commenter: text, with buttons where they are open. When Instagram
+// refuses the buttons, instagramService.send sends the text alone. The reply under the comment comes after it,
 // and only when Instagram accepted it: it usually says "sent you a message".
-async function firstToCommenter(chat, contact, body, event) {
-  const row = await send(chat, { channel: 'private', body, event });
+async function firstToCommenter(chat, contact, body, event, quickReplies) {
+  const row = await send(chat, { channel: 'private', body, event, quickReplies });
   if (!chat.isNew) return {};
   if (row.status !== 'sent') {
     if (!isLive(event)) await flag(chat.conversation.id, 'Instagram did not confirm the first message. Check whether it arrived.');
@@ -267,7 +269,11 @@ async function executeNode(db, clientId, contact, chat, node) {
     if (mustFollow(node) && !chat.startEvent && await letsThrough(chat)) return { skipped: 'Not asked to follow: they already do, or Instagram did not say.', goOn: true };
     const msg = choices(mustFollow(node) ? withProfile(chat, body(c.body)) : body(c.body), shown(chat, filled, c.buttons));
     const event = takeStartEvent(chat);
-    if (event) return firstToCommenter(chat, filled, msg.body, event);
+    const real = firstButtonOpen(clientId);
+    // One button on the message that waits for any answer: the client's own words say what to
+    // do ("tap the button or reply YES"), so its name is not written under them.
+    if (real && (event || firstWaits) && c.buttons?.length === 1 && !mustFollow(node)) msg.body = body(c.body);
+    if (event) return firstToCommenter(chat, filled, msg.body, event, real ? msg.quickReplies : null);
     await send(chat, msg);
     chat.firstWaits = false;
     return firstWaits ? { first: true } : undefined;

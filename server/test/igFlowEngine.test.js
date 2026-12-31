@@ -133,6 +133,7 @@ after(async () => {
 beforeEach(async () => {
   posts = []; gets = []; onPost = null; onGet = null; modelCalls = 0;
   process.env.AI_IG_LIVE_CLIENTS = clientId;
+  process.env.IG_FIRST_BUTTON_CLIENTS = '';
   model.callModel = async () => { modelCalls += 1; return { text: 'AI answer', tokensIn: 1, tokensOut: 1, costPaise: 1, model: 'm' }; };
   for (const t of ['ig_past_runs', 'ig_rules', 'automation_flows', 'ig_sends', 'ig_events', 'ig_conversations', 'contacts']) await pool.query(`delete from ${t}`);
   await pool.query("update ig_accounts set status = 'active'");
@@ -768,6 +769,76 @@ test('Follow AC7: a full hourly limit while asking again keeps the count and let
   assert.deepEqual([r.status, r.context.asks, r.context.confused], ['active', 1, true]);
   assert.deepEqual(await said('P1').then((s) => s.filter((b) => b === 'DETAILS')), []);
 });
+// --- real buttons in the first message (build-docs/features/instagram-first-button.md) ---
+const OFFER = [['send_interactive_buttons', { body: 'Shall I send it? Tap the button or reply YES.', buttons: B('Yes, send it') }], ['send_text', { body: 'DETAILS' }]];
+const offer = (over) => automation(OFFER, [[0, 1, 'button_id', 'b1']], over);
+const openButtons = () => { process.env.IG_FIRST_BUTTON_CLIENTS = `x, ${clientId}`; };
+test('First button AC1, AC2: the comment gets the text with a real button; a tap or any typed answer goes on', async () => {
+  openButtons();
+  const a = await offer();
+  await comment('P1', 'price'); await comment('P2', 'price'); await comment('P3', 'price');
+  const step = await stepSaying(a.id, OFFER[0][1].body);
+  assert.deepEqual(posts[0].body.message, { text: OFFER[0][1].body, quick_replies: [{ content_type: 'text', title: 'Yes, send it', payload: `wf:${step.id}:b1` }] });
+  assert.ok(posts[0].body.recipient.comment_id);
+  await tap('P1', 'Yes, send it', step.id, 'b1'); await dm('P2', 'YES'); await dm('P3', 'no');
+  assert.deepEqual(await said('P1'), [OFFER[0][1].body, 'DETAILS']);
+  assert.deepEqual(await said('P2'), [OFFER[0][1].body, 'DETAILS']);
+  assert.deepEqual(await reasons('P3'), ['said_no']);
+});
+test('First button AC3: Instagram refuses the button: the text goes alone, once, and an answer goes on', async () => {
+  openButtons();
+  await offer();
+  let refused = 0;
+  onPost = () => (posts.at(-1).body?.message?.quick_replies ? (refused += 1, { error: { message: 'Unsupported', code: 100 } }) : null);
+  await comment('P1', 'price');
+  assert.equal(refused, 1);
+  assert.deepEqual(posts.at(-1).body.message, { text: OFFER[0][1].body });
+  assert.deepEqual((await sends('P1')).map((s) => s.status), ['sent']);
+  await dm('P1', 'yes');
+  assert.equal(texts().pop(), 'DETAILS');
+});
+test('First button AC4: not open for this client: text only, the name of the button written under it', async () => {
+  process.env.IG_FIRST_BUTTON_CLIENTS = 'somebody-else';
+  await offer();
+  await comment('P1', 'price');
+  assert.deepEqual(posts[0].body.message, { text: `${OFFER[0][1].body}\n\nYes, send it` });
+});
+test('First button AC5: choices after a comment are real buttons too, and stay written out', async () => {
+  openButtons();
+  const a = await choice({ kind: 'comment' });
+  await comment('P1', 'price');
+  assert.equal(posts[0].body.message.text, 'What would you like?\n\nMenu / Order');
+  assert.deepEqual(posts[0].body.message.quick_replies.map((q) => q.title), ['Menu', 'Order']);
+  await tap('P1', 'Order', (await stepSaying(a.id, 'What would you like?')).id, 'b2');
+  assert.equal(texts().pop(), 'ORDER');
+});
+test('First button AC6: with the follow check, a tap on the first button is checked before the details', async () => {
+  openButtons();
+  const a = await automation([OFFER[0], GATE, OFFER[1]], [[0, 1, 'button_id', 'b1'], [1, 2, 'button_id', 'f']]);
+  whoFollows('P1');
+  await comment('P1', 'price'); await comment('P2', 'price');
+  const step = await stepSaying(a.id, OFFER[0][1].body);
+  await tap('P1', 'Yes, send it', step.id, 'b1'); await tap('P2', 'Yes, send it', step.id, 'b1');
+  assert.deepEqual((await said('P1')).slice(1), ['DETAILS']);
+  assert.deepEqual((await said('P2')).slice(1), [ASK]);
+});
+test('First button AC7: held back by the limit, the first message still goes out with its button', async () => {
+  openButtons();
+  await offer(); await full(1);
+  await comment('P1', 'price');
+  assert.deepEqual(texts(), []);
+  await room(); await settings(); await line.tick?.(); await due('P1');
+  assert.equal(posts.find((p) => p.body?.recipient?.comment_id)?.body.message.quick_replies?.length, 1);
+});
+test('First button AC8: started by a message instead, the same button and text', async () => {
+  openButtons();
+  const a = await offer(); await start(a.id, { kind: 'dm', words: ['menu'] });
+  await dm('P1', 'menu');
+  assert.equal(posts[0].body.message.text, OFFER[0][1].body);
+  assert.equal(posts[0].body.message.quick_replies.length, 1);
+  await dm('P1', 'ok');
+  assert.equal(texts().pop(), 'DETAILS');
+});
 test('IGB-048: no name leaves no gap; nothing changed for old flows', async () => {
   const hello = [['send_text', { body: 'Hi {{customer_name}}!' }], ['send_text', { body: '{{customer_name}}, welcome' }]];
   await automation(hello, [[0, 1]], { kind: 'dm' });
@@ -1022,4 +1093,20 @@ test('Link AC6: Go live says what a link in the first message, a long one and ht
   assert.deepEqual(await codes('https://a.in'), ['link_first']);
   assert.deepEqual(await codes(`https://a.in ${'x'.repeat(640)}`), ['link_first', 'link_long']);
   assert.deepEqual(await codes('http://a.in'), ['link_http']);
+});
+
+test('Link AC7: a first message with a link and its own button carries both; refused, the text goes alone', async () => {
+  const before = process.env.IG_FIRST_BUTTON_CLIENTS; process.env.IG_FIRST_BUTTON_CLIENTS = '*';
+  try {
+    const a = await automation([['send_interactive_buttons', { body: 'See https://a.in/ Shall I send more?', buttons: [{ id: 'y', title: 'Yes' }] }], ['send_text', { body: 'MORE' }]], [[0, 1, 'button_id', 'y']]);
+    const first = await stepSaying(a.id, 'See https://a.in/ Shall I send more?');
+    await comment('P1', 'price');
+    assert.deepEqual(shape(posts[0]), [['web_url', 'Open link', 'https://a.in/'], ['postback', 'Yes', `qr:wf:${first.id}:y`]]);
+    await tapPostback('P1', 'Yes', `qr:wf:${first.id}:y`);
+    assert.equal((await said('P1')).at(-1), 'MORE');
+    posts = []; onPost = () => (posts.at(-1).body.message.text && !posts.at(-1).body.message.quick_replies ? null : { error: { message: 'Invalid parameter', code: 100 } });
+    await comment('P2', 'price'); onPost = null;
+    assert.deepEqual([posts.length, posts.at(-1).body.message], [3, { text: 'See https://a.in/ Shall I send more?' }]);
+    assert.deepEqual((await sends('P2')).map((s) => s.status), ['sent']);
+  } finally { if (before === undefined) delete process.env.IG_FIRST_BUTTON_CLIENTS; else process.env.IG_FIRST_BUTTON_CLIENTS = before; }
 });

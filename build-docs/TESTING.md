@@ -1,5 +1,11 @@
 # Testing
 
+## instagram-first-button, 2026-12-31
+- `igFlowEngine` "First button AC1-8" and two screen tests in `igAutomationsUI` (1440 px light, 375 px dark, axe).
+- Regression: `igAutomationsUI`, `igAutomationDrafts`, `igAutomationScreensApi`, `igAutomation`, `instagramSafety`, `instagramPastComments`, `mc6InstagramFlows`, `igLiveComments`, `automationRunSafety`, `instagramRich`, `oneSystem`, `themeAndVisualRefresh`: pass.
+- Not tested: whether Instagram shows the button on this message for real (MANUAL_TESTS #124).
+
+
 ## instagram-dm-from-comment, 2026-12-31
 - `instagramFiles` 33 (6 new: closed box, offer, tap three times, word, button refused by Meta, rule and team offer together, refusals before storing, STOP, failed delivery, other client). `instagramUI` 23 (3 new: one press from Comments, keyboard, hint, size, axe in light 1440 px and dark 375 px).
 - One old test changed on purpose: a closed box is no longer a grey field, it offers their comment.
@@ -2421,4 +2427,5 @@ Four files failed on master. No app code changed; three tests were stale.
 ## feat(instagram-link-buttons), 2026-12-31
 - `igFlowEngine.test.js` "Link AC1-6": 6/6. All Instagram, flow engine, help bot and accessibility files run in four lanes.
 - One failure under load: `igLiveComments` "500 comments at once" (slowest answer 1.8 s while four lanes ran); passes alone. Timing only, no code change.
-- Not tested: a real Instagram message (MANUAL_TESTS #123).
+- Not tested: a real Instagram message (MANUAL_TESTS #124).
+
