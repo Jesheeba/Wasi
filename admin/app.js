@@ -27,11 +27,12 @@ const state = {
   currentClientDetail: null,
   clientDetailTab: 'overview',
   clientsStatusFilter: null,
-  viewTab: { health: 'monitor', statistics: 'trends' },
+  viewTab: { health: 'monitor', statistics: 'trends', billing: 'month' },
   onboardingRows: [],
   wabaRows: [],
   auditRows: [],
   billingRows: [],
+  billingById: null,     // GET /api/admin/billing/month rows by client id (billing.js)
   templatesReviewRows: [],
   ticketRows: [],
   teamRows: [],
@@ -87,6 +88,7 @@ class ApiError extends Error {
     super(message);
     this.status = status;
     this.data = data;
+    this.body = data; // the name reportError and the billing forms read
   }
 }
 
@@ -445,8 +447,16 @@ function setupModalAccessibility() {
      closes/swallows a failure. (A 401 closes it, since login takes over.)
    - `requireText` makes the action button stay disabled until the admin types
      that exact text (e.g. the client's name for a permanent delete).
+   - `busyLabel` replaces the button text while onConfirm runs; `confirmLabel: null`
+     leaves out the action button (nothing to confirm).
    --------------------------------------------------------------- */
-function showConfirm({ title, body, confirmLabel = 'Confirm', danger = true, onConfirm, requireText = null }) {
+// Remembers the opener before anything inside the overlay takes focus.
+function openOverlay(overlay) {
+  if (!modalReturnFocus.has(overlay)) modalReturnFocus.set(overlay, document.activeElement);
+  overlay.classList.add('open');
+}
+
+function showConfirm({ title, body, confirmLabel = 'Confirm', busyLabel = null, danger = true, onConfirm, requireText = null }) {
   const modal = document.getElementById('confirm-modal');
   document.getElementById('confirm-modal-title').textContent = title;
   document.getElementById('confirm-modal-body').innerHTML = body;
@@ -470,7 +480,8 @@ function showConfirm({ title, body, confirmLabel = 'Confirm', danger = true, onC
   actionBtn.disabled = false; // the clone keeps the last confirmed click's disabled state
   actionBtn.type = 'button';
   actionBtn.className = danger ? 'btn-danger' : 'btn-primary btn-auto';
-  actionBtn.textContent = confirmLabel;
+  actionBtn.textContent = confirmLabel || '';
+  actionBtn.hidden = !confirmLabel;
   oldBtn.parentNode.replaceChild(actionBtn, oldBtn);
 
   const typedOk = () => !requireText || requireInput.value.trim() === requireText;
@@ -486,6 +497,7 @@ function showConfirm({ title, body, confirmLabel = 'Confirm', danger = true, onC
   actionBtn.addEventListener('click', async () => {
     if (!typedOk()) return;
     actionBtn.disabled = true;
+    if (busyLabel) actionBtn.textContent = busyLabel;
     errEl.hidden = true;
     try {
       await onConfirm();
@@ -495,10 +507,11 @@ function showConfirm({ title, body, confirmLabel = 'Confirm', danger = true, onC
       errEl.textContent = (err && err.message) ? err.message : 'Something went wrong. Please try again.';
       errEl.hidden = false;
       actionBtn.disabled = !typedOk();
+      actionBtn.textContent = confirmLabel;
     }
   });
 
-  modal.classList.add('open');
+  openOverlay(modal);
   const focusTarget = requireText ? requireInput : modal.querySelector('.modal-actions .btn-secondary');
   if (focusTarget) focusTarget.focus({ preventScroll: true });
 }
@@ -628,7 +641,7 @@ function handleLogout() {
 }
 
 function showLoginView() {
-  stopPaymentRemindersPolling();
+  forgetBilling(); // billing.js
   document.getElementById('login-view').style.display = '';
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-password').value = '';
@@ -657,9 +670,10 @@ function renderAdminProfile() {
    View router (CSS class toggling, matching the parent CRM's pattern).
 
    Hash routes:  #dashboard  #statistics[/volume]  #health[/waba|overview|failures]
-                 #clients[?status=active]  #client-detail/<id>[?tab=billing]  ...
+                 #clients[?status=active]  #client-detail/<id>[?tab=billing]
+                 #billing[/reminders|followups|coupons|subscriptions]  ...
    Old routes (#health-monitor, #waba-health, #platform-overview, #failures,
-   #volume) are aliases that resolve to the merged view + tab, so KPI cards,
+   #volume, #payment-reminders) are aliases that resolve to the merged view + tab, so KPI cards,
    bookmarks and deep links keep working.
    --------------------------------------------------------------- */
 const VIEW_TITLES = {
@@ -671,7 +685,6 @@ const VIEW_TITLES = {
   onboarding: 'Onboarding',
   leads: 'Leads',
   billing: 'Billing',
-  'payment-reminders': 'Payment Reminders',
   'templates-review': 'Templates Review',
   'api-keys': 'API Keys',
   tickets: 'Tickets',
@@ -687,11 +700,13 @@ const VIEW_ALIASES = {
   'platform-overview': { view: 'health', tab: 'overview' },
   failures: { view: 'health', tab: 'failures' },
   volume: { view: 'statistics', tab: 'volume' },
+  'payment-reminders': { view: 'billing', tab: 'reminders' },
 };
 
 const TAB_VIEWS = {
   health: { def: 'monitor', tabs: ['monitor', 'waba', 'overview', 'failures'] },
   statistics: { def: 'trends', tabs: ['trends', 'volume'] },
+  billing: { def: 'month', tabs: ['month', 'reminders', 'followups', 'coupons', 'subscriptions'] },
 };
 
 // KPI-card navigation and the sidebar both call plain switchView(viewName)
@@ -724,6 +739,7 @@ function writeHash(viewName, mode = 'push') {
 }
 
 function switchView(viewName, opts = {}) {
+  if (askBeforeLeavingFollowUps((history) => switchView(viewName, history ? { ...opts, history } : opts))) return; // billing.js
   let tab = opts.tab;
   const alias = VIEW_ALIASES[viewName];
   if (alias) { viewName = alias.view; tab = tab || alias.tab; }
@@ -749,19 +765,17 @@ function switchView(viewName, opts = {}) {
   // (browser Back, KPI-card jumps).
   closeTemplateReviewModal();
   closeConfirm();
-  closeLeadDrawer(); closeLeadSettings();
+  closeLeadDrawer(); closeLeadSettings(); closeBillingDrawers();
 
-  // The payment-reminder audit page polls while open; stop when leaving it.
-  if (viewName !== 'payment-reminders') stopPaymentRemindersPolling();
+  stopPaymentRemindersPolling(); // only Billing > Reminders polls; it starts again there
 
   if (viewName === 'dashboard') loadDashboard();
-  else if (viewName === 'payment-reminders') { loadPaymentReminders(); startPaymentRemindersPolling(); }
   else if (viewName === 'statistics') { showTab(document.getElementById('view-statistics'), state.viewTab.statistics); loadStatisticsTab(state.viewTab.statistics); }
   else if (viewName === 'health') { showTab(document.getElementById('view-health'), state.viewTab.health); loadHealthTab(state.viewTab.health); }
   else if (viewName === 'clients') loadClients();
   else if (viewName === 'onboarding') loadOnboarding();
   else if (viewName === 'leads') loadLeads(); // leads.js
-  else if (viewName === 'billing') loadBilling();
+  else if (viewName === 'billing') openBillingTab(state.viewTab.billing); // billing.js
   else if (viewName === 'templates-review') loadTemplatesReview();
   else if (viewName === 'api-keys') loadApiKeys();
   else if (viewName === 'tickets') loadTickets();
@@ -1051,7 +1065,7 @@ async function loadClients() {
   showTableLoading('clients-table-body', 6);
 
   try {
-    const clients = await apiFetch('/api/clients');
+    const [clients] = await Promise.all([apiFetch('/api/clients'), loadBillingById()]);
     state.clients = clients;
     // A KPI card (e.g. "Active Clients") may have set this before navigating
     // here - reflect it in the dropdown and apply it to this fresh fetch.
@@ -1065,29 +1079,13 @@ async function loadClients() {
   }
 }
 
-// Payment reminder / auto-suspend feature - mirrors
-// paymentReminderRunner.js's own WARNING_AFTER_DAYS/SUSPEND_AFTER_DAYS
-// (3/5) so the countdown shown here matches what the runner will actually
-// do; no endpoint exposes those constants, so this is a by-comment sync,
-// not a shared import. Shown in BOTH the list (so a pending suspension is
-// visible without opening each client - the explicit requirement this
-// feature was built for) and the detail page's billing card below.
-const PAYMENT_WARNING_AFTER_DAYS = 3;
-const PAYMENT_SUSPEND_AFTER_DAYS = 5;
-
+// The badge comes from the server's Billing > This month row (billing.js). An
+// admin who may not see billing gets only the stored Paid / Unpaid.
 function billingBadgeHtml(client) {
-  if (client.payment_status !== 'unpaid') {
-    return badge('Paid', 'success');
-  }
-  if (!client.payment_marked_unpaid_at) {
-    return badge('Unpaid', 'warning');
-  }
-  const daysUnpaid = (Date.now() - new Date(client.payment_marked_unpaid_at).getTime()) / 86400000;
-  const daysLeft = Math.max(0, Math.ceil(PAYMENT_SUSPEND_AFTER_DAYS - daysUnpaid));
-  if (client.status === 'suspended' && client.auto_suspended_for_nonpayment) {
-    return badge('Auto-suspended', 'danger');
-  }
-  return badge(`Unpaid - ${daysLeft}d left`, 'danger', `Will auto-suspend in ${daysLeft} day${daysLeft === 1 ? '' : 's'} unless marked paid`);
+  const row = state.billingById?.[client.id];
+  if (row) return billingBadge(row);
+  if (client.payment_status === 'unpaid') return badge('Unpaid', 'danger');
+  return state.billingById ? '<span class="muted-text">-</span>' : badge('Paid', 'success');
 }
 
 function renderClientsTable() {
@@ -1359,7 +1357,7 @@ async function loadClientDetail(clientId, { quiet = false } = {}) {
   }
 
   try {
-    const detail = await apiFetch(`/api/admin/clients/${clientId}`);
+    const [detail] = await Promise.all([apiFetch(`/api/admin/clients/${clientId}`), loadBillingById()]);
     if (state.currentClientId !== clientId) return; // navigated away mid-request
     state.currentClientDetail = detail;
     renderClientDetail(detail);
@@ -1478,34 +1476,10 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
   const serviceTogglable = client.status === 'active' || client.status === 'suspended';
   const serviceOn = client.status === 'active';
 
-  const daysUnpaid = client.payment_marked_unpaid_at
-    ? (Date.now() - new Date(client.payment_marked_unpaid_at).getTime()) / 86400000
-    : 0;
-  const daysLeft = Math.max(0, Math.ceil(PAYMENT_SUSPEND_AFTER_DAYS - daysUnpaid));
-  const suspendByDate = client.payment_marked_unpaid_at
-    ? formatDate(new Date(new Date(client.payment_marked_unpaid_at).getTime() + PAYMENT_SUSPEND_AFTER_DAYS * 86400000).toISOString())
-    : null;
-
-  const pendingSuspensionBannerHtml = (client.payment_status === 'unpaid' && client.payment_marked_unpaid_at && client.status !== 'suspended')
-    ? `
-      <div class="alert alert-danger">
-        <span><strong>Unpaid since ${formatDate(client.payment_marked_unpaid_at)}.</strong>
-        ${client.payment_warning_sent_at ? `Suspension warning sent ${formatDate(client.payment_warning_sent_at)}.` : `Warning not sent yet (fires ${PAYMENT_WARNING_AFTER_DAYS} days after marked unpaid).`}
-        Will auto-suspend Service on <strong>${suspendByDate}</strong> (${daysLeft} day${daysLeft === 1 ? '' : 's'} left) unless marked paid.</span>
-      </div>
-    `
-    : (client.status === 'suspended' && client.auto_suspended_for_nonpayment)
-    ? `
-      <div class="alert alert-danger">
-        <span><strong>Auto-suspended for nonpayment</strong> - mark this client Paid to restore Service automatically.</span>
-      </div>
-    `
-    : '';
-
   const serviceBillingCardHtml = `
     <div class="detail-card">
       <h2 class="detail-card-title">Service &amp; Payment</h2>
-      ${pendingSuspensionBannerHtml}
+      ${clientBillingBannerHtml(client)}
       <div class="detail-row">
         <span class="detail-row-label">Service</span>
         <span class="detail-row-value">
@@ -1519,11 +1493,12 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
         <span class="detail-row-label">Payment</span>
         <span class="detail-row-value">
           <label class="wasi-toggle">
-            <input type="checkbox" id="payment-toggle" aria-label="Payment paid or unpaid" ${client.payment_status === 'paid' ? 'checked' : ''}>
+            <input type="checkbox" id="payment-toggle" aria-label="Payment paid or unpaid" ${client.payment_status === 'paid' ? 'checked' : ''} ${canSeeBilling() ? '' : 'disabled'}>
             <span class="wasi-toggle-label">${client.payment_status === 'paid' ? 'Paid' : 'Unpaid'}</span>
           </label>
         </span>
       </div>
+      ${clientBillingRowsHtml(client)}
       <div class="detail-row">
         <span class="detail-row-label">WhatsApp</span>
         <span class="detail-row-value">
@@ -1879,6 +1854,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
           ${subscriptionHtml}
         </div>
       </div>
+      ${clientOfflineCardHtml()}
     </div>
 
     <div class="tab-panel" role="tabpanel" id="panel-client-whatsapp" aria-labelledby="tab-client-whatsapp" data-panel="whatsapp" hidden>
@@ -1930,7 +1906,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
   document.getElementById('service-toggle')?.addEventListener('change', (e) => toggleClientService(client, e.target));
   document.getElementById('instagram-toggle')?.addEventListener('change', (e) => toggleClientChannel(client, e.target, 'Instagram'));
   document.getElementById('whatsapp-toggle')?.addEventListener('change', (e) => toggleClientWhatsapp(client, e.target, waba?.status === 'connected'));
-  document.getElementById('payment-toggle')?.addEventListener('change', (e) => toggleClientPayment(client, e.target));
+  bindClientBilling(client); // Payment, extra time, reminders, offline payments (billing.js)
   // Not rendered for the two needs_manual_resolution/incomplete_meta_linked
   // states (see renderWabaResolutionHtml/wabaCardsHtml above) - optional-chained
   // rather than assumed present, unlike the other buttons on this page.
@@ -2129,25 +2105,6 @@ async function checkMmApi(clientId) {
   } finally {
     btn.disabled = false;
   }
-}
-
-function toggleClientPayment(client, checkboxEl) {
-  const paid = checkboxEl.checked;
-  const resultEl = document.getElementById('service-billing-result');
-  resultEl.innerHTML = '';
-
-  apiFetch(`/api/clients/${client.id}/payment-status`, {
-    method: 'POST',
-    body: JSON.stringify({ paid }),
-  }).then(() => {
-    showToast(`${client.name} marked ${paid ? 'Paid' : 'Unpaid'}.`, 'success');
-    loadClientDetail(client.id, { quiet: true });
-  }).catch((err) => {
-    if (err.status === 401) return;
-    checkboxEl.checked = !paid;
-    resultEl.innerHTML = `<div class="inline-error" role="alert">${esc(err.message)}</div>`;
-    reportError(err, 'Failed to update payment status');
-  });
 }
 
 async function saveClientStatus(clientId) {
@@ -2633,235 +2590,6 @@ function renderPlatformOverview(rows) {
 }
 
 /* ---------------------------------------------------------------
-   Payment Reminders (audit of every billing message sent to a client)
-   --------------------------------------------------------------- */
-const PR_KIND_LABELS = {
-  payment_reminder: 'Payment reminder',
-  suspension_warning: 'Suspension warning',
-  service_suspended: 'Service suspended',
-};
-const PR_TRIGGER_LABELS = { scheduled: 'Monthly schedule', nonpayment_timeline: 'Nonpayment timeline', manual_bulk: 'Sent by admin', admin_schedule: 'Admin schedule' };
-// Honest mapping: sent = accepted by Meta only (neutral), delivered = reached
-// the phone (info), read = opened (success), failed = never delivered (danger).
-const PR_STATUS_TONE = { sent: 'neutral', delivered: 'info', read: 'success', failed: 'danger' };
-const PR_STATUS_LABEL = { sent: 'Sent', delivered: 'Delivered', read: 'Read', failed: 'Failed' };
-
-let paymentRemindersData = { rows: [], summary: null, senderConfigured: true };
-let paymentRemindersTimer = null;
-
-function startPaymentRemindersPolling() {
-  stopPaymentRemindersPolling();
-  paymentRemindersTimer = setInterval(() => loadPaymentReminders({ quiet: true }), 15000);
-}
-function stopPaymentRemindersPolling() {
-  if (paymentRemindersTimer) clearInterval(paymentRemindersTimer);
-  paymentRemindersTimer = null;
-}
-
-async function loadPaymentReminders({ quiet = false } = {}) {
-  if (!quiet) {
-    setInlineError('pr-error', null);
-    showTableLoading('pr-table-body', 9);
-  }
-  if (!quiet) loadPaymentSchedules();
-  try {
-    const status = document.getElementById('pr-filter-status').value;
-    const kind = document.getElementById('pr-filter-kind').value;
-    const qs = new URLSearchParams();
-    if (status) qs.set('status', status);
-    if (kind) qs.set('kind', kind);
-    paymentRemindersData = await apiFetch(`/api/admin/payment-notifications?${qs}`);
-    if (!quiet) resetPage('pr');
-    renderPaymentReminders();
-  } catch (err) {
-    if (err.status === 401) return;
-    if (!quiet) showTableError('pr-table-body', 9, err.message, () => loadPaymentReminders());
-  }
-}
-
-function ordinal(n) {
-  const v = n % 100;
-  return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th');
-}
-
-function populateScheduleSelects() {
-  const day = document.getElementById('pr-sched-day');
-  if (day.options.length) return;
-  for (let d = 1; d <= 31; d++) day.add(new Option(ordinal(d), d));
-  const hour = document.getElementById('pr-sched-hour');
-  for (let h = 0; h < 24; h++) {
-    const label = `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'AM' : 'PM'}`;
-    hour.add(new Option(label, h));
-  }
-  hour.value = '10';
-}
-
-async function loadPaymentSchedules() {
-  populateScheduleSelects();
-  const box = document.getElementById('pr-sched-list');
-  try {
-    const schedules = await apiFetch('/api/admin/payment-notifications/schedules');
-    if (!schedules.length) {
-      box.innerHTML = '<div class="muted-text">No schedules yet. Add one above to send reminders automatically each month.</div>';
-      return;
-    }
-    box.innerHTML = schedules.map((sc) => `
-      <div class="schedule-row">
-        <div class="schedule-when"><strong>${ordinal(sc.day_of_month)} of every month</strong> at ${((sc.send_hour + 11) % 12) + 1}:00 ${sc.send_hour < 12 ? 'AM' : 'PM'} IST</div>
-        <div class="schedule-last">${sc.last_run_on ? `Last run ${esc(String(sc.last_run_on).slice(0, 10))} · ${esc(sc.last_run_summary || '')}` : 'Has not run yet'}</div>
-        <label class="hub-event-label"><input type="checkbox" data-sched-toggle="${esc(sc.id)}" ${sc.enabled ? 'checked' : ''}> <span>Enabled</span></label>
-        <button class="btn-secondary btn-sm" data-sched-delete="${esc(sc.id)}">Delete</button>
-      </div>`).join('');
-    box.querySelectorAll('[data-sched-toggle]').forEach((el) => el.addEventListener('change', async () => {
-      try {
-        await apiFetch(`/api/admin/payment-notifications/schedules/${el.getAttribute('data-sched-toggle')}`, { method: 'PATCH', body: JSON.stringify({ enabled: el.checked }) });
-      } catch (err) { reportError(err); loadPaymentSchedules(); }
-    }));
-    box.querySelectorAll('[data-sched-delete]').forEach((el) => el.addEventListener('click', () => {
-      showConfirm({
-        title: 'Delete this schedule?', body: '<p>It will stop sending. Past messages stay in the log below.</p>', confirmLabel: 'Delete',
-        onConfirm: async () => {
-          await apiFetch(`/api/admin/payment-notifications/schedules/${el.getAttribute('data-sched-delete')}`, { method: 'DELETE' });
-          loadPaymentSchedules();
-        },
-      });
-    }));
-  } catch (err) {
-    if (err.status !== 401) {
-      box.innerHTML = `<div class="inline-error" role="alert"><span>${esc(err.message)}</span><button type="button" class="btn-secondary btn-sm" id="pr-sched-retry">Try again</button></div>`;
-      document.getElementById('pr-sched-retry').addEventListener('click', loadPaymentSchedules);
-    }
-  }
-}
-
-async function addPaymentSchedule() {
-  const day = Number(document.getElementById('pr-sched-day').value);
-  const hour = Number(document.getElementById('pr-sched-hour').value);
-  try {
-    await apiFetch('/api/admin/payment-notifications/schedules', { method: 'POST', body: JSON.stringify({ day_of_month: day, send_hour: hour }) });
-    showToast('Schedule added.', 'success');
-    loadPaymentSchedules();
-  } catch (err) { reportError(err); }
-}
-
-function paymentRemindersVisibleRows() {
-  const q = document.getElementById('pr-filter-search').value.trim().toLowerCase();
-  if (!q) return paymentRemindersData.rows;
-  return paymentRemindersData.rows.filter((r) =>
-    (r.client_name || '').toLowerCase().includes(q) || (r.recipient_phone || '').toLowerCase().includes(q));
-}
-
-function renderPaymentReminders() {
-  const { summary, senderConfigured } = paymentRemindersData;
-  const banner = document.getElementById('pr-sender-banner');
-  if (!senderConfigured) {
-    banner.style.display = 'flex';
-    banner.innerHTML = `
-      <i data-lucide="alert-triangle" class="icon-16"></i>
-      <span class="alert-body"><strong>Payment messages can't be sent yet.</strong> Wasi's own WhatsApp sender isn't set up on the server, so every send attempt below is recorded as Failed. The three payment message templates must also be approved by Meta before anything is delivered.
-      <span class="tech-detail">Technical detail: PAYMENT_REMINDER_WABA_ID is not set; templates needed: wasi_payment_reminder, wasi_suspension_warning, wasi_service_suspended.</span></span>`;
-  } else {
-    banner.style.display = 'none';
-  }
-
-  if (summary) {
-    const delivered = summary.delivered_only + summary.read;
-    const tiles = [
-      { label: 'Total sent', value: summary.total },
-      { label: 'Delivered', value: delivered },
-      { label: 'Read', value: summary.read },
-      { label: 'Not yet delivered', value: summary.sent_only },
-      { label: 'Failed', value: summary.failed, tone: summary.failed > 0 ? 'danger' : undefined },
-      { label: 'Clients reminded', value: summary.clients_reminded },
-    ];
-    document.getElementById('pr-summary').innerHTML = tiles.map((t) => kpiTileHtml(t)).join('');
-  }
-
-  const all = paymentRemindersVisibleRows();
-  document.getElementById('pr-count').textContent = `${all.length} message${all.length === 1 ? '' : 's'}`;
-  const tbody = document.getElementById('pr-table-body');
-  if (!all.length) {
-    document.getElementById('pr-pager').hidden = true;
-    tbody.innerHTML = emptyRow(9, 'No payment messages recorded', 'Reminders, warnings and suspension notices will be listed here once sent.', 'bell-ring');
-    refreshIcons();
-    return;
-  }
-  const rows = pageSlice('pr', all, 25, 'pr-pager', renderPaymentReminders);
-  tbody.innerHTML = rows.map((r) => `
-    <tr>
-      <td data-label="Client">${esc(r.client_name)}</td>
-      <td data-label="Phone">${esc(r.recipient_phone || '-')}</td>
-      <td data-label="Message">${esc(PR_KIND_LABELS[r.kind] || r.kind)}</td>
-      <td data-label="Trigger">${esc(PR_TRIGGER_LABELS[r.trigger] || r.trigger)}</td>
-      <td data-label="Status">${badge(PR_STATUS_LABEL[r.status] || r.status, PR_STATUS_TONE[r.status] || 'neutral')}</td>
-      <td data-label="Sent">${formatDateTime(r.sent_at || r.created_at)}</td>
-      <td data-label="Delivered">${formatDateTime(r.delivered_at)}</td>
-      <td data-label="Read">${formatDateTime(r.read_at)}</td>
-      <td data-label="Error" class="cell-wrap">${esc(r.error_message || '')}</td>
-    </tr>`).join('');
-}
-
-function exportPaymentRemindersCsv() {
-  const rows = paymentRemindersVisibleRows();
-  const header = ['Client', 'Phone', 'Message', 'Trigger', 'Status', 'Sent', 'Delivered', 'Read', 'Failed', 'Error'];
-  const cell = (v) => {
-    let s = v == null ? '' : String(v);
-    if (/^[=+\-@]/.test(s)) s = `'${s}`; // neutralize spreadsheet formula injection
-    return `"${s.replace(/"/g, '""')}"`;
-  };
-  const lines = [header.map(cell).join(',')].concat(rows.map((r) => [
-    r.client_name, r.recipient_phone, PR_KIND_LABELS[r.kind] || r.kind, PR_TRIGGER_LABELS[r.trigger] || r.trigger,
-    r.status, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_message,
-  ].map(cell).join(',')));
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `payment-reminders-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-// Outward-facing and irreversible (a real WhatsApp message to every active
-// client), so the confirm shows exactly WHO will get it. The recipient list is
-// the current GET /api/clients result filtered to status 'active' - the same
-// rule the server applies (clientsRepo.listActive) - fetched fresh here so it
-// isn't a stale cache.
-async function confirmSendRemindersToAllActive() {
-  let active;
-  try {
-    const clients = await apiFetch('/api/clients');
-    state.clients = clients;
-    active = clients.filter((c) => c.status === 'active');
-  } catch (err) {
-    if (err.status === 401) return;
-    reportError(err, 'Could not load the recipient list');
-    return;
-  }
-
-  const listHtml = active.length
-    ? `<ul class="recipient-list" aria-label="Recipients">${active.map((c) => `<li><span>${esc(c.name)}</span><span class="cell-secondary">${esc(c.email)}</span></li>`).join('')}</ul>`
-    : '';
-  showConfirm({
-    title: `Send payment reminder to ${active.length} active client${active.length === 1 ? '' : 's'}?`,
-    body: active.length
-      ? `<p>This sends the <strong>wasi_payment_reminder</strong> WhatsApp message, right now, to these <strong>${active.length}</strong> client${active.length === 1 ? '' : 's'} (status: active). It cannot be recalled once sent.</p>
-         ${listHtml}
-         <p class="muted-text mt-2">Every attempt, delivery and read receipt is recorded on this page.</p>`
-      : '<p>There are no active clients right now, so nothing would be sent.</p>',
-    confirmLabel: active.length ? `Send to ${active.length} client${active.length === 1 ? '' : 's'}` : 'Send',
-    danger: false,
-    onConfirm: async () => {
-      if (!active.length) throw new Error('No active clients to send to.');
-      const r = await apiFetch('/api/admin/payment-notifications/send-reminders', {
-        method: 'POST', body: JSON.stringify({ confirm: true }),
-      });
-      showToast(`Reminders: ${r.sent} sent, ${r.failed} failed (of ${r.total} active clients).`, r.failed ? 'error' : 'success');
-      loadPaymentReminders();
-    },
-  });
-}
-
-/* ---------------------------------------------------------------
    Health Monitor (tab)
    --------------------------------------------------------------- */
 async function loadHealthMonitor() {
@@ -3066,61 +2794,6 @@ function renderStalledFlows() {
 }
 
 /* ---------------------------------------------------------------
-   Billing
-   --------------------------------------------------------------- */
-async function loadBilling() {
-  setInlineError('billing-error', null);
-  const grid = document.getElementById('billing-stats');
-  grid.innerHTML = Array.from({ length: 3 }, () =>
-    '<div class="kpi-tile" aria-hidden="true"><span class="skeleton sk-kpi w-50"></span><span class="skeleton sk-text w-70"></span></div>'
-  ).join('');
-  showTableLoading('billing-table-body', 5);
-
-  try {
-    const overview = await apiFetch('/api/admin/billing/overview');
-    state.billingRows = overview.subscriptions;
-    resetPage('billing');
-    renderBilling(overview);
-  } catch (err) {
-    if (err.status === 401) return;
-    grid.innerHTML = '';
-    showTableError('billing-table-body', 5, err.message, loadBilling);
-  }
-}
-
-function renderBilling(overview) {
-  const cards = [
-    { icon: 'indian-rupee', label: 'Estimated MRR', value: `₹${overview.estimatedMrr.toLocaleString('en-IN')}` },
-    { icon: 'check-circle', label: 'Active Subscriptions', value: overview.activeCount },
-    { icon: 'alert-triangle', label: 'Failed / Pending', value: overview.failedOrPendingCount, tone: overview.failedOrPendingCount > 0 ? 'warning' : undefined },
-  ];
-  document.getElementById('billing-stats').innerHTML = cards.map((c) => kpiTileHtml(c)).join('');
-  drawBillingTable();
-  refreshIcons();
-}
-
-function drawBillingTable() {
-  const tbody = document.getElementById('billing-table-body');
-  const all = state.billingRows;
-  if (!all.length) {
-    document.getElementById('billing-pager').hidden = true;
-    tbody.innerHTML = emptyRow(5, 'No subscriptions yet', 'Subscriptions appear here once a client picks a plan.', 'credit-card');
-    refreshIcons();
-    return;
-  }
-  const rows = pageSlice('billing', all, 25, 'billing-pager', drawBillingTable);
-  tbody.innerHTML = rows.map((s) => `
-    <tr>
-      <td data-label="Client">${esc(s.client_name)}</td>
-      <td data-label="Plan">${esc(s.plan)}</td>
-      <td data-label="Status">${statusBadge(s.status)}</td>
-      <td data-label="Renews At">${formatDate(s.renews_at)}</td>
-      <td data-label="Payment Ref" class="cell-mono">${esc(s.payment_provider_ref || '-')}</td>
-    </tr>
-  `).join('');
-}
-
-/* ---------------------------------------------------------------
    Templates Review - view-only. Status comes from Meta; Wasi admins
    cannot approve or reject (build-docs/features/remove-admin-template-approve.md).
    --------------------------------------------------------------- */
@@ -3264,8 +2937,18 @@ function renderApiKeys() {
     </tr>
   `).join('');
   refreshIcons();
+  bindRowMenus(tbody);
 
-  tbody.querySelectorAll('[data-row-menu-trigger]').forEach((trigger) => {
+  tbody.querySelectorAll('[data-revoke-key]').forEach((btn) => {
+    btn.addEventListener('click', () => confirmRevokeApiKey(btn.getAttribute('data-revoke-key'), btn.getAttribute('data-revoke-client')));
+  });
+  tbody.querySelectorAll('[data-delete-key]').forEach((btn) => {
+    btn.addEventListener('click', () => confirmDeleteApiKey(btn.getAttribute('data-delete-key'), btn.getAttribute('data-delete-client')));
+  });
+}
+
+function bindRowMenus(root) {
+  root.querySelectorAll('[data-row-menu-trigger]').forEach((trigger) => {
     trigger.addEventListener('click', (e) => {
       e.stopPropagation();
       const popover = trigger.nextElementSibling;
@@ -3278,13 +2961,6 @@ function renderApiKeys() {
         popover.querySelector('button')?.focus();
       }
     });
-  });
-
-  tbody.querySelectorAll('[data-revoke-key]').forEach((btn) => {
-    btn.addEventListener('click', () => confirmRevokeApiKey(btn.getAttribute('data-revoke-key'), btn.getAttribute('data-revoke-client')));
-  });
-  tbody.querySelectorAll('[data-delete-key]').forEach((btn) => {
-    btn.addEventListener('click', () => confirmDeleteApiKey(btn.getAttribute('data-delete-key'), btn.getAttribute('data-delete-client')));
   });
 }
 
@@ -3860,13 +3536,6 @@ function initEventListeners() {
   on('refresh-wabas-btn', 'click', loadWabas);
   on('refresh-platform-overview-btn', 'click', loadPlatformOverview);
   on('refresh-health-monitor-btn', 'click', loadHealthMonitor);
-  on('pr-refresh-btn', 'click', () => loadPaymentReminders());
-  on('pr-export-btn', 'click', exportPaymentRemindersCsv);
-  on('pr-sched-add-btn', 'click', addPaymentSchedule);
-  on('pr-send-all-btn', 'click', confirmSendRemindersToAllActive);
-  on('pr-filter-status', 'change', () => loadPaymentReminders());
-  on('pr-filter-kind', 'change', () => loadPaymentReminders());
-  on('pr-filter-search', 'input', () => { resetPage('pr'); renderPaymentReminders(); });
   on('send-test-alert-btn', 'click', sendTestAlert);
   on('refresh-volume-btn', 'click', loadVolume);
   on('refresh-failures-btn', 'click', loadFailures);
@@ -3874,8 +3543,6 @@ function initEventListeners() {
     document.getElementById('audit-client-filter').value = '';
     loadAuditLog();
   });
-
-  on('refresh-billing-btn', 'click', loadBilling);
 
   on('refresh-templates-review-btn', 'click', loadTemplatesReview);
   on('templates-review-status-filter', 'change', loadTemplatesReview);
