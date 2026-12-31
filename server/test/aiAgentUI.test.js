@@ -143,8 +143,8 @@ test('AC: inbox - needs-a-person pill, queue and note; AI badge; pause toggles o
   await page.click('[data-queue-filter="needs-person"]');
   assert.equal(await page.locator('#inbox-chat-list [data-chat-id]').count(), 1, 'queue shows only the flagged chat');
   await page.click(`[data-chat-id="${chat.id}"]`);
-  await page.waitForFunction(() => !document.getElementById('chat-ai-note').hidden);
-  assert.match(await page.textContent('#chat-ai-note'), /Needs a person: Question outside/);
+  await page.waitForFunction(() => !document.getElementById('chat-needs-bar').hidden);
+  assert.match(await page.textContent('#chat-needs-text'), /Needs a person: Question outside/);
   await page.waitForSelector('.msg-ai-label');
   assert.match(await page.textContent('.msg-ai-label'), /Assistant/);
 

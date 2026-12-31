@@ -7,6 +7,11 @@
 - Regression: instagramPlans, instagramPlansUI, whatsappAdminSwitch, instagramAdminSwitch, renewalCheck, renewalCheckUI, partnerTrial, partnerActionLinks, partnerPlan, couponSirah1year, unpaidSignupBlock, clientSuspensionPaywall, oneSystem, comingSoonPages.
 - Not verified: a real Razorpay payment, and how the Razorpay window looks. The whole suite was not run.
 
+## needs-person-alert "Mark done", 2026-12-31
+- `needsPersonAlert`: 2 new tests (computer and phone in a real browser; another account gets 404; an "until my team replies" AI pause ends). 4 of 4 pass.
+- First version squeezed the button into the header and overlapped Resolve on a phone; moved to its own line.
+- Regression, all pass: aiAgentUI, chatUiPass, chatAssignment, oneSystem, accessibility, themeAndVisualRefresh.
+
 ## template-category-change notifications, 2026-12-31
 - New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.
 - Not verified: a real event from Meta. The whole suite was not run.
@@ -1799,7 +1804,6 @@ Four files failed on master. No app code changed; three tests were stale.
 - Production read-only timing: Fortune Innovatives (2,265 contacts) 7/30/90
   days = 139/602/1,059 contacts, ~2 ms each.
 
-
 ## whatsapp-calling phase 1, 2026-12-08
 - whatsappCalling.test.js 16/16 (local Postgres, Meta stubbed): AC1 one
   ringing row, retried webhook ignored; AC2 ringing list; AC3/AC4 pre_accept
@@ -1896,7 +1900,6 @@ Four files failed on master. No app code changed; three tests were stale.
   tables), recorded as failing before this change; admin untouched.
 - Run note: export `TEST_ADMIN_PASSWORD=dev-only-admin-password` for the
   local seed, or admin-login suites fail in `before()`.
-
 
 ## openai-provider, 2026-12-08
 - `openaiProvider.test.js` 9/9 (local embedded Postgres, fetch stubbed for
@@ -2291,7 +2294,6 @@ Four files failed on master. No app code changed; three tests were stale.
 - Regression 43/44: couponSirah1year, partnerConnectUI, partnerPlan, googleLogin, unpaidSignupBlock;
   googleLogin "coupon (UI)" pre-existing. seoAeo + marketingBrand green. accessibility "every admin
   page passes axe" (light/dark) fails identically with these changes stashed (pre-existing, admin only).
-
 
 ## partner-plan: sent back to Zeedra, 2026-12-22
 - partnerPlanUI 2/2: page shows only "Your account is managed in Zeedra", "Go to Zeedra" (href = origin of the

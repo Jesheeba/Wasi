@@ -5,6 +5,9 @@
 - The plan window says what is paid and why; the button shows the amount.
 - Razorpay window: logo, "Wasi", readable green, client details filled in. Migration 178.
 
+## fix(needs-person-alert): "Mark done" on WhatsApp chats (2026-12-31)
+- After 24 hours nobody can type a reply, so a chat handled by phone kept its "Needs a person" tag. The full reason now shows under the chat header with a "Mark done" button that closes it and leaves the chat open, as on Instagram. All roles. No migration.
+
 ## feat(template-category-change): Home and the admin Dashboard say when Meta changes a category (2026-12-31)
 - Home names the template and the date; the admin Dashboard counts changes of the last 7 days and opens the list across clients.
 - Meta now tells Wasi by itself (`template_category_update` on). No migration.
@@ -227,7 +230,6 @@
 ## feat(flow-media-upload): upload a PDF, photo or video in the Send Media step (2026-12-25)
 - "Upload file" in both flow editors, next to the link. No database change.
 - Fixed: empty blue bar and stale messages at the top of the Visual Editor.
-
 
 ## fix(automation-variables): {{variables}} are filled everywhere, or caught before go live (2026-12-25)
 - Keyword rule replies, flow messages, buttons, lists, captions, forms, Notify team and Set field now fill {{customer_name}}, {{customer_phone}} and any contact field by its name ({{order_id}} for "Order ID", any capitals). Names with "$" print as typed. {{customer_name|there}} uses "there" when the contact has no real name.
@@ -992,7 +994,6 @@
   warning when a rule's flow is not active. Audit row per switch. No migration.
   For Sirah Digital's own CRM to switch the NUSI rules.
 
-
 ## feat(mm-activity-sharing): client chooses whether Meta gets marketing message activity
 - Settings > WhatsApp: "Share marketing message activity with Meta" switch.
   Owner/Admin only, default Off, sent as `message_activity_sharing` on every
@@ -1492,7 +1493,6 @@ Files: `server/src/middleware/requireActiveSubscription.js` (new),
 `requireClientAuth.js`, `requireClientOrTeamAuth.js`, `app.js` (server),
 `routes/authTeam.js`, `app.js` (client), `index.html`.
 Tests: `server/test/clientSuspensionPaywall.test.js` (7/7 pass).
-
 
 ## 2026-12-08 - feat(display-name-change): show the real WhatsApp name, change it from Wasi
 Settings > WhatsApp showed "WhatsApp Business" for numbers with no saved
