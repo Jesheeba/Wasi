@@ -117,7 +117,7 @@ test('AC3: an uploaded file is sent with a fresh private link, name and caption'
   await flowEngine.startFlow(pool, a.id, contact, chat, active.body);
   assert.equal(sent.length, 1);
   assert.match(sent[0].mediaUrl, /^https:\/\/storage\.example\.test\/storage\/v1\/object\/sign\/.*\.pdf\?token=t$/);
-  assert.deepEqual({ ...sent[0], mediaUrl: null }, { type: 'document', mediaUrl: null, caption: 'Hi Priya\n\nSecond paragraph.', filename: 'NUSI guide.pdf' });
+  assert.deepEqual({ ...sent[0], mediaUrl: null }, { type: 'document', mediaUrl: null, caption: 'Hi Priya\n\nSecond paragraph.', filename: 'NUSI guide.pdf', retryTransient: false });
   assert.ok(flow.id);
 });
 

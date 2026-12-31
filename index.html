@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261231i" />
+  <link rel="stylesheet" href="index.css?v=20261231m" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -2651,16 +2651,18 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title">Help and support</h3>
-          <p class="modal-subtitle">Find an answer, or ask the Wasi team</p>
+          <p class="modal-subtitle">Ask a question, or message the Wasi team</p>
         </div>
         <button class="close-modal-btn" data-close-modal="modal-support"><i data-lucide="x"></i></button>
       </div>
       <div class="drawer-content support-panel">
         <section class="drawer-section">
-          <label class="form-label" for="support-search">Search help</label>
-          <input type="search" id="support-search" class="form-input" placeholder="e.g. send a campaign" autocomplete="off" data-no-dirty aria-describedby="support-search-status" />
-          <p id="support-search-status" class="form-hint" role="status" aria-live="polite"></p>
-          <ul id="support-search-results" class="support-results" aria-label="Help articles"></ul>
+          <div id="help-bot-log" class="setup-assistant-log help-bot-log" role="log" aria-label="Help chat" tabindex="0"></div>
+          <form id="help-bot-form" class="setup-assistant-compose" data-no-dirty>
+            <label class="sr-only" for="help-bot-input">Your question</label>
+            <input type="text" id="help-bot-input" class="form-input" maxlength="300" placeholder="e.g. How do I send a campaign?" autocomplete="off" />
+            <button type="submit" class="btn-primary btn-auto">Ask</button>
+          </form>
         </section>
         <section class="drawer-section" aria-labelledby="support-ask-heading">
           <h4 class="page-help-heading" id="support-ask-heading">Ask the Wasi team</h4>
@@ -4466,13 +4468,13 @@
        cached copy after a plain (non-hard) refresh, silently running old
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
-  <script src="/help-content.js?v=20261231a"></script>
+  <script src="/help-content.js?v=20261231c"></script>
   <script src="/optOutKeywords.js"></script>
   <script src="/igMatch.js"></script>
   <script src="/qrcode.js"></script>
   <script src="/ig-automations.js?v=20261231a"></script>
-  <script src="/ig-comments.js?v=20261231a"></script>
-  <script src="app.js?v=20261231j"></script>
+  <script src="/ig-comments.js?v=20261231k"></script>
+  <script src="app.js?v=20261231m"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

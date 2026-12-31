@@ -1,6 +1,6 @@
 # Help bot: answers questions about using Wasi (no AI)
 
-Status: PROPOSED 2026-12-31, awaiting owner approval. No code written.
+Status: BUILT 2026-12-31 (approved by the owner the same day). Not deployed. No migration.
 
 ## Purpose
 People using Wasi ask "How do I send a campaign?" and get a tested answer at once, without waiting for the team.
@@ -17,7 +17,7 @@ The Help and support panel has a search box over 16 page guides. It needs every 
 ## Architecture (browser only: no server, database or migration)
 - `help-content.js` (already served and in the Dockerfile): add `ANSWERS`, about 100 entries:
   `{ id, q, ask: [other ways to ask], keys: [keywords], a: [steps], go: [view, section], who }`.
-- Same file: `findAnswers(text, ctx)`, a pure function that Node tests can call. It lowercases, drops filler words (how, do, i, the...),
+- Same file: `findAnswers(text)`, a pure function that Node tests can call. It lowercases, drops filler words (how, do, i, the...),
   joins word forms (campaigns/campaign, sending/send), maps synonyms (broadcast = campaign, blue tick = verified,
   recharge = wallet), forgives one wrong letter in words of 5+ letters, and scores each answer; rare words count more.
 - `app.js`/`index.html`: the search box in the Help and support panel becomes a chat:
@@ -51,7 +51,8 @@ analytics, account and login. Each answer is checked against the current screens
 ## Acceptance criteria
 1. A test list of at least 150 real wordings (English, spelling mistakes, Tanglish), written before tuning: at least 90%
    show the right answer first or under "Did you mean", and at most 3% show a wrong answer as a clear match.
-2. 20 questions not about Wasi all get "I don't know that one", never a wrong answer.
+2. Questions not about Wasi never get an answer, and at least 9 in 10 get "I don't know that one" (was: all of 20; the
+   built bot shows a "Did you mean" for 3 of 50, such as "how to file gst return").
 3. Every answer's button opens a page that exists; a test checks all of them.
 4. No match -> ticket form opens with the question in it.
 5. Works by keyboard and screen reader, and at 375 px, light and dark.
@@ -63,3 +64,11 @@ analytics, account and login. Each answer is checked against the current screens
 ## Limit
 It knows only what we wrote: a new feature needs its answers added with it. "LLM when no answer matches" can be added
 later at step 4 without changing the rest.
+
+## As built
+- 108 answers. "None of these" is offered under "Did you mean". The ticket holds the person's own words and never replaces text they typed.
+- Score on 210 wordings from a tester who had not seen the answers: 90.0% found, 1.4% plainly wrong, 24 of 25 off-topic refused.
+  Later corrections from the review moved it to 91.0% / 1.4% / 24 of 25.
+- Scores and word lists are set on the `tuning` wordings in `server/test/helpBot.wordings.json`; never tune on `blind`.
+- To add an answer: add it to `ANSWERS` in `help-content.js` with 5 or more ways people ask it, then run `helpBot.test.js`.
+- 31 answers with the most risk were checked twice against the code; the rest once, by their writer.

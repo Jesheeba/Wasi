@@ -1328,7 +1328,24 @@ Status: PENDING (owner).
 7. On the demo client: "Give more days", then end it. Record a payment, then "Entered by mistake".
 8. Log in as a Support admin: Billing says it is not open for them.
 
-## 120. Instagram: only after they follow you
+## 120. Help bot (after deploy, no migration)
+Status: PENDING.
+1. Open the Help and support icon at the top of the menu. Four common questions show. Press one: steps and an "Open" button.
+2. Type "how to send msg to all customers" and press Ask. Press Open Campaigns: the page opens.
+3. Type a question in Tanglish, and one with a spelling mistake.
+4. Type "who won the match": it says it does not know. Press Message the Wasi team: your question is already in the form.
+5. Log in as an Agent and ask about campaigns: it says who can do it, with no button.
+6. Try it on your phone, in light and dark.
+
+## 121. Answer a comment by DM, with a file (after deploy, no migration)
+Status: PENDING (owner). Use your own second Instagram account, not a customer.
+1. From the second account, comment "Link" on one of your posts. In Wasi: Instagram > Comments > the three dots on that comment > Reply in DM. The chat opens with the box ready.
+2. Press Attach file, choose a PDF, write a line, Send. The chat shows "PDF offered".
+3. On the phone of the second account: the message is there with the button "Send me the PDF". Tap it: the PDF card arrives. The chat in Wasi shows "PDF sent".
+4. Comment again, do the same, and this time reply "PDF" by typing: a link to the PDF arrives.
+5. Open a chat with somebody who last wrote more than 24 hours ago: no grey box. It shows their comment and "Reply in DM", or when you can write again.
+
+## 122. Instagram: only after they follow you
 Status: PENDING (owner). Needs a deploy first.
 1. Instagram > Automations: new automation on one post, word "test", a file. Switch on "Only after they follow you". A warning about Instagram's rules shows.
 2. Go live. From an account that does not follow you, comment "test" and answer the message.

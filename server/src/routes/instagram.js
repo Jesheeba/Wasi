@@ -136,7 +136,7 @@ router.get('/conversations', anyRole, asyncHandler(async (req, res) => {
       id: c.id, handle: c.handle, igUserId: c.ig_user_id, account: c.account_username,
       lastText: c.last_text || inboundMedia.attachmentLabel(c.last_attachments) || '', lastKind: c.last_kind,
       lastActivityAt: c.last_activity_at, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
-      dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+      dmOpen: isDmOpen(c),
     })),
     nextBefore: rows.length > LIST_LIMIT ? page[page.length - 1].cursor : null,
   });
@@ -158,16 +158,33 @@ async function ownConversation(req) {
   return rows[0] || null;
 }
 
+const isDmOpen = (c) => Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS);
+// With the DM box closed: the newest comment of this person that a DM can still answer, or
+// null. The send itself decides (instagram.refusal), so the screen never offers what it refuses.
+async function dmComment(db, conversation) {
+  if (isDmOpen(conversation)) return null;
+  const { rows } = await db.query(
+    `select * from ig_events e where e.conversation_id = $1 and e.kind in ('comment', 'live_comment') and not e.is_own and e.deleted_at is null
+        and coalesce(e.occurred_at, e.created_at) > now() - interval '7 days'
+        and not exists (select 1 from ig_sends s where s.event_id = e.id and s.channel = 'private' and s.status = 'sent')
+      order by e.created_at desc limit 20`, [conversation.id]);
+  for (const event of rows) {
+    if (!(await instagram.refusal({ channel: 'private', body: 'x', event, conversation }))) return { eventId: event.id, text: event.text };
+  }
+  return null;
+}
+
 router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
   const c = await ownConversation(req);
   if (!c) return res.status(404).json({ error: 'Conversation not found' });
-  const [outcomes, events, sends] = await Promise.all([
+  const [outcomes, events, sends, canAnswer] = await Promise.all([
     igOutcome.forConversation(req.db, req.clientId, c.id),
     req.db.query('select id, kind, text, media_id, attachments, our_reaction, liked_at, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
        f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
      where s.conversation_id = $1 order by s.created_at limit 500`, [c.id]),
+    dmComment(req.db, c),
   ]);
   const timeline = [
     ...events.rows.map((e) => ({
@@ -179,6 +196,8 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     ...sends.rows.filter((s) => s.body || s.file_id || s.extra?.cards || s.status !== 'skipped' || !outcomes.get(s.event_id)).map((s) => ({
       type: 'out', id: s.id, eventId: s.event_id, channel: s.channel, text: s.body, source: s.source, ruleName: s.rule_name, status: s.status, reason: socialMeta.plainReason(s.reason), at: s.created_at,
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
+      // A file the team offered in its DM to a comment: 'open' until they fetched it.
+      offer: s.file_id && s.channel === 'private' && s.status === 'sent' ? (sends.rows.some((d) => d.channel === 'dm' && d.file_id === s.file_id && d.status === 'sent') ? 'sent' : 'open') : null,
       extra: s.extra || null, customerReaction: s.customer_reaction,
     })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
@@ -186,7 +205,8 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     id: c.id, handle: c.handle, needsPerson: c.ai_handover_reason, aiMuted: c.ai_muted,
     optedOut: Boolean(c.opted_out_at), // wrote STOP
     aiPausedUntilPerson: c.ai_cooldown_until === Infinity, // 'infinity' would arrive as null in JSON
-    dmOpen: Boolean(c.last_inbound_at && Date.now() - new Date(c.last_inbound_at).getTime() < instagram.DM_WINDOW_MS),
+    dmOpen: isDmOpen(c),
+    dmComment: canAnswer,
     ...(await linkView(req, c)),
     can: { like: socialMeta.likesOpen(req.clientId) }, // the heart on comments
     timeline,
@@ -296,10 +316,18 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
     replyToMid = rows[0].provider_id;
   }
   const rich = { quickReplies, heart: heart || undefined, mediaShareId, replyToEventId, replyToMid };
+  let event = null;
+  if (channel !== 'dm') {
+    const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId || null, conversation.id]);
+    event = rows[0] || null;
+    if (!event) return res.status(400).json({ error: 'Pick the comment to reply to.' });
+  }
   if (req.file) {
     const checked = instagram.checkFile(req.file);
     if (checked.error) return res.status(400).json({ error: checked.error });
-    const why = await instagram.refusal({ channel, body: text, conversation, file: true });
+    // Instagram takes no file in the DM to a comment: it goes when they tap the button or write the word.
+    const offer = channel === 'private' ? igAutomation.fileOffer(igAutomation.teamOffer(event.id), checked.kind, text || 'Here is the file for you.') : null;
+    const why = await instagram.refusal({ channel, body: offer?.body ?? text, event, conversation, file: true, quickReplies: offer?.quickReplies });
     if (why) return res.status(409).json({ error: why });
     if (!objectStorage.isConfigured()) return res.status(409).json({ error: 'Sending files is not set up on this Wasi server yet.' });
     const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
@@ -312,18 +340,18 @@ router.post('/conversations/:id/reply', anyRole, parseUpload, asyncHandler(async
       console.error('instagram: storing a file failed', { clientId: req.clientId, error: err.message });
       return res.status(502).json({ error: 'Could not store the file. Please try again.' });
     }
+    if (offer) {
+      const { body, quickReplies: button } = offer;
+      const sent = await instagram.send(acc[0], { channel, body, quickReplies: button, file: { id: file.id }, event, conversation, source: 'human', sentBy: req.actorId });
+      if (sent.status !== 'sent') return res.status(sent.status === 'skipped' ? 409 : 502).json({ error: sent.reason });
+      return res.json({ id: sent.id, status: sent.status });
+    }
     const sent = await instagram.send(acc[0], { channel: 'dm', body: '', file, conversation, source: 'human', sentBy: req.actorId, replyToEventId, replyToMid });
     if (sent.status !== 'sent') return res.status(sent.status === 'skipped' ? 409 : 502).json({ error: sent.reason });
     // A caption goes as its own message right after the file.
     let caption = null;
     if (text) caption = await instagram.send(acc[0], { channel: 'dm', body: text, conversation, source: 'human', sentBy: req.actorId });
     return res.json({ id: sent.id, status: sent.status, caption: caption ? { id: caption.id, status: caption.status, reason: caption.reason } : null });
-  }
-  let event = null;
-  if (channel !== 'dm') {
-    const { rows } = await req.db.query('select * from ig_events where id = $1 and conversation_id = $2', [eventId || null, conversation.id]);
-    event = rows[0] || null;
-    if (!event) return res.status(400).json({ error: 'Pick the comment to reply to.' });
   }
   const { rows: acc } = await req.db.query('select * from ig_accounts where id = $1', [conversation.account_id]);
   // The Graph call and its record use the privileged pool; free this connection first.

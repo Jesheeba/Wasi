@@ -3840,6 +3840,7 @@ details.contact-drawer-section > summary:focus-visible { outline: 2px solid var(
 .ig-composer { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border-light); padding-top: 10px; }
 .ig-composer-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ig-attach { margin-right: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.ig-attach:has(+ input:focus-visible) { box-shadow: var(--focus-ring); }
 .ig-file-chosen { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--border-light); border-radius: var(--r-sm); font-size: 0.875rem; }
 .ig-file-chosen[hidden] { display: none; }
 .ig-file { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; margin: 4px 0; border: 1px solid var(--border-light); border-radius: var(--r-sm); background: var(--bg-subtle, transparent); color: var(--text-main); font: inherit; cursor: pointer; text-align: left; }

@@ -357,7 +357,9 @@ async function handleNew(account, conversation, row) {
 // Why a send is not allowed right now, or null. Checked again at send time.
 async function refusal({ channel, body, event, conversation, file, heart, mediaShareId, cards, quickReplies }, now = new Date()) {
   const text = String(body || '').trim();
-  const rich = Boolean(file || heart || mediaShareId || cards?.length);
+  // A comment's DM carries no file, only the offer of one: then `file` is its id without a link.
+  const offered = channel === 'private' && file && !file.url;
+  const rich = Boolean((file && !offered) || heart || mediaShareId || cards?.length);
   if ((rich && channel !== 'dm') || (quickReplies?.length && channel === 'public')) return 'Files, buttons, cards, hearts and shared posts can be sent only in a direct message.';
   if (!text && !rich) return 'Write a message first.';
   if (quickReplies?.length) {
@@ -493,7 +495,7 @@ async function send(account, original) {
     const row = await record(account, req, 'sent', { providerId: String(r.id || r.message_id || '') || null });
     if (channel !== 'public') await setDmBlocked(account, false);
     const convId = row.conversation_id;
-    if (convId && req.source === 'human') {
+    if (convId && req.source === 'human' && !req.promised) { // promised: they fetched a file the team offered before
       await pool.query(`update ig_conversations set last_human_reply_at = now(), remind_at = null, ai_handover_reason = null, ai_handover_at = null, ${PERSON_ACTED_SQL} where id = $1`, [convId]);
       await contactFlowStateRepo.endActive(pool, account.client_id, { igConversationId: convId }, 'person_replied'); // A3, D1
     }

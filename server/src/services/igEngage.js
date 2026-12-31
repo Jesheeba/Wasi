@@ -28,8 +28,9 @@ const human = { by: "'team'", who: 's.sent_by', text: "nullif(s.body, '')", at: 
 const ANSWERS = [
   { ...human, by: "case s.source when 'human' then 'team' when 'ai' then 'ai' else 'automation' end", direct: true,
     from: `from ig_sends s where s.event_id = e.id and s.channel in ('public', 'private') and ${WENT_OUT}` },
-  // A person of the team wrote to this person afterwards, in whatever way.
-  { ...human, direct: false, from: "from ig_sends s where s.conversation_id = e.conversation_id and s.source = 'human' and s.status = 'sent' and s.created_at > e.created_at" },
+  // A person of the team wrote to this person afterwards, in whatever way. (A DM with an event
+  // is a file they fetched, igAutomation.sendTeamFile: nobody wrote.)
+  { ...human, direct: false, from: "from ig_sends s where s.conversation_id = e.conversation_id and s.source = 'human' and s.status = 'sent' and s.created_at > e.created_at and (s.channel <> 'dm' or s.event_id is null)" },
   // Under it, unless it begins with the name of somebody else.
   { ...typed, from: `${TYPED} and o.parent_id = e.provider_id and (o.text is null or o.text !~ '^\\s*@' or ${names('^\\s*(@\\S+\\s+)*')})` },
   // A reply to a reply stands beside it, under the same top comment, and names the person.

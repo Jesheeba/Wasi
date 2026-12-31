@@ -618,7 +618,7 @@ const ACT = {
   switch: () => {}, // 'change' does it
 };
 const MENU = {
-  reply: (i) => openBox(i.id), dm: (i) => H.openPerson(i.conversationId), done: (i) => setDone(i, true), undone: (i) => setDone(i, false),
+  reply: (i) => openBox(i.id), dm: (i) => H.openPerson(i.conversationId, i.id), done: (i) => setDone(i, true), undone: (i) => setDone(i, false),
   hide: (i) => setHidden(i, true), show: (i) => setHidden(i, false), delete: askDelete, link: () => {},
 };
 

@@ -605,3 +605,134 @@ test('B: an expired Meta link is recorded as not saved; storage off leaves Meta 
     assert.deepEqual((await one('select attachments from ig_events where provider_id = $1', [mid2])).attachments, [{ type: 'image', url: 'https://scontent.cdninstagram.com/photo.jpg' }]);
   } finally { process.env.SUPABASE_SERVICE_ROLE_KEY = saved; }
 });
+
+// --- A DM from a comment, with a file (build-docs/features/instagram-dm-from-comment.md) ---
+const personOf = (igUser) => one('select * from ig_conversations where client_id = $1 and ig_user_id = $2', [clientA, igUser]);
+const chatOf = async (id, token = tokenA) => (await api(`/api/instagram/conversations/${id}`, token)).json();
+
+test('DM from comment AC1+AC2: the closed chat names the newest comment a DM can still answer, or none', async () => {
+  await comment('c.dc1', 'DC1', 'first');
+  await comment('c.dc2', 'DC1', 'second');
+  const { id } = await personOf('DC1');
+  const ids = Object.fromEntries((await pool.query('select id, text from ig_events where conversation_id = $1', [id])).rows.map((e) => [e.text, e.id]));
+  assert.deepEqual((await chatOf(id)).dmComment, { eventId: ids.second, text: 'second' });
+  await pool.query('update ig_events set deleted_at = now() where id = $1', [ids.second]);
+  assert.equal((await chatOf(id)).dmComment.eventId, ids.first, 'a deleted comment is not offered');
+  const reply = () => api(`/api/instagram/conversations/${id}/reply`, tokenA, { method: 'POST', body: JSON.stringify({ channel: 'private', eventId: ids.first, text: 'Hello' }) });
+  assert.equal((await reply()).status, 200);
+  assert.equal((await chatOf(id)).dmComment, null, 'one DM for each comment');
+  await pool.query("delete from ig_sends where conversation_id = $1", [id]);
+  await pool.query("update ig_events set occurred_at = now() - interval '8 days' where id = $1", [ids.first]);
+  assert.equal((await chatOf(id)).dmComment, null, 'older than 7 days');
+  await pool.query('update ig_events set occurred_at = now() where id = $1', [ids.first]);
+  await dm('mid.dc1', 'DC1', { text: 'hi' });
+  const open = await chatOf(id);
+  assert.deepEqual([open.dmOpen, open.dmComment], [true, null], 'the open box needs no comment');
+});
+
+const LINE = (word) => `Tap the button or reply "${word}" to get it.`;
+// Somebody comments and the team answers by DM with a file.
+async function offerFile(person, { text = 'Our price list', buffer = PDF, name = `${person}.pdf`, token = tokenA, note = 'Link' } = {}) {
+  await comment(`c.${person}`, person, note);
+  const event = await one('select * from ig_events where provider_id = $1', [`c.${person}`]);
+  const send = () => {
+    const form = new FormData();
+    form.append('channel', 'private'); form.append('eventId', event.id); form.append('text', text);
+    form.append('file', new Blob([buffer]), name);
+    return realFetch(`${base}/api/instagram/conversations/${event.conversation_id}/reply`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+  };
+  const start = graphCalls.length;
+  return { event, id: event.conversation_id, r: await send(), sent: posts(start), send, payload: `wasi_file:c:${event.id}` };
+}
+const tapFor = (o, person, mid) => dm(mid, person, { text: 'Send me the PDF', quick_reply: { payload: o.payload } });
+const offerIn = (chat) => chat.timeline.filter((t) => t.channel === 'private').map((t) => t.offer);
+
+test('DM from comment AC4+AC5+AC8: text and button go, never the file; a tap brings it once; the chat says so', async () => {
+  const o = await offerFile('OF1');
+  assert.equal(o.r.status, 200);
+  assert.deepEqual(o.sent.map((c) => c.body), [{ recipient: { comment_id: 'c.OF1' }, message: { text: `Our price list\n\n${LINE('PDF')}`, quick_replies: [{ content_type: 'text', title: 'Send me the PDF', payload: o.payload }] } }]);
+  assert.deepEqual(offerIn(await chatOf(o.id)), ['open']);
+  await pool.query("update ig_conversations set last_human_reply_at = null, ai_handover_reason = 'waits' where id = $1", [o.id]);
+  await comment('c.OF1b', 'OF1', 'and the colours?');
+  const start = graphCalls.length;
+  await Promise.all([tapFor(o, 'OF1', 'mid.of1'), tapFor(o, 'OF1', 'mid.of1b')]);
+  await tapFor(o, 'OF1', 'mid.of1c');
+  const sent = posts(start);
+  assert.equal(sent.length, 1, 'tapped three times, one file');
+  assert.deepEqual(sent[0].body.recipient, { id: 'OF1' });
+  assert.equal(sent[0].body.message.attachment.payload.elements[0].title, 'OF1');
+  assert.deepEqual(offerIn(await chatOf(o.id)), ['sent']);
+  const p = await personOf('OF1');
+  assert.deepEqual([p.last_human_reply_at, p.ai_handover_reason], [null, 'waits'], 'fetching a file is not a new action of the team');
+  const { items } = await (await api('/api/instagram/engage?view=todo', tokenA)).json();
+  assert.deepEqual(items.filter((i) => i.conversationId === o.id).map((i) => i.text), ['and the colours?'], 'a later comment still waits for an answer');
+});
+
+test('DM from comment AC5: the word brings the file as a link, other answers nothing; paused automations do not hold it back; no text is needed', async () => {
+  const o = await offerFile('OF2', { text: '' });
+  assert.equal(o.sent[0].body.message.text, `Here is the file for you.\n\n${LINE('PDF')}`);
+  await pool.query('insert into ig_settings (client_id, auto_paused) values ($1, true) on conflict (client_id) do update set auto_paused = true', [clientA]);
+  const start = graphCalls.length;
+  try {
+    await dm('mid.of2', 'OF2', { text: 'who are you?' });
+    assert.equal(posts(start).length, 0);
+    await dm('mid.of2b', 'OF2', { text: 'pdf please' });
+    assert.match(posts(start)[0].body.message.text, /^OF2\nhttps:\/\/wasi\.test\/f\//);
+    await dm('mid.of2c', 'OF2', { text: 'nice pdf' });
+    assert.equal(posts(start).length, 1);
+  } finally { await pool.query('update ig_settings set auto_paused = false where client_id = $1', [clientA]); }
+});
+
+test('DM from comment AC6: Meta refuses the button: the text goes alone and the word still works, here for a photo', async () => {
+  const fake = global.fetch;
+  global.fetch = async (u, o = {}) => (String(u).includes('graph.facebook.com') && /quick_replies/.test(o.body || '')
+    ? json(400, { error: { message: 'Invalid parameter', code: 100 } }) : fake(u, o));
+  let o; try { o = await offerFile('OF3', { buffer: PNG, name: 'colours.png' }); } finally { global.fetch = fake; }
+  assert.equal(o.r.status, 200);
+  assert.deepEqual(o.sent[0].body.message, { text: `Our price list\n\n${LINE('photo')}` });
+  const start = graphCalls.length;
+  await dm('mid.of3', 'OF3', { text: 'Photo' });
+  assert.equal(posts(start)[0].body.message.attachment.type, 'image');
+});
+
+test('DM from comment AC7: with an offer of a rule and one of the team, each button brings its own file; the word brings the newest', async () => {
+  const { body: made } = await commentRule('brochure');
+  await comment('c.two', 'OF4', 'brochure');
+  const o = await offerFile('OF4', { name: 'Team list.pdf', note: 'and prices' });
+  const start = graphCalls.length;
+  const titles = () => posts(start).map((c) => c.body.message.attachment?.payload.elements[0].title || c.body.message.text.split('\n')[0]);
+  await dm('mid.of4', 'OF4', { text: 'pdf' });
+  assert.deepEqual(titles(), ['Team list']);
+  await dm('mid.of4b', 'OF4', { text: 'Send me the PDF', quick_reply: { payload: `wasi_file:${made.id}` } });
+  assert.deepEqual(titles(), ['Team list', 'brochure']);
+  await tapFor(o, 'OF4', 'mid.of4c');
+  assert.equal(posts(start).length, 2);
+});
+
+test('DM from comment, edge cases: refused before the file is stored; STOP; a failed delivery and another chat', async () => {
+  const uploads = () => storageCalls.filter((c) => c.path.startsWith('/storage/v1/object/ig')).length + storageCalls.filter((c) => /\/object\/wasi-media\//.test(c.path)).length;
+  const o = await offerFile('OF5');
+  let before = uploads();
+  assert.ok(before > 0);
+  const again = await o.send();
+  assert.deepEqual([again.status, (await again.json()).error], [409, 'This comment already got its one private reply.']);
+  const long = await offerFile('OF6', { text: 'x'.repeat(980) });
+  assert.equal(long.r.status, 409, 'too long with the added line');
+  assert.match((await long.r.json()).error, /Too long/);
+  assert.equal(uploads(), before, 'nothing stored');
+  assert.equal((await (await offerFile('OF7', { token: tokenB })).r).status, 404, "another client's chat");
+  const start = graphCalls.length;
+  await dm('mid.x', 'OF7', { text: 'Send me the PDF', quick_reply: { payload: o.payload } });
+  assert.equal(posts(start).length, 0, 'the offer belongs to the chat it was made in');
+  assert.match((await personOf('OF7')).ai_handover_reason, /not there any more/);
+  // Refused by Meta on delivery: the team is told.
+  sendError = { message: 'nope', code: 100 };
+  try { await tapFor(o, 'OF5', 'mid.of5'); } finally { sendError = null; }
+  assert.equal((await personOf('OF5')).ai_handover_reason, 'Asked for a file that could not be sent');
+  assert.deepEqual(offerIn(await chatOf(o.id)), ['open']);
+  // STOP, then the word: nothing goes out.
+  await dm('mid.of5s', 'OF5', { text: 'STOP' });
+  const after = graphCalls.length;
+  await tapFor(o, 'OF5', 'mid.of5t');
+  assert.equal(posts(after).length, 0);
+});

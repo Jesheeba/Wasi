@@ -10162,12 +10162,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const help = window.WasiHelp && window.WasiHelp.HELP[state.currentView];
     return help ? help.title : String(state.currentView || '');
   }
-  function openTicketForm() {
+  // question: what they asked the help bot, so they do not type it again.
+  function openTicketForm(question = '') {
+    const message = document.getElementById('new-ticket-message');
+    const subject = document.getElementById('new-ticket-subject');
+    if (question && (!message.value || message.value === helpBot.prefill)) {
+      message.value = question;
+      if (!subject.value || subject.value === helpBot.prefill.slice(0, 150)) subject.value = question.slice(0, 150);
+      helpBot.prefill = question;
+    }
     document.getElementById('new-ticket-page').textContent = `Sent with the page you are on: ${currentPageName()}.`;
     document.getElementById('new-ticket-error').hidden = true;
     document.getElementById('modal-create-ticket')?.classList.add('open');
   }
-  document.getElementById('open-create-ticket-modal')?.addEventListener('click', openTicketForm);
+  document.getElementById('open-create-ticket-modal')?.addEventListener('click', () => openTicketForm());
 
   document.getElementById('create-ticket-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -13051,44 +13059,106 @@ document.addEventListener('DOMContentLoaded', () => {
     hours.hidden = !supportContact?.hours;
     hours.textContent = supportContact?.hours ? `Support hours: ${supportContact.hours}` : '';
   }
-  function searchHelp(query) {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length || !window.WasiHelp) return [];
-    return Object.entries(window.WasiHelp.HELP).filter(([, h]) => {
-      const text = [h.title, h.intro, ...h.steps, ...h.notes].join(' ').toLowerCase();
-      return words.every((w) => text.includes(w));
-    });
+  // Help bot (build-docs/features/help-bot.md): keyword answers from
+  // help-content.js, all in the browser. Text goes in with textContent only.
+  const helpBot = {
+    log: document.getElementById('help-bot-log'),
+    input: document.getElementById('help-bot-input'),
+    prefill: '', // last question put in the ticket form, so typed text is never replaced
+  };
+  const HELP_COMMON = ['wa-connect', 'camp-send', 'tpl-create', 'auto-rule', 'ig-connect', 'chat-start', 'support-human', 'con-add'];
+  const HELP_WHO = {
+    owner: ['Only the account owner can do this.', ['Owner']],
+    admin: ['Only the owner or an Admin can do this.', ['Owner', 'Admin']],
+    manager: ['Only the owner, an Admin or a Manager can do this.', ['Owner', 'Admin', 'Manager']],
+  };
+  // Why this person cannot use the answer's page, or '' when they can.
+  function helpBlocked(answer) {
+    const [who, roles] = HELP_WHO[answer.who] || ['', null];
+    if (roles && !roles.includes(state.actorRole)) return who;
+    if (answer.channel === 'whatsapp' && !hasWhatsapp()) return 'This needs WhatsApp, which is not on for your account.';
+    return answer.channel === 'instagram' && !state.socialEnabled ? 'This needs Instagram, which is not on for your account.' : '';
   }
-  function renderSupportSearch() {
-    const query = document.getElementById('support-search').value.trim();
-    const results = document.getElementById('support-search-results');
-    const status = document.getElementById('support-search-status');
-    const found = searchHelp(query);
-    results.replaceChildren();
-    found.forEach(([view, h]) => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'support-result';
-      btn.dataset.helpView = view;
-      const title = document.createElement('span');
-      title.className = 'support-result-title';
-      title.textContent = h.title;
-      const intro = document.createElement('span');
-      intro.className = 'support-result-intro';
-      intro.textContent = h.intro;
-      btn.append(title, intro);
-      li.append(btn);
-      results.append(li);
-    });
-    status.textContent = !query ? ''
-      : found.length ? `${found.length} help article${found.length === 1 ? '' : 's'} found.`
-      : 'No help article matches. Ask the Wasi team below.';
+  function helpEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+  function helpButton(text, onClick) {
+    const btn = helpEl('button', 'btn-secondary btn-auto btn-sm', text);
+    btn.type = 'button';
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+  function helpSay(text, ...rest) {
+    const msg = helpEl('div', 'sa-msg is-assistant help-bot-msg');
+    msg.append(helpEl('p', '', text), ...rest);
+    helpBot.log.append(msg);
+    return msg;
+  }
+  function helpActions(...buttons) {
+    const row = helpEl('div', 'help-bot-actions');
+    row.append(...buttons);
+    return row;
+  }
+  // question: what they typed, kept for the ticket; none when they only pressed a suggestion.
+  const helpChoices = (answers, question) => helpActions(...answers.map((x) => helpButton(x.q, () => askHelp(x.q, x, question))));
+  function helpAskTeam(question) {
+    const buttons = [helpButton('Message the Wasi team', () => openTicketForm(question))];
+    const whatsapp = document.getElementById('support-whatsapp');
+    if (!whatsapp.hidden) {
+      const link = whatsapp.cloneNode(true);
+      link.removeAttribute('id');
+      link.classList.add('btn-sm');
+      buttons.push(link);
+    }
+    return helpActions(...buttons);
+  }
+  function helpAnswer(answer, question) {
+    const steps = helpEl('ul', 'help-bot-steps');
+    steps.append(...answer.a.map((line) => helpEl('li', '', line)));
+    const blocked = helpBlocked(answer);
+    const open = blocked ? helpEl('p', 'form-hint', blocked)
+      : answer.go ? helpActions(helpButton(answer.goLabel, () => {
+        supportPanel.classList.remove('open');
+        goToSetupStep(answer.go.split(','));
+      })) : '';
+    const rate = helpEl('div', 'help-bot-rate');
+    const done = (text, ...rest) => { rate.replaceChildren(helpEl('p', '', text), ...rest); helpBot.input.focus(); };
+    rate.append(helpEl('span', '', 'Did this help?'),
+      helpButton('Yes', () => done('Good to hear.')),
+      helpButton('No', () => done('Sorry about that. The Wasi team can help you.', helpAskTeam(question))));
+    helpSay(answer.q, steps, open, rate).classList.add('is-answer');
+  }
+  // picked: the person pressed a suggested question, so there is nothing to match.
+  function askHelp(question, picked, typed = question) {
+    const mine = helpEl('div', 'sa-msg is-user', question);
+    helpBot.log.append(mine);
+    const found = picked ? { kind: 'answer', matches: [picked] } : window.WasiHelp.findAnswers(question);
+    if (found.kind === 'answer') helpAnswer(found.matches[0], typed);
+    else if (found.kind === 'choices') {
+      helpSay('Did you mean one of these?', helpChoices(found.matches, question),
+        helpActions(helpButton('None of these', () => { helpSay('Then please ask the Wasi team.', helpAskTeam(question)); helpBot.log.scrollTop = helpBot.log.scrollHeight; })));
+    } else if (found.kind === 'chat') helpSay(found.text);
+    else helpSay('I don\u2019t know that one. Try other words, or ask the Wasi team.', helpAskTeam(question));
+    helpBot.log.scrollTop = mine.offsetTop - helpBot.log.offsetTop; // the answer starts in view
+  }
+  // Questions about the page they are on come first.
+  function greetHelp() {
+    if (!window.WasiHelp || helpBot.log.querySelector('.is-user')) return; // keep a chat already started
+    const { ANSWERS } = window.WasiHelp;
+    const usable = (x) => x && !helpBlocked(x);
+    const here = state.currentView === 'home' ? [] : ANSWERS.filter((x) => x.go.split(',')[0] === state.currentView && usable(x));
+    const common = HELP_COMMON.map((id) => ANSWERS.find((x) => x.id === id)).filter((x) => usable(x) && !here.includes(x));
+    helpBot.log.replaceChildren();
+    helpSay('Hi! Ask me how to do anything in Wasi. People often ask:', helpChoices([...here, ...common].slice(0, 4)));
   }
   async function openSupportPanel() {
     document.getElementById('support-current-page').textContent = currentPageName();
     renderSupportTickets();
     renderSupportContact();
+    greetHelp();
     supportPanel.classList.add('open');
     if (!supportContact) {
       try { supportContact = await authFetch('/api/support-tickets/contact'); } catch { supportContact = null; }
@@ -13097,12 +13167,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try { await refreshTickets(); renderSupportTickets(); } catch { /* keep the list already shown */ }
   }
   document.getElementById('support-panel-btn')?.addEventListener('click', openSupportPanel);
-  document.getElementById('support-search')?.addEventListener('input', renderSupportSearch);
-  document.getElementById('support-search-results')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-help-view]');
-    if (btn) openPageHelp(btn.dataset.helpView);
+  document.getElementById('help-bot-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const question = helpBot.input.value.trim();
+    if (!question) return;
+    helpBot.input.value = '';
+    askHelp(question);
   });
-  document.getElementById('support-message-btn')?.addEventListener('click', openTicketForm);
+  document.getElementById('support-message-btn')?.addEventListener('click', () => openTicketForm());
   document.getElementById('support-all-tickets')?.addEventListener('click', () => {
     supportPanel.classList.remove('open');
     switchView('support');
@@ -13696,7 +13768,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('ig-more')?.addEventListener('click', () => loadIgList({ append: true }));
 
-  function igTimelineItem(t, canLike) {
+  function igTimelineItem(t, canLike, dmOpen) {
     if (t.type === 'in') {
       const replyable = ['comment', 'live_comment', 'mention'].includes(t.kind) && !t.deleted;
       return `<li class="ig-msg ig-in${t.deleted ? ' ig-msg-off' : ''}">
@@ -13711,7 +13783,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${t.kind !== 'mention' ? `<button type="button" class="btn-secondary btn-sm" data-ig-reply="private" data-ig-event="${esc(t.id)}">Reply in DM</button>` : ''}
         </span>` : ''}
         ${t.kind === 'comment' ? igCommentActionsHtml(t, canLike) : ''}
-        ${t.canReact ? `<span class="ig-msg-actions">
+        ${t.canReact && dmOpen ? `<span class="ig-msg-actions">
           <button type="button" class="btn-secondary btn-sm" data-ig-quote="${esc(t.id)}">Quote</button>
           <button type="button" class="btn-secondary btn-sm" data-ig-react="${esc(t.id)}" data-ig-on="${t.ourReaction ? '0' : '1'}" aria-pressed="${t.ourReaction ? 'true' : 'false'}">${t.ourReaction ? 'Remove heart' : 'Heart'}</button>
         </span>` : ''}
@@ -13723,6 +13795,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ${t.file ? `<button type="button" class="ig-file" data-ig-file="${esc(t.file.id)}"><i data-lucide="${IG_FILE_ICON[t.file.kind] || 'paperclip'}" class="icon-14"></i> ${esc(t.file.name)} <span class="settings-muted">${esc(igFileSize(t.file.bytes))}</span></button>` : ''}
       ${t.text ? `<p>${esc(t.text)}</p>` : ''}
       ${igExtraHtml(t.extra)}
+      ${igOfferHtml(t)}
       ${t.customerReaction ? `<span class="ig-reaction" title="They reacted">${esc(IG_REACTION_EMOJI[t.customerReaction] || t.customerReaction)}</span>` : ''}
     </li>`;
   }
@@ -13743,6 +13816,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return parts.join('');
   }
 
+  // A file in the DM to a comment (igAutomation.fileOffer): it goes when they ask for it.
+  const IG_OFFER_WORD = { file: 'PDF', image: 'photo', video: 'video', audio: 'audio' };
+  const igOfferWord = (name) => IG_OFFER_WORD[/\.pdf$/i.test(name) ? 'file' : /\.(png|jpe?g)$/i.test(name) ? 'image' : /\.(aac|m4a|wav)$/i.test(name) ? 'audio' : 'video'];
+  function igOfferHtml(t) {
+    if (!t.offer) return '';
+    const word = IG_OFFER_WORD[t.file.kind];
+    const name = word[0].toUpperCase() + word.slice(1);
+    return `<p class="settings-muted">${t.offer === 'sent' ? `${name} sent.` : `${name} offered. Goes when they tap the button or reply "${word}".`}</p>`;
+  }
   const IG_FILE_ICON = { file: 'file-text', image: 'image', video: 'video', audio: 'music' };
   const IG_ATTACH_LABEL = { image: 'Photo', video: 'Video', audio: 'Voice note', file: 'File', share: 'Shared post', story_mention: 'Mentioned you in a story', ig_reel: 'Reel', reel: 'Reel', ephemeral: 'View-once photo or video (Instagram does not share it)' };
   // What the person attached: stored copies open via a signed link; posts/reels open on Instagram.
@@ -13767,7 +13849,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function igComposerLabel(c) {
-    if (!igView.target) return c.dmOpen ? 'Direct message' : 'Direct message (closed: more than 24 hours since their last message)';
+    if (!igView.target) return 'Direct message';
     return igView.target.channel === 'private' ? 'Reply in DM to this comment' : 'Public reply to this comment';
   }
 
@@ -13787,9 +13869,18 @@ document.addEventListener('DOMContentLoaded', () => {
     return c.whatsappPhone ? `<p class="ig-contact-link">They gave the WhatsApp number ${num(c.whatsappPhone)}.</p>` : '';
   }
 
-  async function openIgConversation(id) {
+  // Instagram takes no DM now: the way that is still open, or when it opens again.
+  function igClosedHtml({ dmComment: d }) {
+    if (!d) return '<div class="ig-composer"><p class="settings-muted">You can write again when they comment or send you a message.</p></div>';
+    const text = (d.text || '').trim();
+    return `<div class="ig-composer"><p>You can still answer their comment${text ? ` "${esc(text.length > 80 ? `${text.slice(0, 80)}...` : text)}"` : ''}.</p>
+      <div class="ig-composer-actions"><button type="button" class="btn-primary btn-auto" data-ig-reply="private" data-ig-event="${esc(d.eventId)}">Reply in DM</button></div></div>`;
+  }
+
+  // answerComment: open the box for a DM to this comment (from the Comments page).
+  async function openIgConversation(id, answerComment = null) {
     igView.openId = id;
-    igView.target = null;
+    igView.target = answerComment ? { channel: 'private', eventId: answerComment } : null;
     igView.quote = null;
     document.querySelectorAll('.ig-conv').forEach((b) => b.classList.toggle('active', b.dataset.igConv === id));
     const box = document.getElementById('ig-thread');
@@ -13813,14 +13904,15 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
           ${igContactLinkHtml(c)}
         </div>
-        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
-        <form class="ig-composer" id="ig-composer">
+        <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like, c.dmOpen)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
+        ${!igView.target && !c.dmOpen ? igClosedHtml(c) : `<form class="ig-composer" id="ig-composer">
           <label class="form-label" for="ig-reply-text" id="ig-reply-label">${esc(igComposerLabel(c))}</label>
           ${igView.quote && !igView.target ? `<div class="ig-file-chosen" id="ig-quote-box"><span>Quoting: ${esc((igView.quote.text || 'their message').slice(0, 80))}</span>
             <button type="button" class="btn-secondary btn-sm" id="ig-quote-cancel" aria-label="Stop quoting">Remove</button></div>` : ''}
-          <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200" ${!igView.target && !c.dmOpen ? 'disabled' : ''}></textarea>
+          <textarea id="ig-reply-text" class="form-input" rows="3" maxlength="2200"></textarea>
           ${igView.target?.channel === 'public' ? '' : '<span class="settings-help" id="ig-reply-bytes" aria-live="polite"></span>'}
           <div class="ig-file-chosen" id="ig-file-chosen" hidden></div>
+          ${igView.target?.channel === 'private' ? '<span class="settings-help" id="ig-offer-hint" aria-live="polite"></span>' : ''}
           ${!igView.target && c.dmOpen ? `<label class="form-label" for="ig-reply-qr">Quick-reply buttons (optional)</label>
           <input id="ig-reply-qr" class="form-input" placeholder="Yes, No, Call me" aria-describedby="ig-reply-qr-hint">
           <span class="settings-help" id="ig-reply-qr-hint">Separate with commas. Up to 13, 20 characters each. Not shown on Instagram on a computer.</span>
@@ -13829,20 +13921,23 @@ document.addEventListener('DOMContentLoaded', () => {
             <select id="ig-share-select" class="form-input"><option value="">Loading posts...</option></select>
             <button type="button" class="btn-secondary btn-sm" id="ig-share-send">Send post</button></div>` : ''}
           <div class="ig-composer-actions">
-            ${!igView.target && c.dmOpen ? `<label class="btn-secondary btn-sm ig-attach" for="ig-file-input"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
-            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">
-            <button type="button" class="btn-secondary btn-sm" id="ig-heart-send"><span aria-hidden="true">&#10084;&#65039;</span> Send heart</button>
+            ${igView.target?.channel === 'public' ? '' : `<label class="btn-secondary btn-sm ig-attach" for="ig-file-input"><i data-lucide="paperclip" class="icon-14"></i> Attach file</label>
+            <input type="file" id="ig-file-input" class="sr-only" accept="${IG_FILE_ACCEPT}">`}
+            ${!igView.target && c.dmOpen ? `<button type="button" class="btn-secondary btn-sm" id="ig-heart-send"><span aria-hidden="true">&#10084;&#65039;</span> Send heart</button>
             <button type="button" class="btn-secondary btn-sm" id="ig-share-toggle" aria-expanded="false" aria-controls="ig-share">Share a post</button>` : ''}
             ${igView.target ? '<button type="button" class="btn-secondary btn-sm" id="ig-reply-cancel">Cancel</button>' : ''}
-            <button type="submit" class="btn-primary btn-auto" ${!igView.target && !c.dmOpen ? 'disabled' : ''}>Send</button>
+            <button type="submit" class="btn-primary btn-auto">Send</button>
           </div>
-        </form>`;
+        </form>`}`;
       box.querySelectorAll('[data-ig-reply]').forEach((b) => b.addEventListener('click', () => {
         igView.target = { channel: b.dataset.igReply, eventId: b.dataset.igEvent };
         draw();
         document.getElementById('ig-reply-text').focus();
       }));
-      document.getElementById('ig-reply-cancel')?.addEventListener('click', () => { igView.target = null; draw(); });
+      document.getElementById('ig-reply-cancel')?.addEventListener('click', () => {
+        igView.target = null; draw();
+        (document.getElementById('ig-reply-text') || box.querySelector('.ig-composer button'))?.focus();
+      });
       bindIgCommentActions(box, () => { openIgConversation(id); refreshIgCount(); });
       box.querySelectorAll('[data-ig-like]').forEach((b) => b.addEventListener('click', () => likeIgComment(b, c.timeline.find((t) => t.id === b.dataset.igLike))));
       box.querySelectorAll('[data-ig-quote]').forEach((b) => b.addEventListener('click', () => {
@@ -13901,21 +13996,34 @@ document.addEventListener('DOMContentLoaded', () => {
         try { await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ aiMuted: e.target.checked }) }); } catch (err) { reportError(err); }
       });
       box.querySelectorAll('[data-ig-file]').forEach((b) => b.addEventListener('click', () => openIgFile(b.dataset.igFile)));
+      const tl = box.querySelector('.ig-timeline');
+      tl.scrollTop = tl.scrollHeight;
+      if (window.lucide) window.lucide.createIcons();
+      if (!document.getElementById('ig-composer')) return; // closed: nothing to write in
       let chosenFile = null;
       const chosenBox = document.getElementById('ig-file-chosen');
+      const offerHint = document.getElementById('ig-offer-hint'); // only in the DM to a comment
       const showChosen = () => {
+        if (offerHint) offerHint.textContent = chosenFile ? `They get your message with a button "Send me the ${igOfferWord(chosenFile.name)}". The file goes when they tap it.` : '';
+        updateBytes();
         chosenBox.hidden = !chosenFile;
         chosenBox.innerHTML = chosenFile ? `<span><i data-lucide="paperclip" class="icon-14"></i> ${esc(chosenFile.name)} (${esc(igFileSize(chosenFile.size))})</span>
           <button type="button" class="btn-secondary btn-sm" id="ig-file-remove" aria-label="Remove file">Remove</button>` : '';
-        document.getElementById('ig-file-remove')?.addEventListener('click', () => { chosenFile = null; document.getElementById('ig-file-input').value = ''; showChosen(); });
+        document.getElementById('ig-file-remove')?.addEventListener('click', () => { chosenFile = null; const input = document.getElementById('ig-file-input'); input.value = ''; showChosen(); input.focus(); });
         if (window.lucide) window.lucide.createIcons();
       };
       document.getElementById('ig-file-input')?.addEventListener('change', (e) => { chosenFile = e.target.files[0] || null; showChosen(); });
       const bytesNote = document.getElementById('ig-reply-bytes');
       const textEl = document.getElementById('ig-reply-text');
+      // With an offered file Wasi adds the line that says how to get it.
+      const messageBytes = () => {
+        const text = textEl.value.trim();
+        const word = offerHint && chosenFile && igOfferWord(chosenFile.name);
+        return igDmBytes(word && text && !igMatch.matchesTrigger(word, text) ? `${text}\n\nTap the button or reply "${word}" to get it.` : text);
+      };
       const updateBytes = () => {
         if (!bytesNote) return;
-        const n = igDmBytes(textEl.value.trim());
+        const n = messageBytes();
         bytesNote.textContent = n ? `${n} / 1000 bytes${n > 1000 ? ' - too long for an Instagram DM' : ''}` : '';
         bytesNote.classList.toggle('text-danger', n > 1000);
       };
@@ -13929,7 +14037,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const text = textEl.value.trim();
         if (!text && !chosenFile) return;
-        if (bytesNote && igDmBytes(text) > 1000) { showToast('Too long for an Instagram DM (1000 bytes).', 'warning'); return; }
+        if (bytesNote && messageBytes() > 1000) { showToast('Too long for an Instagram DM (1000 bytes).', 'warning'); return; }
         const submitBtn = e.target.querySelector('button[type="submit"]');
         submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true');
         try {
@@ -13939,7 +14047,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (chosenFile) {
             if (quickReplies.length) { showToast('Send quick-reply buttons with a text message, not with a file.', 'warning'); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); return; }
             body = new FormData();
-            body.append('channel', 'dm');
+            body.append('channel', igView.target?.channel || 'dm');
+            if (igView.target) body.append('eventId', igView.target.eventId);
             body.append('text', text);
             if (replyToEventId) body.append('replyToEventId', replyToEventId);
             body.append('file', chosenFile);
@@ -13949,15 +14058,12 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           const r = await authFetch(`/api/instagram/conversations/${encodeURIComponent(id)}/reply`, { method: 'POST', body });
           if (r?.caption && r.caption.status !== 'sent') showToast(`File sent, but the message was not: ${r.caption.reason || r.caption.status}`, 'warning');
-          else showToast('Sent', 'success');
+          else showToast(chosenFile && offerHint ? 'Message sent. The file goes when they ask for it.' : 'Sent', 'success');
           openIgConversation(id);
           refreshIgCount();
         } catch (err) { reportError(err); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
         refreshIgDmBlocked();
       });
-      const tl = box.querySelector('.ig-timeline');
-      tl.scrollTop = tl.scrollHeight;
-      if (window.lucide) window.lucide.createIcons();
     };
     draw();
   }
@@ -14060,7 +14166,13 @@ document.addEventListener('DOMContentLoaded', () => {
     isLeaving: () => leavingPage, // signed out: the page reloads and nothing may stop that
     openFile: openIgFile,
     openTab: setIgTab,
-    openPerson: (id) => { setIgTab('inbox'); openIgConversation(id).then(() => document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' })); },
+    openPerson: (id, answerComment) => {
+      setIgTab('inbox');
+      openIgConversation(id, answerComment).then(() => {
+        document.getElementById('ig-thread').scrollIntoView({ block: 'nearest' });
+        if (answerComment) document.getElementById('ig-reply-text')?.focus();
+      });
+    },
   };
   // Comments and mentions still to answer, on the tab.
   function setIgCount(n) {
