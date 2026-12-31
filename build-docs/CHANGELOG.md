@@ -1,5 +1,8 @@
 ## fix(google-login): Google accepts the login button again (2026-12-31)
 - Our server hid the site address from other sites, so Google refused the button on login and signup. It now sends the address only, never the page or a token. The Google Cloud setting was right all along. No migration.
+## feat(help-bot): ask a question in Help and support (2026-12-31, not deployed)
+- The search box in Help and support is now a chat: steps and a button to the right page, "Did you mean", or a ticket with the question already in it.
+- 107 written answers matched by keywords, with spelling mistakes, Tanglish and Hinglish. No AI, no cost, nothing sent to a server. No migration.
 
 ## feat(admin-coupons): Admin > Billing (live 2026-12-31)
 - One place with five tabs: This month (who has paid, what happens next), Reminders, Follow-ups, Coupons, Subscriptions.

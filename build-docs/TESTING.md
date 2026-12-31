@@ -1,5 +1,13 @@
 # Testing
 
+## help-bot, 2026-12-31
+- New `helpBot.test.js` (10, no database: wordings, off-topic, buttons, prices, odd input) and `helpBotUI.test.js` (8, real browser: AC3-AC6, roles, plans, phone in dark mode with axe).
+- Blind score: first version 82% found, 3.8% plainly wrong, below target. After more wordings, a new test set by another tester: 90.0% / 1.4%, 24 of 25 off-topic refused.
+- Found by the review and fixed: a typed ticket subject could be replaced; the ticket held our wording instead of theirs; "Open" buttons to pages locked by the plan; "delete a segment" answered with deleting contacts.
+- Changed on purpose: `supportPanel` AC2 and AC3 expected the old search box, which the help bot replaces.
+- Regression, all pass: supportPanel, firstTimeGuidance, accessibility, oneSystem, themeAndVisualRefresh, designSystemPhase1, chatUiPass, instagramPlansUI, whatsappAdminSwitch, sessionSwitchUI, ticketNotifications, instagramAdminSwitch.
+- The whole suite was not run.
+
 ## Admin > Billing, final merged version, 2026-12-31
 - `adminBillingScenarios` and `adminBillingScenariosDates`: the 10 owner stories run hour by hour on a controlled clock. They found 8 bugs, all fixed (paid but switched off at the same moment, error on a new date whose first month was skipped, void left the renewal check off, a replaced date came back, two tries in one check, free Instagram days lost, two wrong forecasts).
 - Security review: 11 findings fixed, each with a test.

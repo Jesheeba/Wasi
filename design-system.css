@@ -1118,16 +1118,18 @@ html[data-brand="emerald"] .stat-tile-label { text-transform: uppercase; letter-
 
 /* Help and support panel (phase 5) */
 .support-panel .page-help-heading { margin-top: 0; }
-.support-results, .support-tickets { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
-.support-results:empty, .support-tickets:empty { display: none; }
-.support-result {
-  width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md);
-  background: var(--bg-card); color: var(--text); cursor: pointer; font: inherit;
-}
-.support-result:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
-.support-result:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.support-result-title { display: block; font-weight: 600; }
-.support-result-intro { display: block; font-size: var(--fs-caption); color: var(--text-muted); margin-top: 2px; }
+.support-tickets { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.support-tickets:empty { display: none; }
+.help-bot-log { max-height: 45vh; overflow-y: auto; margin-bottom: var(--sp-3); }
+.help-bot-log:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.help-bot-msg { white-space: normal; }
+.help-bot-msg p { margin: 0; }
+.help-bot-msg.is-answer > p:first-child { font-weight: 600; }
+.help-bot-steps { margin: var(--sp-2) 0 0; padding-left: 18px; list-style: disc; display: grid; gap: 6px; }
+.help-bot-actions, .help-bot-rate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.help-bot-actions button { height: auto; min-height: 32px; padding-block: 6px; line-height: 1.35; white-space: normal; text-align: left; }
+.help-bot-rate { padding-top: var(--sp-2); border-top: 1px solid var(--border-light); color: var(--text-muted); font-size: var(--fs-caption); }
+.help-bot-rate p { flex-basis: 100%; }
 .support-copy { margin: 0 0 var(--sp-3); color: var(--text); line-height: 1.5; }
 .support-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-2); }
 .support-ticket-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 8px 0; border-bottom: 1px solid var(--border-light); }

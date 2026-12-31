@@ -2,6 +2,9 @@
 
 ## 2026-12-31 - Google login needs our address (Referrer-Policy)
 - "The given origin is not allowed for the given client ID" was `Referrer-Policy: no-referrer` (helmet's default), not Google Cloud. Keep `strict-origin-when-cross-origin` for pages. Same family as the popup-policy bug of September: check helmet's defaults first.
+## 2026-12-31 - Help bot (owner)
+- No AI: keyword answers for every logged-in client, separate from the AI Assistant. AI may be added later only for questions with no match.
+- A new or changed feature must update its answers in `help-content.js` in the same change, or the bot tells people the wrong thing.
 
 ## 2026-12-31 - Never pay twice (owner)
 - The server alone decides the price (`services/planQuote.js`); the screen shows its answer. New payment screens must use `GET /api/billing/quotes`.

@@ -1327,3 +1327,12 @@ Status: PENDING (owner).
 6. Try TEST1 again from another account: it is refused with a clear reason.
 7. On the demo client: "Give more days", then end it. Record a payment, then "Entered by mistake".
 8. Log in as a Support admin: Billing says it is not open for them.
+
+## 120. Help bot (after deploy, no migration)
+Status: PENDING.
+1. Open the Help and support icon at the top of the menu. Four common questions show. Press one: steps and an "Open" button.
+2. Type "how to send msg to all customers" and press Ask. Press Open Campaigns: the page opens.
+3. Type a question in Tanglish, and one with a spelling mistake.
+4. Type "who won the match": it says it does not know. Press Message the Wasi team: your question is already in the form.
+5. Log in as an Agent and ask about campaigns: it says who can do it, with no button.
+6. Try it on your phone, in light and dark.
