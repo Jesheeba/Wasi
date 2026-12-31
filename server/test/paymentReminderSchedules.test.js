@@ -174,3 +174,34 @@ test('editing the day or time clears a move and does not send for an hour alread
   assert.deepEqual(rules.planEdit(s, { enabled: false }, now), { enabled: false, day_of_month: 1, send_hour: 10 });
   assert.equal(rules.planEdit({ ...s, enabled: false }, { enabled: true }, now).created_at, now);
 });
+
+// ---- Found by the long stories (adminBillingScenariosDates.test.js) ----
+test('a moved date that was missed stays "missed" after the next one is changed, and its old date never comes back', () => {
+  let s = s1({ day_of_month: 15, last_run_on: '2027-10-15', created_at: ist('2027-01-01'), moved_from: '2027-11-15', moved_to: '2027-11-04' });
+  const now = ist('2027-11-05');
+  assert.equal(rules.missedOn(s, now), '2027-11-04');
+  const changes = { move: rules.planMove(s, '2027-12-10', now), early: rules.planMove(s, '2027-11-12', now), skip: rules.planMove(s, null, now), hour: rules.planEdit(s, { send_hour: 18 }, now) };
+  const next = { move: '2027-12-10', early: '2027-11-12', skip: '2028-01-15', hour: '2027-12-15' };
+  for (const [name, fields] of Object.entries(changes)) {
+    const after = { ...s, ...fields };
+    assert.equal(runs(after, now)[0], next[name], name);
+    assert.equal(rules.missedOn(after, now), '2027-11-04', name);
+    assert.equal(rules.missedOn(after, ist('2027-11-12')), null, `${name}: for 7 days`);
+    const done = { ...after, ...rules.planMissedDone(after, '2027-11-04') };
+    assert.equal(rules.missedOn(done, now), null, name);
+    assert.equal(runs(done, now)[0], next[name], name);
+    const again = { ...after, ...rules.planEdit(after, { enabled: false }, now) };
+    assert.equal(runs({ ...again, ...rules.planEdit(again, { enabled: true }, now) }, now)[0], next[name], `${name}: switched off and on`);
+  }
+  s = { ...s, enabled: false };
+  s = { ...s, ...rules.planEdit(s, { enabled: true }, now) };
+  assert.deepEqual([runs(s, now)[0], rules.missedOn(s, now)], ['2027-12-15', null], 'it was switched off on that day');
+});
+
+test('a new date whose first month was skipped can be moved, skipped and edited', () => {
+  const s = s1({ last_run_on: null, created_at: ist('2026-12-20'), moved_from: '2027-01-01', moved_to: null });
+  const now = ist('2027-01-03');
+  assert.deepEqual(runs({ ...s, ...rules.planMove(s, '2027-02-02', now) }, now), ['2027-02-02']);
+  assert.deepEqual(runs({ ...s, ...rules.planMove(s, null, now) }, now), ['2027-03-01']);
+  assert.deepEqual(runs({ ...s, ...rules.planEdit(s, { day_of_month: 5 }, now) }, now), ['2027-01-05']);
+});

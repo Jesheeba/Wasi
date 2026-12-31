@@ -173,6 +173,13 @@ test('Paid: no question, the row stays in the filtered list with the focus on it
   // Marked by hand, so it can be undone.
   await menu(page, row(page, 'Kovai Bricks'), 'undopaid');
   await toast(page, 'Kovai Bricks is back to Not checked yet.');
+  // What the server says about the client now comes first.
+  const note = 'This client is unpaid again, counted from 1 Jan.';
+  await row(page, 'Kovai Bricks').locator('[data-bm-paid]').click();
+  await toast(page, 'Kovai Bricks marked paid for January.');
+  await page.route('**/undo-paid', (route) => route.fulfill({ json: { ok: true, restored: true, note } }));
+  await menu(page, row(page, 'Kovai Bricks'), 'undopaid');
+  await toast(page, note);
 
   await page.click('[data-bm-tile="off"]');
   await row(page, 'Know Mind').locator('[data-bm-paid]').click();

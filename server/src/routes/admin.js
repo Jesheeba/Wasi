@@ -728,7 +728,7 @@ router.post('/payment-notifications/send-reminders', billingOrFull, asyncHandler
 
   const { included, left_out: leftOut } = await reminderAudience.forRun();
   const missed = schedule && billingRules.missedOn(schedule);
-  if (missed) await paymentReminderSchedulesRepo.update(schedule, { last_run_on: missed });
+  if (missed) await paymentReminderSchedulesRepo.update(schedule, billingRules.planMissedDone(schedule, missed));
   const { sent, failed, skipped } = await paymentReminderRunner.remindAll(included, { trigger: 'manual_bulk', triggeredBy: req.adminId });
   const summary = `${sent} sent, ${failed} failed, ${leftOut.length + skipped} left out`;
   if (missed) await paymentReminderSchedulesRepo.recordSummary(schedule.id, summary);

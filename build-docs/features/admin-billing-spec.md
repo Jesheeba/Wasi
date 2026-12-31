@@ -31,14 +31,14 @@ Rule: every setting starts as today's behaviour; only bugs B1-B6 change it.
 - `offline_payments`: client_id, plan null, amount_inr, gst_inr, paid_on date,
   method ('upi','bank','cash','card','other'), reference, covers_until date, note,
   recorded_by, voided_at, void_reason, created_at.
-- `payment_reminder_schedules`: moved_from date, moved_to date (null = skipped).
+- `payment_reminder_schedules`: moved_from date, moved_to date (null = skipped), missed_move date.
 - `billing_settings` (one row): joining_day_reminder true, skip_new_days 0,
   skip_paid_ahead false, steps jsonb [{"days":3,"kind":"warning"}],
   suspend_enabled true, suspend_after_days 5, online_grace_days 3, online_warning false.
 - `clients`: payment_hold_until date, billing_reminders bool default true,
   payment_last_step_day smallint default 0, payment_told_at timestamptz,
-  paid_confirmed_on date.
-  Add to SAFE_COLUMNS AND grant select to wasi_app.
+  paid_confirmed_on date, paid_undo jsonb (admin only: no grant, never in an answer).
+  Except paid_undo, add to SAFE_COLUMNS AND grant select to wasi_app.
 - New tables are admin only: no wasi_app grant.
 
 ## Rules
@@ -53,25 +53,42 @@ Rule: every setting starts as today's behaviour; only bugs B1-B6 change it.
   editable. Delete only if never on any invoice.
 - Coupon extra: starts at first confirmation. turned_on = Instagram was off before
   and the plan lacks it. At the end switch off only if turned_on, still on, and the
-  current plan lacks it. An admin using the Instagram switch closes the grant.
+  current plan lacks it. An admin using the Instagram switch closes the grant. Leaving a
+  plan (or separately paid channel) with Instagram while the days run keeps it on, and
+  the grant then switches it off at its end.
   Refused when the plan already includes Instagram, and for API-only plans.
 - Schedule: due on moved_to instead of moved_from; other months normal. Move
   refused if in the past, after that run was done, or on/after the following normal
-  run. Editing day/time clears a move. One run per cycle.
+  run. Editing day/time clears a move. One run per cycle. A moved date that passed
+  without its run is shown as missed, also after the next one is changed; its old date
+  never comes back.
 - Who gets a reminder: ONE function used by schedule, joining day, send now and
   preview. Left out, with reason: on_hold, reminders_off, marked `no_phone`,
   already_today, and if set: paid_ahead (online or offline cover), new_account
   (first payment, else activated_at, else created_at).
 - Steps: 1-4 messages, days 1-60 ascending and unique, kind reminder/warning; with
   suspension on, at least one warning before suspend_after_days. A step never
-  repeats in one countdown; if several are overdue send only the latest.
+  repeats in one countdown; if several are overdue send only the latest. A client warned
+  before this release (payment_warning_sent_at set, no step stored) counts as done for day 3.
+- One reminder a day per client: a reminder step on a day the monthly one went out is done
+  without a second message. A failed one is not tried again by itself that day (the
+  joining-day step included); Send now may. An admin date on the joining day takes its place.
 - Hold (`payment_hold_until`, last day included, IST, max 60 days ahead): no
   reminders, steps or suspension, online renewal check included.
 - Online grace: `online_grace_days` everywhere (banner, Hub API paid_until).
   online_warning on: one warning when the grace starts, not to API-only accounts.
 - Offline payment: saving marks Paid (same effects as today's Paid button) and
   clears a hold; covers_until counts in paid_ahead and `nextPeriodStart`; when it
-  passes, "Due" is shown, nothing automatic. Void needs a reason; never deleted.
+  passes, "Due" is shown, nothing automatic. Never deleted.
+- Void (needs a reason) and Undo Paid put back what that Paid had changed: the Unpaid
+  countdown, extra time and the online renewal check (`clients.paid_undo`). Service is
+  not switched off at that moment; the next hourly check follows the normal dates. Undone
+  on a later day, an unpaid client is warned again before switch-off. Not put back when
+  something newer was decided (Unpaid, extra time, Service switched, paid online) or a
+  later Paid still counts. Paid pressed twice in a month is one Paid.
+- Every change to a client's billing locks the client row and reads it again first (lock
+  order: client, coupon, invoice), the hourly renewal check included.
+- Service switched on by an admin during a countdown also writes `unpaid_countdown_cleared`.
 - Unpaid stays a person's click. Plan prices are shown read-only.
 
 ## API (all /api/admin/billing, full + billing roles; every write in audit_log)
@@ -82,6 +99,8 @@ Rule: every setting starts as today's behaviour; only bugs B1-B6 change it.
 - POST /clients/:id/{hold {until|null}, reminders {enabled}, told {}, undo-paid {}}
   Paid/Unpaid: existing POST /api/clients/:id/payment-status {paid}.
 - GET|POST /offline-payments[?clientId], POST /offline-payments/:id/void {reason}
+  undo-paid answers {ok, restored, note}; void answers the payment + {restored, note}.
+  note: one or two finished sentences for the admin (what happens to this client now), or null.
 - GET /schedules -> rows + {next_run_at, moved_from, moved_to}; POST; PATCH /:id
   {enabled?,day_of_month?,send_hour?}; DELETE /:id; POST /:id/move {date|null};
   DELETE /:id/move

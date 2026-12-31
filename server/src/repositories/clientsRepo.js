@@ -27,6 +27,13 @@ async function findById(db, id) {
   return rows[0] || null;
 }
 
+// Inside a transaction on the privileged pool: no payment, hourly check or
+// other admin changes this client until it ends. Lock order: client, coupon, invoice.
+async function lockById(db, id) {
+  await db.query('select 1 from clients where id = $1 for no key update', [id]);
+  return findById(db, id);
+}
+
 // Pre-auth (login/register/forgot-password) - needs password_hash, so this
 // intentionally is NOT column-restricted. Only ever called with the
 // privileged pool, before req.clientId (and therefore req.db) exist.
@@ -100,7 +107,7 @@ async function listBilling(id = null) {
             o.covers_until::text as offline_until,
             least(i.first_paid, o.first_paid) as first_paid_at,
             i.refund_inr, i.refund_of_inr,
-            n.last_ok_warning_at, n.last_joining_at,
+            n.last_ok_warning_at, n.last_auto_reminder_at,
             lw.created_at as last_warning_at, lw.status as last_warning_status,
             lm.message as last_message
        from (select ${SAFE_COLUMNS} from clients
@@ -126,7 +133,7 @@ async function listBilling(id = null) {
            from invoices where client_id = c.id and status in ('paid', 'refunded')) i on true
        left join lateral (
          select max(created_at) filter (where kind = 'suspension_warning' and status <> 'failed') as last_ok_warning_at,
-                max(created_at) filter (where trigger = 'scheduled') as last_joining_at
+                max(created_at) filter (where kind = 'payment_reminder' and trigger <> 'manual_bulk') as last_auto_reminder_at
            from payment_notifications where client_id = c.id) n on true
        left join lateral (
          select created_at, status from payment_notifications
@@ -141,13 +148,18 @@ async function listBilling(id = null) {
 // The claims below are single conditional updates made BEFORE a message is
 // sent: of two checks running at once, only one gets the row.
 
-// One reminder a day per client; refused too if the account changed since the list was made.
-async function claimReminder(id, day) {
+// One reminder a day per client; refused too if the account changed since the
+// list was made. followUp: a step after "Unpaid", which "no reminders" does not
+// stop. auto: tried once a day even when it fails; only an admin tries again.
+async function claimReminder(id, day, { followUp = false, auto = false } = {}) {
   const { rowCount } = await pool.query(
     `update clients set last_reminder_sent_on = $2::date
-      where id = $1 and status = 'active' and billing_reminders
+      where id = $1 and status = 'active' and (billing_reminders or $3)
         and (payment_hold_until is null or payment_hold_until < $2::date)
-        and last_reminder_sent_on is distinct from $2::date`, [id, day]);
+        and last_reminder_sent_on is distinct from $2::date
+        and not ($4 and exists (
+          select 1 from payment_notifications n where n.client_id = $1 and n.kind = 'payment_reminder' and n.trigger <> 'manual_bulk'
+            and (n.created_at at time zone 'Asia/Kolkata')::date = $2::date))`, [id, day, followUp, auto]);
   return rowCount > 0;
 }
 
@@ -198,7 +210,7 @@ async function touchLastLogin(db, id) {
 }
 
 module.exports = {
-  list, findById, findByEmail, slugExists, create, update, remove,
+  list, findById, lockById, findByEmail, slugExists, create, update, remove,
   listBilling, claimReminder, releaseReminder, claimFollowUp, claimSuspension,
   bumpTokenVersion, touchLastLogin,
 };

@@ -1316,3 +1316,14 @@ Status: PENDING. Replaces step 1 of 110 (the plants are gone).
 Status: PENDING.
 1. Open a chat with the "Needs a person" tag you have already handled. Press Mark done.
 2. The tag goes, the number on the Chat menu drops by one, the chat stays open.
+
+## 119. Admin > Billing (needs migration 179, then the deploy)
+Status: PENDING. Apply the migration first, at a time when nobody is paying, then deploy at once.
+1. Open Admin > Billing on your computer and phone. This month: every client is there, and "Next step" makes sense for two or three you know.
+2. Reminders: open "Change next date", choose another day, save. The line shows the new date and the month after goes back to the normal day.
+3. Press "See who gets it". Do not press "Send now" unless you want to message clients.
+4. Follow-ups: the numbers are 3 days (warning), 5 days (switch off), 3 days (online). Change one, save, reload, put it back.
+5. Coupons: create TEST1 (fixed price Rs 1, Growth, today only, 1 use). Pay with it from a test account. It shows "Used up" and your account in "Used".
+6. Try TEST1 again from another account: it is refused with a clear reason.
+7. On the demo client: "Give more days", then end it. Record a payment, then "Entered by mistake".
+8. Log in as a Support admin: Billing says it is not open for them.

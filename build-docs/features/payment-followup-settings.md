@@ -1,6 +1,6 @@
 # Admin: payment reminder dates and follow-ups
 
-Status: PLANNED 2026-12-31, waiting for owner approval. No code yet.
+Status: BUILT 2026-12-31, not live. The first draft; `admin-billing-spec.md` is the agreed contract and wins.
 
 ## Today (code + read-only production check, 2026-12-31)
 Four separate things, checked hourly by `paymentReminderRunner`:

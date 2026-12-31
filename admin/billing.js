@@ -463,8 +463,9 @@ const onClientDetail = () => bEl('view-client-detail').classList.contains('activ
 const afterClientAction = (row) => (onClientDetail() ? loadClientDetail(row.id, { quiet: true }) : refreshMonth(row.id));
 
 async function saveForClient(row, path, body, message) {
-  await billingApi(`/clients/${row.id}/${path}`, 'POST', body);
-  showToast(message, 'success');
+  // note: the server says what this means for the client now, for example unpaid again.
+  const { note } = await billingApi(`/clients/${row.id}/${path}`, 'POST', body);
+  showToast(note || message, 'success');
   afterClientAction(row);
 }
 // For actions without a question: one at a time per client, errors as a toast.
@@ -1527,8 +1528,8 @@ function voidPayment(row, p, reload) {
     confirmLabel: 'Stop counting it', busyLabel: 'Saving…',
     onConfirm: async (reason) => {
       if (!reason) throw new Error('Write a reason.');
-      await billingApi(`/offline-payments/${p.id}/void`, 'POST', { reason });
-      showToast('This payment no longer counts.', 'success');
+      const { note } = await billingApi(`/offline-payments/${p.id}/void`, 'POST', { reason });
+      showToast(note || 'This payment no longer counts.', 'success');
       if (onClientDetail()) afterClientAction(row); // redraws the list too
       else { reload(); refreshMonth(row.id); }
     },

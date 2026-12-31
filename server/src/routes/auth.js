@@ -26,7 +26,7 @@ function partnerOrigin(plan) {
 }
 // Never sent to the browser: the password hash, and what admin noted about
 // this account's billing (admin-billing-spec.md).
-function forBrowser({ password_hash, payment_hold_until, billing_reminders, payment_last_step_day, payment_told_at, paid_confirmed_on, ...client }) {
+function forBrowser({ password_hash, payment_hold_until, billing_reminders, payment_last_step_day, payment_told_at, paid_confirmed_on, paid_undo, ...client }) {
   return client;
 }
 async function withPlanFlags(client) {

@@ -2,7 +2,7 @@ const { pool } = require('../db/pool');
 
 // Dates as text: a `date` read as a JS Date shifts by a day when the server is not on UTC.
 const COLUMNS = `id, day_of_month, send_hour, enabled, last_run_on::text as last_run_on, last_run_summary,
-  moved_from::text as moved_from, moved_to::text as moved_to, created_by, created_at`;
+  moved_from::text as moved_from, moved_to::text as moved_to, missed_move::text as missed_move, created_by, created_at`;
 
 async function list() {
   const { rows } = await pool.query(`select ${COLUMNS} from payment_reminder_schedules order by day_of_month, send_hour`);

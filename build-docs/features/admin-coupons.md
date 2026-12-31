@@ -1,6 +1,6 @@
 # Admin: coupons
 
-Status: PLANNED 2026-12-31, waiting for owner approval. No code yet.
+Status: BUILT 2026-12-31, not live. The first draft; `admin-billing-spec.md` is the agreed contract and wins (for example: no Rs 0 coupons).
 
 ## Purpose
 Coupons are written in code (`server/src/services/coupons.js`), so every new

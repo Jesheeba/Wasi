@@ -12,7 +12,6 @@
 //
 // Every message is claimed in the database before it is sent, so two checks
 // running at once cannot send it twice. One client's failure never stops the others.
-const { pool } = require('../db/pool');
 const clientsRepo = require('../repositories/clientsRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const paymentNotificationService = require('./paymentNotificationService');
@@ -42,11 +41,12 @@ const send = (c, message, trigger, { daysLeft, triggeredBy } = {}) => paymentNot
 
 // ---- 1. Monthly reminder ----
 
-// Returns 'sent', 'failed', or null when the client was already reminded today
+// Returns 'sent', 'failed', or null when the client was already reminded (or
+// automatically tried) today
 // (or changed since the list was made).
 async function remindClient(c, { trigger, triggeredBy, now = new Date() }) {
   const day = istDate(now);
-  if (!await clientsRepo.claimReminder(c.id, day)) return null;
+  if (!await clientsRepo.claimReminder(c.id, day, { auto: trigger !== 'manual_bulk' })) return null;
   const result = await send(c, 'reminder', trigger, { triggeredBy });
   if (result.ok) return 'sent';
   await clientsRepo.releaseReminder(c.id, day);
@@ -95,7 +95,7 @@ async function runDueSchedules(now = new Date()) {
 function isJoiningDayDue(c, now = new Date()) {
   const [next] = rules.joiningRuns(c, now);
   return Boolean(next) && next.at <= now // tried once a day, also when it failed
-    && !(c.last_joining_at && istDate(c.last_joining_at) === next.on);
+    && !(c.last_auto_reminder_at && istDate(c.last_auto_reminder_at) === next.on);
 }
 
 // c: a row of clientsRepo.listBilling.
@@ -145,10 +145,14 @@ async function followUpClient(clientId, settings, now = new Date()) {
   }
   if (act) {
     if (!await clientsRepo.claimFollowUp(c, { step: act.step, warning: act.kind === 'warning', now })) return null;
-    if (act.kind === 'warning') await sendWarning(c, act.daysLeft);
-    else if ((await send(c, 'reminder', 'nonpayment_timeline')).ok) {
-      await clientsRepo.update(pool, c.id, { last_reminder_sent_on: istDate(now) }); // no monthly one on top of it today
+    if (act.kind === 'warning') {
+      await sendWarning(c, act.daysLeft);
+      return act.kind;
     }
+    // One reminder a day: if the monthly one went out today, that was this step.
+    const day = istDate(now);
+    if (!await clientsRepo.claimReminder(c.id, day, { followUp: true, auto: true })) return null;
+    if (!(await send(c, 'reminder', 'nonpayment_timeline')).ok) await clientsRepo.releaseReminder(c.id, day);
     return act.kind;
   }
 

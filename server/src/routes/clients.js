@@ -8,6 +8,8 @@ const auditLogRepo = require('../repositories/auditLogRepo');
 const renewalCheck = require('../services/renewalCheck');
 const featureGrants = require('../services/featureGrants');
 const { UNPAID_CLEARED } = require('../services/unpaidCountdown');
+const { inTransaction } = require('../utils/transaction');
+const { istDate } = require('../utils/istDate');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { uuid, clientCreateSchema, clientUpdateSchema } = require('../utils/validate');
 const { hashPassword } = require('../utils/auth');
@@ -143,8 +145,42 @@ router.post('/:id/reset-password', fullOnly, asyncHandler(async (req, res) => {
 router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const data = clientUpdateSchema.parse(req.body);
-  const existing = await clientsRepo.findById(pool, req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Not found' });
+  const { existing, client } = await inTransaction((db) => updateClient(db, req.params.id, data));
+  if (!client) return res.status(404).json({ error: 'Not found' });
+
+  if (data.status && data.status !== existing.status) {
+    await auditLogRepo.record({
+      actor_type: 'admin', actor_id: req.adminId,
+      action: 'client_status_changed',
+      target: `${client.id}: ${existing.status} -> ${data.status}`,
+    });
+    if (existing.payment_status === 'unpaid' && client.payment_status === 'paid') {
+      const since = existing.payment_marked_unpaid_at ? ` (unpaid since ${istDate(existing.payment_marked_unpaid_at)})` : '';
+      await auditLogRepo.record({
+        actor_type: 'admin', actor_id: req.adminId, action: 'unpaid_countdown_cleared',
+        target: `${client.id}: Service was switched on, so the Unpaid countdown stopped${since}`,
+      });
+    }
+  }
+  for (const channel of ['instagram', 'whatsapp']) {
+    const enabled = data[`${channel}_enabled`];
+    if (enabled === undefined || enabled === existing[`${channel}_enabled`]) continue;
+    await auditLogRepo.record({
+      actor_type: 'admin', actor_id: req.adminId,
+      action: `${channel}_${enabled ? 'enabled' : 'disabled'}`, target: client.id,
+    });
+    // An admin's own choice replaces free days from a coupon.
+    if (channel === 'instagram') await featureGrants.closeForClient(client.id);
+  }
+
+  res.json(omitPasswordHash(client));
+}));
+
+// The client row is locked first, so a payment or the hourly check at the same
+// moment is either fully seen or waits. Returns { existing, client } (before, after).
+async function updateClient(db, id, data) {
+  const existing = await clientsRepo.lockById(db, id);
+  if (!existing) return {};
 
   // activated_at is set exactly once, the moment status genuinely
   // transitions TO 'active' - this is the "date they started using the
@@ -166,33 +202,14 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
   }
   // Turning an account on by hand moves it to offline billing: the renewal
   // check (renewal-check.md) would otherwise suspend it again within the hour.
-  if (data.status === 'active') await renewalCheck.stopChecking(pool, req.params.id);
+  if (data.status === 'active') await renewalCheck.stopChecking(db, id);
   // So does the Unpaid countdown (admin-billing-spec.md B2).
   if (data.status === 'active' && existing.status !== 'active') Object.assign(fields, UNPAID_CLEARED);
+  // Any switch is newer than an earlier Paid, which can then not be put back.
+  if (data.status && data.status !== existing.status) fields.paid_undo = null;
 
-  const client = await clientsRepo.update(pool, req.params.id, fields);
-  if (!client) return res.status(404).json({ error: 'Not found' });
-
-  if (data.status && data.status !== existing.status) {
-    await auditLogRepo.record({
-      actor_type: 'admin', actor_id: req.adminId,
-      action: 'client_status_changed',
-      target: `${client.id}: ${existing.status} -> ${data.status}`,
-    });
-  }
-  for (const channel of ['instagram', 'whatsapp']) {
-    const enabled = data[`${channel}_enabled`];
-    if (enabled === undefined || enabled === existing[`${channel}_enabled`]) continue;
-    await auditLogRepo.record({
-      actor_type: 'admin', actor_id: req.adminId,
-      action: `${channel}_${enabled ? 'enabled' : 'disabled'}`, target: client.id,
-    });
-    // An admin's own choice replaces free days from a coupon.
-    if (channel === 'instagram') await featureGrants.closeForClient(client.id);
-  }
-
-  res.json(omitPasswordHash(client));
-}));
+  return { existing, client: await clientsRepo.update(db, id, fields) };
+}
 
 // The "Paid"/"Unpaid" toggle (admin UI) - separate from the generic status
 // PATCH above since it has its own side effects beyond a raw column set
@@ -203,20 +220,21 @@ router.patch('/:id', supportOrFull, asyncHandler(async (req, res) => {
 router.post('/:id/payment-status', billingOrFull, asyncHandler(async (req, res) => {
   uuid.parse(req.params.id);
   const paid = z.boolean().parse(req.body.paid);
-  const existing = await clientsRepo.findById(pool, req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Not found' });
-
-  // Pressed twice, Unpaid keeps the first date (admin-billing-spec.md B5).
-  if (!paid && existing.payment_status === 'unpaid' && existing.payment_marked_unpaid_at) {
-    return res.json(omitPasswordHash(existing));
-  }
-
-  const client = paid
-    ? await renewalCheck.markPaidOffline(pool, existing)
-    : await clientsRepo.update(pool, req.params.id, {
-      payment_status: 'unpaid', payment_marked_unpaid_at: new Date().toISOString(),
-      payment_warning_sent_at: null, payment_last_step_day: 0, payment_told_at: null, paid_confirmed_on: null,
-    });
+  const { client, unchanged } = await inTransaction(async (db) => {
+    const existing = await clientsRepo.lockById(db, req.params.id);
+    if (!existing) return {};
+    if (paid) return { client: await renewalCheck.markPaidOffline(db, existing) };
+    // Pressed twice, Unpaid keeps the first date (admin-billing-spec.md B5).
+    if (existing.payment_status === 'unpaid' && existing.payment_marked_unpaid_at) return { client: existing, unchanged: true };
+    return {
+      client: await clientsRepo.update(db, req.params.id, {
+        payment_status: 'unpaid', payment_marked_unpaid_at: new Date().toISOString(),
+        payment_warning_sent_at: null, payment_last_step_day: 0, payment_told_at: null, paid_confirmed_on: null, paid_undo: null,
+      }),
+    };
+  });
+  if (!client) return res.status(404).json({ error: 'Not found' });
+  if (unchanged) return res.json(omitPasswordHash(client));
 
   await auditLogRepo.record({
     actor_type: 'admin', actor_id: req.adminId,

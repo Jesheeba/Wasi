@@ -518,3 +518,225 @@ test('free Instagram days end in the hourly check, but not after an admin used t
   assert.equal((await h.row(a)).instagram_enabled, false);
   assert.equal((await h.row(b)).instagram_enabled, true);
 });
+
+// ---- Security review, 2026-12-31 ----
+// Holds the client row while `during` changes things and `act` runs into the
+// lock, as a payment confirmed at that very moment would.
+async function whileLocked(id, act, during) {
+  const db = await h.pool.connect();
+  try {
+    await db.query('begin');
+    await db.query('select 1 from clients where id = $1 for no key update', [id]);
+    const running = act();
+    for (let i = 0; ; i += 1) {
+      const { rows } = await h.pool.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+      if (rows.length) break;
+      assert.ok(i < 200, 'never waited for the client row');
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    await during(db);
+    await db.query('commit');
+    return await running;
+  } catch (err) {
+    await db.query('rollback');
+    throw err;
+  } finally { db.release(); }
+}
+const unpaidFor = (days, o = {}) => ({ payment_status: 'unpaid', payment_marked_unpaid_at: ago(days), ...o });
+const setPaid = (id, paid) => h.call('POST', `/api/clients/${id}/payment-status`, { paid });
+const checked = async (id) => (await h.pool.query('select renewal_checked from subscriptions where client_id = $1 order by created_at', [id])).rows.map((r) => r.renewal_checked);
+const undo = (id) => h.billing('POST', `/clients/${id}/undo-paid`);
+const voidIt = (p) => h.billing('POST', `/offline-payments/${p.id}/void`, { reason: 'Mistake' });
+
+test('SR1 a payment confirmed while the renewal check runs is not undone; one failure does not stop the others', async () => {
+  const id = await h.client(); await h.subscription(id, ago(10));
+  await whileLocked(id, () => renewalCheck.suspendLapsed(), (db) => db.query(
+    "insert into subscriptions (client_id, plan, status, renews_at) values ($1, 'Starter', 'active', now() + interval '30 days')", [id]));
+  assert.equal((await h.row(id)).status, 'active');
+
+  const a = await h.client(); await h.subscription(a, ago(10));
+  const b = await h.client(); await h.subscription(b, ago(10));
+  const real = h.clientsRepo.lockById;
+  let failed;
+  h.clientsRepo.lockById = async (db, x) => { if (!failed) { failed = x; throw new Error('boom'); } return real(db, x); };
+  try { await renewalCheck.suspendLapsed(); } finally { h.clientsRepo.lockById = real; }
+  assert.ok([a, b].includes(failed));
+  assert.equal((await h.row(failed)).status, 'active');
+  assert.equal((await h.row(failed === a ? b : a)).status, 'suspended');
+  await renewalCheck.suspendLapsed();
+  assert.equal((await h.row(failed)).status, 'suspended', 'the next check gets it');
+});
+
+test('SR2 undo Paid puts back the countdown and the renewal check; pressing Paid twice is one Paid', async () => {
+  const id = await h.client(unpaidFor(2, { payment_last_step_day: 1, payment_told_at: ago(1) }));
+  await h.subscription(id, ago(1)); await h.subscription(id, ago(40), { checked: false });
+  const was = await h.row(id);
+  await setPaid(id, true); await setPaid(id, true);
+  assert.deepEqual(await checked(id), [false, false]);
+  const { body } = await undo(id);
+  assert.equal(body.restored, true);
+  assert.match(body.note, /^This client is unpaid again, counted from \d+ \w+\. Service is switched off on /);
+  assert.deepEqual(await h.row(id), was);
+  assert.deepEqual(await checked(id), [true, false], 'only what Paid had changed');
+  assert.deepEqual((await undo(id)).body, { ok: true, restored: false, note: 'This client is not marked paid.' });
+});
+
+test('SR2 cancelling an offline payment does the same; service that came back stays on until the hourly check', async () => {
+  const id = await h.client(unpaidFor(9, { status: 'suspended', auto_suspended_for_nonpayment: true, payment_last_step_day: 3 }));
+  await h.warning(id, ago(6));
+  const p = (await h.billing('POST', '/offline-payments', payment(id))).body;
+  const { body } = await voidIt(p);
+  assert.equal(body.restored, true);
+  assert.match(body.note, /Service is switched off at the next hourly check\.$/);
+  const row = await h.row(id);
+  assert.deepEqual([row.status, row.payment_status, row.payment_last_step_day], ['active', 'unpaid', 3]);
+  assert.equal(await runner.followUpClient(id, await billingSettings.get()), 'service_off');
+});
+
+test('SR2 undone on a later day: the client is warned again before switch-off', async () => {
+  const id = await h.client(unpaidFor(9, { payment_last_step_day: 3 }));
+  await h.warning(id, ago(6));
+  const p = (await h.billing('POST', '/offline-payments', payment(id))).body;
+  await h.pool.query("update clients set paid_undo = jsonb_set(paid_undo, '{0,on}', to_jsonb($2::text)) where id = $1", [id, addDays(today(), -3)]);
+  assert.equal((await voidIt(p)).body.restored, true);
+  assert.equal(await runner.followUpClient(id, await billingSettings.get()), 'warning');
+  assert.equal((await h.row(id)).status, 'active');
+});
+
+test('SR2 two payments: cancelling the first keeps the client paid, cancelling both restores the countdown', async () => {
+  const id = await h.client(unpaidFor(2));
+  const since = (await h.row(id)).payment_marked_unpaid_at;
+  const a = (await h.billing('POST', '/offline-payments', payment(id))).body;
+  const b = (await h.billing('POST', '/offline-payments', payment(id))).body;
+  const first = (await voidIt(a)).body;
+  assert.deepEqual([first.restored, first.note], [false, 'A payment marked after this one still counts, so this client stays paid.']);
+  assert.equal((await rowOf(id)).state, 'paid');
+  assert.equal((await voidIt(b)).body.restored, true);
+  const row = await h.row(id);
+  assert.deepEqual([row.payment_status, row.payment_marked_unpaid_at, row.paid_confirmed_on], ['unpaid', since, null]);
+});
+
+test('SR2 anything newer wins: Unpaid pressed again, extra time, the Service switch, a payment online', async () => {
+  const { UNPAID_CLEARED } = require('../src/services/unpaidCountdown');
+  const newer = {
+    unpaid: (id) => setPaid(id, false),
+    hold: (id) => h.billing('POST', `/clients/${id}/hold`, { until: addDays(today(), 5) }),
+    service: (id) => h.call('PATCH', `/api/clients/${id}`, { status: 'suspended' }),
+    online: (id) => h.clientsRepo.update(h.pool, id, UNPAID_CLEARED), // what every online confirmation writes
+  };
+  for (const [name, act] of Object.entries(newer)) {
+    const id = await h.client(unpaidFor(4)); await h.subscription(id, ago(1));
+    const p = (await h.billing('POST', '/offline-payments', payment(id))).body;
+    await act(id);
+    const before = await h.row(id);
+    const { body } = await voidIt(p);
+    assert.equal(body.restored, false, name);
+    assert.match(body.note, /Something newer was saved/, name);
+    assert.deepEqual({ ...await h.row(id), paid_confirmed_on: null }, { ...before, paid_confirmed_on: null }, name);
+    assert.deepEqual(await checked(id), [false], name);
+  }
+});
+
+test('SR2 a cancelled payment that never marked the client paid says nothing; paid_undo is never sent out', async () => {
+  const id = await h.client(unpaidFor(1));
+  const p = (await h.billing('POST', '/offline-payments', payment(id, { paid_on: addDays(today(), -60), covers_until: addDays(today(), -30) }))).body;
+  const { body } = await voidIt(p);
+  assert.deepEqual([body.restored, body.note], [false, null]);
+  assert.equal((await h.row(id)).payment_status, 'unpaid');
+  await h.billing('POST', '/offline-payments', payment(id));
+  assert.equal('paid_undo' in (await h.call('GET', `/api/clients/${id}`)).body, false);
+  assert.match(require('fs').readFileSync(require.resolve('../src/routes/auth.js'), 'utf8'), /function forBrowser\(\{[^}]*paid_undo/);
+});
+
+test('SR3 Paid, Unpaid, extra time and the Service switch use the client as it is after a change made at the same moment', async () => {
+  const off = (id) => (db) => db.query("update clients set status = 'suspended', auto_suspended_for_nonpayment = true where id = $1", [id]);
+  const a = await h.client(unpaidFor(9));
+  assert.equal((await whileLocked(a, () => setPaid(a, true), off(a))).body.status, 'active', 'Paid brings service back');
+
+  const b = await h.client(unpaidFor(9));
+  const held = await whileLocked(b, () => h.billing('POST', `/clients/${b}/hold`, { until: addDays(today(), 5) }), off(b));
+  assert.equal(held.body.service_back_on, true);
+  assert.equal((await h.row(b)).status, 'active');
+
+  const c = await h.client();
+  const first = ago(1);
+  await whileLocked(c, () => setPaid(c, false), (db) => db.query("update clients set payment_status = 'unpaid', payment_marked_unpaid_at = $2 where id = $1", [c, first]));
+  assert.equal((await h.row(c)).payment_marked_unpaid_at.getTime(), first.getTime(), 'the first date stays');
+
+  const d = await h.client(unpaidFor(9));
+  await whileLocked(d, () => h.call('PATCH', `/api/clients/${d}`, { status: 'active' }), off(d));
+  assert.equal((await h.row(d)).payment_status, 'paid', 'it was off, so switching on ends the countdown');
+});
+
+test('SR4 a reminder step and the monthly reminder: one a day, whichever comes first', async () => {
+  await h.setSettings({ joining_day_reminder: false, steps: [{ days: 1, kind: 'reminder' }, { days: 3, kind: 'warning' }] });
+  const s = await billingSettings.get();
+  const monthlyFirst = await h.client(unpaidFor(1.5));
+  const sendNow = () => h.call('POST', '/api/admin/payment-notifications/send-reminders', { confirm: true });
+  await sendNow();
+  assert.equal(await runner.followUpClient(monthlyFirst, s), null);
+  assert.equal(h.sentTo(monthlyFirst).length, 1);
+  assert.equal(await runner.followUpClient(monthlyFirst, s, new Date(Date.now() + DAY)), null, 'the step is done, not sent tomorrow');
+
+  const stepFirst = await h.client(unpaidFor(1.5, { billing_reminders: false }));
+  assert.equal(await runner.followUpClient(stepFirst, s), 'reminder', '"no reminders" does not stop the follow-up');
+  await h.billing('POST', `/clients/${stepFirst}/reminders`, { enabled: true });
+  await sendNow();
+  assert.equal(h.sentTo(stepFirst).length, 1);
+
+  // The day is claimed before sending: the monthly one cannot slip in while the step is on its way.
+  const during = await h.client(unpaidFor(1.5));
+  h.beforeSend = async (c) => { if (c.id === during && !h.sentTo(during).length) { h.beforeSend = null; await sendNow(); } };
+  await runner.followUpClient(during, s);
+  assert.equal(h.sentTo(during).length, 1);
+
+  const failing = await h.client(unpaidFor(1.5));
+  h.failFor.add(failing);
+  await runner.followUpClient(failing, s);
+  assert.equal((await h.row(failing)).last_reminder_sent_on, null, 'a failed one does not use up the day');
+});
+
+test('SR5 warned by the old version (no step stored): no second warning, switch-off on its day', async () => {
+  const id = await h.client(unpaidFor(4, { payment_warning_sent_at: ago(1), payment_last_step_day: 0 }));
+  await h.warning(id, ago(1));
+  const s = await billingSettings.get();
+  assert.equal(await runner.followUpClient(id, s), null);
+  assert.deepEqual((await rowOf(id)).next_action, { kind: 'service_off', on: istDate(Date.now() + DAY), hour: null });
+  assert.equal(await runner.followUpClient(id, s, new Date(Date.now() + 1.01 * DAY)), 'service_off');
+  assert.deepEqual(h.sentTo(id), ['wasi_service_suspended']);
+});
+
+test('SR6 the Service switch that ends an Unpaid countdown says so in the log, for support too', async () => {
+  const rows = async (id) => (await h.pool.query("select target from audit_log where action = 'unpaid_countdown_cleared' and target like $1", [`${id}%`])).rows;
+  const id = await h.client(unpaidFor(6, { status: 'suspended', auto_suspended_for_nonpayment: true }));
+  assert.equal((await h.call('PATCH', `/api/clients/${id}`, { status: 'active' }, 'support')).status, 200);
+  assert.deepEqual((await rows(id)).map((r) => r.target), [`${id}: Service was switched on, so the Unpaid countdown stopped (unpaid since ${istDate(ago(6))})`]);
+  const paid = await h.client({ status: 'suspended' });
+  await h.call('PATCH', `/api/clients/${paid}`, { status: 'active' });
+  assert.equal((await rows(paid)).length, 0);
+});
+
+test('a reminder that failed by itself is not tried again by itself that day; Send now may', async () => {
+  await h.setSettings({ joining_day_reminder: false });
+  const id = await h.client();
+  h.failFor.add(id);
+  const list = async () => (await h.clientsRepo.listBilling(id));
+  const auto = async () => runner.remindAll(await list(), { trigger: 'admin_schedule' });
+  assert.equal((await auto()).failed, 1);
+  assert.equal((await auto()).skipped, 1);
+  h.failFor.clear();
+  assert.equal((await runner.remindAll(await list(), { trigger: 'manual_bulk' })).sent, 1);
+  assert.equal(h.sentTo(id).length, 2);
+});
+
+test('free Instagram days outlive a channel paid on its own, and then switch Instagram off', async () => {
+  const id = await h.client({ instagram_enabled: true });
+  await addOn(id, ago(10));
+  const { rows: [c] } = await h.pool.query('select id from coupons limit 1');
+  await h.pool.query("insert into feature_grants (client_id, coupon_id, ends_at, turned_on) values ($1, $2, now() + interval '5 days', false)", [id, c.id]);
+  await renewalCheck.endLapsedAddons();
+  assert.equal((await h.row(id)).instagram_enabled, true);
+  await h.pool.query("update feature_grants set ends_at = now() where client_id = $1", [id]);
+  await runner.tick();
+  assert.equal((await h.row(id)).instagram_enabled, false);
+});

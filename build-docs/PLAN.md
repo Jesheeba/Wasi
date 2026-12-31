@@ -368,7 +368,7 @@ first, then gets that kind's own minimal send UI).
   login codes that never arrived. Migration 153. Live check pending (MANUAL_TESTS #82).
 
 - [payment-followup-settings](features/payment-followup-settings.md) +
-  [admin-coupons](features/admin-coupons.md) - planned 2026-12-31, waiting for
-  owner approval. Build order: (1) move or skip a reminder date for one month,
+  [admin-coupons](features/admin-coupons.md) - built 2026-12-31 (contract: admin-billing-spec.md), not live: waits for
+  the owner. Order planned: (1) move or skip a reminder date for one month,
   edit schedules, who gets it; (2) coupons in admin; (3) free extras and Rs 0
   coupons; (4) follow-up steps and the "This month" list. Each is its own commit.

@@ -1,3 +1,11 @@
+## feat(admin-coupons): Admin > Billing (built 2026-12-31, not live)
+- One place with five tabs: This month (who has paid, what happens next), Reminders, Follow-ups, Coupons, Subscriptions.
+- Coupons: rupees off, percent off or a fixed price; plans; free Instagram or WhatsApp days; first and last day; limits; on/off; who used it. The two codes that were in the code are now rows.
+- Reminders: change or skip only the next date, see who gets it, send now.
+- Follow-ups: the days for warnings and switching off, extra time per client, payments received outside Wasi.
+- Service is not switched off when the warning could not be sent. A coupon paid more often than allowed gives days for the money paid.
+- Joining-day reminders use the India date and go at 10:00 am (before: from 5:30 am). Migration 179.
+
 ## fix(fair-plan-changes): never pay twice for a channel (2026-12-31)
 - Adding WhatsApp to paid Instagram (or the other way): pay only for the new one, only for the days left. The end date stays.
 - A channel that is on without a Wasi payment is not charged: the new channel is paid on its own and ends on its own.

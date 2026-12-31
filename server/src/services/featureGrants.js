@@ -49,9 +49,17 @@ async function endDue() {
   return off;
 }
 
+// The plan or channel that also paid for Instagram is gone. True while free days
+// are still running: they are now the reason it is on, so their end switches it off.
+async function takeOver(db, clientId, at = new Date()) {
+  const { rowCount } = await db.query(
+    'update feature_grants set turned_on = true where client_id = $1 and closed_at is null and ends_at > $2::timestamptz', [clientId, at]);
+  return rowCount > 0;
+}
+
 // An admin used the Instagram switch: their choice stays.
 async function closeForClient(clientId) {
   await pool.query('update feature_grants set closed_at = now() where client_id = $1 and closed_at is null', [clientId]);
 }
 
-module.exports = { startFromCoupon, endDue, closeForClient };
+module.exports = { startFromCoupon, takeOver, endDue, closeForClient };

@@ -32,11 +32,11 @@ function state(c, now) {
 // The next message or switch-off: the first follow-up, or the first monthly
 // reminder this client is not left out of.
 function nextAction(c, settings, schedules, now) {
-  const reminders = [
-    ...schedules.flatMap((s) => rules.scheduleRuns(s, now, 3)),
-    ...(settings.joining_day_reminder ? rules.joiningRuns(c, now, 3) : [])
-      .filter((r) => !(c.last_joining_at && istDate(c.last_joining_at) === r.on)),
-  ].filter((r) => !reminderAudience.reason(c, settings, r.at < now ? now : r.at))
+  const dates = schedules.flatMap((s) => rules.scheduleRuns(s, now, 3));
+  // As in the runner: an admin date on the joining day takes its place, and a day is tried once.
+  const joining = (settings.joining_day_reminder ? rules.joiningRuns(c, now, 3) : []).filter((r) => !dates.some((d) => d.on === r.on));
+  const triedOn = c.last_auto_reminder_at && istDate(c.last_auto_reminder_at);
+  const reminders = [...dates, ...joining].filter((r) => r.on !== triedOn && !reminderAudience.reason(c, settings, r.at < now ? now : r.at))
     .map((r) => ({ kind: 'reminder', at: r.at, hour: r.hour }));
   const [next] = [...rules.followUps(c, settings, now).slice(0, 1), ...reminders].sort((a, b) => a.at - b.at);
   return next ? { kind: next.kind, on: istDate(next.at), hour: next.hour ?? null } : null;

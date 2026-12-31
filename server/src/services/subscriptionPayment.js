@@ -174,10 +174,8 @@ async function applyFirstPayment(db, subscription, before, coupon) {
   // switches it off, unless it is also paid on its own or free days from a
   // coupon are still running. Any other payment leaves an admin's choice alone.
   if (plan && (plan.instagram || before?.instagram)) {
-    await db.query(
-      `update clients set instagram_enabled = $2 or $3 or exists (
-         select 1 from feature_grants where client_id = $1 and closed_at is null and turned_on and ends_at > now()) where id = $1`,
-      [clientId, plan.instagram, await subscriptionsRepo.isPaidAlone(db, clientId, 'instagram')]);
+    const on = plan.instagram || await subscriptionsRepo.isPaidAlone(db, clientId, 'instagram') || await featureGrants.takeOver(db, clientId);
+    await db.query('update clients set instagram_enabled = $2 where id = $1', [clientId, on]);
   }
   // WhatsApp follows the plan when the plan changes it (or is the first one);
   // a renewal leaves an admin's switch alone (whatsapp-admin-switch.md).

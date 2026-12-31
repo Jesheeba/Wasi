@@ -1,5 +1,13 @@
 # Testing
 
+## Admin > Billing, final merged version, 2026-12-31
+- `adminBillingScenarios` and `adminBillingScenariosDates`: the 10 owner stories run hour by hour on a controlled clock. They found 8 bugs, all fixed (paid but switched off at the same moment, error on a new date whose first month was skipped, void left the renewal check off, a replaced date came back, two tries in one check, free Instagram days lost, two wrong forecasts).
+- Security review: 11 findings fixed, each with a test.
+- Removed: two scenario steps that moved to a smaller plan in mid-month; fair-plan-changes refuses that. 5b now waits until the end of the month.
+- `adminBillingUI` 27 (every tab and dialog, axe, light and dark, 375px).
+- All 194 files without a browser: 3 tests fail, the same 3 on the live code (458c148): templateLanguageHardcodeFixes, tenantIsolation 3, teamInviteFallbackAndRemove. The suite needs `META_APP_ID` set and `db:seed:template-library` run, or many more tests fail.
+- Not tested: a real Razorpay payment, a real WhatsApp reminder.
+
 ## admin-billing merged with fair-plan-changes, 2026-12-31
 - `adminCoupons` 17 new tests (54): late payments over the coupon's limits, 20 tries, one connection at a time, no admin fields in the browser, add-on and upgrade orders. `adminBilling` 4 new (31): add-on clients in /month, reminders and the hourly end.
 - Changed on purpose: `fairPlanChanges` AC7 (a second tab now gets the same order; the test uses an order older than 30 minutes), `adminCoupons` "leaving a plan with Instagram" (only possible in the last 3 days).
