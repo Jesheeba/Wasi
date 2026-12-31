@@ -3,8 +3,16 @@
 ## instagram-dm-from-comment, 2026-12-31
 - `instagramFiles` 33 (6 new: closed box, offer, tap three times, word, button refused by Meta, rule and team offer together, refusals before storing, STOP, failed delivery, other client). `instagramUI` 23 (3 new: one press from Comments, keyboard, hint, size, axe in light 1440 px and dark 375 px).
 - One old test changed on purpose: a closed box is no longer a grey field, it offers their comment.
-- Regression: all 38 Instagram suites, `flowEngine`, `flowEngineOutcome`, `oneSystem`, `themeAndVisualRefresh`, `accessibility` pass. On the busy computer two suites could not delete their temp folder and `instagramPastCommentsE2E` hit the time limit; all three passed when run again.
-- Not tested: a real tap on Instagram (MANUAL_TESTS #120).
+- Regression: all 37 Instagram suites, `flowEngine`, `flowEngineOutcome`, `oneSystem`, `themeAndVisualRefresh`, `accessibility` pass. On the busy computer two suites could not delete their temp folder and `instagramPastCommentsE2E` hit the time limit; all three passed when run again.
+- Not tested: a real tap on Instagram (MANUAL_TESTS #121).
+
+## help-bot, 2026-12-31
+- New `helpBot.test.js` (10, no database: wordings, off-topic, buttons, prices, odd input) and `helpBotUI.test.js` (8, real browser: AC3-AC6, roles, plans, phone in dark mode with axe).
+- Blind score: first version 82% found, 3.8% plainly wrong, below target. After more wordings, a new test set by another tester: 90.0% / 1.4%, 24 of 25 off-topic refused.
+- Found by the review and fixed: a typed ticket subject could be replaced; the ticket held our wording instead of theirs; "Open" buttons to pages locked by the plan; "delete a segment" answered with deleting contacts.
+- Changed on purpose: `supportPanel` AC2 and AC3 expected the old search box, which the help bot replaces.
+- Regression, all pass: supportPanel, firstTimeGuidance, accessibility, oneSystem, themeAndVisualRefresh, designSystemPhase1, chatUiPass, instagramPlansUI, whatsappAdminSwitch, sessionSwitchUI, ticketNotifications, instagramAdminSwitch.
+- The whole suite was not run.
 
 ## Admin > Billing, final merged version, 2026-12-31
 - `adminBillingScenarios` and `adminBillingScenariosDates`: the 10 owner stories run hour by hour on a controlled clock. They found 8 bugs, all fixed (paid but switched off at the same moment, error on a new date whose first month was skipped, void left the renewal check off, a replaced date came back, two tries in one check, free Instagram days lost, two wrong forecasts).

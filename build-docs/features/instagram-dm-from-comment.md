@@ -1,6 +1,6 @@
 # Instagram: answer a comment by DM, with a file
 
-Status: built 2026-12-31, approved by the owner (D1 = a). No migration. Live check: MANUAL_TESTS #120.
+Status: built 2026-12-31, approved by the owner (D1 = a). No migration. Live check: MANUAL_TESTS #121.
 
 ## Purpose
 Seen with the owner on 2026-12-31: the chat shows a big closed box ("more than 24 hours") although their comment can still be answered by DM, and that DM takes no file.

@@ -180,23 +180,12 @@ test('Edge: a ticket that fails to send (offline) keeps the text and says why in
   await ctx.close();
 });
 
-test('AC2: help search finds articles and opens them', async () => {
+// The search box became the help bot (build-docs/features/help-bot.md); its
+// own behaviour is covered in helpBotUI.test.js.
+test('AC2: a question typed but not sent is nothing to lose: Escape closes without a discard prompt', async () => {
   const { ctx, page } = await login(owner.email);
   await openPanel(page);
-  await page.fill('#support-search', 'campaign');
-  const titles = await page.$$eval('#support-search-results .support-result-title', (els) => els.map((e) => e.textContent));
-  assert.ok(titles.includes('Campaigns'), `found: ${titles.join(', ')}`);
-  assert.match(await page.textContent('#support-search-status'), /help article/);
-  await page.fill('#support-search', 'zzqqxx nothing');
-  assert.equal(await page.$$eval('#support-search-results li', (l) => l.length), 0);
-  assert.match(await page.textContent('#support-search-status'), /No help article matches/);
-  await page.fill('#support-search', 'template');
-  await page.click('#support-search-results .support-result >> nth=0');
-  await page.waitForSelector('#modal-page-help.open');
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.getElementById('modal-page-help').classList.contains('open'));
-  assert.ok(await page.$eval('#modal-support', (m) => m.classList.contains('open')), 'back to the panel');
-  // A search term is nothing to lose: Escape closes the panel without a discard prompt.
+  await page.fill('#help-bot-input', 'campaign');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('modal-support').classList.contains('open'));
   assert.equal(await page.$$eval('.modal-overlay.open', (m) => m.length), 0);
@@ -212,8 +201,8 @@ test('AC3: keyboard and screen reader: named button, dialog, focus in and back, 
   const box = await page.$eval('#modal-support .modal-box', (b) => ({ role: b.getAttribute('role'), modal: b.getAttribute('aria-modal'), label: document.getElementById(b.getAttribute('aria-labelledby'))?.textContent }));
   assert.deepEqual(box, { role: 'dialog', modal: 'true', label: 'Help and support' });
   await page.waitForFunction(() => document.getElementById('modal-support').contains(document.activeElement));
-  assert.equal(await page.getAttribute('#support-search-status', 'aria-live'), 'polite');
-  assert.equal(await page.$eval('#support-search', (i) => i.labels[0]?.textContent), 'Search help');
+  assert.equal(await page.getAttribute('#help-bot-log', 'role'), 'log');
+  assert.equal(await page.$eval('#help-bot-input', (i) => i.labels[0]?.textContent), 'Your question');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.activeElement?.id === 'support-panel-btn');
   await ctx.close();

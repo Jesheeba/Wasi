@@ -10162,12 +10162,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const help = window.WasiHelp && window.WasiHelp.HELP[state.currentView];
     return help ? help.title : String(state.currentView || '');
   }
-  function openTicketForm() {
+  // question: what they asked the help bot, so they do not type it again.
+  function openTicketForm(question = '') {
+    const message = document.getElementById('new-ticket-message');
+    const subject = document.getElementById('new-ticket-subject');
+    if (question && (!message.value || message.value === helpBot.prefill)) {
+      message.value = question;
+      if (!subject.value || subject.value === helpBot.prefill.slice(0, 150)) subject.value = question.slice(0, 150);
+      helpBot.prefill = question;
+    }
     document.getElementById('new-ticket-page').textContent = `Sent with the page you are on: ${currentPageName()}.`;
     document.getElementById('new-ticket-error').hidden = true;
     document.getElementById('modal-create-ticket')?.classList.add('open');
   }
-  document.getElementById('open-create-ticket-modal')?.addEventListener('click', openTicketForm);
+  document.getElementById('open-create-ticket-modal')?.addEventListener('click', () => openTicketForm());
 
   document.getElementById('create-ticket-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -13051,44 +13059,106 @@ document.addEventListener('DOMContentLoaded', () => {
     hours.hidden = !supportContact?.hours;
     hours.textContent = supportContact?.hours ? `Support hours: ${supportContact.hours}` : '';
   }
-  function searchHelp(query) {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length || !window.WasiHelp) return [];
-    return Object.entries(window.WasiHelp.HELP).filter(([, h]) => {
-      const text = [h.title, h.intro, ...h.steps, ...h.notes].join(' ').toLowerCase();
-      return words.every((w) => text.includes(w));
-    });
+  // Help bot (build-docs/features/help-bot.md): keyword answers from
+  // help-content.js, all in the browser. Text goes in with textContent only.
+  const helpBot = {
+    log: document.getElementById('help-bot-log'),
+    input: document.getElementById('help-bot-input'),
+    prefill: '', // last question put in the ticket form, so typed text is never replaced
+  };
+  const HELP_COMMON = ['wa-connect', 'camp-send', 'tpl-create', 'auto-rule', 'ig-connect', 'chat-start', 'support-human', 'con-add'];
+  const HELP_WHO = {
+    owner: ['Only the account owner can do this.', ['Owner']],
+    admin: ['Only the owner or an Admin can do this.', ['Owner', 'Admin']],
+    manager: ['Only the owner, an Admin or a Manager can do this.', ['Owner', 'Admin', 'Manager']],
+  };
+  // Why this person cannot use the answer's page, or '' when they can.
+  function helpBlocked(answer) {
+    const [who, roles] = HELP_WHO[answer.who] || ['', null];
+    if (roles && !roles.includes(state.actorRole)) return who;
+    if (answer.channel === 'whatsapp' && !hasWhatsapp()) return 'This needs WhatsApp, which is not on for your account.';
+    return answer.channel === 'instagram' && !state.socialEnabled ? 'This needs Instagram, which is not on for your account.' : '';
   }
-  function renderSupportSearch() {
-    const query = document.getElementById('support-search').value.trim();
-    const results = document.getElementById('support-search-results');
-    const status = document.getElementById('support-search-status');
-    const found = searchHelp(query);
-    results.replaceChildren();
-    found.forEach(([view, h]) => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'support-result';
-      btn.dataset.helpView = view;
-      const title = document.createElement('span');
-      title.className = 'support-result-title';
-      title.textContent = h.title;
-      const intro = document.createElement('span');
-      intro.className = 'support-result-intro';
-      intro.textContent = h.intro;
-      btn.append(title, intro);
-      li.append(btn);
-      results.append(li);
-    });
-    status.textContent = !query ? ''
-      : found.length ? `${found.length} help article${found.length === 1 ? '' : 's'} found.`
-      : 'No help article matches. Ask the Wasi team below.';
+  function helpEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+  function helpButton(text, onClick) {
+    const btn = helpEl('button', 'btn-secondary btn-auto btn-sm', text);
+    btn.type = 'button';
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+  function helpSay(text, ...rest) {
+    const msg = helpEl('div', 'sa-msg is-assistant help-bot-msg');
+    msg.append(helpEl('p', '', text), ...rest);
+    helpBot.log.append(msg);
+    return msg;
+  }
+  function helpActions(...buttons) {
+    const row = helpEl('div', 'help-bot-actions');
+    row.append(...buttons);
+    return row;
+  }
+  // question: what they typed, kept for the ticket; none when they only pressed a suggestion.
+  const helpChoices = (answers, question) => helpActions(...answers.map((x) => helpButton(x.q, () => askHelp(x.q, x, question))));
+  function helpAskTeam(question) {
+    const buttons = [helpButton('Message the Wasi team', () => openTicketForm(question))];
+    const whatsapp = document.getElementById('support-whatsapp');
+    if (!whatsapp.hidden) {
+      const link = whatsapp.cloneNode(true);
+      link.removeAttribute('id');
+      link.classList.add('btn-sm');
+      buttons.push(link);
+    }
+    return helpActions(...buttons);
+  }
+  function helpAnswer(answer, question) {
+    const steps = helpEl('ul', 'help-bot-steps');
+    steps.append(...answer.a.map((line) => helpEl('li', '', line)));
+    const blocked = helpBlocked(answer);
+    const open = blocked ? helpEl('p', 'form-hint', blocked)
+      : answer.go ? helpActions(helpButton(answer.goLabel, () => {
+        supportPanel.classList.remove('open');
+        goToSetupStep(answer.go.split(','));
+      })) : '';
+    const rate = helpEl('div', 'help-bot-rate');
+    const done = (text, ...rest) => { rate.replaceChildren(helpEl('p', '', text), ...rest); helpBot.input.focus(); };
+    rate.append(helpEl('span', '', 'Did this help?'),
+      helpButton('Yes', () => done('Good to hear.')),
+      helpButton('No', () => done('Sorry about that. The Wasi team can help you.', helpAskTeam(question))));
+    helpSay(answer.q, steps, open, rate).classList.add('is-answer');
+  }
+  // picked: the person pressed a suggested question, so there is nothing to match.
+  function askHelp(question, picked, typed = question) {
+    const mine = helpEl('div', 'sa-msg is-user', question);
+    helpBot.log.append(mine);
+    const found = picked ? { kind: 'answer', matches: [picked] } : window.WasiHelp.findAnswers(question);
+    if (found.kind === 'answer') helpAnswer(found.matches[0], typed);
+    else if (found.kind === 'choices') {
+      helpSay('Did you mean one of these?', helpChoices(found.matches, question),
+        helpActions(helpButton('None of these', () => { helpSay('Then please ask the Wasi team.', helpAskTeam(question)); helpBot.log.scrollTop = helpBot.log.scrollHeight; })));
+    } else if (found.kind === 'chat') helpSay(found.text);
+    else helpSay('I don\u2019t know that one. Try other words, or ask the Wasi team.', helpAskTeam(question));
+    helpBot.log.scrollTop = mine.offsetTop - helpBot.log.offsetTop; // the answer starts in view
+  }
+  // Questions about the page they are on come first.
+  function greetHelp() {
+    if (!window.WasiHelp || helpBot.log.querySelector('.is-user')) return; // keep a chat already started
+    const { ANSWERS } = window.WasiHelp;
+    const usable = (x) => x && !helpBlocked(x);
+    const here = state.currentView === 'home' ? [] : ANSWERS.filter((x) => x.go.split(',')[0] === state.currentView && usable(x));
+    const common = HELP_COMMON.map((id) => ANSWERS.find((x) => x.id === id)).filter((x) => usable(x) && !here.includes(x));
+    helpBot.log.replaceChildren();
+    helpSay('Hi! Ask me how to do anything in Wasi. People often ask:', helpChoices([...here, ...common].slice(0, 4)));
   }
   async function openSupportPanel() {
     document.getElementById('support-current-page').textContent = currentPageName();
     renderSupportTickets();
     renderSupportContact();
+    greetHelp();
     supportPanel.classList.add('open');
     if (!supportContact) {
       try { supportContact = await authFetch('/api/support-tickets/contact'); } catch { supportContact = null; }
@@ -13097,12 +13167,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try { await refreshTickets(); renderSupportTickets(); } catch { /* keep the list already shown */ }
   }
   document.getElementById('support-panel-btn')?.addEventListener('click', openSupportPanel);
-  document.getElementById('support-search')?.addEventListener('input', renderSupportSearch);
-  document.getElementById('support-search-results')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-help-view]');
-    if (btn) openPageHelp(btn.dataset.helpView);
+  document.getElementById('help-bot-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const question = helpBot.input.value.trim();
+    if (!question) return;
+    helpBot.input.value = '';
+    askHelp(question);
   });
-  document.getElementById('support-message-btn')?.addEventListener('click', openTicketForm);
+  document.getElementById('support-message-btn')?.addEventListener('click', () => openTicketForm());
   document.getElementById('support-all-tickets')?.addEventListener('click', () => {
     supportPanel.classList.remove('open');
     switchView('support');

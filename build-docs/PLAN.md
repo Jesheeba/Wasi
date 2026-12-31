@@ -10,7 +10,7 @@ This file tracks features built under the global build workflow going forward.
 - Build order: 1 closed box; 2 file, server; 3 file, screen; 4 regression.
 - Design doc, decision D1: [instagram-dm-from-comment](features/instagram-dm-from-comment.md).
 
-## Proposed 2026-12-31 - Help bot inside Wasi (awaiting approval)
+## Built 2026-12-31 - Help bot inside Wasi (approved, not deployed)
 - Goal: people using Wasi ask a question in the Help and support panel and get a written answer at once.
 - Owner's choice: keyword matching, no AI; every logged-in client. Out of scope: public website, storing questions.
 - Build order: 1 answers + matcher; 2 chat in the panel; 3 regression.
