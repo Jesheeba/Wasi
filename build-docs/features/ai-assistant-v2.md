@@ -1,6 +1,6 @@
 # AI Assistant v2: answer more, never talk over people, easy to set up
 
-Status: PROPOSED 2026-12-31, awaiting owner approval. No code written.
+Status: PARKED 2026-12-31. The owner asked for an in-app help bot instead. No code written; bugs S1-S10 are real and still open.
 Builds on `ai-agent.md` (what exists). Spec: `docs/ai-agent/SPEC.md`.
 
 ## Purpose
