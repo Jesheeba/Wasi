@@ -1,4 +1,4 @@
-## feat(admin-coupons): Admin > Billing (built 2026-12-31, not live)
+## feat(admin-coupons): Admin > Billing (live 2026-12-31)
 - One place with five tabs: This month (who has paid, what happens next), Reminders, Follow-ups, Coupons, Subscriptions.
 - Coupons: rupees off, percent off or a fixed price; plans; free Instagram or WhatsApp days; first and last day; limits; on/off; who used it. The two codes that were in the code are now rows.
 - Reminders: change or skip only the next date, see who gets it, send now.

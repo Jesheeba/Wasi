@@ -1317,8 +1317,8 @@ Status: PASSED 2026-12-31 (owner: "they are worked").
 1. Open a chat with the "Needs a person" tag you have already handled. Press Mark done.
 2. The tag goes, the number on the Chat menu drops by one, the chat stays open.
 
-## 119. Admin > Billing (needs migration 179, then the deploy)
-Status: PENDING. Apply the migration first, at a time when nobody is paying, then deploy at once.
+## 119. Admin > Billing (live 2026-12-31)
+Status: PENDING (owner).
 1. Open Admin > Billing on your computer and phone. This month: every client is there, and "Next step" makes sense for two or three you know.
 2. Reminders: open "Change next date", choose another day, save. The line shows the new date and the month after goes back to the normal day.
 3. Press "See who gets it". Do not press "Send now" unless you want to message clients.
