@@ -1,4 +1,4 @@
-// send-from-whatsapp.md: server rules and the chat screen in a real browser.
+// send-from-whatsapp.md: phone replies in the inbox.
 process.env.ALLOWED_ORIGINS = 'http://localhost:4000';
 process.env.META_APP_SECRET = 'test-suite-secret';
 const { test, before, after } = require('node:test');
@@ -13,11 +13,9 @@ const EMAIL = `test-suite-sendfromwa-${Date.now()}@wasi.local`;
 const PASSWORD = 'test-suite-password-12345';
 const WABA = `waba-sfw-${Date.now()}`;
 const OLD = '919000000081';
-const opened = [];
 let server, browser, page, token, clientId;
 
 const api = (path, init = {}) => fetch(base + path, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }).then((r) => r.json());
-const number = async () => (await api('/api/chats/phone-send')).number;
 async function echo(to, text) {
   const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: WABA, changes: [{ field: 'smb_message_echoes', value: {
     messaging_product: 'whatsapp', metadata: { phone_number_id: 'P' },
@@ -31,9 +29,7 @@ async function chat(name, phone, hoursAgo) {
   if (hoursAgo !== null) await pool.query(`insert into messages (chat_id, client_id, direction, body, status, meta_message_id, sent_at) values ($1,$2,'in','hello','delivered',$3, now() - $4 * interval '1 hour')`, [id, clientId, `wamid.${crypto.randomUUID()}`, hoursAgo]);
   return id;
 }
-const setWaba = (biz, status = 'connected') => pool.query('update wabas set registration_is_on_biz_app = $2, status = $3 where client_id = $1', [clientId, biz, status]);
 const open = async (name) => { await page.locator('#chat-list-items, #view-chat').first().getByText(name, { exact: true }).first().click(); await page.waitForTimeout(400); };
-const box = () => page.locator('#chat-phone-send');
 
 let oldChat;
 before(async () => {
@@ -44,7 +40,6 @@ before(async () => {
   await pool.query(`insert into wabas (client_id, waba_id, phone_number_id, status, display_phone_number, registration_is_on_biz_app) values ($1,$2,'P','connected','+91 97899 61631',true)`, [clientId, WABA]);
   oldChat = await chat('Oldie', OLD, 30);
   await chat('Fresh', '919000000082', 1);
-  await chat('Hidden', 'IN.1349abc', 30);
   browser = await chromium.launch();
 });
 after(async () => {
@@ -52,17 +47,6 @@ after(async () => {
   if (clientId) await pool.query('delete from clients where id = $1', [clientId]);
   await new Promise((r) => server.close(r));
   await pool.end();
-});
-
-test('AC1: only listed accounts with a connected number that is also on the phone app', async () => {
-  delete process.env.PHONE_CHAT_CLIENT_IDS; assert.equal(await number(), null);
-  process.env.PHONE_CHAT_CLIENT_IDS = 'someone-else'; assert.equal(await number(), null);
-  process.env.PHONE_CHAT_CLIENT_IDS = `someone-else, ${clientId}`; assert.equal(await number(), '+91 97899 61631');
-  process.env.PHONE_CHAT_CLIENT_IDS = '*'; assert.equal(await number(), '+91 97899 61631');
-  await setWaba(false); assert.equal(await number(), null);
-  await setWaba(null); assert.equal(await number(), null);
-  await setWaba(true, 'disconnected'); assert.equal(await number(), null);
-  await setWaba(true);
 });
 
 test('AC4: a phone reply is stored for a listed account only, and clears "needs a person"', async () => {
@@ -77,54 +61,20 @@ test('AC4: a phone reply is stored for a listed account only, and clears "needs 
   assert.ok(c.last_agent_reply_at);
 });
 
-test('AC2, AC3: the button shows only after 24 hours and opens the customer with the typed text', async () => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  page = await context.newPage();
+test('the inbox shows the phone message, and no button that leaves Wasi', async () => {
+  page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { window.__opened = []; window.open = (...a) => { window.__opened.push(a); return {}; }; });
   await page.goto(`${base}/index.html`);
   await page.fill('#login-email', EMAIL); await page.fill('#login-password', PASSWORD);
   await page.click('#login-form button[type="submit"]');
   await page.waitForFunction(() => getComputedStyle(document.getElementById('app-shell')).display !== 'none');
   await page.evaluate(() => { location.hash = '#chat'; });
   await open('Oldie');
-  await box().waitFor({ state: 'visible' });
-  assert.match(await box().innerText(), /open as \+91 97899 61631/);
   await page.getByText('from my phone').first().waitFor();
-  await page.fill('#chat-message-input', 'Rate is ₹50 & 2% off?');
-  await page.click('#chat-phone-send-link');
-  const [[url, name]] = await page.evaluate(() => window.__opened);
-  const u = new URL(url);
-  assert.equal(u.origin + u.pathname, 'https://web.whatsapp.com/send');
-  assert.equal(u.searchParams.get('phone'), OLD);
-  assert.equal(u.searchParams.get('text'), 'Rate is ₹50 & 2% off?');
-  assert.equal(name, 'wasi-whatsapp');
-  assert.equal(await page.inputValue('#chat-message-input'), 'Rate is ₹50 & 2% off?', 'the draft stays');
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  assert.match(await page.locator('#chat-window-status').innerText(), /only takes a template from here/);
+  assert.equal(await page.getByText('Send from WhatsApp').count(), 0);
+  assert.equal(await page.locator('a[href*="web.whatsapp.com"]:visible').count(), 0);
   await open('Fresh');
-  assert.equal(await box().isVisible(), false);
   assert.match(await page.locator('#chat-window-status').innerText(), /You can reply freely for 2[23]h/);
-  await open('Hidden');
-  assert.equal(await box().isVisible(), false, 'a hidden number cannot be opened');
   assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test('AC3: on a phone the link goes to the WhatsApp app', async () => {
-  const context = await browser.newContext({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true });
-  await context.route('https://wa.me/**', (r) => { opened.push(r.request().url()); return r.fulfill({ body: 'ok' }); });
-  page = await context.newPage();
-  await page.goto(`${base}/index.html`);
-  await page.evaluate((t) => { localStorage.setItem('client_token', t); localStorage.setItem('actor_type', 'owner'); }, token);
-  await page.goto(`${base}/index.html#chat`); await page.reload();
-  await page.waitForFunction(() => getComputedStyle(document.getElementById('app-shell')).display !== 'none');
-  await open('Oldie');
-  await box().waitFor({ state: 'visible' });
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-phone.png') });
-  const popup = context.waitForEvent('page');
-  await page.locator('#chat-phone-send-link').click();
-  await (await popup).waitForLoadState();
-  assert.equal(opened[0], `https://wa.me/${OLD}?text=`);
-  await context.close();
 });

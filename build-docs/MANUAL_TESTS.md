@@ -5,19 +5,16 @@ automated tests (which fake them) can't close them. Status changes to
 PASSED only when the owner confirms. Test sends: **demo account only, to
 9092766740 only.**
 
-## 115. Send from WhatsApp, phone replies (after deploy)
-Status: PENDING. Account: Sirah Digital, riyaz.livechat@gmail.com, +91 97899 61631. Send only to 9092766740.
-1. DONE 2026-12-31: deployed, `PHONE_CHAT_CLIENT_IDS=*`, `smb_message_echoes` subscribed.
-2. From the WhatsApp Business app on that phone, write to 9092766740. It appears in the Wasi chat as "Sent from phone".
-3. Log in to web.whatsapp.com with that number (once). In Wasi open a chat older than 24 hours, type a message, press Send from WhatsApp, press send there. It appears in Wasi.
-4. Answer from 9092766740: the line says "You can reply freely for 24h" and Wasi sends a normal message.
-5. A number that is not on the WhatsApp Business app (demo account) shows no button.
-6. Set an away message in the WhatsApp Business app, then write from 9092766740: check whether it appears as "Sent from phone" (it would quiet the AI)./
+## 115. Phone replies in the inbox
+Status: first real ones stored 2026-12-31 (two clients); the owner's own check PENDING. Send only to the test numbers.
+1. From the WhatsApp Business app on the client's phone, write to the test number. It appears in the Wasi chat as "Sent from phone".
+2. Open a chat older than 24 hours: no "Send from WhatsApp" button.
+3. Set an away message in that app, then write from the test number: does it appear as "Sent from phone"? If yes, tell Claude (it would quiet the AI).
 
 ## 112. WhatsApp switch per account (migration 175 first, then deploy)
 Status: PENDING.
 1. Admin > Clients > Zeedra Digital > Billing & Service: switch WhatsApp off. One click, no question. The tile says "Off".
-2. Log in as that client (or reload): Chat, Campaigns, Templates and the others sit under "WhatsApp" with an Add button, and open. Press New Campaign: the plans open with Growth + Instagram selected. Close without paying. Instagram works.
+2. Log in as that client (or reload): Chat, Campaigns, Templates and the others sit under "WhatsApp" with an Add button, and open. Press New Campaign: "Add WhatsApp" opens with one plan, Growth + Instagram. Close without paying. Instagram works.
 3. Clients list: the account shows "WhatsApp off".
 4. Demo account (number connected): switching off asks first. Then a message from the inbox or API is refused, and a message from 9092766740 is still stored.
 5. Switch it on again: sending works, and the message from step 4 is in the inbox.
@@ -211,7 +208,7 @@ Status: PASSED (2026-12-25, owner).
 ## 83. Instagram switch in admin (migrations 154 and 156 first, then deploy)
 1. Apply migration 154 on production, then deploy.
 2. Admin > Clients > open the demo account > Service & Payment: the Instagram switch is off (off is the default). A connected account such as Auratel still shows On.
-3. Log in as that client and open Instagram: the menu shows "Locked" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
+3. Log in as that client and open Instagram: the menu shows "Add" and the page says Instagram is not in your plan, with the price, "Add Instagram" and "Message the Wasi team". No Connect button. The admin Clients list shows "Instagram" only for accounts that have it.
 4. In admin, switch Instagram on: one click, no question asked.
 5. Reload the client's Instagram page: Connect works, or the account connected before is still there with its rules.
 

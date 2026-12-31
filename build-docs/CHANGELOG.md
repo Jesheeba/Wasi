@@ -4,6 +4,15 @@
 - Wrong details and forgot password now show on the card, not in a pop-up.
 - The 3D message scene is gone from the login. The website is unchanged. No migration.
 
+## fix(whatsapp-admin-switch): adding a channel offers one plan (2026-12-31)
+- "Add WhatsApp" and "Add Instagram" show only the plan that adds it, with the price split, instead of all three plans.
+
+## fix(send-from-whatsapp): Send from WhatsApp button removed (2026-12-31)
+- Owner: no use, it opened the wrong WhatsApp number. Button and `GET /api/chats/phone-send` gone. Messages sent from the phone still show in the chat.
+
+## fix(instagram-admin-switch): menu says "Add", not "Locked" (2026-12-31)
+- Instagram off: the menu item is lighter with an "Add" label, like the WhatsApp pages. The page behind it is unchanged.
+
 ## feat(instagram-comments-workspace): answer every comment and mention from one page (2026-12-31)
 - Instagram > Comments: To answer, All, Mentions, Posts. Reply in the row; after Send the next comment is ready.
 - Mentions are shown for the first time and can be answered. Comments on or off per post.

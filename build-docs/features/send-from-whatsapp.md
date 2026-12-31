@@ -1,5 +1,7 @@
 # Send from WhatsApp, and phone replies in the inbox (built 2026-12-31, one account first)
 
+> **2026-12-31: the button was removed (owner).** Only the phone replies part is live, for everyone. The button text below is history. Test: `server/test/phoneReplies.test.js`.
+
 ## Purpose
 Owner: "we can only send template messages to start the conversation". From an API, WhatsApp takes only a template when the customer has not written in 24 hours. Every provider has this rule. Meta lets a number that is also on the WhatsApp Business app (Coexistence) send normal messages from that app at any time, free.
 

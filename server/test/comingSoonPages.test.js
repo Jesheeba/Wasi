@@ -60,7 +60,7 @@ async function openApp(hash = 'chat') {
   return page;
 }
 
-test('Instagram is in the nav with a Locked badge and says it is not in the plan', async () => {
+test('Instagram is in the nav with an Add badge and says it is not in the plan', async () => {
   const page = await openApp();
   // The Ads badge is hidden once /api/lead-ads/status answers.
   await page.waitForSelector('.nav-item[data-view="ctwa"] .nav-soon', { state: 'hidden' });
@@ -68,7 +68,7 @@ test('Instagram is in the nav with a Locked badge and says it is not in the plan
   for (const view of SOON) {
     const nav = page.locator(`.nav-item[data-view="${view}"]`);
     assert.equal(await nav.count(), 1, `${view} has a nav entry`);
-    assert.equal((await nav.locator('.nav-soon').textContent()).trim(), 'Locked');
+    assert.equal((await nav.locator('.nav-soon').textContent()).trim(), 'Add');
     await nav.click();
     await page.waitForSelector(`#view-${view}.active`);
     assert.equal(await page.evaluate(() => location.hash), `#${view}`, 'deep link updates');

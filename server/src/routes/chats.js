@@ -7,7 +7,6 @@ const teamMembersRepo = require('../repositories/teamMembersRepo');
 const chatNotesRepo = require('../repositories/chatNotesRepo');
 const chatSlaLogsRepo = require('../repositories/chatSlaLogsRepo');
 const messagingService = require('../services/messagingService');
-const phoneChat = require('../services/phoneChat');
 const formSender = require('../services/formSender');
 const whatsappFlowsRepo = require('../repositories/whatsappFlowsRepo');
 const wabasRepo = require('../repositories/wabasRepo');
@@ -65,12 +64,6 @@ router.get('/needs-person', requireRole('Admin', 'Manager', 'Agent'), asyncHandl
 // (build-docs/features/undelivered-login-codes.md).
 router.get('/undelivered-codes', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
   res.json(await undeliveredCodesRepo.listRecent(req.db, req.clientId));
-}));
-
-// The number "Send from WhatsApp" sends from, null when not available
-// (build-docs/features/send-from-whatsapp.md).
-router.get('/phone-send', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {
-  res.json({ number: await phoneChat.sendingNumber(req.clientId) });
 }));
 
 router.get('/:id', requireRole('Admin', 'Manager', 'Agent'), asyncHandler(async (req, res) => {

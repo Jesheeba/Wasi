@@ -2698,9 +2698,6 @@ a.msg-card:hover, button.msg-card:hover { background: color-mix(in srgb, var(--c
 
 .chat-messages { padding: 20px 24px; }
 .chat-window-status { padding: 8px 20px; font-size: 0.78rem; font-weight: 500; border-top: 1px solid var(--border); }
-.chat-phone-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 20px; font-size: 0.78rem; color: var(--text-muted); background: var(--bg-card); border-top: 1px solid var(--border); }
-.chat-phone-send a { text-decoration: none; }
-.chat-phone-send[hidden] { display: none; }
 .chat-composer { position: relative; }
 .chat-input-bar { padding: 12px 20px; gap: 10px; border-top: 1px solid var(--border); }
 .chat-input { height: 42px; border-radius: var(--r-pill); border-color: var(--border); background: var(--bg-subtle); }
@@ -3868,7 +3865,7 @@ a.ig-file { text-decoration: none; }
 .ig-like[aria-pressed="true"] svg { fill: currentColor; }
 .ig-card .ig-switch-head { flex-wrap: nowrap; }
 /* WhatsApp off (whatsapp-admin-switch.md): pages that need it are lighter. */
-.is-locked:not(.active) { color: var(--text-faint); }
+.is-locked:not(.active), .nav-item:not(.active):has([data-social-soon]:not([hidden])) { color: var(--text-faint); }
 .nav-wa-label { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-3); border-top: 1px solid var(--border); }
 #nav-wa-add { min-height: 28px; height: 28px; padding: 0 var(--sp-3); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
 .nav-item.is-locked .nav-soon, .nav-soon[hidden], .ads-tab[hidden], #ig-soon[hidden], #ig-soon [hidden], .ig-connect[hidden] { display: none; }
