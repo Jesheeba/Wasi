@@ -1,3 +1,7 @@
+## feat(template-category-change): Home and the admin Dashboard say when Meta changes a category (2026-12-31)
+- Home names the template and the date; the admin Dashboard counts changes of the last 7 days and opens the list across clients.
+- Meta now tells Wasi by itself (`template_category_update` on). No migration.
+
 ## fix(send-from-whatsapp): Send from WhatsApp button removed (2026-12-31)
 - Owner: no use, it opened the wrong WhatsApp number. Button and `GET /api/chats/phone-send` gone. Messages sent from the phone still show in the chat.
 

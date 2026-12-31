@@ -6224,7 +6224,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta changed the category from ${esc(t.previous_category)} to ${esc(t.category)}${t.category_changed_at ? ' (' + esc(when(t.category_changed_at)) + ')' : ''}.${cost}</p>`;
     }
     if (t.upcoming_category) {
-      return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta will change the category to ${esc(t.upcoming_category)}${t.upcoming_category_at ? ' on ' + esc(when(t.upcoming_category_at)) : ''}.</p>`;
+      return `<p class="template-category-change" role="note"><i data-lucide="alert-triangle" class="icon-14" aria-hidden="true"></i> Meta ${t.upcoming_category_at && new Date(t.upcoming_category_at) < new Date() ? 'planned to' : 'will'} change the category to ${esc(t.upcoming_category)}${t.upcoming_category_at ? ' on ' + esc(when(t.upcoming_category_at)) : ''}.</p>`;
     }
     return '';
   }
@@ -12575,6 +12575,29 @@ document.addEventListener('DOMContentLoaded', () => {
     try { undeliveredCodes = await authFetch('/api/chats/undelivered-codes'); } catch { undeliveredCodes = []; }
   }
   const UNDELIVERED_SHOWN = 5;
+  // Meta changed a template's category in the last 7 days, or said it will
+  // (build-docs/features/template-category-change.md). Same rule as the admin
+  // tile (messageTemplatesRepo.countRecentCategoryChanges).
+  function templateCategoryNews() {
+    const since = (days) => Date.now() - days * 86400000;
+    return state.templates.filter((t) => !t.orphaned_at).map((t) => {
+      const upcoming = t.upcoming_category && t.upcoming_category !== t.category
+        && (!t.upcoming_category_at || new Date(t.upcoming_category_at).getTime() > since(2));
+      if (!upcoming && !(templateCategoryChanged(t) && new Date(t.category_changed_at).getTime() > since(7))) return null;
+      const to = upcoming ? t.upcoming_category : t.category;
+      const at = upcoming ? t.upcoming_category_at : t.category_changed_at;
+      const on = at ? ` on ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}` : '';
+      return `Meta ${upcoming ? 'is changing' : 'changed'} the template "${t.name}" to ${to}${on}.${to === 'Marketing' ? ' Each message may cost more.' : ''}`;
+    }).filter(Boolean);
+  }
+  function openChangedTemplates() {
+    templatesView.q = ''; templatesView.status = ''; templatesView.category = 'changed';
+    document.getElementById('template-search').value = '';
+    document.getElementById('template-status-filter').value = '';
+    document.getElementById('template-category-filter').value = 'changed';
+    switchView('template');
+    renderTemplates();
+  }
   let googleSheetsStopped = false;
   function renderHomeAttention(daily) {
     const host = document.getElementById('home-attention');
@@ -12601,6 +12624,9 @@ document.addEventListener('DOMContentLoaded', () => {
       more.textContent = `and ${ovPlural(moreCodes, 'more login code', 'more login codes')} not delivered in the last 24 hours`;
       list.append(more);
     }
+    const categoryNews = hasWhatsapp() && state.actorRole !== 'Agent' ? templateCategoryNews() : [];
+    if (categoryNews.length > 3) list.append(attentionItem('tag', `Meta changed or is changing the category of ${categoryNews.length} templates.${categoryNews.some((x) => x.includes('cost more')) ? ' Some may cost more.' : ''}`, 'See templates', openChangedTemplates, 'warning'));
+    else categoryNews.forEach((text) => list.append(attentionItem('tag', text, 'See template', openChangedTemplates, 'warning')));
     if (googleSheetsStopped) list.append(attentionItem('sheet', 'New rows are not reaching your Google sheet. Connect Google again to continue.', 'Open', () => switchView('integrations'), 'warning'));
     if (waiting || needsPerson) {
       const pair = document.createElement('div');
@@ -12724,7 +12750,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMessagingLimitCard(document.getElementById('home-limit-card'));
     const sheets = loadGoogleSheets().then((s) => { googleSheetsStopped = Boolean(s?.connected && s.status !== 'active'); });
     renderHomeCosts();
-    await Promise.all([codes, sheets]);
+    await Promise.all([codes, sheets, reloadTemplatesWithState()]);
     renderHomeAttention(null);
     const daily = await renderOverview('home');
     if (daily) renderHomeAttention(daily);

@@ -1,3 +1,7 @@
+## template-category-change notifications, 2026-12-31
+- New `templateCategoryNotify.test.js` 5/5 (real browser). Regression, all pass: templateCategoryChange 8, homeDashboard 10, adminUiRedesign 9, adminSummaryRedesign 4, adminRoleEnforcement 10, oneSystem 8.
+- Not verified: a real event from Meta. The whole suite was not run.
+
 ## fix(send-from-whatsapp): button removed (2026-12-31)
 - `phoneReplies.test.js` (replaces `sendFromWhatsapp.test.js`) 2/2, automationHumanTakeover 8/8, coexistenceEchoIngestion 9/9, chatUiPass 15/15.
 

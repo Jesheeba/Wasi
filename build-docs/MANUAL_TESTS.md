@@ -568,6 +568,7 @@ Deploy first (migration 109).
    ask them to) so the notes appear.
 4. If Meta later recategorises one, the card first says "Meta will change
    the category to Marketing on <date>", then the changed note.
+5. 2026-12-31: step 1 done. Admin > Dashboard: "Template Category Changes (7 days)" opens the list. A client changed in the last 7 days has a line under Home > Needs you now.
 
 Status: PENDING
 
