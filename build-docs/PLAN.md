@@ -4,6 +4,12 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2027-01-02 - Payment failure warning and campaign stop (waiting for approval)
+- Goal: when Meta cannot charge a client (131042), the client and the Wasi team know the same day, and a campaign stops instead of failing for everyone.
+- Out of scope: fixing the payment (only the client can, at Meta), blocking API or flow templates, WhatsApp or email to the client. No migration.
+- Build order: 1 rule and client notice; 2 admin list and alert; 3 campaign stop; 4 regression.
+- Design doc, decisions D1-D3: [payment-failure-warning](features/payment-failure-warning.md).
+
 ## Built 2026-12-31 - Campaign scheduling (approved, not deployed)
 - Goal: "Send later" in the campaign wizard with a date and India time; change, send now or cancel before it goes out.
 - Out of scope: repeating campaigns, per-contact time zones, Hub API scheduling.
