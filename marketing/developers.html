@@ -336,7 +336,7 @@ X-RateLimit-Reset: 41</code></pre>
   "params": { "customer_name": "Priya" },
   "headerMediaUrl": "https://yourstore.example.com/invoices/4821.pdf"
 }</code></pre>
-          <p>Header file limits: image JPEG/PNG up to 5 MB, video MP4 up to 16 MB, document PDF up to 100 MB. The URL must be reachable without a login.</p>
+          <p>Header file limits: image JPEG/PNG up to 5 MB, video MP4 up to 16 MB, document PDF up to 100 MB. Pictures are checked by their content, so a WebP named <code>.jpg</code> is refused. The URL must be reachable without a login.</p>
           <p>Text reply inside the 24-hour window:</p>
 <pre class="docs-code"><code>{ "to": "919876543210", "type": "text", "body": "Your order has shipped." }</code></pre>
           <p>Reply buttons:</p>

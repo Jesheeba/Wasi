@@ -1,5 +1,10 @@
 # Project memory
 
+## 2027-01-02 - Picture type check (owner approved)
+- Pictures are judged by their first bytes, never by name or stated type. New picture uploads must go through `checkHeaderFile` or `checkPicture`.
+- A refused file stops the campaign or chat send; it must never fall back to the template's default picture silently.
+- Pictures uploaded before this are not re-checked: `new_year` on Sirah Digital still has the WebP as its default.
+
 ## 2026-12-31 - Campaign scheduling (owner approved D1-D3)
 - D1 the people ticked on Review are fixed when scheduled; opt-outs and blocks are still checked at send time. D2 under 2 hours late still sends, later is `Missed`, nothing sent. D3 9 pm to 9 am warns, never blocks.
 - Leaving `Scheduled` is always one conditional UPDATE (`broadcastsRepo.leaveScheduled` / `reschedule` / `cancel`); never `markStatus` there, it would undo a Cancel.

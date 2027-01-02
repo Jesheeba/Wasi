@@ -1379,3 +1379,8 @@ Status: PENDING (owner). Use a tag with only your own test number.
 1. Campaigns > New Campaign, step 4: Send later, about 10 minutes ahead. Review shows that India time; press Schedule campaign.
 2. Change time to 6 minutes ahead. The message arrives within a minute of that time, not before.
 3. Schedule another, press Cancel: it shows Cancelled and nothing arrives.
+
+## 127. Wrong picture is refused (after deploy, no migration)
+Status: PENDING (owner). Nothing is sent in this test.
+1. New Campaign, choose `new_year`, step 3: upload the old WebP picture. It says it is really a WebP file, and Next does not go on.
+2. Upload a real JPG or PNG: it says Ready and Next works. Cancel the campaign.

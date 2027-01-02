@@ -87,7 +87,7 @@ function cardFilesForm(data, count) {
   const form = new FormData();
   form.append('data', JSON.stringify(data));
   for (let i = 0; i < count; i++) {
-    form.append('cardFiles', new Blob([Buffer.from(`fake-image-${i}`)], { type: 'image/jpeg' }), `card${i}.jpg`);
+    form.append('cardFiles', new Blob([Buffer.from(`\xff\xd8\xfffake-image-${i}`, 'latin1')], { type: 'image/jpeg' }), `card${i}.jpg`);
   }
   return form;
 }
@@ -317,7 +317,7 @@ test('POST /:id/header-media: with a valid cardIndex uploads against that specif
     const card1MediaIdBeforeReplace = assetsBeforeReplace.find((a) => a.card_index === 1 && a.is_default).media_id;
 
     const form = new FormData();
-    form.append('file', new Blob([Buffer.from('new-image-for-card-0')], { type: 'image/jpeg' }), 'new.jpg');
+    form.append('file', new Blob([Buffer.from('\xff\xd8\xffnew-image-for-card-0', 'latin1')], { type: 'image/jpeg' }), 'new.jpg');
     form.append('cardIndex', '0');
     const uploadRes = await fetch(`${baseUrl}/api/templates/${template.id}/header-media`, {
       method: 'POST', headers: { Authorization: `Bearer ${clientToken}` }, body: form,

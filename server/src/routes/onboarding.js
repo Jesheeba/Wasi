@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { ZodError } = require('zod');
 const multer = require('multer');
+const { checkPicture } = require('../services/mediaHeaderService');
 const clientsRepo = require('../repositories/clientsRepo');
 const wabasRepo = require('../repositories/wabasRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
@@ -18,7 +19,6 @@ const router = Router();
 // forward-to-Meta, not something that needs to persist on our own disk
 // afterward.
 const PROFILE_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
-const PROFILE_PICTURE_MIME_TYPES = { 'image/jpeg': 'image/jpeg', 'image/jpg': 'image/jpeg', 'image/png': 'image/png' };
 const uploadProfilePicture = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: PROFILE_PICTURE_MAX_BYTES },
@@ -74,10 +74,8 @@ router.post('/whatsapp/business-profile', asyncHandler(async (req, res) => {
 // construction rather than by convention.
 router.post('/whatsapp/business-profile/picture', uploadProfilePicture.single('file'), asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-  const mimeType = PROFILE_PICTURE_MIME_TYPES[req.file.mimetype];
-  if (!mimeType) {
-    return res.status(400).json({ error: 'Unsupported file type', detail: 'Only JPEG or PNG images are accepted.' });
-  }
+  const picture = checkPicture(req.file.buffer);
+  if (picture.error) return res.status(400).json(picture);
 
   const waba = await wabasRepo.findByClientId(req.clientId);
   if (!waba || waba.status !== 'connected' || !waba.access_token_encrypted) {
@@ -92,7 +90,7 @@ router.post('/whatsapp/business-profile/picture', uploadProfilePicture.single('f
     const session = await metaClient.createUploadSession(process.env.META_APP_ID, accessToken, {
       fileName: req.file.originalname || 'profile-picture',
       fileLength: req.file.size,
-      fileType: mimeType,
+      fileType: picture.mimeType,
     });
     const uploaded = await metaClient.uploadFileBytes(session.id, accessToken, req.file.buffer);
     if (!uploaded.h) {

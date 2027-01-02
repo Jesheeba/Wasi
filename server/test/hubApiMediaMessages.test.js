@@ -21,7 +21,7 @@ const POSTER = 'https://93.184.216.34/poster.png';
 let realFetch, uploads, sent, fileBytes, failUpload;
 beforeEach(() => {
   realFetch = global.fetch;
-  uploads = 0; sent = []; fileBytes = Buffer.from('poster-v1'); failUpload = false;
+  uploads = 0; sent = []; fileBytes = Buffer.from('\x89PNG\r\n\x1a\nposter-v1', 'latin1'); failUpload = false;
   mediaHeaderService._uploadCache.clear();
   global.fetch = async (url, options = {}) => {
     const u = String(url);
@@ -74,7 +74,7 @@ test('AC3: the same file is uploaded to Meta once, a changed file again', async 
   assert.equal(uploads, 1);
   assert.equal(a.mediaId, b.mediaId);
   assert.equal(a.originalname, 'poster.png');
-  fileBytes = Buffer.from('poster-v2');
+  fileBytes = Buffer.from('\x89PNG\r\n\x1a\nposter-v2', 'latin1');
   const c = await mediaHeaderService.resolveMessageMediaFromUrl(WABA, 'tok', 'image', POSTER);
   assert.equal(uploads, 2);
   assert.notEqual(c.mediaId, a.mediaId);

@@ -192,23 +192,11 @@ router.post('/', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHand
     if (validationError) return res.status(validationError.status).json(validationError.body);
 
     if (isMediaHeader) {
-      const limits = MEDIA_HEADER_LIMITS[data.header.type];
       if (!headerFile) {
         return res.status(400).json({ error: 'Missing header media', detail: `Choose the ${data.header.type.toLowerCase()} file for this header.` });
       }
-      const mimeType = limits.mimeTypes[headerFile.mimetype];
-      if (!mimeType) {
-        return res.status(400).json({
-          error: 'Unsupported file type',
-          detail: `${data.header.type} headers accept: ${Object.keys(limits.mimeTypes).join(', ')}.`,
-        });
-      }
-      if (headerFile.size > limits.maxBytes) {
-        return res.status(400).json({
-          error: 'File too large',
-          detail: `${data.header.type} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
-        });
-      }
+      const check = mediaHeaderService.checkHeaderFile(data.header.type, headerFile);
+      if (check.error) return res.status(400).json(check);
     }
 
     if (isCarousel) {
@@ -219,20 +207,8 @@ router.post('/', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHand
         });
       }
       for (let i = 0; i < data.cards.length; i++) {
-        const limits = MEDIA_HEADER_LIMITS[data.cards[i].headerType];
-        const mimeType = limits.mimeTypes[cardFiles[i].mimetype];
-        if (!mimeType) {
-          return res.status(400).json({
-            error: 'Unsupported file type',
-            detail: `Card ${i + 1}: ${data.cards[i].headerType} headers accept: ${Object.keys(limits.mimeTypes).join(', ')}.`,
-          });
-        }
-        if (cardFiles[i].size > limits.maxBytes) {
-          return res.status(400).json({
-            error: 'File too large',
-            detail: `Card ${i + 1}: ${data.cards[i].headerType} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
-          });
-        }
+        const check = mediaHeaderService.checkHeaderFile(data.cards[i].headerType, cardFiles[i]);
+        if (check.error) return res.status(400).json({ error: check.error, detail: `Card ${i + 1}: ${check.detail}` });
       }
     }
   }
@@ -446,23 +422,12 @@ router.post('/:id/header-media', requireRole('Admin', 'Manager'), uploadHeaderMe
     headerTypeForLimits = template.header_type;
   }
 
-  const limits = MEDIA_HEADER_LIMITS[headerTypeForLimits];
   if (!req.file) {
     return res.status(400).json({ error: 'Missing file', detail: `A ${headerTypeForLimits.toLowerCase()} file is required.` });
   }
-  const mimeType = limits.mimeTypes[req.file.mimetype];
-  if (!mimeType) {
-    return res.status(400).json({
-      error: 'Unsupported file type',
-      detail: `${headerTypeForLimits} headers accept: ${Object.keys(limits.mimeTypes).join(', ')}.`,
-    });
-  }
-  if (req.file.size > limits.maxBytes) {
-    return res.status(400).json({
-      error: 'File too large',
-      detail: `${headerTypeForLimits} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
-    });
-  }
+  const check = mediaHeaderService.checkHeaderFile(headerTypeForLimits, req.file);
+  if (check.error) return res.status(400).json(check);
+  const { mimeType } = check;
 
   const waba = await wabasRepo.findByClientId(req.clientId);
   if (!waba || waba.status !== 'connected' || !waba.access_token_encrypted) {
@@ -603,26 +568,14 @@ router.put('/:id', requireRole('Admin', 'Manager'), uploadTemplateMedia, asyncHa
     if (validationError) return res.status(validationError.status).json(validationError.body);
 
     if (isMediaHeader) {
-      const limits = MEDIA_HEADER_LIMITS[data.header.type];
       if (!headerFile) {
         return res.status(400).json({
           error: 'Missing header media',
           detail: `The ${data.header.type.toLowerCase()} file is required to save this template - Meta's edit endpoint needs a fresh upload every time, even if the picture isn't changing.`,
         });
       }
-      const mimeType = limits.mimeTypes[headerFile.mimetype];
-      if (!mimeType) {
-        return res.status(400).json({
-          error: 'Unsupported file type',
-          detail: `${data.header.type} headers accept: ${Object.keys(limits.mimeTypes).join(', ')}.`,
-        });
-      }
-      if (headerFile.size > limits.maxBytes) {
-        return res.status(400).json({
-          error: 'File too large',
-          detail: `${data.header.type} headers are limited to ${mediaHeaderService.limitMb(limits)}MB.`,
-        });
-      }
+      const check = mediaHeaderService.checkHeaderFile(data.header.type, headerFile);
+      if (check.error) return res.status(400).json(check);
     }
   }
 

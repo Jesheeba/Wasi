@@ -1,5 +1,11 @@
 # Testing
 
+## picture-check, 2027-01-02
+- New: `pictureTypeCheck` 9 (AC1-AC5, real routes and database, Meta faked, campaign wizard at 375 px and the chat box).
+- Changed: `carouselTemplates` and `hubApiMediaMessages` used plain text as fake pictures; they now start with real JPG/PNG bytes. What they assert is unchanged.
+- Regression: template create/edit/carousel/GIF/media, Hub API media and templates, flow and Instagram files, profile discovery, scheduling (+UI), recipient review UI, variable check, broadcast detail, chat UI, quick wins (+UI), oneSystem, publicApiDocs, accessibility: pass.
+- Not tested: an upload to the real Meta (MANUAL_TESTS #127).
+
 ## campaign-scheduling, 2026-12-31
 - New: `campaignScheduling` 14 (AC1, AC2, AC4-AC10, real database and runner, sends recorded) and `campaignSchedulingUI` 6 (AC1, AC3-AC5, browser set to New York time, axe light and dark, 375 px).
 - Found by looking at the screens and fixed: the Date column was a day early; buttons stacked on every row.

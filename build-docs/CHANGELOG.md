@@ -1,3 +1,6 @@
+## feat(picture-check): a wrong picture is refused when you choose it (2027-01-02)
+- Pictures are checked by their content, not their name: a WebP, GIF or HEIC named .jpg is refused with the reason, in templates, campaigns, chat, the profile picture and the API. A campaign or chat no longer goes on with the template's default picture after a refusal. No migration.
+
 ## feat(campaign-scheduling): send a campaign later (2026-12-31)
 - New Campaign step 4: Send now or Send later, India time, 5 minutes to 30 days ahead. The list has Change time, Send now and Cancel; new statuses Missed (with the reason) and Cancelled. Help bot answer updated. Migration 180.
 

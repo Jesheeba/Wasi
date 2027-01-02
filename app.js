@@ -3505,7 +3505,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sendTemplateHeaderMediaAssetId = asset.id;
       status.textContent = `Ready - will send with "${file.name}".`;
     } catch (err) {
-      status.textContent = `Upload failed: ${err.message}`;
+      status.textContent = `Upload failed: ${extractApiErrorDetail(err) || err.message}`;
     }
     updateSendTemplatePreview();
   });
@@ -3513,6 +3513,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('send-chat-template-submit-btn')?.addEventListener('click', async () => {
     if (!sendTemplateTarget || !state.activeChatId) return;
     setSendTemplateError(null);
+    if (document.getElementById('send-chat-template-media-file').files.length && !sendTemplateHeaderMediaAssetId) {
+      setSendTemplateError('The file you chose is not uploaded. Wait for it to finish, or choose another file.');
+      return;
+    }
 
     const values = collectSendTemplateParamValues();
     const missing = requiredParamsFor(sendTemplateTarget).filter(p => !values[p]);
@@ -8802,6 +8806,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!document.getElementById('new-campaign-template').value) {
         return { msg: 'Campaigns send via an approved template - you have none yet. Use "Go to Templates" to create one.', focus: 'campaign-go-templates-btn' };
       }
+    }
+    // A refused (or still uploading) file must not fall back to the default picture.
+    if (n === 3 && document.getElementById('new-campaign-media-file').files.length && !newCampaignHeaderMediaAssetId) {
+      return { msg: 'The header file you chose is not uploaded. Wait for it to finish, choose another file, or pick one from the list.', focus: 'new-campaign-media-file' };
     }
     if (n === 4 && document.getElementById('campaign-when-later').checked) {
       const msg = campaignTimeProblem(document.getElementById('new-campaign-time').value);

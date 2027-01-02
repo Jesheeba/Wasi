@@ -63,9 +63,33 @@ function gifProblem(headerType, category, waba) {
 // this error type exists.
 class MediaResolutionError extends Error {}
 
+// What a picture really is, from its first bytes. A file name and its stated
+// type can be wrong: a WebP renamed .jpg uploads fine, then Meta refuses every
+// message with 131053 (build-docs/features/picture-type-check.md).
+function realPictureType(buffer) {
+  const text = (from, to) => buffer.toString('latin1', from, to);
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  if (text(0, 8) === '\x89PNG\r\n\x1a\n') return 'image/png';
+  if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') return 'WebP';
+  if (text(0, 4) === 'GIF8') return 'GIF';
+  if (text(4, 8) === 'ftyp') return /^avi[fs]$/.test(text(8, 12)) ? 'AVIF' : /^(hei|hev|mif1|msf1)/.test(text(8, 12)) ? 'HEIC' : null;
+  return null;
+}
+
+// { mimeType } (the real one, so a PNG named .jpg is sent as a PNG), or { error, detail }.
+function checkPicture(buffer) {
+  const type = realPictureType(buffer);
+  if (type?.startsWith('image/')) return { mimeType: type };
+  return {
+    error: 'Not a JPG or PNG picture',
+    detail: `${type ? `This picture is really a ${type} file, whatever its name says.` : 'This file is not a real JPG or PNG picture.'} WhatsApp accepts only JPG and PNG. Open it, save it as JPG or PNG (renaming it is not enough), and upload it again.`,
+  };
+}
+
 // Checks a header file against Meta's per-type limits. Returns
 // { mimeType } when valid, or { error, detail } to send back as a 400.
-// file: { mimetype, size } (a multer file, or fetchPublicMediaFile's result).
+// file: { mimetype, size, buffer } (a multer file). A picture's mimetype is
+// corrected to its real type, which is what callers then give Meta.
 function checkHeaderFile(headerType, file) {
   const limits = MEDIA_HEADER_LIMITS[headerType];
   const mimeType = limits.mimeTypes[file.mimetype];
@@ -75,7 +99,10 @@ function checkHeaderFile(headerType, file) {
   if (file.size > limits.maxBytes) {
     return { error: 'File too large', detail: `${headerType} headers are limited to ${limitMb(limits)}MB.` };
   }
-  return { mimeType };
+  if (headerType !== 'IMAGE') return { mimeType };
+  const picture = checkPicture(file.buffer);
+  if (picture.mimeType) file.mimetype = picture.mimeType;
+  return picture;
 }
 
 // The two uploads a media-header template needs from the same bytes, both
@@ -132,8 +159,10 @@ async function fetchPublicMediaFile(mediaUrl, headerType, label = 'headerMediaUr
   }
   const buffer = Buffer.from(await res.arrayBuffer());
   if (buffer.length > limits.maxBytes) throw tooLarge();
+  const picture = headerType === 'IMAGE' ? checkPicture(buffer) : {};
+  if (picture.error) throw new MediaResolutionError(`${label}: ${picture.detail}`);
   const originalname = decodeURIComponent(parsed.pathname.split('/').pop() || '') || null;
-  return { buffer, mimetype: rawContentType, size: buffer.length, originalname };
+  return { buffer, mimetype: picture.mimeType || rawContentType, size: buffer.length, originalname };
 }
 
 // assetId (optional): points at a specific non-default asset row (see
@@ -378,6 +407,7 @@ module.exports = {
   resolveMessageMediaFromUrl,
   _uploadCache: uploadCache,
   checkHeaderFile,
+  checkPicture,
   uploadTemplateHeaderMedia,
   fetchPublicMediaFile,
   buildMediaHeaderComponent,
