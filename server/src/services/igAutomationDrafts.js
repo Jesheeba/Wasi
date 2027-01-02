@@ -17,7 +17,8 @@ const flowEdgesRepo = require('../repositories/flowEdgesRepo');
 const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const igPastComments = require('./igPastComments');
-const { startRule, matchesTrigger, isSource } = require('../utils/igMatch');
+const { waitFromNow } = require('./igNextPost');
+const { startRule, matchesTrigger, isSource, isNext } = require('../utils/igMatch');
 const { firstButtonOpen } = require('../utils/socialMeta');
 const checks = require('./igAutomationChecks');
 const { validateFlow } = require('./flowValidation');
@@ -42,7 +43,7 @@ const startSchema = z.object({
   id: uuid.nullish(),
   kind: z.enum(['comment', 'dm', 'story', 'story_mention', 'link', 'ad', 'live']),
   key: z.string().trim().toLowerCase().regex(/^[a-z0-9_=-]{0,60}$/, 'Use only English letters, numbers and - in the name of a link.').nullish(), // the name in the link, or the ad's id (null = any ad)
-  mediaId: z.string().regex(/^\d{1,30}$/).nullish(),
+  mediaId: z.string().regex(/^(\d{1,30}|next(:\d{1,15})?)$/).nullish(), // "next": igNextPost.js
   words,
   publicReply: z.object({
     on: z.boolean().default(false),
@@ -115,7 +116,16 @@ async function find(db, clientId, id, { lock = false } = {}) {
 // The page makes the id of a new automation, and one for every save. When an answer is lost it
 // can then ask again without making a second one, and see which of its saves arrived.
 const idSchema = z.object({ id: uuid.nullish(), saveId: uuid.nullish() });
-const docOf = async (db, clientId, flow) => flow.draft || liveDoc(db, clientId, flow);
+async function docOf(db, clientId, flow) {
+  if (!flow.draft) return liveDoc(db, clientId, flow);
+  // A draft from before the next post was found gets that post.
+  const { starts } = flow.draft;
+  if (!starts?.some((s) => s.id && isNext(s.mediaId))) return flow.draft;
+  const { rows } = await db.query('select id, media_id from ig_rules where client_id = $1 and flow_id = $2', [clientId, flow.id]);
+  return { ...flow.draft, starts: starts.map((s) => ({ ...s, mediaId: postOf(s, rows.find((r) => r.id === s.id)) })) };
+}
+// "next" is a new choice; "next:<time>" is the one that is live already, so the live row knows better.
+const postOf = (s, row) => (s.mediaId?.startsWith('next:') ? row?.media_id || 'next' : s.mediaId);
 
 // --- Lists and views ---
 
@@ -401,7 +411,7 @@ async function duplicate(db, clientId, id) {
   const copy = {
     name: `${doc.name.slice(0, 110)} (copy)`,
     // A link leads to one automation, so the copy gets its own.
-    starts: doc.starts.map(({ id: _id, enabled: _off, ...s }) => (s.kind === 'link' && s.key ? { ...s, key: `${s.key.slice(0, 55)}-copy` } : s)),
+    starts: doc.starts.map(({ id: _id, enabled: _off, ...s }) => (isNext(s.mediaId) ? { ...s, mediaId: 'next' } : s.kind === 'link' && s.key ? { ...s, key: `${s.key.slice(0, 55)}-copy` } : s)),
     entry: ids.get(doc.entry) || null,
     steps: doc.steps.map((s) => ({ ...s, id: ids.get(s.id) })), // header values stay sealed
     edges: doc.edges.filter((e) => ids.has(e.from)).map((e) => ({ ...e, from: ids.get(e.from), to: ids.get(e.to) || null })),
@@ -481,12 +491,15 @@ function withRows(starts, rows, fromRule) {
 }
 
 // Returns the ids of the starts, in the order of the document.
-async function writeStarts(db, clientId, flowId, doc) {
-  const { rows: now } = await db.query('select id, applies_to, file_id from ig_rules where client_id = $1 and flow_id = $2 order by created_at, id', [clientId, flowId]);
+// `paused`: a start that still waits for the next post waits from now.
+async function writeStarts(db, clientId, flowId, doc, { paused = false } = {}) {
+  const { rows: now } = await db.query('select id, applies_to, file_id, media_id from ig_rules where client_id = $1 and flow_id = $2 order by created_at, id for no key update', [clientId, flowId]);
   const kept = [];
   for (const s of withRows(doc.starts, now, doc.fromRule)) {
     const [first = null, ...more] = s.publicReply.on ? s.publicReply.texts : [];
-    const values = [clientId, flowId, doc.name.slice(0, 80), s.kind, s.mediaId, s.words, first, more.length ? more : null, s.enabled !== false, s.key || null];
+    const post = postOf(s, now.find((r) => r.id === s.id));
+    const mediaId = post === 'next' || (paused && isNext(post)) ? waitFromNow() : post;
+    const values = [clientId, flowId, doc.name.slice(0, 80), s.kind, mediaId, s.words, first, more.length ? more : null, s.enabled !== false, s.key || null];
     const { rows: [old] } = s.id && !kept.includes(s.id) ? await db.query(
       `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, reply_text = $7, reply_variants = $8, enabled = $9, source_key = $10, updated_at = now()
         where client_id = $1 and flow_id = $2 and id = $11 returning id`, [...values, s.id]) : { rows: [] };
@@ -517,7 +530,7 @@ async function publish(db, clientId, id, version, lost, { sendToPast = null, rul
   await lockRule(db, clientId, doc.fromRule, ruleSeen);
   await writeSteps(db, clientId, id, doc);
   await takeOverRule(db, clientId, id, doc.fromRule);
-  const starts = await writeStarts(db, clientId, id, doc);
+  const starts = await writeStarts(db, clientId, id, doc, { paused: flow.status !== 'active' });
   await db.query(
     `update automation_flows set name = $3, entry_node_id = $4, status = 'active', draft = null, draft_version = draft_version + 1, published_at = now(), updated_at = now()
       where client_id = $1 and id = $2`, [clientId, id, doc.name, doc.entry]);
@@ -528,7 +541,7 @@ async function publish(db, clientId, id, version, lost, { sendToPast = null, rul
 
 // The start that past comments are for: comments on one post.
 function pastStart(doc) {
-  const start = doc.starts.find((s) => s.kind === 'comment' && s.mediaId && s.enabled !== false);
+  const start = doc.starts.find((s) => s.kind === 'comment' && s.mediaId && !isNext(s.mediaId) && s.enabled !== false);
   if (!start) throw new Refusal(409, 'no_single_post', 'Only an automation for comments on one post can be sent to people who already commented.');
   return start;
 }
@@ -603,6 +616,7 @@ async function resume(db, clientId, id, lost) {
   }
   if (problems.length) throw new Refusal(400, 'not_ready', 'This automation cannot be turned on as it is. Open it and fix what is shown.', { problems, advice });
   await automationFlowsRepo.update(db, clientId, id, { status: 'active', draft_version: flow.draft_version + 1 });
+  await db.query("update ig_rules set media_id = $3 where client_id = $1 and flow_id = $2 and media_id like 'next:%'", [clientId, id, waitFromNow()]);
 }
 
 async function remove(db, clientId, id) {

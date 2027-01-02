@@ -884,6 +884,46 @@ test('IGB-155: the whole journey by keyboard, focus never lost', async () => {
   await until(async () => /open$/.test(await at()), 'focus on the row it came from');
 });
 
+test('My next post: picked before publishing, tested, live and waiting; then the page shows the post it got', async () => {
+  await openTab({ width: 375, theme: 'dark' });
+  await btn('New automation').or(btn('Pick a post')).first().click();
+  await page.locator('.iga-post', { hasText: 'red interlock' }).waitFor();
+  await shot('next-pick-dark-375'); await axe(); await noSideways('pick');
+  await page.getByRole('button', { name: /^My next post/ }).click();
+  await page.keyboard.type('price');
+  await page.getByText('The first post or reel you publish after Go live. Older posts get no answer.').waitFor();
+  await page.locator('.iga-kind', { hasText: 'A message' }).click();
+  await page.locator('#ig-automations').getByLabel('Message', { exact: true }).fill('It is Rs 38.');
+  await saved();
+  await btn('Test').click(); await page.fill('#iga-sim-in', 'price'); await page.keyboard.press('Enter');
+  await dialog().getByText('Starts', { exact: true }).waitFor();
+  await dialog().getByText('Your next post').first().waitFor();
+  await page.keyboard.press('Escape');
+  await btn('Go live').click();
+  await dialog().getByText(/Someone comments "price" on your next post/).waitFor();
+  assert.equal(await dialog().getByText(/already commented/).count(), 0, 'nobody can have commented yet');
+  await btn('Go live', dialog()).click();
+  await page.getByText('It is live.').waitFor();
+  await page.getByText('Now publish your post or reel on Instagram.').waitFor();
+  await page.getByText('Waiting for your next post. The first post or reel you publish now gets it.').waitFor();
+  await shot('next-waiting-dark-375'); await axe(); await noSideways('waiting');
+  const id = (await one('select flow_id from ig_rules where client_id = $1', [A.id])).flow_id;
+  await btn('Back to automations').click();
+  await page.locator('.iga-row', { hasText: 'on your next post' }).waitFor();
+  await btn('New automation').click();
+  await page.getByRole('button', { name: /^My next post.*Has: My next post/ }).waitFor();
+  const fresh = { id: '1899', caption: 'Monsoon sale on bricks', media_type: 'VIDEO', media_product_type: 'REELS', thumbnail_url: 'https://cdn.test/9.jpg', timestamp: new Date().toISOString() };
+  POSTS.unshift(fresh);
+  try {
+    await page.reload(); await page.waitForSelector('#app-shell', { state: 'visible' }); await page.click('#ig-tab-automations');
+    await page.locator('.iga-row', { hasText: 'on "Monsoon sale on bricks"' }).waitFor();
+    assert.equal((await get(id)).doc.starts[0].mediaId, '1899');
+    await page.locator('.iga-row button').first().click();
+    await page.locator('.iga-postline', { hasText: 'Monsoon sale on bricks' }).waitFor();
+    assert.deepEqual(page.errors, []);
+  } finally { POSTS.shift(); }
+});
+
 // Every screen in one go, for the layout, contrast and picture checks.
 async function tour(width, theme) {
   const f = text('Hi {{customer_name}}! Shall I send the price list? Reply YES.'); const m = text('Rs 38 per brick, delivery included in Coimbatore.');

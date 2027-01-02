@@ -13,6 +13,7 @@ const instagram = require('./instagramService');
 const { publicFileUrl, fileTitle } = require('../routes/publicFile');
 const cleanup = require('./igCommentCleanup');
 const igLive = require('./igLive');
+const nextPost = require('./igNextPost');
 const { note } = require('./igOutcome');
 const aiAgentRepo = require('../repositories/aiAgentRepo');
 const aiConfig = require('./aiAgent/config');
@@ -27,7 +28,7 @@ const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const { isOptOutMessage, isOptInMessage } = require('../utils/optOutKeywords');
 const { tapOf } = require('../utils/igLinkButtons');
-const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, onItsPost, originalPost, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, hasStart, saysNo, refuses } = require('../utils/igMatch');
+const { matchesTrigger, blockedWord, matchRule, matchSource, isSource, isComment, onItsPost, originalPost, isNext, hasWord, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, hasStart, saysNo, refuses } = require('../utils/igMatch');
 
 const DEFAULT_SETTINGS = { auto_paused: false, hourly_cap: 100, daily_cap: 600, blocklist: [], ai_enabled: false };
 const FLOW_KINDS = new Set(['dm', 'story_reply']); // messages an active flow may take
@@ -646,7 +647,9 @@ async function noteNone(...args) {
     return null;
   }
 }
-async function whyNone(event, rules, { used = false, flowId = null, optedOut = false, catchAll = true } = {}) {
+async function whyNone(event, rules, { used = false, flowId = null, optedOut = false, catchAll = true, nextUnknown = false } = {}) {
+  const waits = nextUnknown && matchRule(rules.filter((r) => isNext(r.media_id)).map((r) => ({ ...r, media_id: null })), event);
+  if (waits) return { code: 'next_unknown', name: waits.name, ...(waits.is_new && { flowId: waits.flow_id }) };
   if (used) return { code: 'star_today' };
   if (optedOut) return { code: 'opted_out' };
   if (flowId) return { code: 'unfit', flowId };
@@ -758,12 +761,14 @@ async function answerEvent({ account, conversation, event }) {
   }
   const offered = await typedOffer(conversation, event);
   if (offered) return sendOfferedFile(account, conversation, event, offered, settings, { tapped: false });
-  const rules = await enabledRules(account.client_id);
+  let rules = await enabledRules(account.client_id);
+  const next = await nextPost.look(account, event, rules);
+  if (next === 'found') rules = await enabledRules(account.client_id);
   const catchAllDue = !flowActive && !conversation.opted_out_at && (!conversation.auto_reply_at || Date.now() - new Date(conversation.auto_reply_at).getTime() >= 24 * 3600 * 1000);
   const rule = matchRule(rules, event, { catchAll: catchAllDue }); // an opted-out person's match is recorded, not sent
   const out = rule && await answerByRule(account, conversation, event, rule, settings);
   if (out) return out;
-  const why = await noteNone(event, rules, { used: Boolean(rule), flowId, optedOut: Boolean(conversation.opted_out_at), catchAll: catchAllDue });
+  const why = await noteNone(event, rules, { used: Boolean(rule), flowId, optedOut: Boolean(conversation.opted_out_at), catchAll: catchAllDue, nextUnknown: next === 'unknown' });
   if (flowActive || conversation.opted_out_at) return undefined; // before any model call is paid
   return settings.ai_enabled && AI_KINDS.has(event.kind) && event.text ? startAi({ account, conversation, event }, why) : undefined;
 }

@@ -30,6 +30,7 @@ const NOTES = {
   none: (n, e) => ['missed', `Not answered: no automation is on for ${THING[e.kind] || 'this'}.`],
   no_words: () => ['missed', 'Not answered: no automation listens for these words.'],
   off: (n) => ['missed', `Not answered: ${n.name} is switched off.`],
+  next_unknown: (n) => ['missed', `Not answered: ${n.name} waits for your next post, and Instagram did not tell Wasi whether this is it. Open Automations, then use "Send to people who already commented".`],
   star_today: () => ['other', 'Not answered again: they already got your reply to any message today.'],
   blocked: (n) => ['missed', `Not answered: "${n.word}" is on your list of blocked words.`],
   person: () => ['missed', 'They asked for a person. Your team was told.'],

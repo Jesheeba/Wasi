@@ -14289,7 +14289,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sel.innerHTML = (any ? `<option value="">${esc(any)}</option>` : '')
       + hits.map((m) => `<option value="${esc(m.id)}">${esc(igPostLabel(m))}</option>`).join('')
       + (!any && !hits.length ? `<option value="">${media.length ? 'No posts match' : 'No posts found'}</option>` : '');
-    if (keep && ![...sel.options].some((o) => o.value === keep)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(keep)}">Post ${esc(keep)}</option>`);
+    if (keep && ![...sel.options].some((o) => o.value === keep)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(keep)}">${keep.startsWith('next') ? 'My next post' : `Post ${esc(keep)}`}</option>`);
     if (keep) sel.value = keep;
     else if (q && hits.length) sel.value = hits[0].id;
   }
@@ -14394,7 +14394,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     tbody.innerHTML = igRules.list.map((r) => `<tr data-ig-rule="${esc(r.id)}">
-        <td><strong>${esc(r.name)}</strong>${r.mediaId ? '<br><span class="settings-muted">One post</span>' : ''}${r.appliesTo === 'comment' ? `
+        <td><strong>${esc(r.name)}</strong>${r.mediaId ? `<br><span class="settings-muted">${r.mediaId.startsWith('next') ? 'Your next post' : 'One post'}</span>` : ''}${r.appliesTo === 'comment' ? `
           <div class="ig-past-run" data-ig-past-run hidden><span data-ig-past-text></span>
             <button type="button" class="btn-secondary btn-sm" data-ig-past-stop aria-label="${esc(`Stop sending rule ${r.name} to past comments`)}">Stop</button><span class="settings-muted" data-ig-past-why></span></div>` : ''}</td>
         <td>${esc(IG_APPLIES_LABEL[r.appliesTo])}</td>
@@ -14980,7 +14980,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const r = await authFetch('/api/instagram/rules/test', { method: 'POST', body: JSON.stringify({ appliesTo: kind, text: igVal('ig-try-text') }) });
       out.textContent = r.blocked ? `Contains the blocked word "${r.blocked}": no automatic reply. It shows under Needs a person.`
-        : r.rule ? `Rule "${r.rule.name}" would ${r.rule.action === 'start_flow' ? 'start its bot flow' : `answer (${IG_ACTION_LABEL[r.rule.action]})`}${r.rule.mediaId ? ', on its one post only' : ''}.`
+        : r.rule ? `Rule "${r.rule.name}" would ${r.rule.action === 'start_flow' ? 'start its bot flow' : `answer (${IG_ACTION_LABEL[r.rule.action]})`}${!r.rule.mediaId ? '' : r.rule.mediaId.startsWith('next') ? ', on your next post only' : ', on its one post only'}.`
           : kind === 'comment' ? 'No rule matches. Nothing is sent.' : 'No rule matches. The AI answers it if AI replies are on.';
     } catch (err) { reportError(err); }
   });

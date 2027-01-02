@@ -1,5 +1,10 @@
 # Project memory
 
+## 2027-01-02 - Instagram: my next post (owner approved)
+- A waiting start holds `next:<time>` in `ig_rules.media_id`, never an empty value: empty means any post, and a mistake there would answer everybody.
+- No guess: a comment on a post that is not in the client's own list, or when Meta does not answer, gets nothing and a reason.
+- Changing the automation keeps the post; pausing while it waits starts the wait again.
+
 ## 2027-01-02 - Payment failure warning (owner approved D1-D3 and the UPI step)
 - Everyone in the client's team sees the notice; API and flow templates are not blocked; Wasi sends the client no WhatsApp about it (admin copies a message).
 - A delivered template does not mean the payment is fixed: some get through during the problem. The rule in `services/paymentProblem.js` closes after 20 deliveries or 48 quiet hours.

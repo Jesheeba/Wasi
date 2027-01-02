@@ -1329,3 +1329,155 @@ test('Email EM7: the download has only this client\'s emails, no formulas, and i
   assert.equal((await get(agent)).status, 403);
   await pool.query('delete from clients where id = $1', [other]);
 });
+
+// --- "My next post" (build-docs/features/instagram-next-post-and-shares.md) ---
+let postNo = 0;
+const newId = () => `${STAMP}${String(postNo += 1).padStart(3, '0')}`; // Wasi remembers the date of a post, so every test has its own
+const published = (id, secondsFromNow, over = {}) => ({ id, timestamp: new Date(Date.now() + secondsFromNow * 1000).toISOString().replace('Z', '+0000'), media_type: 'IMAGE', media_product_type: 'FEED', ...over });
+// Instagram with these posts. `down`: it does not answer.
+const feed = { list: [], all: [], down: false };
+function onFeed(list, more = []) {
+  Object.assign(feed, { list, all: [...list, ...more], down: false });
+  onGet = (p) => {
+    if (feed.down) return { error: { message: 'Please retry', code: 2 } };
+    if (p === `/${IG}/media`) return { data: [...feed.list].sort((a, b) => b.timestamp.localeCompare(a.timestamp)) };
+    return feed.all.find((m) => p === `/${m.id}`) || null;
+  };
+}
+const nextDoc = (over = {}, body = 'PRICE LIST') => {
+  const id = crypto.randomUUID();
+  return { name: 'Next', starts: [{ kind: 'comment', mediaId: 'next', words: ['price'], publicReply: { on: false, texts: [] }, ...over }], entry: id, steps: [{ id, type: 'send_text', config: { body } }], edges: [] };
+};
+const goLive = async (v) => { const r = await api(`/automations/${v.id}/publish`, { method: 'POST', body: { version: v.version } }); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body; };
+const liveNext = async (over, body) => goLive((await api('/automations', { method: 'POST', body: { doc: nextDoc(over, body) } })).body);
+const postIs = async (id) => (await one('select media_id from ig_rules where flow_id = $1', [id])).media_id;
+const privates = async (who) => (await sends(who)).filter((s) => s.channel === 'private' && s.status === 'sent').map((s) => s.body);
+const on = (who, media, text = 'price') => comment(who, text, undefined, media);
+
+test('Next post NP1: comments on old posts get nothing while it waits, and each old post is looked up once', async () => {
+  const old = newId(); onFeed([published(old, -DAY / 1000)]);
+  const v = await liveNext();
+  assert.match(await postIs(v.id), /^next:\d{13}$/);
+  gets = []; await on('P1', old); await on('P2', old);
+  assert.deepEqual([await sends('P1'), await sends('P2')], [[], []]);
+  assert.equal(gets.filter((p) => p === `/${old}`).length, 1);
+  assert.ok(!gets.includes(`/${IG}/media`), 'an old post needs no list');
+  assert.match(await postIs(v.id), /^next:/);
+});
+test('Next post NP2, NP3: the first comment on the new post is answered and the post stays; a second new post is not', async () => {
+  const [old, a, b] = [newId(), newId(), newId()]; onFeed([published(old, -5000)]);
+  const v = await liveNext();
+  onFeed([published(old, -5000), published(newId(), 1, { media_product_type: 'STORY' }), published(a, 2), published(b, 4)]);
+  await on('P1', b); // published later, commented first: the first post still gets it
+  assert.deepEqual([await privates('P1'), await postIs(v.id)], [[], a]);
+  await on('P2', a);
+  assert.deepEqual(await privates('P2'), ['PRICE LIST']);
+  await on('P3', b); await on('P4', a, 'nice');
+  assert.deepEqual([await privates('P3'), await privates('P4')], [[], []]);
+  assert.equal((await api(`/automations/${v.id}`)).body.doc.starts[0].mediaId, a);
+  assert.equal((await api('/automations')).body.automations[0].starts[0].mediaId, a);
+});
+test('Next post: the boosted copy of the new post counts as the post; a post that is only an ad does not', async () => {
+  const [a, ad, dark] = [newId(), newId(), newId()]; onFeed([]);
+  const v = await liveNext();
+  onFeed([published(a, 2)], [published(dark, 1)]);
+  await on('P1', dark);
+  assert.deepEqual([await privates('P1'), await postIs(v.id)], [[], a]);
+  onFeed([]); const w = await liveNext({ words: ['cake'] });
+  onFeed([], [published(dark, 1)]);
+  gets = []; await on('P2', dark, 'cake'); await on('P3', dark, 'cake');
+  assert.match(await postIs(w.id), /^next:/);
+  assert.equal(gets.filter((p) => p === `/${IG}/media`).length, 1, 'not asked again for every comment');
+  const b = newId(); onFeed([published(b, 3)]);
+  n += 1;
+  await webhook({ changes: [{ field: 'comments', value: { id: `c.${STAMP}.${n}`, text: 'cake', from: { id: 'P4', username: 'h' }, media: { id: ad, original_media_id: b } } }] });
+  assert.deepEqual([await privates('P4'), await postIs(w.id)], [['PRICE LIST'], b]);
+});
+test('Next post NP4: many first comments at the same moment give one post and everybody an answer', async () => {
+  onFeed([]); const v = await liveNext();
+  const [a, b] = [newId(), newId()]; onFeed([published(a, 1), published(b, 2)]);
+  gets = []; await Promise.all(Array.from({ length: 8 }, (_, i) => on(`Q${i}`, a)));
+  assert.equal(await postIs(v.id), a);
+  for (let i = 0; i < 8; i++) assert.deepEqual(await privates(`Q${i}`), ['PRICE LIST'], `Q${i}`);
+});
+test('Next post NP5: when Instagram does not answer nobody gets a wrong answer, the reason is shown, and the next comment works', async () => {
+  onFeed([]); const v = await liveNext();
+  const a = newId(); onFeed([published(a, 1)]); feed.down = true;
+  await on('P1', a); await on('P2', a, 'nice');
+  assert.deepEqual(await sends('P1'), []);
+  assert.match(await postIs(v.id), /^next:/);
+  const items = (await api('/automations/activity')).body.items;
+  assert.match(items.find((i) => i.text === 'price').outcome.text, /^Not answered: "Next" waits for your next post, and Instagram did not tell Wasi/);
+  assert.equal(items.find((i) => i.text === 'price').outcome.state, 'missed');
+  assert.doesNotMatch(items.find((i) => i.text === 'nice').outcome.text, /next post/, 'not about a comment without the word');
+  feed.down = false;
+  await on('P3', a);
+  assert.deepEqual([await privates('P3'), await postIs(v.id)], [['PRICE LIST'], a]);
+});
+test('Next post NP6: editing keeps the post, also from a page that was opened before it was found; choosing it again waits again', async () => {
+  onFeed([]); const v = await liveNext(); const waiting = v.doc.starts[0].mediaId;
+  const edit = async (mediaId, was = v) => (await api(`/automations/${v.id}`, { method: 'PUT', body: { version: was.version, doc: { ...was.doc, starts: [{ ...was.doc.starts[0], mediaId, words: ['price', 'rate'] }] } } })).body;
+  let now = await goLive(await edit(waiting));
+  assert.equal(await postIs(v.id), waiting, 'still waits from the first Go live');
+  const draft = await edit(waiting, now);
+  const a = newId(); onFeed([published(a, 1)]);
+  await on('P1', a);
+  assert.equal(await postIs(v.id), a);
+  const seenNow = (await api(`/automations/${v.id}`)).body;
+  assert.deepEqual([seenNow.hasUnpublishedChanges, seenNow.doc.starts[0].mediaId], [true, a]);
+  now = await goLive(draft);
+  assert.equal(await postIs(v.id), a);
+  await goLive(await edit('next', now));
+  assert.match(await postIs(v.id), /^next:/); assert.notEqual(await postIs(v.id), waiting);
+});
+test('Next post: switched on again it waits from then; a copy waits from its own Go live; no time can be sent in', async () => {
+  onFeed([]); const v = await liveNext(); const first = await postIs(v.id);
+  assert.equal((await api(`/automations/${v.id}/pause`, { method: 'POST', body: {} })).status, 200);
+  const a = newId(); onFeed([published(a, 1)]);
+  await on('P1', a); assert.equal(await postIs(v.id), first);
+  await pool.query("update ig_rules set media_id = 'next:1000' where flow_id = $1", [v.id]);
+  assert.equal((await api(`/automations/${v.id}/resume`, { method: 'POST', body: {} })).status, 200);
+  assert.ok(Number((await postIs(v.id)).slice(5)) >= Number(first.slice(5)));
+  const copy = (await api(`/automations/${v.id}/duplicate`, { method: 'POST', body: {} })).body;
+  assert.equal(copy.doc.starts[0].mediaId, 'next');
+  const made = await liveNext({ mediaId: 'next:1000' });
+  assert.ok(Number((await postIs(made.id)).slice(5)) >= Number(first.slice(5)));
+  assert.equal((await api('/automations', { method: 'POST', body: { doc: nextDoc({ mediaId: 'nextweek' }) } })).status, 400);
+});
+test('Next post: loading the posts for the page finds it too, only for this client and only what is live', async () => {
+  onFeed([]); const v = await liveNext(); const waiting = await postIs(v.id);
+  const paused = await liveNext({ words: ['cake'] }); await api(`/automations/${paused.id}/pause`, { method: 'POST', body: {} });
+  const other = (await one("insert into clients (name, email, password_hash, tenant_slug) values ('Other', $1, 'x', $2) returning id", [`np-${STAMP}@wasi.local`, `np-${STAMP}`])).id;
+  await pool.query("insert into ig_rules (client_id, name, applies_to, media_id, keywords, action, dm_text) values ($1, 'x', 'comment', $2, '{price}', 'private_reply', 'x')", [other, waiting]);
+  const a = newId(); onFeed([published(newId(), -500), published(a, 1)]);
+  const r = (await api('/media')).body;
+  assert.deepEqual(r.found, { [waiting]: a }); assert.equal(r.media.length, 2);
+  assert.equal(await postIs(v.id), a);
+  assert.match(await postIs(paused.id), /^next:/);
+  assert.equal((await one('select media_id from ig_rules where client_id = $1', [other])).media_id, waiting);
+  assert.deepEqual((await api('/media')).body.found, {});
+  await pool.query('delete from clients where id = $1', [other]);
+});
+test('Next post NP7: past comments, the old Rules page and the checks cope with one that waits', async () => {
+  onFeed([]); const v = await liveNext();
+  assert.equal((await api(`/automations/${v.id}/past-comments`)).body.code, 'no_single_post');
+  const mine = (await api('/rules')).body.rules[0];
+  gets = []; assert.equal((await api(`/rules/${mine.id}/past-comments?refresh=1`)).body.blocked, 'This rule waits for your next post.');
+  assert.deepEqual(gets, []);
+  const put = (over) => api(`/rules/${mine.id}`, { method: 'PUT', body: { ...mine, ...over } });
+  const off = await put({ enabled: false }); assert.equal(off.status, 200, JSON.stringify(off.body));
+  assert.equal(off.body.mediaId, mine.mediaId);
+  const back = await put({ enabled: true });
+  assert.ok(Number(back.body.mediaId.slice(5)) >= Number(mine.mediaId.slice(5)));
+  const second = (await api('/automations', { method: 'POST', body: { doc: nextDoc() } })).body;
+  assert.ok(second.advice.some((x) => x.code === 'same_word' && /"Next" also uses the word "price" here/.test(x.message)));
+  const any = (await api('/automations', { method: 'POST', body: { doc: nextDoc({ mediaId: null }) } })).body;
+  assert.ok(!any.advice.some((x) => x.code === 'same_word'));
+});
+test('Next post: an automation for any post still answers the others, and the new post goes to the one that waited', async () => {
+  const old = newId(); onFeed([published(old, -500)]);
+  await liveNext({ mediaId: null }, 'ANY POST'); await liveNext();
+  await on('P1', old); assert.deepEqual(await privates('P1'), ['ANY POST']);
+  const a = newId(); onFeed([published(a, 1)]);
+  await on('P2', a); assert.deepEqual(await privates('P2'), ['PRICE LIST']);
+});

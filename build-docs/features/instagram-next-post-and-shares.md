@@ -1,4 +1,4 @@
-# Instagram: "My next post" and "Someone shares my post with me" (2027-01-02, waiting for approval)
+# Instagram: "My next post" and "Someone shares my post with me" (approved 2027-01-02; A built, B not)
 
 Two new ways for an automation to start. Built and deployed one after the other.
 
@@ -13,7 +13,8 @@ Two new ways for an automation to start. Built and deployed one after the other.
 **How it works**
 - Meta sends no message when a post is published. Wasi finds it at the first comment: load the newest posts and take the oldest one published after Go live. Opening the Automations page does the same.
 - While waiting, `ig_rules.media_id` holds `next:<time of Go live>` instead of a post number. No post has that number, so a waiting rule answers nobody. An empty value would mean "any post", and a mistake there would answer everyone.
-- Found: the real number replaces it in the rule and the saved automation, in one update that only works while it is still waiting.
+- Found: the real number replaces it in the rule, in one update that only works while it is still waiting. A draft made before that gets the number when it is opened or published (`igAutomationDrafts.docOf`).
+- Code: `services/igNextPost.js` (`look` at a comment, `settle` when the posts are loaded); `igMatch.isNext` tells a waiting value from a post number. Anything new that reads `media_id` as a post must check it.
 - No migration.
 
 **Edge cases**
@@ -24,7 +25,9 @@ Two new ways for an automation to start. Built and deployed one after the other.
 - Post deleted before it was found: the next one.
 - Edited after the post was found: keeps that post.
 - Paused and switched on while waiting: waits from then.
-- Two automations waiting: both would take the same post, so Go live says so.
+- Two automations waiting: both take the same post. With the same word Go live says that only one answers; with different words both work.
+- A post that is only an ad (not on the profile) never counts. Its comments ask Instagram at most once a minute.
+- Two connected accounts: the account of the first comment gives the post.
 - A boosted copy counts as the post. Stories and live videos are not posts.
 - A collab post published by the other account may not be in the client's own list: check live.
 

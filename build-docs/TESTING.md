@@ -1,5 +1,11 @@
 # Testing
 
+## instagram-next-post, 2027-01-02
+- New: `igFlowEngine` "Next post ..." (10: NP1-NP7, boosted copy and ad-only post, pause and copy, loading the page, beside "any post"), `igAutomationsUI` "My next post" (pick, Test, Go live, waiting, found; phone dark, axe).
+- Found while looking at the screen: after Go live it said "Now comment from another account", with no post to comment on. Now "Now publish your post or reel on Instagram."
+- Regression: every Instagram suite, mc6 and mc6b with their screens, help bot, accessibility, one system, brand: pass.
+- Not tested: a real post on Instagram, and how soon a new post is in Meta's list (MANUAL_TESTS #131).
+
 ## instagram-ask-email, 2027-01-02
 - New: `igFlowEngine` "Email ..." (8: EM1-EM5, EM7, asked before, after a comment with the follow step), `igAutomationsUI` "Ask for their email first" (form, Test window = EM8, phone dark, axe), `igWhatHappenedUI` "Emails" (tile, download, Agent, inbox), `mc6bInstagramContactLinkUI` "Ask for email" (EM6, both editors).
 - No product fault found by these tests. Regression: every Instagram, flow, flow-builder and automation suite, help bot, accessibility, brand: pass. `aiFlowChangeUI` started without a database hangs and holds port 4000: give it one.

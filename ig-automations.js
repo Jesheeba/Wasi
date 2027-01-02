@@ -235,9 +235,18 @@ const send = (path, body, options = {}) => api(path, { method: 'POST', body: JSO
 
 async function loadMedia({ again } = {}) {
   if (S.media && !again) return;
-  S.mediaError = null;
-  try { S.media = (await H.authFetch('/api/instagram/media')).media || []; } catch (err) { S.mediaError = err.message || 'error'; }
+  S.mediaError = null; S.mediaAt = Date.now();
+  try {
+    const r = await H.authFetch('/api/instagram/media');
+    S.media = r.media || [];
+    // "My next post" found on the way: every copy on this page that still waits gets it.
+    const give = (x, key) => { if (r.found?.[x[key]]) x[key] = r.found[x[key]]; };
+    [...(S.list || []).flatMap((a) => a.starts), ...(d?.doc?.starts || [])].forEach((t) => give(t, 'mediaId'));
+    (d?.others?.rules || []).forEach((x) => give(x, 'media_id'));
+  } catch (err) { S.mediaError = err.message || 'error'; }
 }
+// A start waits for the next post, or has one that is newer than the posts on this page.
+const postsAreOld = () => S.media && Date.now() - S.mediaAt > 60_000 && (S.list || []).some((a) => isOn(a.status) && a.starts.some((t) => t.kind === 'comment' && t.mediaId && !post(t.mediaId)));
 async function loadList(focus) {
   const seq = ++S.seq;
   S.listError = null;
@@ -247,6 +256,7 @@ async function loadList(focus) {
     S.list = r.automations.map((a) => (a.draftId ? { ...a, hasUnpublishedChanges: true } : a)); S.sending = r.sending; S.firstButton = r.firstButton;
   } catch (err) { if (seq !== S.seq) return; S.listError = err.message || 'error'; }
   if (S.view === 'list') render(document.activeElement?.id === 'iga-h' ? focus : null); // a new one was not in the list before
+  if (!S.listError && postsAreOld()) loadMedia({ again: true }).then(() => { if (S.view === 'list') render(); });
   // The numbers come on their own: without them the list still works.
   const reached = await api('/results').then((r) => r.reached, () => null);
   if (seq !== S.seq || !reached) return;
@@ -260,7 +270,7 @@ function startLine(t, i) {
   const w = isAny(t) || !t.words.length ? '' : `"${t.words.join('" or "')}"`;
   const p = t.mediaId && post(t.mediaId);
   const lead = i ? 'someone' : 'Someone';
-  if (t.kind === 'comment') return `${lead} comments ${isAny(t) ? 'anything' : w || '...'} on ${!t.mediaId ? 'any post' : p ? inQuotes(p) : 'one post'}`;
+  if (t.kind === 'comment') return `${lead} comments ${isAny(t) ? 'anything' : w || '...'} on ${!t.mediaId ? 'any post' : M.isNext(t.mediaId) ? 'your next post' : p ? inQuotes(p) : 'one post'}`;
   if (t.kind === 'dm') return `${lead} messages ${isAny(t) ? 'anything' : w || '...'}`;
   if (t.kind === 'story') return `${lead} replies ${isAny(t) ? 'anything' : w || '...'} to your story`;
   if (t.kind === 'live') return `${lead} comments ${isAny(t) ? 'anything' : w || '...'} on your live video`;
@@ -386,17 +396,18 @@ function openActivity(show, of = null) {
 // ------------------------------------------------------------------ "Which post is it for?"
 function pickHtml() {
   const others = (S.list || []).filter((a) => a.status !== 'paused' && a.id !== d?.id).sort((a, b) => isOn(b.status) - isOn(a.status)); // the ones that answer now first
-  const used = (id) => others.find((a) => a.starts.some((t) => t.kind === 'comment' && t.mediaId === id));
+  const used = (id) => others.find((a) => a.starts.some((t) => t.kind === 'comment' && (t.mediaId === id || (id === 'next' && M.isNext(t.mediaId)))));
+  const has = (id) => (used(id) ? `<span class="iga-has">Has: ${esc(used(id).name)}</span>` : '');
   let posts;
   if (S.mediaError) posts = `<div class="iga-note iga-note-bad iga-wide" role="alert">${ic('warn')}<div class="iga-grow"><b>Your posts could not be loaded.</b>${changing() ? '' : ' The other choices still work.'}</div><button type="button" class="btn-secondary btn-auto" data-act="retry-media">Try again</button></div>`;
   else if (!S.media) posts = `<span class="sr-only" role="status">Loading your posts</span>${'<div class="iga-post" aria-hidden="true"><span class="skeleton iga-sk-post"></span></div>'.repeat(5)}`;
   else {
     posts = S.media.map((m) => `<button type="button" class="iga-post" data-act="pick" data-id="${esc(m.id)}">${thumb('comment', m.id)}<span class="iga-post-text"><b>${esc(clip(caption(m), 70))}</b>
-      <span class="iga-small">${[m.type === 'VIDEO' ? 'Reel' : '', m.at ? ago(m.at) : ''].filter(Boolean).join(', ')}</span>${used(m.id) ? `<span class="iga-has">Has: ${esc(used(m.id).name)}</span>` : ''}</span></button>`).join('');
+      <span class="iga-small">${[m.type === 'VIDEO' ? 'Reel' : '', m.at ? ago(m.at) : ''].filter(Boolean).join(', ')}</span>${has(m.id)}</span></button>`).join('');
   }
   return `<div class="iga-head"><button type="button" class="icon-btn" data-act="list" aria-label="${changing() ? 'Back, keep the post' : 'Back to automations'}">${ic('back')}</button>
       <div class="iga-grow"><h2 class="iga-title" id="iga-h" tabindex="-1">Which post is it for?</h2><p class="text-muted">Wasi will answer the comments on it.</p></div></div>
-    <div class="iga-posts">${posts}<button type="button" class="iga-post iga-post-any" data-act="pick" data-id="">${thumb('comment')}<span class="iga-post-text"><b>Any post</b><span class="iga-small">Also the ones you post later</span></span></button></div>
+    <div class="iga-posts"><button type="button" class="iga-post" data-act="pick" data-id="next">${thumb('comment')}<span class="iga-post-text"><b>My next post</b><span class="iga-small">The first one you publish after Go live</span>${has('next')}</span></button>${posts}<button type="button" class="iga-post iga-post-any" data-act="pick" data-id="">${thumb('comment')}<span class="iga-post-text"><b>Any post</b><span class="iga-small">Also the ones you post later</span></span></button></div>
     ${changing() ? '' : `<h3 class="iga-h3">Not about a post?</h3><div class="iga-other">${[
       ['live', 'live', 'Comments on my live video', 'Every live, also the next ones'],
       ['dm', 'msg', 'A word in a message', 'Someone writes "price" to you'], ['story', 'story', 'A reply to your story', 'Any story, any words or some'], ['story_mention', 'story', 'A mention in their story', 'Someone shares your shop'],
@@ -537,7 +548,7 @@ function startHtml() {
     const any = isAny(t);
     if (t.kind === 'comment') {
       const p = post(t.mediaId);
-      return `${numberOf(i) && `<p><b>Post${numberOf(i)}</b></p>`}<div class="iga-postline">${thumb('comment', t.mediaId)}<div class="iga-grow"><b>${!t.mediaId ? 'Any post' : p ? esc(clip(caption(p), 90)) : 'One post'}</b><p class="iga-small">${!t.mediaId ? 'Also the ones you post later' : p?.at ? ago(p.at) : ''}</p></div>
+      return `${numberOf(i) && `<p><b>Post${numberOf(i)}</b></p>`}<div class="iga-postline">${thumb('comment', t.mediaId)}<div class="iga-grow"><b>${!t.mediaId ? 'Any post' : M.isNext(t.mediaId) ? 'My next post' : p ? esc(clip(caption(p), 90)) : 'One post'}</b><p class="iga-small">${!t.mediaId ? 'Also the ones you post later' : M.isNext(t.mediaId) ? (t.mediaId !== 'next' && isOn(d.view.status) ? 'Waiting for your next post. The first post or reel you publish now gets it.' : 'The first post or reel you publish after Go live. Older posts get no answer.') : p?.at ? ago(p.at) : ''}</p></div>
           ${readOnly() ? '' : `<button type="button" class="btn-secondary btn-auto" data-act="changepost" data-i="${i}">Change<span class="sr-only"> the post${numberOf(i)}</span></button>`}</div>
         ${any ? '' : wordsField(i, `Words in the comment${numberOf(i) && ` on post${numberOf(i)}`}`)}${tick(`any:${i}`, any, `Any comment${numberOf(i) && ` on post${numberOf(i)}`}, whatever they write`)}
         ${mainStarts(doc).length === 1 || (m >= 0 && mainStarts(doc).length === 2) ? tick('alsodm', m >= 0, any ? 'Also when someone sends a word as a message' : 'Also when someone sends the same word as a message') : ''}`;
@@ -636,7 +647,7 @@ function statusNote() {
   if (d.state === 'offline') return `<div class="iga-note iga-note-warn" role="status">${ic('warn')}<div class="iga-grow"><b>Not saved. Trying again...</b> Keep this page open. You can go live when it is saved.</div></div>`;
   if (d.live) {
     const { first } = d.live;
-    return `<div class="iga-note iga-note-good" role="status">${ic('ok')}<div class="iga-grow"><b>${first ? 'It is live.' : 'Your changes are live.'}</b>${first && fromComment(d.doc) ? ` ${startIndex(d.doc, 'comment') >= 0 ? 'Now comment from another account to try it.' : 'It answers when you go live on Instagram.'}` : ''}</div></div>`;
+    return `<div class="iga-note iga-note-good" role="status">${ic('ok')}<div class="iga-grow"><b>${first ? 'It is live.' : 'Your changes are live.'}</b>${first && fromComment(d.doc) ? ` ${startIndex(d.doc, 'comment') >= 0 ? (d.doc.starts.some((t) => t.kind === 'comment' && !M.isNext(t.mediaId)) ? 'Now comment from another account to try it.' : 'Now publish your post or reel on Instagram.') : 'It answers when you go live on Instagram.'}` : ''}</div></div>`;
   }
   if (d.kind === 'rule' && d.view.why) return `<div class="iga-note">${ic('info')}<div class="iga-grow">This rule does more than is shown here. ${esc(d.view.why)}</div></div>`;
   if (d.kind === 'rule' && !readOnly()) return `<div class="iga-note">${ic('info')}<div class="iga-grow">This is one of your rules. It works as before until you change something here and publish it.</div></div>`;
@@ -752,7 +763,7 @@ function bubble(s) {
 }
 const mine = (t) => `<div class="iga-b iga-b-me">${esc(t)}</div>`;
 const sys = (t, key) => `<p class="iga-sys${key ? ' iga-sys-key' : ''}">${esc(t)}</p>`;
-const commentBox = (t, text, reply) => `<div class="iga-cmt"><div class="iga-cmt-post">${thumb(t.kind, t.mediaId)}<span><b>${esc(handle())}</b><br>${esc(t.kind === 'live' ? 'Your live video' : !t.mediaId ? 'Any of your posts' : post(t.mediaId) ? clip(caption(post(t.mediaId)), 60) : 'One post')}</span></div>
+const commentBox = (t, text, reply) => `<div class="iga-cmt"><div class="iga-cmt-post">${thumb(t.kind, t.mediaId)}<span><b>${esc(handle())}</b><br>${esc(t.kind === 'live' ? 'Your live video' : !t.mediaId ? 'Any of your posts' : M.isNext(t.mediaId) ? 'Your next post' : post(t.mediaId) ? clip(caption(post(t.mediaId)), 60) : 'One post')}</span></div>
   <p><b>${EXAMPLE}</b> ${esc(text)}</p>${reply ? `<p class="iga-cmt-re"><b>${esc(handle())}</b> ${seen(reply)}</p>` : ''}</div>`;
 const CAME = { story_mention: 'They mention you in their story', link: 'They open your link', ad: 'They tap your ad' };
 const publicReplyOf = (t) => (t.publicReply.on ? t.publicReply.texts.find((x) => x.trim()) || '...' : '');
@@ -1029,7 +1040,7 @@ function openMenu(anchor, a) {
     a.kind === 'rule' && ['rules', 'bolt', 'Open in Rules', 'Turn it off, delete it, or send it to past comments'],
     auto && isOn(a.status) && ['pause', 'pause', 'Pause', 'Nobody new starts'],
     auto && a.status === 'paused' && ['resume', 'play', 'Turn on again'],
-    auto && isOn(a.status) && !a.hasUnpublishedChanges && a.starts.some((t) => t.kind === 'comment' && t.mediaId) && ['past', 'people', 'Send to people who already commented', 'Comments of the last 7 days'],
+    auto && isOn(a.status) && !a.hasUnpublishedChanges && a.starts.some((t) => t.kind === 'comment' && t.mediaId && !M.isNext(t.mediaId)) && ['past', 'people', 'Send to people who already commented', 'Comments of the last 7 days'],
     auto && a.status !== 'draft' && a.hasUnpublishedChanges && ['discard', 'undo', 'Throw away changes', 'Go back to the live version'],
     auto && (a.status !== 'draft' || !a.version) && !a.hasUnpublishedChanges && ['flow', 'flow', 'Open in the builder'],
     auto && ['copy', 'copy', 'Make a copy'],
@@ -1112,14 +1123,14 @@ async function goLive() {
   me.ruleSeen = moved ? me.view.fromRuleVersion : undefined; // only with the notice in this dialog: else the server refuses, and the notice comes then
   const old = first && me.view.fromRuleId && ((S.list || []).find((a) => a.kind === 'rule' && a.id === me.view.fromRuleId) || {});
   const c = me.doc.starts[startIndex(me.doc, 'comment')];
-  me.past = first && me.doc.starts.some((s) => s.kind === 'comment' && s.mediaId && s.enabled !== false) ? { on: false, off: new Set(), data: null, error: null } : null;
+  me.past = first && me.doc.starts.some((s) => s.kind === 'comment' && s.mediaId && !M.isNext(s.mediaId) && s.enabled !== false) ? { on: false, off: new Set(), data: null, error: null } : null;
   dialog({
     title: again ? 'Publish your changes?' : 'Ready to go live?',
     body: `<p class="iga-sum">${esc(sentence(me.doc.starts, sendsOf(me.doc)))}</p>
       ${again ? '<p>People already in it go on with the new version.</p>' : ''}
       ${gone ? `<div class="iga-note iga-note-warn">${ic('warn')}<div>${people(gone)} ${gone === 1 ? 'is' : 'are'} waiting on a step you removed. They will leave the automation.</div></div>` : ''}
       ${moved ? `<div class="iga-note iga-note-warn">${ic('warn')}<div>${RULE_MOVED}</div></div>` : ''}
-      ${old ? `<p>This replaces your rule${old.name ? ` "${esc(old.name)}"` : ''}. Each person gets it once a day per post.${c && !c.mediaId ? ' It works on any post, so it can no longer be sent to people who already commented.' : ''}</p>` : ''}
+      ${old ? `<p>This replaces your rule${old.name ? ` "${esc(old.name)}"` : ''}. Each person gets it once a day per post.${c && !c.mediaId ? ' It works on any post, so it can no longer be sent to people who already commented.' : c && M.isNext(c.mediaId) ? ' It waits for your next post, so the post of that rule gets no more answers.' : ''}</p>` : ''}
       <p class="text-muted">${limitText()}</p>
       ${tips.length ? `<details class="iga-details"><summary>${many(tips.length, 'thing')} to know</summary><ul>${tips.map((t) => `<li>${esc(t.message)}</li>`).join('')}</ul></details>` : ''}
       ${me.past ? '<div data-part="past"></div>' : ''}<p class="iga-err" role="alert" id="iga-dlg-err"></p>`,
@@ -1295,9 +1306,10 @@ function follows(yes) {
 }
 // Everything that listens now in the order it answers, with this page's starts in their places.
 function listening() {
-  const { rules } = d.others;
+  const samePost = (r) => (M.isNext(r.media_id) ? { ...r, media_id: 'next' } : r); // all that wait get the same post
+  const rules = d.others.rules.map(samePost);
   const mineNow = (r) => r.flow_id === d.id || r.id === d.id || r.id === d.view.fromRuleId;
-  const own = d.doc.starts.map((s) => M.startRule(s, { ...(rules.find((r) => r.id === s.id) || { created_at: new Date() }), own: s }));
+  const own = d.doc.starts.map((s) => M.startRule(s, { ...(rules.find((r) => r.id === s.id) || { created_at: new Date() }), own: s })).map(samePost);
   return [...rules.filter((r) => !mineNow(r)), ...own].filter((r) => r.enabled).sort((a, b) => b.priority - a.priority || new Date(a.created_at) - new Date(b.created_at));
 }
 const answers = (winner) => `${winner.name ? `"${winner.name}"` : 'Another automation'} answers this one, not this automation.`;
@@ -1347,7 +1359,7 @@ function answer(text, tapped) {
 // Which automation a real comment would start: this one's words, with the server's own code.
 function begin(v) {
   const { t } = sim; const words = t.words.filter((w) => w !== '*');
-  const event = { kind: { comment: 'comment', live: 'live_comment', dm: 'dm', story: 'story_reply' }[t.kind], text: v, media_id: t.mediaId };
+  const event = { kind: { comment: 'comment', live: 'live_comment', dm: 'dm', story: 'story_reply' }[t.kind], text: v, media_id: M.isNext(t.mediaId) ? 'next' : t.mediaId };
   const live = listening(); const message = !['comment', 'live'].includes(t.kind);
   const winner = M.matchRule(live, event, { catchAll: true });
   const stops = message && M.meansStop(v);
@@ -1408,8 +1420,8 @@ const ACT = {
   rules({ id }) { closeDialogs(); H.openTab('rules'); H.openRule(id); },
   pick({ id }) {
     const mediaId = id || null;
-    if (changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; change((doc) => { doc.starts[i].mediaId = mediaId; }, `[data-act="changepost"][data-i="${i}"]`); return; }
-    newAutomation('comment', mediaId, mediaId ? clip(caption(post(mediaId)), 60) : 'Any post');
+    if (changing()) { const i = S.changing; S.changing = null; S.view = 'detail'; change((doc) => { if (!(mediaId === 'next' && M.isNext(doc.starts[i].mediaId))) doc.starts[i].mediaId = mediaId; }, `[data-act="changepost"][data-i="${i}"]`); return; }
+    newAutomation('comment', mediaId, M.isNext(mediaId) ? 'My next post' : mediaId ? clip(caption(post(mediaId)), 60) : 'Any post');
   },
   pickother({ v }) { newAutomation(v, null, { dm: 'Word in a message', story: 'Story reply', story_mention: 'Story mention', link: 'My link', ad: 'My ad', live: 'Live video' }[v]); },
   addstart({ v }) {

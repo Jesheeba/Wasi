@@ -9,6 +9,7 @@ const instagram = require('./instagramService');
 const igAutomation = require('./igAutomation');
 const { hiddenAsUnwanted, settingsOf, reasonToHide } = require('./igCommentCleanup');
 const partnerPlan = require('./partnerPlan');
+const { isNext } = require('../utils/igMatch');
 const socialMeta = require('../utils/socialMeta');
 const { decrypt } = require('../utils/encryption');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
@@ -189,6 +190,7 @@ async function flowProblem(clientId, flowId, db) {
 async function blockedReason(clientId, rule, db = pool) {
   if (rule.applies_to !== 'comment') return 'Only comment rules can be sent to past comments.';
   if (!rule.enabled) return 'This rule is off. Turn it on first.';
+  if (isNext(rule.media_id)) return 'This rule waits for your next post.';
   return rule.action === 'start_flow' ? flowProblem(clientId, rule.flow_id, db) : null;
 }
 
@@ -236,7 +238,7 @@ function estimateFor(people, { perHour, perDay, sendsPerPerson: per, leftHour = 
 // `preview`: { rules, name } for an automation that is not live yet; `rule` is then its start as
 // it would go live, and what stops it from going live is told elsewhere.
 async function overview(clientId, rule, { refresh = false, preview = null } = {}) {
-  const { imported, importError, onInstagram = null, others: unstored = [] } = refresh ? await importComments(clientId, rule) : { imported: 0, importError: null };
+  const { imported, importError, onInstagram = null, others: unstored = [] } = refresh && !isNext(rule.media_id) ? await importComments(clientId, rule) : { imported: 0, importError: null };
   const settings = await igAutomation.getSettings(clientId);
   const { people: all, skipped, others } = await eligible(clientId, rule, settings, { rules: preview?.rules });
   const people = all.slice(0, MAX_PEOPLE);

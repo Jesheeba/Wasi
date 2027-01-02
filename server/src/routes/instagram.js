@@ -16,6 +16,8 @@ const inboundMedia = require('../services/igInboundMedia');
 const { signState, readState } = require('./ads');
 const igOutcome = require('../services/igOutcome');
 const { postView } = require('../services/igEngage');
+const igNextPost = require('../services/igNextPost');
+const { isNext } = require('../utils/igMatch');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const contactFlowStateRepo = require('../repositories/contactFlowStateRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
@@ -427,7 +429,7 @@ const variants = (max) => z.array(z.string().trim().min(1).max(max)).max(9).null
 const ruleBody = z.object({
   name: z.string().trim().min(1).max(80),
   appliesTo: z.enum(['comment', 'dm', 'story', 'story_mention']),
-  mediaId: z.string().regex(/^\d{1,30}$/).nullish().transform((v) => v || null),
+  mediaId: z.string().regex(/^(\d{1,30}|next:\d{1,15})$/).nullish().transform((v) => v || null), // next: sent back unchanged (igNextPost.js)
   keywords: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
   action: z.enum(['public_reply', 'private_reply', 'both', 'dm_reply', 'start_flow']),
   flowId: z.string().uuid().nullish().transform((v) => v || null), // start_flow (mc-6)
@@ -631,6 +633,7 @@ router.put('/rules/:id', managers, asyncHandler(async (req, res) => {
   if (!b.flowId && await isPublished(req, old.flow_id)) return res.status(409).json(IN_AUTOMATION);
   if (error) return res.status(400).json({ error });
   if (await startsClosed(req, res, old.flow_id, b.flowId)) return;
+  if (isNext(b.mediaId)) b.mediaId = old.enabled ? old.media_id : igNextPost.waitFromNow(); // found meanwhile, or waits from now
   if (old.flow_id && b.flowId) b.fileId = old.file_id; // promised by the rule before it became a start
   const { rows } = await req.db.query(
     `update ig_rules set name = $3, applies_to = $4, media_id = $5, keywords = $6, action = $7, reply_text = $8,
@@ -790,9 +793,11 @@ router.get('/media', anyRole, asyncHandler(async (req, res) => {
   if (!rows[0]) return res.json({ media: [] });
   await req.commitAndRelease();
   try {
-    const items = await socialMeta.graphAll(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,thumbnail_url,media_url,permalink,timestamp&limit=100`,
+    const items = await socialMeta.graphAll(`/${rows[0].ig_user_id}/media?fields=id,caption,media_type,media_product_type,thumbnail_url,media_url,permalink,timestamp&limit=100`,
       decrypt(rows[0].access_token_encrypted), MEDIA_MAX, socialMeta.config().igGraphVersion);
-    res.json({ media: items.map(postView) });
+    // Automations that wait for "my next post": the page shows the post they got.
+    const found = await igNextPost.settle(req.clientId, items).catch((err) => { console.error('igNextPost: settle failed', { clientId: req.clientId, error: err.message }); return {}; });
+    res.json({ media: items.map(postView), found });
   } catch (err) {
     res.status(502).json({ error: 'Could not load your Instagram posts. Try again, or reconnect Instagram.' });
   }

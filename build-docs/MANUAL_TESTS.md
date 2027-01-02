@@ -1406,3 +1406,11 @@ Status: PENDING (owner). Use your own test account.
 3. Write "my mail is Test@Example.com": the file or message arrives. The inbox shows test@example.com.
 4. Open the automation: "Gave their email" shows 1. Download all emails opens in Excel.
 5. From a second account, answer "skip": the file arrives without an email.
+
+## 131. Instagram: my next post (after deploy, no migration)
+Status: PENDING (owner). Use your own account and a second test account.
+1. Automations > New automation > My next post. Type a word, write a message, Go live. It says "Waiting for your next post".
+2. From the second account, comment the word on an older post: no answer.
+3. Publish a post or reel. Comment the word on it from the second account: the answer arrives.
+4. Open Automations again: the automation shows the picture and name of the new post.
+5. If you can: publish one together with another account (collab), started by them. Tell Claude whether it was answered.

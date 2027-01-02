@@ -11,7 +11,7 @@ const { linksIn, MAX_TEXT } = require('../utils/igLinkButtons');
 const { renderVariables, variablesIn } = require('../utils/renderVariables');
 const { ruleVersion } = require('./igPastComments');
 const { isOptOutMessage } = require('../utils/optOutKeywords');
-const { alwaysStops, isSource } = require('../utils/igMatch');
+const { alwaysStops, isSource, isNext } = require('../utils/igMatch');
 const contactAttributesRepo = require('../repositories/contactAttributesRepo');
 const automationFlowsRepo = require('../repositories/automationFlowsRepo');
 const flowNodesRepo = require('../repositories/flowNodesRepo');
@@ -262,6 +262,7 @@ const ruleChangedText = (rule) => `Your rule "${rule.name}" was ${rule.enabled ?
 // Rules and other automations that listen for the same word at the same place. Who answers
 // follows the live order: higher priority first, then the older one. `fromRule`: the plain
 // rule whose place this one takes; it is this one, not another.
+const postKey = (mediaId) => (isNext(mediaId) ? 'next' : mediaId || null); // all that wait get the same post
 async function overlapAdvice(db, clientId, flowId, live, fromRule, add, advise) {
   const { rows } = await db.query(
     `select r.*, coalesce(f.name, r.name) as shown_name,
@@ -285,7 +286,7 @@ async function overlapAdvice(db, clientId, flowId, live, fromRule, add, advise) 
     const mine = rows.find((r) => own(r) && r.id === s.id) || { priority: 0, created_at: new Date() };
     const words = new Set(s.words.map(fold));
     for (const r of rows) {
-      if (own(r) || r.applies_to !== s.kind || (r.media_id || null) !== (s.mediaId || null)) continue;
+      if (own(r) || r.applies_to !== s.kind || postKey(r.media_id) !== postKey(s.mediaId)) continue;
       const shared = r.keywords.find((k) => words.has(fold(k)));
       if (shared === undefined) continue;
       const theirs = r.priority > mine.priority || (r.priority === mine.priority && new Date(r.created_at) < new Date(mine.created_at));

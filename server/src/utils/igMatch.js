@@ -41,6 +41,9 @@ const isStar = (k) => k.trim() === '*';
 // matches as before.
 const plain = (s) => String(s || '').normalize('NFC').replace(/[\uFE0E\uFE0F]/g, '');
 const originalPost = (e) => String(e.original_media_id || e.raw?.media?.original_media_id || '') || null;
+// "My next post": chosen in a draft ("next"), or live and waiting ("next:<time>", igNextPost.js).
+// Never the number of a post, so a waiting rule matches nobody.
+const isNext = (mediaId) => /^next(:|$)/.test(mediaId || '');
 const onItsPost = (rule, e) => !rule.media_id || rule.media_id === e.media_id || Boolean(rule.is_new && rule.media_id === originalPost(e));
 const hasWord = (rule, text) => rule.keywords.some((k) => !isStar(k) && (rule.is_new ? matchesTrigger(plain(k), plain(text)) : matchesTrigger(k, text)));
 function firstOf(found) {
@@ -165,7 +168,7 @@ const answerTo = (step, text) => (asksEmail(step) ? parseEmail(text) : parseWhat
 const skipsEmail = (step, text) => asksEmail(step) && (saysNo(text) || ['skip', 'skip it', 'dont want', "don't want"].includes(normalize(text)));
 
 const igMatch = {
-  matchesTrigger, blockedWord, matchRule, hasStart, matchSource, isSource, isComment, LIVE_LIMIT, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
+  matchesTrigger, blockedWord, matchRule, hasStart, matchSource, isSource, isComment, LIVE_LIMIT, isNext, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
   isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode, asksEmail, parseEmail, answerTo, skipsEmail,
 };
 if (node) module.exports = igMatch; else window.igMatch = igMatch;

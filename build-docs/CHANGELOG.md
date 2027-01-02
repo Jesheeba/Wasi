@@ -1,3 +1,6 @@
+## feat(instagram-next-post): set up an automation before you publish (2027-01-02)
+- "Which post is it for?" has "My next post": the first post or reel published after Go live gets the automation. Older and later posts get no answer from it. The page says "Waiting for your next post" until Wasi finds it, at its first comment or when the Automations page is opened. Help bot answer and public guide (with a new picture) updated. No migration.
+
 ## feat(instagram-ask-email): ask for an email before sending the file or link (2027-01-02)
 - Switch "Ask for their email first" in an Instagram automation (after the follow check, before the file or message, as other tools do). Asked again once; "no", "skip" or a second wrong answer still gets the rest. Not asked again once given. Results show "Gave their email" with a CSV download; the inbox shows the address. In both flow editors. Migration 182.
 

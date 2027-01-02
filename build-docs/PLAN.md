@@ -4,11 +4,11 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
-## Proposed 2027-01-02 - Instagram: link clicks, email, next post, shared posts (approved 2027-01-02, steps 1 and 2 built)
+## Proposed 2027-01-02 - Instagram: link clicks, email, next post, shared posts (approved 2027-01-02, steps 1 to 3 built)
 - Goal: three things other Instagram tools have: see who opened the link, collect an email, and start on "my next post" or a shared post.
 - Out of scope: sending emails, clicks per day, WhatsApp links, a start when someone follows (Meta does not tell us).
 - Respects: a count or a check never costs anyone their answer; old automations keep working without an edit; no new Meta permission.
-- Build order, each tested, committed and pushed alone: 1 [link clicks](features/instagram-link-clicks.md); 2 [ask for email](features/instagram-ask-email.md); 3 [my next post](features/instagram-next-post-and-shares.md); 4 shared posts, after the check of real shares.
+- Build order, each tested, committed and pushed alone: 1 [link clicks](features/instagram-link-clicks.md); 2 [ask for email](features/instagram-ask-email.md); 3 [my next post](features/instagram-next-post-and-shares.md) (built); 4 shared posts, after the check of real shares.
 - Migrations: 1 took 181, 2 took 182. 4 takes the next free number on master; unmerged branches with 180-184 renumber when they land. None for 3.
 - D1: count WhatsApp and Instagram links too? Recommended: not until tested on a real iPhone and Android.
 - D2: where is the email kept? Recommended: on the Instagram chat, with a CSV download.
