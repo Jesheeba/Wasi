@@ -1,3 +1,6 @@
+## feat(instagram-link-clicks): see how many people opened your link (2027-01-02)
+- Automation results show "Opened your link, 3 of 12", the inbox shows "Opened the link" with the time. Works for automations already live, for messages sent from now on. Links to WhatsApp, Instagram and other apps go out unchanged and are not counted. Privacy page now describes Instagram data (draft wording). Migration 181.
+
 ## feat(payment-failure-warning): say when Meta can't take payment, and stop the campaign (2027-01-02)
 - When Meta cannot charge a client (131042), a notice shows on every page with the count and a "See how" answer. Admin Dashboard lists the accounts, with Copy message for client, and raises an alert. A campaign stops on its third payment failure and says why; Resume continues. Review warns before launch.
 - Setup now explains paying Meta: UPI with money added first, or a card billed later. No migration.

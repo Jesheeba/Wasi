@@ -1052,12 +1052,16 @@ test('a linked contact whose number is hidden has not given a WhatsApp number', 
 
 // --- links as buttons (build-docs/features/instagram-link-buttons.md) ---
 const shape = (p) => { const m = p.body.message; return m.text !== undefined ? m.text : m.attachment.payload.buttons.map((b) => [b.type, b.title, b.url || b.payload]); };
+// The same, with each counted address (instagram-link-clicks.md) replaced by where it goes.
+const LINK = /^https:\/\/wasi\.test\/l\/([0-9a-f-]{36})$/;
+const target = async (url) => (LINK.test(url) ? (await one('select url from ig_links where id = $1', [LINK.exec(url)[1]])).url : url);
+const shown = async (p) => Promise.all(shape(p).map(async ([type, title, to]) => [type, title, await target(to)]));
 const tapPostback = (who, title, payload) => { n += 1; return webhook({ messaging: [{ sender: { id: who }, recipient: { id: IG }, timestamp: Date.now(), postback: { mid: `m.${STAMP}.${n}`, title, payload } }] }); };
 
 test('Link AC1: a link in the first message to a comment is a button, not written twice; the inbox keeps it', async () => {
   await rule({ dmText: 'Our plans: https://evokz.in/plans.' });
   await comment('P1', 'price');
-  assert.deepEqual(shape(posts[0]), [['web_url', 'Open link', 'https://evokz.in/plans']]);
+  assert.deepEqual(await shown(posts[0]), [['web_url', 'Open link', 'https://evokz.in/plans']]);
   assert.deepEqual(texts(), ['Our plans:']);
   const [row] = await sends('P1');
   assert.deepEqual([row.status, row.body, row.extra.linkButton], ['sent', 'Our plans: https://evokz.in/plans.', true]);
@@ -1122,7 +1126,7 @@ test('Link AC7: a first message with a link and its own button carries both; ref
     const a = await automation([['send_interactive_buttons', { body: 'See https://a.in/ Shall I send more?', buttons: [{ id: 'y', title: 'Yes' }] }], ['send_text', { body: 'MORE' }]], [[0, 1, 'button_id', 'y']]);
     const first = await stepSaying(a.id, 'See https://a.in/ Shall I send more?');
     await comment('P1', 'price');
-    assert.deepEqual(shape(posts[0]), [['web_url', 'Open link', 'https://a.in/'], ['postback', 'Yes', `qr:wf:${first.id}:y`]]);
+    assert.deepEqual(await shown(posts[0]), [['web_url', 'Open link', 'https://a.in/'], ['postback', 'Yes', `qr:wf:${first.id}:y`]]);
     await tapPostback('P1', 'Yes', `qr:wf:${first.id}:y`);
     assert.equal((await said('P1')).at(-1), 'MORE');
     posts = []; onPost = () => (posts.at(-1).body.message.text && !posts.at(-1).body.message.quick_replies ? null : { error: { message: 'Invalid parameter', code: 100 } });
@@ -1130,4 +1134,95 @@ test('Link AC7: a first message with a link and its own button carries both; ref
     assert.deepEqual([posts.length, posts.at(-1).body.message], [3, { text: 'See https://a.in/ Shall I send more?' }]);
     assert.deepEqual((await sends('P2')).map((s) => s.status), ['sent']);
   } finally { if (before === undefined) delete process.env.IG_FIRST_BUTTON_CLIENTS; else process.env.IG_FIRST_BUTTON_CLIENTS = before; }
+});
+
+// --- link click count (build-docs/features/instagram-link-clicks.md) ---
+const PHONE = { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 400.0.0' };
+const open = (url, { headers = PHONE, method = 'GET' } = {}) => realFetch(url.replace('https://wasi.test', base), { headers, method, redirect: 'manual' });
+const linkOf = (p) => shape(p).find((b) => b[0] === 'web_url')[2];
+const clicks = async (id) => { const r = (await api(`/automations/${id}/results`)).body; return [r.openedLink, r.gotLink]; };
+const timeline = async (who) => (await api(`/conversations/${(await conv(who)).id}`)).body.timeline.filter((t) => t.type === 'out');
+
+test('Link CL1, CL2, CL3: the button is counted, goes to the exact address, and counts people once', async () => {
+  const a = await automation([['send_text', { body: 'Here: https://evokz.in/plans?utm_source=ig&x=a%20b' }], ['send_text', { body: 'And https://evokz.in/shop' }]], [[0, 1]], { kind: 'dm' });
+  await dm('P1', 'price'); await dm('P2', 'price');
+  assert.equal(posts.length, 4);
+  assert.match(linkOf(posts[0]), LINK);
+  assert.notEqual(linkOf(posts[0]), linkOf(posts[2]), 'every person has an own link');
+  let [msg] = await timeline('P1');
+  assert.deepEqual([msg.text, msg.linkOpenedAt], ['Here: https://evokz.in/plans?utm_source=ig&x=a%20b', null]);
+  assert.deepEqual(await clicks(a.id), [0, 2]);
+  const r = await open(linkOf(posts[0]));
+  assert.deepEqual([r.status, r.headers.get('location'), r.headers.get('cache-control'), r.headers.get('referrer-policy')], [302, 'https://evokz.in/plans?utm_source=ig&x=a%20b', 'no-store', null]);
+  const first = (await timeline('P1'))[0].linkOpenedAt; assert.ok(first);
+  await open(linkOf(posts[0]));
+  assert.equal((await timeline('P1'))[0].linkOpenedAt, first, 'the first time stays');
+  await open(linkOf(posts[1]));
+  assert.deepEqual(await clicks(a.id), [1, 2], 'two messages, one person');
+  [msg] = await timeline('P2'); assert.equal(msg.linkOpenedAt, null);
+});
+test('Link CL4: programs that look at links are sent on and not counted; a phone called CUBOT is a person', async () => {
+  await rule({ dmText: 'See https://evokz.in/' });
+  await comment('P1', 'price');
+  const url = linkOf(posts[0]);
+  const opened = async () => Boolean((await timeline('P1'))[0].linkOpenedAt);
+  for (const o of [{ method: 'HEAD' }, { headers: { 'user-agent': 'facebookexternalhit/1.1' } }, { headers: { 'user-agent': 'Googlebot/2.1' } }, { headers: { 'user-agent': 'curl/8' } }, { headers: { ...PHONE, 'sec-purpose': 'prefetch;prerender' } }]) {
+    assert.equal((await open(url, o)).status, 302);
+    assert.equal(await opened(), false, JSON.stringify(o));
+  }
+  await open(url, { headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14; CUBOT P80) Mobile Instagram 400' } });
+  assert.equal(await opened(), true);
+});
+test('Link CL5: when the link cannot be saved, or the click not counted, the person still gets there', async () => {
+  const query = pool.query.bind(pool);
+  const failing = (re) => { pool.query = (sql, ...rest) => (re.test(String(sql)) ? Promise.reject(new Error('down')) : query(sql, ...rest)); };
+  await rule({ dmText: 'See https://evokz.in/' });
+  try {
+    failing(/insert into ig_links/); await comment('P1', 'price');
+    assert.equal(linkOf(posts[0]), 'https://evokz.in/');
+    pool.query = query; await comment('P2', 'price');
+    failing(/update ig_links/);
+    const r = await open(linkOf(posts.at(-1)));
+    assert.deepEqual([r.status, r.headers.get('location')], [302, 'https://evokz.in/']);
+  } finally { pool.query = query; }
+});
+test('Link CL6: a refused button sends the real address and counts nothing', async () => {
+  const before = await count('ig_links');
+  await rule({ dmText: 'See https://evokz.in/' });
+  let i = 0; onPost = () => { i += 1; return i === 1 ? { error: { message: 'Invalid parameter', code: 100 } } : null; };
+  await comment('P1', 'price'); onPost = null;
+  assert.equal(shape(posts[1]), 'See https://evokz.in/');
+  assert.equal((await sends('P1'))[0].extra?.links, undefined);
+  assert.equal(await count('ig_links'), before);
+});
+test('Link CL6: after trouble at Meta the message may be out, so its link keeps working', async () => {
+  await rule({ dmText: 'See https://evokz.in/' });
+  onPost = () => ({ error: { message: 'Service temporarily unavailable', code: 2 } });
+  await comment('P1', 'price'); onPost = null;
+  assert.equal((await open(linkOf(posts[0]))).status, 302);
+});
+test('Link CL7: an unknown link says so and never leads anywhere else', async () => {
+  for (const p of [crypto.randomUUID(), 'x', '%00', `${crypto.randomUUID()}?url=https://evil.test`]) {
+    const r = await open(`https://wasi.test/l/${p}`);
+    assert.deepEqual([r.status, r.headers.get('location')], [404, null], p);
+    assert.match(await r.text(), /Link not found/);
+  }
+});
+test('Link CL8: links that open an app go out as they are; another account sees no clicks', async () => {
+  const { countable } = require('../src/utils/igLinkButtons');
+  for (const u of ['https://wa.me/1', 'https://chat.whatsapp.com/x', 'https://www.instagram.com/p/1', 'https://t.me/x', 'https://play.google.com/store']) assert.equal(countable(u), false, u);
+  for (const u of ['https://evokz.in/wa.me', 'https://mywhatsapp.com/', 'https://youtu.be/x', 'https://wa.me.in/']) assert.equal(countable(u), true, u);
+  const a = await automation([['send_text', { body: 'Join https://chat.whatsapp.com/abc or see https://evokz.in/' }]], [], { kind: 'dm' });
+  await dm('P1', 'price');
+  const urls = shape(posts[0]).map((b) => b[2]);
+  assert.equal(urls[0], 'https://chat.whatsapp.com/abc'); assert.match(urls[1], LINK);
+  await open(urls[1]);
+  assert.deepEqual(await clicks(a.id), [1, 1]);
+  const db = await pool.connect();
+  const rows = async (id) => { await db.query("select set_config('app.current_client_id', $1, true)", [id]); return (await db.query('select count(*)::int as n from ig_links')).rows[0].n; };
+  try {
+    await db.query('begin'); await db.query('set local role wasi_app');
+    assert.ok(await rows(clientId) > 0);
+    assert.equal(await rows(crypto.randomUUID()), 0);
+  } finally { await db.query('rollback'); db.release(); }
 });

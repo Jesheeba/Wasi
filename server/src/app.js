@@ -358,6 +358,8 @@ function createApp() {
   app.get('/sendabilityMessages.js', (req, res) => res.sendFile(path.join(__dirname, 'utils', 'sendabilityMessages.js')));
   // PDFs sent on Instagram open here (instagram-comment-rule-files.md) - no login.
   app.use('/f', require('./routes/publicFile').router);
+  // Counted links in Instagram messages (instagram-link-clicks.md) - no login.
+  app.use('/l', require('./services/igLinks').router);
   app.use('/marketing', express.static(path.join(REPO_ROOT, 'marketing')));
   app.use('/admin', express.static(path.join(REPO_ROOT, 'admin')));
   // Style guide (pro-redesign-program phase 1): static, no data, no auth.

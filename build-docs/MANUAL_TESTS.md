@@ -1391,3 +1391,10 @@ Status: PENDING (owner). Use a tag with only your own test number.
 Status: PENDING (owner). Nothing is sent in this test.
 1. New Campaign, choose `new_year`, step 3: upload the old WebP picture. It says it is really a WebP file, and Next does not go on.
 2. Upload a real JPG or PNG: it says Ready and Next works. Cancel the campaign.
+
+## 129. Instagram link clicks (after deploy, migration 181 first)
+Status: PENDING (owner). Use a phone with the Instagram app and your own test account.
+1. Start an automation that sends a https:// link to a website. Tap "Open link": the website opens, with no extra page in between.
+2. In Wasi open the automation: "Opened your link" shows 1 of 1. The inbox shows "Opened the link" under the message.
+3. Tap it again: still 1 of 1.
+4. Before you tap, look at a new message: it must not say "Opened the link" yet.

@@ -227,6 +227,34 @@ test('6. New and draft automations, an agent, a rule', async () => {
   assert.deepEqual(page.errors, []);
 });
 
+test('Link clicks: a tile with "1 of 2", what is not counted, and the line under the message (instagram-link-clicks.md)', async () => {
+  await live(doc({ starts: [start({ kind: 'dm', mediaId: null })], ...(() => { const s = text('See https://evokz.in/ or https://wa.me/919800000000'); return { entry: s.id, steps: [s] }; })() }));
+  const { id } = await one("select id from ig_rules where client_id = $1", [A.id]);
+  for (const [who, opened] of [['asha', true], ['bala', false]]) {
+    const c = await one('insert into ig_conversations (client_id, account_id, ig_user_id, handle, last_activity_at) values ($1, $2, $3, $4, now()) returning id', [A.id, A.accountId, uid(), who]);
+    const l = await one("insert into ig_links (id, client_id, url, first_opened_at) values ($1, $2, 'https://evokz.in/', case when $3 then now() end) returning id", [uid(), A.id, opened]);
+    await pool.query("insert into ig_sends (client_id, account_id, conversation_id, channel, body, source, rule_id, status, extra) values ($1, $2, $3, 'dm', 'See https://evokz.in/', 'flow', $4, 'sent', $5)", [A.id, A.accountId, c.id, id, JSON.stringify({ linkButton: true, links: [l.id] })]);
+  }
+  for (const [width, theme] of [[1440, 'light'], [375, 'dark']]) {
+    await openTab({ width, theme });
+    await open('Brick prices');
+    const tile = page.locator('.iga-tiles > div', { hasText: 'Opened your link' });
+    await tile.waitFor();
+    assert.equal(await tile.locator('dd').textContent(), '1 of 2');
+    await page.getByText('Links to WhatsApp, Instagram and other apps are not counted.').waitFor();
+    await noSideways(`${width}`); await axe(); await shot(`clicks-${width}`);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  }
+  await openTab({ tab: false });
+  await page.getByText('@asha').first().click();
+  await page.getByText(/^Opened the link/).waitFor();
+  await page.getByText('@bala').first().click();
+  await page.waitForFunction(() => !/Opened the link/.test(document.querySelector('#view-instagram').innerText) && /See https/.test(document.querySelector('#view-instagram').innerText));
+  assert.ok(!(await page.locator('#view-instagram').innerText()).includes('/l/'), 'the counted address is never shown');
+  assert.deepEqual(page.errors, []);
+});
+
 test('6. Older ones, nothing yet, and no connection', async () => {
   await live();
   await openTab();

@@ -657,14 +657,17 @@ function liveNote() {
   return `<div class="iga-note${l.now || lost ? '' : ' iga-note-good'}">${ic(l.now || lost ? 'live' : 'ok')}<div class="iga-grow"><b role="status">${said}</b>
     ${lost ? `<details class="iga-details" id="iga-live-missed"${d.liveOpen ? ' open' : ''}><summary id="iga-live-missed-h">${people(lost)} not reached</summary><ul>${l.missed.map((m) => `<li>${people(m.people)}: ${esc(m.reason || 'Not sent.')}</li>`).join('')}</ul><p class="iga-small">Their comments are in the Inbox.</p></details>` : ''}</div></div>`;
 }
+// A link that opens an app: APP_LINK of server/src/utils/igLinkButtons.js.
+const appLink = (text) => /(?<![\w/.@-])(?:https:\/\/|www\.)(?:[\w-]+\.)*(?:whatsapp\.com|wa\.me|instagram\.com|ig\.me|instagr\.am|m\.me|messenger\.com|t\.me|play\.google\.com|apps\.apple\.com)(?![\w.-]*\w)/i.test(text || '');
 // What it brought in 30 days, in people.
 function resultsHtml() {
   const r = d.results;
   if (!r || (d.view.status === 'draft' && !r.reached && !r.missed.length)) return '';
   const lost = r.missed.reduce((sum, m) => sum + m.people, 0); const has = (types) => d.doc.steps.some((s) => types.has(s.type));
-  const tiles = [['People reached', r.reached], ['Wrote back', r.wroteBack], ...(r.numbers || has(new Set(['ask_whatsapp_number'])) ? [['Gave their number', r.numbers]] : []), ...(has(QUESTIONS) ? [['Reached the end', r.finished]] : [])];
+  const tiles = [['People reached', r.reached], ['Wrote back', r.wroteBack], ...(r.numbers || has(new Set(['ask_whatsapp_number'])) ? [['Gave their number', r.numbers]] : []), ...(r.gotLink ? [['Opened your link', `${r.openedLink.toLocaleString(LOCALE)} of ${r.gotLink.toLocaleString(LOCALE)}`]] : []), ...(has(QUESTIONS) ? [['Reached the end', r.finished]] : [])];
   return `<section class="iga-card iga-results"><div class="iga-results-head"><h3 class="iga-h3">Results, last ${r.days} days</h3>${r.reached || lost ? '<button type="button" class="iga-link" data-act="activityof">See each comment and message</button>' : ''}</div>
     ${r.reached || lost ? `<dl class="iga-tiles">${tiles.map(([l, v]) => `<div><dt>${l}</dt><dd>${v.toLocaleString(LOCALE)}</dd></div>`).join('')}</dl>
+    ${d.doc.steps.some((s) => appLink(s.config?.[textKey(s)])) ? '<p class="iga-small">Links to WhatsApp, Instagram and other apps are not counted.</p>' : ''}
     ${lost ? `<details class="iga-details" id="iga-lost"${d.lostOpen ? ' open' : ''}><summary id="iga-lost-h">Not reached in 30 days: ${people(lost)}</summary><ul>${r.missed.map((m) => `<li>${people(m.people)}: ${esc(m.reason)}</li>`).join('')}</ul></details>` : ''}` : '<p class="text-muted">Nobody has started it yet. As soon as someone does, you see it here.</p>'}</section>`;
 }
 async function loadResults() {

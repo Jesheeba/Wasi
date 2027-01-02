@@ -4,6 +4,7 @@
 const { pool } = require('../db/pool');
 const { PERSON_ACTED_SQL } = require('./aiAgent/handoverOffer');
 const { linkMessage } = require('../utils/igLinkButtons');
+const igLinks = require('./igLinks');
 const socialMeta = require('../utils/socialMeta');
 const partnerPlan = require('./partnerPlan');
 const { decrypt } = require('../utils/encryption');
@@ -398,6 +399,7 @@ function richExtra(req) {
   const x = {};
   if (req.quickReplies?.length) x.quickReplies = req.quickReplies.map(qrTitle);
   if (req.linkButton) x.linkButton = true;
+  if (req.links?.length) x.links = req.links; // ig_links rows, for who opened them
   if (req.heart) x.heart = true;
   if (req.mediaShareId) x.mediaShareId = req.mediaShareId;
   if (req.cards?.length) x.cards = req.cards.map((c) => ({ title: c.title, subtitle: c.subtitle || null, buttons: (c.buttons || []).map((b) => b.label) }));
@@ -478,13 +480,17 @@ async function send(account, original) {
     const plain = req.plainLink || req.file || req.heart || req.mediaShareId || req.cards?.length;
     const message = plain ? null : linkMessage(String(body || ''), req.quickReplies, account.username);
     if (!message) return null;
+    const { message: withCount, ids } = await igLinks.counted(account.client_id, message);
+    req = { ...req, links: ids };
     try {
-      const sent = await post(message);
+      const sent = await post(withCount);
       req = { ...req, linkButton: true };
       return sent;
     } catch (err) {
       // Only when the button can be the reason; after anything else the text would fail too.
       if (!err.metaError || NOT_THE_BUTTON.has(err.metaError.code) || socialMeta.isDmBlocked(err)) throw err;
+      await igLinks.drop(ids); // only now: after any other trouble the message may be out
+      req = { ...req, links: [] };
       console.warn('instagram: link button refused, sending the text', { code: err.metaError.code, error: err.message });
       return null;
     }

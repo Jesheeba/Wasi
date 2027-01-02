@@ -181,7 +181,8 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
     igOutcome.forConversation(req.db, req.clientId, c.id),
     req.db.query('select id, kind, text, media_id, attachments, our_reaction, liked_at, provider_id, referral, occurred_at, created_at, hidden_at, hidden_reason, hidden_detail, deleted_at from ig_events where conversation_id = $1 order by created_at limit 500', [c.id]),
     req.db.query(`select s.id, s.event_id, s.channel, s.body, s.source, s.status, s.reason, s.created_at, s.extra, s.customer_reaction, r.name as rule_name,
-       f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes
+       f.id as file_id, f.file_name, f.kind as file_kind, f.bytes as file_bytes,
+       (select min(l.first_opened_at) from ig_links l where l.client_id = s.client_id and s.extra->'links' ? l.id::text) as link_opened_at
      from ig_sends s left join ig_rules r on r.id = s.rule_id left join ig_files f on f.id = s.file_id
      where s.conversation_id = $1 order by s.created_at limit 500`, [c.id]),
     dmComment(req.db, c),
@@ -198,7 +199,7 @@ router.get('/conversations/:id', anyRole, asyncHandler(async (req, res) => {
       file: s.file_id ? { id: s.file_id, name: s.file_name, kind: s.file_kind, bytes: s.file_bytes } : null,
       // A file the team offered in its DM to a comment: 'open' until they fetched it.
       offer: s.file_id && s.channel === 'private' && s.status === 'sent' ? (sends.rows.some((d) => d.channel === 'dm' && d.file_id === s.file_id && d.status === 'sent') ? 'sent' : 'open') : null,
-      extra: s.extra || null, customerReaction: s.customer_reaction,
+      extra: s.extra || null, linkOpenedAt: s.link_opened_at, customerReaction: s.customer_reaction,
     })),
   ].sort((a, b) => new Date(a.at) - new Date(b.at));
   res.json({

@@ -13961,6 +13961,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ${t.file ? `<button type="button" class="ig-file" data-ig-file="${esc(t.file.id)}"><i data-lucide="${IG_FILE_ICON[t.file.kind] || 'paperclip'}" class="icon-14"></i> ${esc(t.file.name)} <span class="settings-muted">${esc(igFileSize(t.file.bytes))}</span></button>` : ''}
       ${t.text ? `<p>${esc(t.text)}</p>` : ''}
       ${igExtraHtml(t.extra)}
+      ${t.linkOpenedAt ? `<p class="settings-muted">Opened the link · ${esc(formatShortDate(t.linkOpenedAt))}</p>` : ''}
       ${igOfferHtml(t)}
       ${t.customerReaction ? `<span class="ig-reaction" title="They reacted">${esc(IG_REACTION_EMOJI[t.customerReaction] || t.customerReaction)}</span>` : ''}
     </li>`;

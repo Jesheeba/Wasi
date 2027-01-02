@@ -958,6 +958,16 @@
       ],
       keys: 'follow follower followers following unfollow gate before',
       ask: ['only followers should get the pdf', 'check if they follow my page', 'must follow first', 'send file after follow', 'follow panna mattum details anuppanum', 'get more followers from comments', 'ask people to follow my account', 'pehle follow kare phir details bheje'] },
+    { id: 'ig-link-clicks', who: 'all', channel: 'instagram', go: 'instagram', goLabel: 'Open Instagram',
+      q: 'How many people opened my Instagram link?',
+      a: [
+        'Open Instagram > Automations and open the automation. "Opened your link" shows how many people opened it, in the last 30 days.',
+        'In the inbox you see "Opened the link" under the message.',
+        'You do not need to set anything up. Messages sent before Wasi had this count are left out.',
+        'Links to WhatsApp, Instagram and other apps are not counted. Neither are links without an "Open link" button.',
+      ],
+      keys: 'clicks clicked count opened many',
+      ask: ['link click count in instagram', 'who opened my link', 'how many people clicked the link', 'track link clicks in instagram dm', 'evlo per link open pannanga'] },
     { id: 'ig-link', who: 'all', channel: 'instagram', go: 'instagram', goLabel: 'Open Instagram',
       q: 'Why can people not open the link in my Instagram message?',
       a: [

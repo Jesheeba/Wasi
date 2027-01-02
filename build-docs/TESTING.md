@@ -1,5 +1,11 @@
 # Testing
 
+## instagram-link-clicks, 2027-01-02
+- New: `igFlowEngine` "Link CL1-CL8" (7), `igWhatHappenedUI` "Link clicks" (desktop light, phone dark, axe, inbox).
+- Changed: "Link AC1" and "Link AC7" read the address behind the counted link; what they assert is the same.
+- Regression: all Instagram suites, help bot, accessibility, public pages: pass.
+- Not tested: a real tap inside the Instagram app (MANUAL_TESTS #129).
+
 ## payment-failure-warning, 2027-01-02
 - `server/test/paymentFailureWarning.test.js` (16): the rule's edges, account isolation, admin list and copy, campaign stop, Resume, repeated webhooks, other codes, errors inside the check, notice and help in light/dark and phone/desktop (axe), Review warning, UPI step. All pass.
 - Regression: campaigns (pause, retry, pacing, detail, scheduling, follow-up, recipient review), status webhooks and forwarding, alerts, notices, help bot, admin, accessibility. All pass.

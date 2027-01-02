@@ -48,4 +48,4 @@ router.get('/:token', asyncHandler(async (req, res) => {
 <main id="pages" data-url="${esc(url)}"></main><script type="module" src="/marketing/pdf-viewer.js"></script>` }));
 }));
 
-module.exports = { router, publicFileUrl, fileTitle };
+module.exports = { router, page, publicFileUrl, fileTitle };

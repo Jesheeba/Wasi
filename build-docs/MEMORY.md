@@ -1013,3 +1013,10 @@ further since the account was confirmed working.
 - Reverses the removal of 2026-12-25. Owner was told Meta's spam policy forbids it and that accounts can be limited or blocked.
 - Off by default, warning at the switch and in the Go live checks. Do not switch it on for a client or put it in a ready-made automation.
 - When Instagram does not say whether they follow, the person gets the content.
+
+## 2027-01-02 - Instagram link clicks, email, next post, shared posts (owner approved D1-D3)
+- D1: links to WhatsApp, Instagram and other apps are not counted until tested on a real iPhone and Android.
+- D2: an email will be kept on the Instagram chat, with a CSV download.
+- D3: if a shared post cannot be matched to the client's own posts, only the inbox label is built.
+- Counting never costs anyone the message or the link: every failure sends or opens the real address.
+- `ig_links` rows are never cleaned up: links in old messages must keep working.

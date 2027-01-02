@@ -30,6 +30,7 @@ function withoutButtons(text, titles, links) {
 // Pure: the Graph `message` with a button for each link, or null when it stays a text. Quick replies come along as buttons, because Instagram takes
 // them only with a text; `qr:` marks them, so tapOf() knows them from a card's own button.
 const TAP = 'qr:';
+const OWN_PROFILE = 'Open our profile';
 function linkMessage(text, quickReplies, username) {
   const links = linksIn(text);
   const replies = quickReplies || [];
@@ -37,7 +38,7 @@ function linkMessage(text, quickReplies, username) {
   if (!links.length || [...shown].length > MAX_TEXT || (replies.length && links.length + replies.length > MAX_BUTTONS)) return null;
   const ours = `https://www.instagram.com/${username}/`.toLowerCase();
   const buttons = links.slice(0, MAX_BUTTONS).map((url, i) => ({
-    type: 'web_url', url, title: url.toLowerCase() === ours ? 'Open our profile' : i ? `Open link ${i + 1}` : 'Open link',
+    type: 'web_url', url, title: url.toLowerCase() === ours ? OWN_PROFILE : i ? `Open link ${i + 1}` : 'Open link',
   }));
   for (const q of replies) {
     const title = typeof q === 'string' ? q : q.title;
@@ -46,6 +47,12 @@ function linkMessage(text, quickReplies, username) {
   return { attachment: { type: 'template', payload: { template_type: 'button', text: shown, buttons } } };
 }
 
+// Whether opening this link can be counted (instagram-link-clicks.md). These addresses open an
+// app, and through our redirect the phone may show a web page instead. Copied by appLink() in
+// ig-automations.js.
+const APP_LINK = /(^|\.)(whatsapp\.com|wa\.me|instagram\.com|ig\.me|instagr\.am|m\.me|messenger\.com|t\.me|play\.google\.com|apps\.apple\.com)$/i;
+const countable = (url) => !APP_LINK.test(new URL(url).hostname);
+
 // The payload of the reply button this person tapped, or undefined when they wrote.
 function tapOf(event) {
   const { message, postback } = event?.raw || {};
@@ -53,4 +60,4 @@ function tapOf(event) {
   return String(postback?.payload || '').startsWith(TAP) ? postback.payload.slice(TAP.length) : undefined;
 }
 
-module.exports = { linksIn, linkMessage, tapOf, MAX_TEXT };
+module.exports = { linksIn, linkMessage, tapOf, countable, OWN_PROFILE, MAX_TEXT };
