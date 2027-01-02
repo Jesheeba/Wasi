@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { CONDITION_COLORS, FLOW_EDGE_TYPE_LABELS, NODE_TYPE_LABELS, CONDITION_SUBJECTS, CONDITION_OPS, OPT_IN_STATUSES, WEEKDAYS } from './constants.js';
+import { CONDITION_COLORS, FLOW_EDGE_TYPE_LABELS, nodeLabelOf, CONDITION_SUBJECTS, CONDITION_OPS, OPT_IN_STATUSES, WEEKDAYS } from './constants.js';
 import { api } from './api.js';
 
 const MEDIA_HEADER_TYPES = ['IMAGE', 'VIDEO', 'GIF', 'DOCUMENT'];
@@ -131,7 +131,7 @@ function AddBranchControl({ conditionType, otherNodes, onAdd }) {
     <div className="wf-add-branch nodrag">
       <select value={targetId} onChange={(e) => setTargetId(e.target.value)} className="wf-select-sm">
         <option value="">{FLOW_EDGE_TYPE_LABELS[conditionType]} goes to…</option>
-        {otherNodes.map((n) => <option key={n.id} value={n.id}>{NODE_TYPE_LABELS[n.type]} - {n.id.slice(0, 8)}</option>)}
+        {otherNodes.map((n) => <option key={n.id} value={n.id}>{nodeLabelOf(n)} - {n.id.slice(0, 8)}</option>)}
       </select>
       {conditionType === 'keyword' && (
         <input className="wf-input-sm" placeholder="keyword" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
@@ -228,7 +228,7 @@ export default function FlowNodeCard({ id, data, selected }) {
   const asks = node.type === 'capture_reply' || node.type === 'ask_whatsapp_number';
   const waitsLikeButtons = node.type === 'send_interactive_buttons' || node.type === 'send_list';
 
-  const nodeLabel = (n) => (n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-');
+  const nodeLabel = (n) => (n ? `${nodeLabelOf(n)} - ${n.id.slice(0, 8)}` : '-');
   const findNode = (nid) => otherNodes.find((n) => n.id === nid) || (n => (n && n.id === node.id ? node : null))(node);
 
   return (
@@ -237,7 +237,7 @@ export default function FlowNodeCard({ id, data, selected }) {
 
       <div className="wf-card-header">
         {isEntry && <span className="wf-entry-badge">ENTRY</span>}
-        <span className="wf-card-type">{NODE_TYPE_LABELS[node.type]}</span>
+        <span className="wf-card-type">{nodeLabelOf(node)}</span>
         <span className="wf-card-actions nodrag">
           {!isEntry && <button type="button" onClick={onSetEntry} title="Set as entry node">&#9733;</button>}
           <button type="button" onClick={onDelete} title="Delete node">&#128465;</button>
@@ -259,10 +259,10 @@ export default function FlowNodeCard({ id, data, selected }) {
 
       {node.type === 'ask_whatsapp_number' && (
         <div className="wf-field nodrag">
-          <div className="wf-field-label">If the reply isn't a number, ask again with</div>
-          <TextField as="textarea" className="wf-textarea" rows={3} maxLength={900} value={cfg.retry_body || ''} placeholder="Default: please send it with your country code"
+          <div className="wf-field-label">If the reply isn't {cfg.collect === 'email' ? 'an email address' : 'a number'}, ask again with</div>
+          <TextField as="textarea" className="wf-textarea" rows={3} maxLength={900} value={cfg.retry_body || ''} placeholder={cfg.collect === 'email' ? 'Default: please send it like name@example.com' : 'Default: please send it with your country code'}
             onCommit={(v) => onConfigChange({ ...cfg, retry_body: v || undefined })} />
-          <div className="wf-field-static">A new number creates a WhatsApp contact and links this chat to it. A number that already belongs to a contact is offered in the Instagram inbox for someone to link.</div>
+          <div className="wf-field-static">{cfg.collect === 'email' ? 'The address is kept on the Instagram chat. Someone who says no, or sends something else twice, goes on without it.' : 'A new number creates a WhatsApp contact and links this chat to it. A number that already belongs to a contact is offered in the Instagram inbox for someone to link.'}</div>
         </div>
       )}
 
@@ -564,7 +564,7 @@ function ButtonsField({ buttons, onChange, outgoingEdges, otherNodes, onDeleteEd
   const itemName = label === 'Buttons' ? 'Button' : 'Option';
   const nodeLabel = (nid) => {
     const n = otherNodes.find((x) => x.id === nid);
-    return n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-';
+    return n ? `${nodeLabelOf(n)} - ${n.id.slice(0, 8)}` : '-';
   };
   return (
     <div className="wf-field nodrag">
@@ -736,7 +736,7 @@ function AiStepFields({ cfg, attributes, onConfigChange, outgoingEdges, otherNod
 // The AI step's outcomes use it without shares (weights false).
 function PathsField({ paths, onChange, outgoingEdges, otherNodes, onDeleteEdge, weights = true, max = 5, title = 'Paths', idPrefix = 'path' }) {
   const total = paths.reduce((sum, p) => sum + (Number(p.weight) || 0), 0);
-  const label = (nid) => { const n = otherNodes.find((x) => x.id === nid); return n ? `${NODE_TYPE_LABELS[n.type]} - ${n.id.slice(0, 8)}` : '-'; };
+  const label = (nid) => { const n = otherNodes.find((x) => x.id === nid); return n ? `${nodeLabelOf(n)} - ${n.id.slice(0, 8)}` : '-'; };
   const update = (i, patch) => onChange(paths.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   return (
     <div className="wf-field nodrag">

@@ -1,3 +1,6 @@
+## feat(instagram-ask-email): ask for an email before sending the file or link (2027-01-02)
+- Switch "Ask for their email first" in an Instagram automation (after the follow check, before the file or message, as other tools do). Asked again once; "no", "skip" or a second wrong answer still gets the rest. Not asked again once given. Results show "Gave their email" with a CSV download; the inbox shows the address. In both flow editors. Migration 182.
+
 ## feat(instagram-link-clicks): see how many people opened your link (2027-01-02)
 - Automation results show "Opened your link, 3 of 12", the inbox shows "Opened the link" with the time. Works for automations already live, for messages sent from now on. Links to WhatsApp, Instagram and other apps go out unchanged and are not counted. Privacy page now describes Instagram data (draft wording). Migration 181.
 

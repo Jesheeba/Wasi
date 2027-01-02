@@ -1,11 +1,11 @@
-# Instagram: ask for email (2027-01-02, waiting for approval)
+# Instagram: ask for email (approved and built 2027-01-02)
 
 **Purpose.** Coaches, shops and creators want an email address before they send the guide. Wasi can only ask for a WhatsApp number.
 
 **What the client sees**
-- Automations: a switch "Ask for their email", beside the WhatsApp question. Own text, default "What is your email? We will send the details there."
-- Wrong answer: asked once more ("That doesn't look like an email address. Please send it like name@example.com."), then it goes on.
-- Results tile "Gave their email" with "Download" (CSV: email, Instagram name, date).
+- Automations: a switch "Ask for their email first", with own text. Order: first message, follow check, email, then the file or message. ManyChat and CreatorFlow ask before the link too; asking after it (the first plan) gives people no reason to answer.
+- Wrong answer: asked once more ("That doesn't look like an email address. Please send it like name@example.com."), then it goes on. "No" or "skip" goes on at once.
+- Results tile "Gave their email" and "Download all emails" (one CSV for the account: email, Instagram name, date, automation).
 - Inbox: the email in the chat's details.
 
 **How it works**
@@ -26,9 +26,10 @@
 | Migration | two columns, next free number |
 
 **Edge cases**
-- Already gave an email: the same rule as the WhatsApp question today, no second behaviour.
+- Already gave an email: not asked again, they get the rest. Exception: when the question is the first message after a comment, it still goes out.
+- As the first message after a comment, "no" ends the automation, like every first message.
 - No answer, or a wrong one twice: the automation goes on without it. Nobody is trapped.
-- "stop", "no" and "talk to a person" win over the question, as today.
+- "stop" and "talk to a person" win over the question, as today.
 - Photo or voice note as the answer: not an answer.
 - New email later: the last one is kept.
 - Spelling mistakes (`gmial.com`) are accepted. We do not check that the mailbox exists.

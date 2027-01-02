@@ -1398,3 +1398,11 @@ Status: PENDING (owner). Use a phone with the Instagram app and your own test ac
 2. In Wasi open the automation: "Opened your link" shows 1 of 1. The inbox shows "Opened the link" under the message.
 3. Tap it again: still 1 of 1.
 4. Before you tap, look at a new message: it must not say "Opened the link" yet.
+
+## 130. Instagram: ask for an email (after deploy, migration 182 first)
+Status: PENDING (owner). Use your own test account.
+1. Automations: open one that sends a file or message, switch on "Ask for their email first", Go live.
+2. Comment the word from another account and answer the first message. Wasi asks for the email.
+3. Write "my mail is Test@Example.com": the file or message arrives. The inbox shows test@example.com.
+4. Open the automation: "Gave their email" shows 1. Download all emails opens in Excel.
+5. From a second account, answer "skip": the file arrives without an email.

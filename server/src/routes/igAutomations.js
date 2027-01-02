@@ -10,6 +10,7 @@ const drafts = require('../services/igAutomationDrafts');
 const igPastComments = require('../services/igPastComments');
 const igLive = require('../services/igLive');
 const igOutcome = require('../services/igOutcome');
+const { toCsv } = require('../utils/csvExport');
 
 const router = express.Router();
 const anyRole = requireRole('Admin', 'Manager', 'Agent');
@@ -73,6 +74,21 @@ router.get('/results', anyRole, handle(async (req, res) => {
   const { rows } = await req.db.query("select id from automation_flows where client_id = $1 and channel = 'instagram' union select id from ig_rules where client_id = $1 and action <> 'start_flow'", [req.clientId]);
   const all = await igOutcome.results(req.db, req.clientId, rows.map((r) => r.id));
   res.json({ reached: Object.fromEntries([...all].map(([id, r]) => [id, r.reached])) });
+}));
+// Everybody who gave an email, with the automation that asked (instagram-ask-email.md). Excel runs
+// a cell that starts like a formula, so those get a ' in front.
+const plainCell = (v) => (/^[=+\-@\t\r]/.test(v || '') ? `'${v}` : v);
+router.get('/emails', managers, handle(async (req, res) => {
+  const { rows } = await req.db.query(
+    `select c.email, c.handle, c.email_at, a.name from ig_conversations c
+       left join lateral (select f.name from flow_events v join automation_flows f on f.id = v.flow_id where v.client_id = c.client_id and v.ig_conversation_id = c.id
+         and v.event_type = 'reply_captured' and v.detail->'email'->>'address' = c.email order by v.created_at desc limit 1) a on true
+     where c.client_id = $1 and c.email is not null order by c.email_at desc limit 50000`, [req.clientId]);
+  await audit(req, 'instagram_emails_downloaded', `${rows.length} emails${req.actorType === 'team_member' ? `, by team member ${req.actorId}` : ''}`);
+  const columns = [{ key: 'email', header: 'Email' }, { key: 'handle', header: 'Instagram name' }, { key: 'at', header: 'Date' }, { key: 'name', header: 'Automation' }];
+  const data = rows.map((r) => ({ email: plainCell(r.email), handle: plainCell(r.handle), name: plainCell(r.name), at: new Date(r.email_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) }));
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="instagram-emails.csv"', 'Cache-Control': 'no-store' });
+  res.send(`\ufeff${toCsv(columns, data)}`);
 }));
 router.get('/:id/results', anyRole, handle(async (req, res) => {
   const { id } = req.params;

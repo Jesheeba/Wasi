@@ -21,7 +21,7 @@ const flowEngine = require('./flowEngine');
 const flowFiles = require('./flowFiles');
 const igLive = require('./igLive');
 const contactsRepo = require('../repositories/contactsRepo');
-const { parseWhatsappNumber } = require('../utils/igMatch');
+const { parseWhatsappNumber, asksEmail, parseEmail } = require('../utils/igMatch');
 const { cleanParam } = require('../utils/renderVariables');
 const { firstButtonOpen } = require('../utils/socialMeta');
 
@@ -78,12 +78,28 @@ async function captureWhatsappNumber(db, clientId, conversation, text) {
   return rowCount ? { outcome: 'created_and_linked', phone, contact: created } : { outcome: 'already_linked', phone };
 }
 
+// What a waiting "ask" step does with an answer: a WhatsApp number, or an email (kept on the
+// conversation: most people on Instagram have no contact). { given, detail, contact? }
+async function captureAnswer(db, clientId, conversation, node, text) {
+  if (!asksEmail(node)) {
+    const r = await captureWhatsappNumber(db, clientId, conversation, text);
+    return { given: Boolean(r.phone), contact: r.contact, detail: { whatsappNumber: { outcome: r.outcome, phone: r.phone || null } } };
+  }
+  const address = parseEmail(text);
+  if (address) await db.query('update ig_conversations set email = $3, email_at = now() where client_id = $1 and id = $2', [clientId, conversation.id, address]);
+  return { given: Boolean(address), detail: { email: { address } } };
+}
+const gaveEmail = async (db, clientId, conversation) => (await db.query(
+  'select 1 from ig_conversations where client_id = $1 and id = $2 and email is not null', [clientId, conversation.id]
+)).rowCount > 0;
+
 // A linked contact's own number is read with the contact (it may be hidden).
 const gaveWhatsappNumber = async (db, clientId, conversation) => (await db.query(
   'select 1 from ig_conversations where client_id = $1 and id = $2 and whatsapp_phone is not null', [clientId, conversation.id]
 )).rowCount > 0;
 
 const DEFAULT_RETRY = "That doesn't look like a WhatsApp number. Please send it with your country code, for example +91 98765 43210.";
+const DEFAULT_EMAIL_RETRY = "That doesn't look like an email address. Please send it like name@example.com.";
 // "Must follow first" (build-docs/features/instagram-follow-first.md): a one-button step with
 // must_follow. Only a clear "no" from Instagram holds a person back.
 const mustFollow = (node) => node?.type === 'send_interactive_buttons' && node.config?.must_follow === true;
@@ -92,7 +108,7 @@ const NOT_FOLLOWING = 'It looks like you do not follow us yet. Please follow, th
 const withProfile = (chat, text) => `${text}\n\nhttps://www.instagram.com/${chat.account.username}/`;
 
 async function askNumberAgain(chat, node, own = node.config?.retry_body) {
-  await send(chat, { channel: 'dm', body: String(own || '').trim() || DEFAULT_RETRY });
+  await send(chat, { channel: 'dm', body: String(own || '').trim() || (asksEmail(node) ? DEFAULT_EMAIL_RETRY : DEFAULT_RETRY) });
 }
 
 // The waiting step of a published automation once more, after an answer it could not use.
@@ -254,6 +270,7 @@ async function executeNode(db, clientId, contact, chat, node) {
   }
 
   if (node.type === 'send_text' || node.type === 'capture_reply' || node.type === 'ask_whatsapp_number') {
+    if (asksEmail(node) && !chat.startEvent && !firstWaits && await gaveEmail(db, clientId, chat.conversation)) return { skipped: 'They gave their email before.', goOn: true };
     const event = takeStartEvent(chat);
     if (event) {
       const first = await firstToCommenter(chat, filled, body(c.body), event);
@@ -309,6 +326,6 @@ async function executeNode(db, clientId, contact, chat, node) {
 
 module.exports = {
   executeNode, igContact, igChat, contactFor, NO_CONTACT,
-  parseWhatsappNumber, captureWhatsappNumber, askNumberAgain, DEFAULT_RETRY, alreadyAskedAgain,
+  parseWhatsappNumber, captureWhatsappNumber, captureAnswer, askNumberAgain, DEFAULT_RETRY, alreadyAskedAgain,
   gaveWhatsappNumber, mustFollow, letsThrough, askAgain, handToTeam, shownButtons,
 };

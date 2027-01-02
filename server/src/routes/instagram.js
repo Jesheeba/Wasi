@@ -231,7 +231,7 @@ async function linkView(req, c) {
       where s.client_id = $1 and s.ig_conversation_id = $2 and s.status in ('active', 'processing')`,
     [req.clientId, c.id]
   );
-  return { contact: contactView(linked), whatsappPhone: phone || null, suggestedContact: contactView(suggested), flow };
+  return { contact: contactView(linked), whatsappPhone: phone || null, email: c.email || null, suggestedContact: contactView(suggested), flow };
 }
 
 // Link this Instagram person to a WhatsApp contact (a person confirms it, e.g.

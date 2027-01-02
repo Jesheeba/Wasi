@@ -352,7 +352,7 @@ async function validateFlow(db, clientId, nodes, edges, channel = 'whatsapp') {
 
     if (node.type === 'ask_whatsapp_number') {
       if (!outgoing.some((e) => e.condition_type === 'always')) {
-        issues.push({ nodeId: node.id, edgeId: null, code: 'ask_number_dead_end', message: 'This step has no branch for when a number is given - the flow would stop there.' });
+        issues.push({ nodeId: node.id, edgeId: null, code: 'ask_number_dead_end', message: 'This step has no branch for when they answer - the flow would stop there.' });
       }
       if (!String(node.config?.body || '').trim()) {
         issues.push({ nodeId: node.id, edgeId: null, code: 'ask_number_body_missing', message: 'No question text set for this step.' });

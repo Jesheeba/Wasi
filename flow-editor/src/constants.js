@@ -103,6 +103,8 @@ export const NODE_TYPE_LABELS = {
   ask_whatsapp_number: 'Ask for WhatsApp number',
   ai_step: 'AI step',
 };
+// "Ask for WhatsApp number" can ask for an email instead (config.collect).
+export const nodeLabelOf = (n) => (n?.config?.collect === 'email' ? 'Ask for email' : NODE_TYPE_LABELS[n?.type]);
 
 // Palette entries - one per creatable node shape. 'action' nodes carry a
 // config.kind (add_tag/remove_tag/set_field/clear_field/set_opt_in/human_handoff, see flowEngine.js's
@@ -124,6 +126,7 @@ export const PALETTE_ITEMS = [
   { paletteId: 'unsubscribe_sequence', type: 'action', label: 'Remove from Sequence', defaultConfig: { kind: 'unsubscribe_sequence', sequence_id: '' } },
   { paletteId: 'capture_reply', type: 'capture_reply', label: 'Capture Reply', defaultConfig: { body: '', attribute_id: '' } },
   { paletteId: 'ask_whatsapp_number', type: 'ask_whatsapp_number', label: 'Ask for WhatsApp number', defaultConfig: { body: "What's your WhatsApp number? Please include the country code, for example +91 98765 43210." } },
+  { paletteId: 'ask_email', type: 'ask_whatsapp_number', label: 'Ask for email', defaultConfig: { collect: 'email', body: 'What is your email address? I will send the details right after.' } },
   { paletteId: 'send_form', type: 'send_form', label: 'Send Form', defaultConfig: { form_id: '', body: 'Please fill in this short form.', cta: 'Open form' } },
   { paletteId: 'condition', type: 'condition', label: 'Condition', defaultConfig: { match: 'all', rules: [{ subject: 'tag', op: 'has', ref: '' }] } },
   { paletteId: 'send_media', type: 'send_media', label: 'Send Media', defaultConfig: { media_type: 'image', media_url: '' } },
@@ -139,7 +142,7 @@ export const PALETTE_ITEMS = [
 // Steps Instagram cannot send (mc-6), and the Instagram-only step (mc-6b); the
 // server refuses each on the other channel too.
 const NOT_ON_INSTAGRAM = new Set(['send_template', 'send_form', 'send_list', 'set_opt_in', 'ai_step']);
-const ONLY_ON_INSTAGRAM = new Set(['ask_whatsapp_number']);
+const ONLY_ON_INSTAGRAM = new Set(['ask_whatsapp_number', 'ask_email']);
 export function paletteFor(channel) {
   const hidden = channel === 'instagram' ? NOT_ON_INSTAGRAM : ONLY_ON_INSTAGRAM;
   return PALETTE_ITEMS.filter((p) => !hidden.has(p.paletteId));

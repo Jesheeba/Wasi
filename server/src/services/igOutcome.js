@@ -206,6 +206,8 @@ async function results(db, clientId, ids) {
        (select count(distinct person)::int from runs r where r.auto = a.id and r.status = 'completed') as finished,
        (select count(distinct v.ig_conversation_id)::int from flow_events v where v.client_id = $1 and v.flow_id = a.id and v.created_at > ${SINCE}
            and v.event_type = 'reply_captured' and v.detail->'whatsappNumber'->>'phone' is not null) as numbers,
+       (select count(distinct v.ig_conversation_id)::int from flow_events v where v.client_id = $1 and v.flow_id = a.id and v.created_at > ${SINCE}
+           and v.event_type = 'reply_captured' and v.detail->'email'->>'address' is not null) as emails,
        (select count(distinct m.person)::int from marked m where m.auto = a.id and m.ok and m.extra ? 'links') as "gotLink",
        (select count(distinct m.person)::int from marked m cross join lateral jsonb_array_elements_text(m.extra->'links') x(id) join ig_links l on l.id = x.id::uuid
            where m.auto = a.id and m.ok and m.extra ? 'links' and l.client_id = $1 and l.first_opened_at is not null) as "openedLink",

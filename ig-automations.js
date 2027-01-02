@@ -59,6 +59,8 @@ const isInvite = (s) => s?.type === 'send_text' && s.config.skip_followers === t
 // "Only after they follow you": one button, and Instagram is asked who follows.
 const isGate = (s) => s?.type === 'send_interactive_buttons' && s.config.must_follow === true;
 // The first message with one button ("Yes, send it"): any answer goes on.
+// Asks for an email before the file or message (instagram-ask-email.md).
+const isEmailAsk = (s) => M.asksEmail(s);
 const isOffer = (s) => s?.type === 'send_interactive_buttons' && !isGate(s) && buttonsOf(s).length === 1;
 const newOffer = (body = '') => newStep('send_interactive_buttons', { body, buttons: [{ ...newButton(), title: 'Yes, send it' }] });
 const NOT_YET = 'It looks like you do not follow us yet. Please follow, then tap the button below.';
@@ -109,11 +111,12 @@ function quickOf(doc) {
   const q = { kind: 'none', f };
   for (let at = f; ;) {
     const out = outOf(doc, at.id);
-    if (!out.length) return left.size || (q.gate && !q.main) ? null : q;
+    if (!out.length) return left.size || ((q.gate || q.email) && !q.main) ? null : q;
     const s = stepOf(doc, out[0].to);
     if (out.length > 1 || out[0].type !== (isGate(at) || isOffer(at) ? 'button_id' : 'always') || !s || !left.delete(s.id)) return null;
-    if (isGate(s) && !q.main && !q.gate) q.gate = s;
-    else if (isAnswer(s) && !q.main && !q.follow) { q.main = s; q.kind = s.type === 'send_media' ? 'file' : 'message'; } else if (s.type === 'ask_whatsapp_number' && q.main && !q.ask && !q.follow) q.ask = s;
+    if (isGate(s) && !q.main && !q.gate && !q.email) q.gate = s;
+    else if (isEmailAsk(s) && !q.main && !q.email) q.email = s;
+    else if (isAnswer(s) && !q.main && !q.follow) { q.main = s; q.kind = s.type === 'send_media' ? 'file' : 'message'; } else if (s.type === 'ask_whatsapp_number' && !isEmailAsk(s) && q.main && !q.ask && !q.follow) q.ask = s;
     else if (isInvite(s) && q.main && !q.follow) q.follow = s;
     else if (s.type === 'end') q.end = s;
     else return null;
@@ -122,7 +125,7 @@ function quickOf(doc) {
 }
 // Writes what quickOf() read back as a chain. A question needs a step after it.
 function writeChain(doc, q) {
-  const chain = [q.f, q.main && q.gate, q.main, q.ask, q.follow].filter(Boolean);
+  const chain = [q.f, q.main && q.gate, q.main && q.email, q.main, q.ask, q.follow].filter(Boolean);
   if (q.ask && !q.follow) chain.push(q.end || newStep('end'));
   doc.steps = chain;
   doc.edges = chain.slice(1).map((s, i) => ({ from: chain[i].id, to: s.id, ...(isGate(chain[i]) || isOffer(chain[i]) ? { type: 'button_id', value: chain[i].config.buttons[0].id } : { type: 'always' }) }));
@@ -410,6 +413,7 @@ function whereOf(p) {
   if (s.id === doc.entry) return 'First message';
   if (isInvite(s)) return 'Invitation';
   if (isGate(s)) return 'Follow step';
+  if (isEmailAsk(s)) return 'Email question';
   const into = doc.edges.find((e) => e.to === s.id);
   const b = into && buttonsOf(stepOf(doc, into.from)).find((x) => x.id === into.value);
   return b?.title ? `${STEP_NAMES[s.type] || 'Step'}, after "${b.title}"` : STEP_NAMES[s.type] || 'Step';
@@ -556,6 +560,9 @@ const gateHtml = (s) => `${textField(s, 'Ask them to follow', { area: true, hint
   ${field({ key: `btn:${s.id}:${s.config.buttons[0].id}`, label: 'Button, up to 20 letters', value: s.config.buttons[0].title, max: 20 })}
   ${field({ key: `retry:${s.id}`, label: 'If they tap it but do not follow', value: shownText(s.config.retry_body), area: true, max: 250 })}
   <div class="iga-note iga-note-warn">${ic('warn')}<div class="iga-grow"><b>This is against Instagram's rules.</b> Instagram does not allow "follow us to get this" and can limit or block your account. The safer way is to send it first and then invite them to follow.</div></div>`;
+const emailHtml = (s) => `${textField(s, 'Ask for the email', { area: true })}
+  ${field({ key: `retry:${s.id}`, label: 'If it is not an email address', value: shownText(s.config.retry_body), area: true, max: 250 })}
+  <p class="iga-small">They get the rest after they answer. Asked again once; if they say no or it is still not an address, they get it anyway. Someone who gave their email before is not asked. An email here is not a yes to newsletters.</p>`;
 function nextHtml(q, comment) {
   const { doc } = d;
   if (!q) {
@@ -578,6 +585,7 @@ function nextHtml(q, comment) {
     ${q.kind === 'none' ? `<p class="text-muted">Nothing more is sent.${comment ? ' That is fine if your first message says it all.' : ''}</p>` : ''}
     ${q.kind === 'choices' ? q.answers.map(answer).join('') : ''}
     ${q.main ? `${toggle('gate', q.gate, 'Only after they follow you')}${q.gate ? gateHtml(q.gate) : ''}
+      ${toggle('email', q.email, 'Ask for their email first')}${q.email ? emailHtml(q.email) : ''}
       ${toggle('ask', q.ask, 'Then ask for their WhatsApp number')}${q.ask ? textField(q.ask, 'Question') : ''}
       ${q.gate ? '' : toggle('follow', q.follow, 'Then invite them to follow you')}${q.follow ? textField(q.follow, 'Invitation', { hint: 'People who already follow you do not get this.' }) : ''}` : ''}
     ${q.kind !== 'none' && !readOnly() ? `<div class="iga-links">${q.kind === 'choices' && q.answers.length < MAX_BUTTONS ? '<button type="button" class="iga-link" data-act="addchoice">Add a choice</button>' : ''}<button type="button" class="iga-link" data-act="kind" data-v="none">Send nothing more</button></div>` : ''}</section>`;
@@ -664,9 +672,10 @@ function resultsHtml() {
   const r = d.results;
   if (!r || (d.view.status === 'draft' && !r.reached && !r.missed.length)) return '';
   const lost = r.missed.reduce((sum, m) => sum + m.people, 0); const has = (types) => d.doc.steps.some((s) => types.has(s.type));
-  const tiles = [['People reached', r.reached], ['Wrote back', r.wroteBack], ...(r.numbers || has(new Set(['ask_whatsapp_number'])) ? [['Gave their number', r.numbers]] : []), ...(r.gotLink ? [['Opened your link', `${r.openedLink.toLocaleString(LOCALE)} of ${r.gotLink.toLocaleString(LOCALE)}`]] : []), ...(has(QUESTIONS) ? [['Reached the end', r.finished]] : [])];
+  const tiles = [['People reached', r.reached], ['Wrote back', r.wroteBack], ...(r.numbers || d.doc.steps.some((s) => s.type === 'ask_whatsapp_number' && !isEmailAsk(s)) ? [['Gave their number', r.numbers]] : []), ...(r.emails || d.doc.steps.some(isEmailAsk) ? [['Gave their email', r.emails || 0]] : []), ...(r.gotLink ? [['Opened your link', `${r.openedLink.toLocaleString(LOCALE)} of ${r.gotLink.toLocaleString(LOCALE)}`]] : []), ...(has(QUESTIONS) ? [['Reached the end', r.finished]] : [])];
   return `<section class="iga-card iga-results"><div class="iga-results-head"><h3 class="iga-h3">Results, last ${r.days} days</h3>${r.reached || lost ? '<button type="button" class="iga-link" data-act="activityof">See each comment and message</button>' : ''}</div>
     ${r.reached || lost ? `<dl class="iga-tiles">${tiles.map(([l, v]) => `<div><dt>${l}</dt><dd>${v.toLocaleString(LOCALE)}</dd></div>`).join('')}</dl>
+    ${r.emails && !H.isAgent() ? '<button type="button" class="iga-link" data-act="emails">Download all emails</button>' : ''}
     ${d.doc.steps.some((s) => appLink(s.config?.[textKey(s)])) ? '<p class="iga-small">Links to WhatsApp, Instagram and other apps are not counted.</p>' : ''}
     ${lost ? `<details class="iga-details" id="iga-lost"${d.lostOpen ? ' open' : ''}><summary id="iga-lost-h">Not reached in 30 days: ${people(lost)}</summary><ul>${r.missed.map((m) => `<li>${people(m.people)}: ${esc(m.reason)}</li>`).join('')}</ul></details>` : ''}` : '<p class="text-muted">Nobody has started it yet. As soon as someone does, you see it here.</p>'}</section>`;
 }
@@ -766,7 +775,7 @@ function phoneHtml() {
     if (firstWaits(doc, s) && (go || QUESTIONS.has(s.type))) h += sys('Nothing more until they answer', true);
     if (go || QUESTIONS.has(s.type)) {
       if (s.type === 'send_interactive_buttons') h += mine(buttonsOf(s)[0]?.title || '...');
-      else if (s.type === 'ask_whatsapp_number') h += mine('98400 00000');
+      else if (s.type === 'ask_whatsapp_number') h += mine(isEmailAsk(s) ? 'anu@example.com' : '98400 00000');
       else if (s.type === 'capture_reply') h += mine('Two boxes, Saturday');
       else if (firstWaits(doc, s)) h += mine('Yes');
     }
@@ -1315,7 +1324,7 @@ function answer(text, tapped) {
   if (M.refuses(v, s, first)) { stop('They said no. The automation ends.'); return; }
   const button = tapped || (choice && M.choiceOf(buttonsOf(s), v));
   let go = choice ? out.find((e) => (button && e.type === 'button_id' && e.value === button.id) || (e.type === 'keyword' && fold(e.value) === fold(v)))
-    : (s.type !== 'ask_whatsapp_number' || M.parseWhatsappNumber(v)) && out.find((e) => e.type === 'always');
+    : (s.type !== 'ask_whatsapp_number' || M.answerTo(s, v)) && out.find((e) => e.type === 'always');
   if (!go) {
     // Any answer to a first message goes on when there is one way to go; else another
     // automation's word comes before "anything else" and before asking again.
@@ -1330,10 +1339,10 @@ function answer(text, tapped) {
   }
   if (isGate(s)) { sim.asks = sim.asks || 1; sim.answered = true; askFollows(); return; }
   sim.answered = true;
-  if (go) { if (s.type === 'ask_whatsapp_number') say('sys', 'Saved as their WhatsApp number.'); run(go.to); return; }
-  if (!sim.again) { sim.again = true; say('sys', 'Not clear, so Wasi asks again once.'); say('step', { ...s, config: { ...s.config, body: s.config.retry_body || (s.type === 'send_interactive_buttons' ? 'Please choose one of these:' : s.config.body) } }); return; }
-  const noNumber = s.type === 'ask_whatsapp_number' && out.find((e) => e.type === 'timeout');
-  if (noNumber) run(noNumber.to); else stop('Your team is told. The automation ends here.');
+  if (go) { if (s.type === 'ask_whatsapp_number') say('sys', `Saved as their ${isEmailAsk(s) ? 'email' : 'WhatsApp number'}.`); run(go.to); return; }
+  const noAnswer = s.type === 'ask_whatsapp_number' && (out.find((e) => e.type === 'timeout') || (isEmailAsk(s) && out.find((e) => e.type === 'always')));
+  if (!sim.again && !M.skipsEmail(s, v)) { sim.again = true; say('sys', 'Not clear, so Wasi asks again once.'); say('step', { ...s, config: { ...s.config, body: s.config.retry_body || (s.type === 'send_interactive_buttons' ? 'Please choose one of these:' : s.config.body) } }); return; }
+  if (noAnswer) { if (isEmailAsk(s)) say('sys', 'No email, but they still get the rest.'); run(noAnswer.to); } else stop('Your team is told. The automation ends here.');
 }
 // Which automation a real comment would start: this one's words, with the server's own code.
 function begin(v) {
@@ -1462,6 +1471,15 @@ const ACT = {
     change((doc) => { d.stash[other] = old; next.config[textKey(next)] = text; writeChoices(doc, q.f, q.answers.map((s, x) => (x === n ? next : s))); }, next.type === 'send_media' ? `#${idOf(`file:${next.id}`)}` : `[data-f="text:${next.id}"]`);
   },
   openfile({ id }) { H.openFile(id); },
+  async emails(_, el) {
+    el.disabled = true;
+    try {
+      const url = URL.createObjectURL(await api('/emails', { asBlob: true }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: 'instagram-emails.csv' });
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (err) { H.showToast(err.message || 'The emails could not be downloaded. Try again.', 'error'); }
+    el.disabled = false;
+  },
   async flow({ id } = {}) { closeDialogs(); H.openFlow(id || d.id, () => { if (d) openAutomation(d.id, 'automation'); else loadList(); }); },
   preview() { dialog({ title: 'What they see', body: `<div class="iga-phone">${phoneHtml()}</div>` }); },
   test() { openTest(); },
@@ -1557,9 +1575,9 @@ function flagged(el) {
       writeChain(doc, q);
       fitText(doc);
     }
-    if (['ask', 'follow', 'gate'].includes(flag)) {
+    if (['ask', 'follow', 'gate', 'email'].includes(flag)) {
       const q = quickOf(doc);
-      const fresh = flag === 'gate' ? newGate() : flag === 'ask' ? newStep('ask_whatsapp_number', { body: 'What is your WhatsApp number? We will send the details there.' }) : newStep('send_text', { body: 'Glad to help! Follow us to see new posts first.', skip_followers: true });
+      const fresh = flag === 'gate' ? newGate() : flag === 'email' ? newStep('ask_whatsapp_number', { collect: 'email', body: 'What is your email address? I will send the details right after.', retry_body: "That doesn't look like an email address. Please send it like name@example.com." }) : flag === 'ask' ? newStep('ask_whatsapp_number', { body: 'What is your WhatsApp number? We will send the details there.' }) : newStep('send_text', { body: 'Glad to help! Follow us to see new posts first.', skip_followers: true });
       if (!on) d.stash[flag] = q[flag];
       q[flag] = on ? d.stash[flag] || fresh : null;
       if (flag === 'gate' && on && q.follow) { d.stash.follow = q.follow; q.follow = null; } // they follow already

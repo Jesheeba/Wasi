@@ -286,3 +286,34 @@ test('6. Older ones, nothing yet, and no connection', async () => {
   await page.waitForFunction(() => document.querySelectorAll('.iga-did').length === 30);
   assert.deepEqual(page.errors, []);
 });
+
+test('Emails: a tile, the download (not for an Agent), and the address in the inbox (instagram-ask-email.md)', async () => {
+  const q = { id: uid(), type: 'ask_whatsapp_number', config: { collect: 'email', body: 'Your email?' } }; const s = text('The guide');
+  await live(doc({ starts: [start({ kind: 'dm', mediaId: null })], entry: q.id, steps: [q, s], edges: [{ from: q.id, to: s.id, type: 'always' }] }));
+  const { id, flow_id: flow } = await one('select id, flow_id from ig_rules where client_id = $1', [A.id]);
+  const c = await one("insert into ig_conversations (client_id, account_id, ig_user_id, handle, last_activity_at, email, email_at) values ($1, $2, $3, 'asha', now(), 'asha@example.com', now()) returning id", [A.id, A.accountId, uid()]);
+  await pool.query("insert into ig_sends (client_id, account_id, conversation_id, channel, body, source, rule_id, status) values ($1, $2, $3, 'dm', 'Your email?', 'flow', $4, 'sent')", [A.id, A.accountId, c.id, id]);
+  await pool.query(`insert into flow_events (client_id, flow_id, ig_conversation_id, event_type, detail) values ($1, $2, $3, 'reply_captured', '{"email":{"address":"asha@example.com"}}')`, [A.id, flow, c.id]);
+  await openTab();
+  await open('Brick prices');
+  const tile = page.locator('.iga-tiles > div', { hasText: 'Gave their email' });
+  await tile.waitFor();
+  assert.equal(await tile.locator('dd').textContent(), '1');
+  assert.equal(await page.getByText('Gave their number').count(), 0);
+  const [file] = await Promise.all([page.waitForEvent('download'), btn('Download all emails').click()]);
+  assert.equal(file.suggestedFilename(), 'instagram-emails.csv');
+  assert.match(fs.readFileSync(await file.path(), 'utf8'), /asha@example\.com,asha,\d{4}-\d\d-\d\d,Brick prices/);
+  await noSideways('emails'); await axe(); await shot('emails-1440');
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+  await openTab({ role: 'Agent' });
+  await open('Brick prices');
+  await page.getByText('Gave their email').waitFor();
+  assert.equal(await page.getByText('Download all emails').count(), 0);
+  await page.context().close();
+  await openTab({ tab: false });
+  await page.getByText('@asha').first().click();
+  await page.getByText('asha@example.com').waitFor();
+  await shot('emails-inbox');
+  assert.deepEqual(page.errors, []);
+});

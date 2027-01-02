@@ -1016,7 +1016,9 @@ further since the account was confirmed working.
 
 ## 2027-01-02 - Instagram link clicks, email, next post, shared posts (owner approved D1-D3)
 - D1: links to WhatsApp, Instagram and other apps are not counted until tested on a real iPhone and Android.
-- D2: an email will be kept on the Instagram chat, with a CSV download.
+- D2: an email is kept on the Instagram chat (`ig_conversations.email`), with one CSV for all automations.
+- The email is asked before the file or link, after the follow check, as ManyChat and CreatorFlow do. Nobody is held back: "no", "skip" or two wrong answers still get the rest. Instagram has no one-tap email button (Meta disabled it there).
+- It is the `ask_whatsapp_number` step with `config.collect = 'email'`; check `igMatch.asksEmail` before treating that step as a number.
 - D3: if a shared post cannot be matched to the client's own posts, only the inbox label is built.
 - Counting never costs anyone the message or the link: every failure sends or opens the real address.
 - `ig_links` rows are never cleaned up: links in old messages must keep working.

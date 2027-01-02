@@ -160,3 +160,30 @@ test('UI AC4: the Instagram inbox offers "Link to <name>" for a number that belo
   assert.equal((await pool.query('select contact_id from ig_conversations where id = $1', [conv.id])).rows[0].contact_id, null);
   await page.close();
 });
+
+test('Ask for email (instagram-ask-email.md EM6): made in both editors, and saving in the visual editor keeps it', async () => {
+  const ig = await call('/api/automation-flows', { name: `IG email ${STAMP}`, channel: 'instagram' });
+  const nodes = async () => (await pool.query("select config from flow_nodes where flow_id = $1 and type = 'ask_whatsapp_number' order by created_at", [ig.id])).rows.map((r) => r.config);
+  const page = await open('automation');
+  await page.click('#automation-tab-flows');
+  await page.click(`[data-flow-id="${ig.id}"]`);
+  await page.click('#bot-flow-editor-add-node-btn');
+  await page.waitForSelector('#modal-add-bot-flow-node.open');
+  await page.selectOption('#new-bot-flow-node-type', 'ask_whatsapp_number');
+  await page.selectOption('#new-bot-flow-node-collect', 'email');
+  await page.fill('#new-bot-flow-node-body', 'Your email?');
+  await page.click('#add-bot-flow-node-form button[type="submit"]');
+  await page.waitForFunction(() => !document.querySelector('#modal-add-bot-flow-node.open'));
+  assert.deepEqual((await nodes()).map((c) => [c.collect, c.body]), [['email', 'Your email?']]);
+  await page.getByText('saves the email').first().waitFor();
+  await page.click('[data-flow-view="canvas"]');
+  const frame = page.frameLocator('#bot-flow-editor-iframe');
+  const card = frame.locator('.react-flow__node', { has: frame.locator('.wf-card-type', { hasText: 'Ask for email' }) });
+  await card.waitFor();
+  assert.ok((await frame.locator('.wf-palette-item').allInnerTexts()).includes('Ask for email'));
+  const box = card.locator('textarea').first();
+  await box.fill('Your email, please?'); await box.blur();
+  for (let i = 0; i < 50 && (await nodes())[0].body !== 'Your email, please?'; i += 1) await new Promise((r) => setTimeout(r, 200));
+  assert.deepEqual((await nodes()).map((c) => [c.collect, c.body]), [['email', 'Your email, please?']]);
+  await page.close();
+});

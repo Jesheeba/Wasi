@@ -60,7 +60,7 @@ const { contactVariables, renderVariables } = require('../utils/renderVariables'
 const { validateContactAttributeValue } = require('../utils/validate');
 const { isTransientMetaError } = require('../utils/metaSendThrottle');
 const { MESSAGE_ERROR_MESSAGES } = require('../utils/metaMessageErrorMessages');
-const { choiceOf } = require('../utils/igMatch');
+const { choiceOf, asksEmail, answerTo, skipsEmail } = require('../utils/igMatch');
 
 // Node types that don't wait for a reply - after executing, the engine
 // follows the node's single 'always' edge automatically, in the same pass
@@ -613,6 +613,9 @@ function timeoutAt(node, edges) {
 
 // The one way on from a "must follow first" step.
 const followedEdge = (node, edges) => edges.find((e) => e.condition_type === 'button_id' && e.condition_value === node.config?.buttons?.[0]?.id);
+// Where a question goes on without an answer: its own branch. Without an email they still get
+// the rest: nobody is stuck at that question.
+const unansweredEdge = (node, edges) => edges.find((e) => e.condition_type === 'timeout') || (asksEmail(node) && edges.find((e) => e.condition_type === 'always')) || null;
 
 const INTERRUPTED = 'Wasi restarted while this step was being sent. It may have gone out, so it was not sent again.';
 
@@ -796,8 +799,9 @@ async function runSteps(db, clientId, contact, chat, state, startNodeId, fallbac
       if (!result?.skipped) await settleLeft(db, clientId, chat);
     }
     lastRealNodeId = node.id;
-    if (result?.goOn) { // "must follow first", and they do: as if they had tapped the button
-      const next = followedEdge(node, await flowEdgesRepo.listForNode(db, clientId, node.id));
+    if (result?.goOn) { // nothing to ask: as if they had tapped "I've followed", or answered
+      const edges = await flowEdgesRepo.listForNode(db, clientId, node.id);
+      const next = asksEmail(node) ? edges.find((e) => e.condition_type === 'always') : followedEdge(node, edges);
       if (!next) return { nodeId: node.id, status: 'completed' };
       node = await flowNodesRepo.findById(db, clientId, next.to_node_id);
       continue;
@@ -1043,9 +1047,9 @@ async function notUnderstood(db, clientId, contact, chat, flowState, node, edges
   if (gate && asks >= FOLLOW_ASKS) return toTeam('Asked for this several times, but Instagram says they do not follow you');
   if (!gate && flowState.context.asked) {
     // "No number" has its own branch (LEGAL_EDGE_TYPES_BY_NODE_TYPE).
-    const noNumber = node.type === 'ask_whatsapp_number' && edges.find((e) => e.condition_type === 'timeout');
+    const noNumber = node.type === 'ask_whatsapp_number' && unansweredEdge(node, edges);
     if (!noNumber) return toTeam('Their answer did not fit the question, also after asking again');
-    await event('reply_captured', { edgeId: noNumber.id, whatsappNumber: { outcome: 'invalid', phone: null, gaveUp: true } });
+    await event('reply_captured', { edgeId: noNumber.id, ...(asksEmail(node) ? { email: { address: null, gaveUp: true } } : { whatsappNumber: { outcome: 'invalid', phone: null, gaveUp: true } }) });
     return runToRest(db, clientId, contact, chat, flowId, noNumber.to_node_id, node.id, { id, version });
   }
   chat.isNew = true;
@@ -1153,15 +1157,16 @@ function igButtonEvent(node, inboundEvent, chat) {
 // sequence steps act on it); anything else is asked again once, then follows
 // 'timeout', or ends the run when there is no such branch. Always handled:
 // the step owns the reply either way, so rules and the AI stay out of it.
+// The same step asks for an email (igMatch.asksEmail); see unansweredEdge.
 async function askWhatsappNumberReply(db, clientId, contact, chat, flowState, node, edges, inboundEvent) {
   const steps = require('./igFlowSteps');
   const handled = { handled: true, how: 'flow_capture_reply' };
   const run = await claim(db, clientId, contact, chat, flowState,
-    edges.find((e) => e.condition_type === (steps.parseWhatsappNumber(inboundEvent.text) ? 'always' : 'timeout'))?.to_node_id);
+    (answerTo(node, inboundEvent.text) ? edges.find((e) => e.condition_type === 'always') : unansweredEdge(node, edges))?.to_node_id);
   if (!run) return null;
-  const result = await steps.captureWhatsappNumber(db, clientId, chat.conversation, inboundEvent.text);
-  const detail = { whatsappNumber: { outcome: result.outcome, phone: result.phone || null } };
-  if (result.phone) {
+  const result = await steps.captureAnswer(db, clientId, chat.conversation, node, inboundEvent.text);
+  const { detail } = result;
+  if (result.given) {
     const alwaysEdge = edges.find((e) => e.condition_type === 'always');
     if (alwaysEdge) {
       await continueFlow(db, clientId, result.contact || await steps.contactFor(clientId, chat.conversation), chat, run, alwaysEdge, 'reply_captured', detail);
@@ -1170,7 +1175,7 @@ async function askWhatsappNumberReply(db, clientId, contact, chat, flowState, no
     }
     return handled;
   }
-  if (!(await steps.alreadyAskedAgain(db, clientId, flowState))) {
+  if (!skipsEmail(node, inboundEvent.text) && !(await steps.alreadyAskedAgain(db, clientId, flowState))) {
     let error = null;
     try { await steps.askNumberAgain(chat, node); } catch (err) { error = err.message; }
     await flowEventsRepo.record(db, {
@@ -1183,8 +1188,8 @@ async function askWhatsappNumberReply(db, clientId, contact, chat, flowState, no
     });
     return handled;
   }
-  const timeoutEdge = edges.find((e) => e.condition_type === 'timeout');
-  detail.whatsappNumber.gaveUp = true;
+  const timeoutEdge = unansweredEdge(node, edges);
+  (detail.email || detail.whatsappNumber).gaveUp = true;
   if (timeoutEdge) await continueFlow(db, clientId, contact, chat, run, timeoutEdge, 'reply_captured', detail);
   else await finishRun(db, clientId, contact, chat, run, 'reply_captured', detail);
   return handled;
@@ -1271,7 +1276,7 @@ async function continueActiveFlow(db, clientId, contact, chat, flowState, inboun
     // through to the same 'unmatched_input' recording every other
     // no-match case gets, rather than a special case here.
   } else if (currentNode?.type === 'ask_whatsapp_number' && isInstagram(chat)) {
-    if (chat.isNew && !require('./igFlowSteps').parseWhatsappNumber(inboundEvent.text)) {
+    if (chat.isNew && !answerTo(currentNode, inboundEvent.text) && !skipsEmail(currentNode, inboundEvent.text)) {
       return (await chat.answeredElsewhere?.(flowState.flow_id)) ? unmatched() : confused();
     }
     return (await askWhatsappNumberReply(db, clientId, contact, chat, flowState, currentNode, edges, inboundEvent)) || busy();

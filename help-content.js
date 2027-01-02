@@ -968,6 +968,17 @@
       ],
       keys: 'clicks clicked count opened many',
       ask: ['link click count in instagram', 'who opened my link', 'how many people clicked the link', 'track link clicks in instagram dm', 'evlo per link open pannanga'] },
+    { id: 'ig-email', who: 'manager', channel: 'instagram', go: 'instagram', goLabel: 'Open Instagram',
+      q: 'How do I collect email addresses on Instagram?',
+      a: [
+        'Open Instagram > Automations and open or make an automation that sends a file or a message.',
+        'Under that file or message, switch on "Ask for their email first". You can change the question.',
+        'People get the rest after they answer. If they say no, or it is not an address twice, they still get it. Someone who gave their email before is not asked.',
+        'The automation shows "Gave their email". Press "Download all emails" there for a list you can open in Excel (Owner, Admin and Manager).',
+        'An email given for a guide is not a yes to newsletters. Ask for that separately.',
+      ],
+      keys: 'email mail collect address list download newsletter lead',
+      ask: ['collect email from instagram', 'ask for email before sending the pdf', 'download emails from instagram', 'get mail id from instagram dm', 'email id vanganum instagram la', 'instagram se email kaise le'] },
     { id: 'ig-link', who: 'all', channel: 'instagram', go: 'instagram', goLabel: 'Open Instagram',
       q: 'Why can people not open the link in my Instagram message?',
       a: [

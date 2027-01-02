@@ -1226,3 +1226,106 @@ test('Link CL8: links that open an app go out as they are; another account sees 
     assert.equal(await rows(crypto.randomUUID()), 0);
   } finally { await db.query('rollback'); db.release(); }
 });
+// --- ask for an email (build-docs/features/instagram-ask-email.md) ---
+const EMAIL = ['ask_whatsapp_number', { collect: 'email', body: 'Your email?', retry_body: 'Not an email' }];
+const emailed = (over = {}) => automation([EMAIL, ['send_text', { body: 'GUIDE' }]], [[0, 1]], { kind: 'dm', ...over });
+const emailOf = async (who) => (await conv(who)).email;
+const resultsOf = async (id) => (await require('../src/services/igOutcome').results(pool, clientId, [id])).get(id);
+test('Email EM1, EM2: the address is found in a sentence, saved small, and the guide goes out', async () => {
+  const a = await emailed();
+  await dm('P1', 'price');
+  assert.deepEqual(await said('P1'), ['Your email?']);
+  await dm('P1', "Hi, it's Anu.K+shop@Example.co.in. thanks!");
+  assert.deepEqual(await said('P1'), ['Your email?', 'GUIDE']);
+  assert.equal(await emailOf('P1'), 'anu.k+shop@example.co.in');
+  assert.ok((await conv('P1')).email_at);
+  assert.equal((await conv('P1')).whatsapp_phone, null);
+  assert.equal((await run('P1')).status, 'completed');
+  const r = await resultsOf(a.id);
+  assert.deepEqual([r.emails, r.numbers], [1, 0]);
+});
+test('Email EM2: what counts as an address', () => {
+  const { parseEmail } = require('../src/utils/igMatch');
+  for (const [text, want] of [['anu@example.com', 'anu@example.com'], ['<anu@example.com>', 'anu@example.com'], ['ANU@GMAIL.COM', 'anu@gmail.com'], ['mail: a_b-c@x-y.io, ok?', 'a_b-c@x-y.io'],
+    ['anu＠example.com', 'anu@example.com'], ['anu@gmail', null], ['@anu.shop', null], ['a@@b.com', null], ['a..b@c.com', null], ['anu at gmail.com', null], ['98400 00000', null], ['', null], [null, null]]) assert.equal(parseEmail(text), want, String(text));
+  const began = Date.now(); parseEmail(`${'a.'.repeat(5000)}@${'b-'.repeat(5000)}`); parseEmail('a@'.repeat(5000)); assert.ok(Date.now() - began < 300, 'long text is quick');
+});
+test('Email EM3: wrong once is asked again, wrong twice goes on; "no" or "skip" goes on at once', async () => {
+  const a = await emailed();
+  for (const who of ['P1', 'P2', 'P3', 'P4']) await dm(who, 'price');
+  await dm('P1', 'anu@gmail'); await due('P1');
+  assert.deepEqual(await said('P1'), ['Your email?', 'Not an email']);
+  await dm('P1', 'hmm'); await due('P1');
+  await dm('P2', 'skip'); await due('P2');
+  await dm('P3', 'no'); await due('P3');
+  await dm('P4', 'wait'); await due('P4'); await dm('P4', 'anu@gmail.com'); await due('P4');
+  assert.deepEqual(await said('P1'), ['Your email?', 'Not an email', 'GUIDE']);
+  for (const who of ['P2', 'P3']) assert.deepEqual(await said(who), ['Your email?', 'GUIDE'], who);
+  assert.deepEqual(await said('P4'), ['Your email?', 'Not an email', 'GUIDE']);
+  assert.deepEqual([await emailOf('P1'), await emailOf('P2'), await emailOf('P4')], [null, null, 'anu@gmail.com']);
+  for (const who of ['P1', 'P2', 'P3', 'P4']) { assert.equal((await run(who)).status, 'completed', who); assert.equal((await conv(who)).ai_handover_reason, null, who); }
+  assert.equal((await resultsOf(a.id)).emails, 1);
+});
+test('Email EM4: STOP and "talk to a person" still work at the question; a photo is no answer', async () => {
+  await emailed();
+  for (const who of ['P1', 'P2', 'P3']) await dm(who, 'price');
+  await dm('P1', 'stop'); await dm('P2', 'talk to a person');
+  await dm('P3', undefined, { attachments: [{ type: 'image', payload: { url: 'https://lookaside.fbsbx.com/x' } }] }); await due('P3');
+  assert.ok((await conv('P1')).opted_out_at);
+  assert.ok((await conv('P2')).ai_handover_reason);
+  for (const who of ['P1', 'P2', 'P3']) { assert.ok(!(await said(who)).includes('GUIDE'), who); assert.equal(await emailOf(who), null, who); }
+});
+test('Email: who gave it before is not asked again; a later email replaces the first', async () => {
+  await emailed();
+  await dm('P1', 'price'); await dm('P1', 'a@example.com');
+  await pool.query("update ig_sends set created_at = created_at - interval '2 days'"); await pool.query("update contact_flow_state set created_at = created_at - interval '2 days', updated_at = updated_at - interval '2 days'");
+  await dm('P1', 'price');
+  assert.deepEqual(await said('P1'), ['Your email?', 'GUIDE', 'GUIDE']);
+  await automation([['send_text', { body: 'Hi' }], EMAIL, ['send_text', { body: 'BOOK' }]], [[0, 1], [1, 2]], { kind: 'comment', words: ['book'] });
+  await comment('P1', 'book'); await dm('P1', 'yes');
+  assert.deepEqual((await said('P1')).slice(3), ['Hi', 'BOOK']);
+});
+test('Email after a comment: first message, follow check, email, then the guide; as the first message itself too', async () => {
+  const a = await automation([['send_text', { body: 'Shall I send it?' }], GATE, EMAIL, ['send_text', { body: 'GUIDE' }]], [[0, 1], [1, 2, 'button_id', 'f'], [2, 3]]);
+  await automation([EMAIL, ['send_text', { body: 'GUIDE' }]], [[0, 1]], { words: ['cake'] });
+  whoFollows('P1');
+  await comment('P1', 'price'); await dm('P1', 'yes'); await dm('P1', 'a@example.com');
+  assert.deepEqual(await said('P1'), ['Shall I send it?', 'Your email?', 'GUIDE']);
+  await comment('P2', 'price'); await dm('P2', 'yes');
+  whoFollows('P1', 'P2');
+  await tap('P2', "I've followed", (await stepSaying(a.id, 'Follow us first')).id, 'f');
+  assert.deepEqual(await said('P2'), ['Shall I send it?', ASK, 'Your email?']);
+  await comment('P3', 'cake'); await dm('P3', 'B@Example.com');
+  assert.deepEqual(await said('P3'), ['Your email?', 'GUIDE']);
+  assert.equal(await emailOf('P3'), 'b@example.com');
+});
+test('Email EM5: the number question does not take an email, nor the email question a number; each counts its own', async () => {
+  const e = await emailed();
+  const w = await automation([['ask_whatsapp_number', { body: 'Your number?' }], ['send_text', { body: 'Got it' }]], [[0, 1]], { kind: 'dm', words: ['cake'] });
+  await dm('P1', 'price'); await dm('P2', 'cake');
+  await dm('P1', '98765 43210'); await due('P1');
+  await dm('P2', 'a@example.com'); await due('P2');
+  assert.deepEqual([(await conv('P1')).whatsapp_phone, await emailOf('P2')], [null, null]);
+  await dm('P1', 'a@example.com'); await dm('P2', '98765 43210');
+  const [re, rw] = [await resultsOf(e.id), await resultsOf(w.id)];
+  assert.deepEqual([re.emails, re.numbers, rw.emails, rw.numbers], [1, 0, 0, 1]);
+});
+test('Email EM7: the download has only this client\'s emails, no formulas, and is not for an Agent', async () => {
+  const a = await emailed();
+  await pool.query("update automation_flows set name = '=Price, \"all\"' where id = $1", [a.id]);
+  await dm('P1', 'price'); await dm('P1', 'a@example.com');
+  await pool.query("update ig_conversations set handle = '@anu' where ig_user_id = 'P1'");
+  const other = (await one("insert into clients (name, email, password_hash, tenant_slug) values ('Other', $1, 'x', $2) returning id", [`other-${STAMP}@wasi.local`, `other-${STAMP}`])).id;
+  const acc = (await one("insert into ig_accounts (client_id, ig_user_id, username, access_token_encrypted) values ($1, '999', 'o', 'x') returning id", [other])).id;
+  await pool.query("insert into ig_conversations (client_id, account_id, ig_user_id, email, email_at) values ($1, $2, 'Z', 'secret@example.com', now())", [other, acc]);
+  const get = (t) => realFetch(`${base}/api/instagram/automations/emails`, { headers: { Authorization: `Bearer ${t}` } });
+  const res = await get(token); const csv = await res.text();
+  assert.equal(res.status, 200); assert.match(res.headers.get('content-type'), /text\/csv/);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  assert.deepEqual(csv.replace('\ufeff', '').trim().split(/\r?\n/), ['Email,Instagram name,Date,Automation', `a@example.com,'@anu,${today},"'=Price, ""all"""`]);
+  assert.equal(await count("audit_log where action = 'instagram_emails_downloaded'"), 1);
+  const tm = await one("insert into team_members (client_id, name, email, role) values ($1, 'Ag', $2, 'Agent') returning id, token_version", [clientId, `ag-${STAMP}@wasi.local`]);
+  const agent = require('jsonwebtoken').sign({ type: 'team_member', sub: tm.id, clientId, role: 'Agent', tokenVersion: tm.token_version }, process.env.JWT_SECRET);
+  assert.equal((await get(agent)).status, 403);
+  await pool.query('delete from clients where id = $1', [other]);
+});

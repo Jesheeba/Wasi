@@ -5315,6 +5315,8 @@ document.addEventListener('DOMContentLoaded', () => {
     go_to_flow: 'Go to Flow', notify_team: 'Notify Team', http_request: 'Webhook',
     ask_whatsapp_number: 'Ask for WhatsApp number', ai_step: 'AI step',
   };
+  // The same step can ask for an email (config.collect).
+  const flowNodeLabel = (n) => (n?.config?.collect === 'email' ? 'Ask for email' : FLOW_NODE_TYPE_LABELS[n?.type] || n?.type);
   // mc-3: repeatable rows for list options and randomizer paths.
   function stepRowHtml(kind, row = {}) {
     if (kind === 'header') {
@@ -5589,7 +5591,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const form = (state.flowForms || []).find(f => f.id === c.form_id);
       return `Form: ${escapeHtml(form?.name || (c.form_id ? 'a form' : 'no form selected'))}${c.body ? ` - ${escapeHtml(c.body)}` : ''}`;
     }
-    if (node.type === 'ask_whatsapp_number') return `${escapeHtml(c.body || '')} - links the WhatsApp contact`;
+    if (node.type === 'ask_whatsapp_number') return `${escapeHtml(c.body || '')} - ${c.collect === 'email' ? 'saves the email' : 'links the WhatsApp contact'}`;
     if (node.type === 'ai_step') {
       if (c.mode === 'classify') return `AI sorts the message: ${(c.paths || []).map(p => escapeHtml(p.label)).join(' / ')}`;
       if (c.mode === 'extract') return `AI fills: ${(c.attribute_ids || []).map(id => escapeHtml(state.contactAttributes.find(a => a.id === id)?.name || 'a deleted field')).join(', ')}`;
@@ -5674,7 +5676,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleBtn.disabled = blocksActivation;
     toggleBtn.title = blocksActivation ? `Fix ${issues.length} issue${issues.length === 1 ? '' : 's'} before activating this flow.` : '';
     document.getElementById('bot-flow-editor-entry-label').textContent = graph.entry_node_id
-      ? `Entry node: ${findNode(graph.entry_node_id)?.type ? FLOW_NODE_TYPE_LABELS[findNode(graph.entry_node_id).type] : '-'}`
+      ? `Entry node: ${findNode(graph.entry_node_id)?.type ? flowNodeLabel(findNode(graph.entry_node_id)) : '-'}`
       : 'No entry node yet - the first node you add becomes the entry point.';
 
     const banner = document.getElementById('bot-flow-editor-issues-banner');
@@ -5714,7 +5716,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ` : '';
         return `
         <div class="edge-row">
-          <span>${escapeHtml(flowEdgeTypeLabel(findNode(e.from_node_id)?.type, e.condition_type))}${e.condition_value ? ` "${escapeHtml(e.condition_value)}"` : ''} &rarr; ${escapeHtml(findNode(e.to_node_id) ? FLOW_NODE_TYPE_LABELS[findNode(e.to_node_id).type] : '-')}</span>
+          <span>${escapeHtml(flowEdgeTypeLabel(findNode(e.from_node_id)?.type, e.condition_type))}${e.condition_value ? ` "${escapeHtml(e.condition_value)}"` : ''} &rarr; ${escapeHtml(findNode(e.to_node_id) ? flowNodeLabel(findNode(e.to_node_id)) : '-')}</span>
           <span class="row-gap-xs">
             ${moveButtons}
             <button type="button" class="delete-flow-edge-btn link-btn link-danger fs-caption" data-edge-id="${e.id}">Remove</button>
@@ -5732,7 +5734,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="flow-node-card${nodeIssues.length ? ' has-issues' : ''}" data-node-id="${node.id}">
           <div class="row-between">
             <div>
-              <span class="fw-700">${FLOW_NODE_TYPE_LABELS[node.type] || node.type}</span>
+              <span class="fw-700">${flowNodeLabel(node)}</span>
               ${isEntry ? '<span class="status-badge active ml-2 fs-caption">Entry</span>' : ''}
             </div>
             <div class="row-gap">
@@ -6041,10 +6043,18 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshIcons();
     } else if (type === 'ask_whatsapp_number') {
       container.innerHTML = `
+        <div class="form-group"><label class="form-label" for="new-bot-flow-node-collect">Ask for</label><select id="new-bot-flow-node-collect" class="form-input"><option value="">WhatsApp number</option><option value="email">Email</option></select></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-body">Question</label><textarea id="new-bot-flow-node-body" class="form-input" rows="3" maxlength="900" required>What's your WhatsApp number? Please include the country code, for example +91 98765 43210.</textarea></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-retry">If the reply isn't a number, ask again with (optional)</label><textarea id="new-bot-flow-node-retry" class="form-input" rows="2" maxlength="900" placeholder="That doesn't look like a WhatsApp number. Please send it with your country code, for example +91 98765 43210."></textarea></div>
         <div class="form-group"><label class="form-label" for="new-bot-flow-node-timeout">Timeout, minutes (optional - only used if a "no reply" branch is added)</label><input type="number" id="new-bot-flow-node-timeout" class="form-input" min="1" step="any" /></div>
-        <p class="fs-caption text-muted">A new number creates a WhatsApp contact and links this Instagram chat to it, so later tag, field and sequence steps act on that contact. A number that already belongs to a contact is not linked automatically: the Instagram inbox offers the link for someone to confirm. Asked again once if the reply isn't a number, then the "no reply" branch runs.</p>`;
+        <p class="fs-caption text-muted">A new number creates a WhatsApp contact and links this Instagram chat to it, so later tag, field and sequence steps act on that contact. A number that already belongs to a contact is not linked automatically: the Instagram inbox offers the link for someone to confirm. Asked again once if the reply isn't a number, then the "no reply" branch runs. An email is kept on the Instagram chat; without one the flow goes on.</p>`;
+      const NUMBER_TEXT = document.getElementById('new-bot-flow-node-body').value;
+      const EMAIL_TEXT = 'What is your email address? I will send the details right after.';
+      document.getElementById('new-bot-flow-node-collect').addEventListener('change', (e) => {
+        const email = e.target.value === 'email'; const question = document.getElementById('new-bot-flow-node-body');
+        if ([NUMBER_TEXT, EMAIL_TEXT].includes(question.value)) question.value = email ? EMAIL_TEXT : NUMBER_TEXT; // not edited yet
+        document.getElementById('new-bot-flow-node-retry').placeholder = email ? "That doesn't look like an email address. Please send it like name@example.com." : "That doesn't look like a WhatsApp number. Please send it with your country code, for example +91 98765 43210.";
+      });
     } else if (type === 'capture_reply') {
       const attrOptions = state.contactAttributes.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
       container.innerHTML = `
@@ -6291,6 +6301,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const retry = document.getElementById('new-bot-flow-node-retry').value.trim();
       return {
         body: document.getElementById('new-bot-flow-node-body').value.trim(),
+        ...(document.getElementById('new-bot-flow-node-collect').value === 'email' ? { collect: 'email' } : {}),
         ...(retry ? { retry_body: retry } : {}),
         ...(timeoutVal ? { timeout_minutes: Number(timeoutVal) } : {}),
       };
@@ -11778,7 +11789,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('add-bot-flow-edge-form').dataset.fromNodeId = nodeId;
         document.getElementById('new-bot-flow-edge-condition-type').innerHTML = legalTypes.map(t => `<option value="${t}">${escapeHtml(flowEdgeTypeLabel(node.type, t))}</option>`).join('');
         document.getElementById('new-bot-flow-edge-to-node').innerHTML = otherNodes
-          .map(n => `<option value="${n.id}">${FLOW_NODE_TYPE_LABELS[n.type]}: ${nodeConfigSummary(n).slice(0, 40)}</option>`).join('');
+          .map(n => `<option value="${n.id}">${flowNodeLabel(n)}: ${nodeConfigSummary(n).slice(0, 40)}</option>`).join('');
         toggleEdgeValueField();
         document.getElementById('modal-add-bot-flow-edge')?.classList.add('open');
       } else if (deleteEdgeBtn) {
@@ -14035,6 +14046,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     return c.whatsappPhone ? `<p class="ig-contact-link">They gave the WhatsApp number ${num(c.whatsappPhone)}.</p>` : '';
   }
+  const igEmailHtml = (c) => (c.email ? `<p class="ig-contact-link">Email: <strong>${esc(c.email)}</strong></p>` : '');
 
   // Instagram takes no DM now: the way that is still open, or when it opens again.
   function igClosedHtml({ dmComment: d }) {
@@ -14069,7 +14081,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${c.flow ? `<span class="badge badge-info">In bot flow: ${esc(c.flow.name)}</span>` : ''}
           <label class="ig-mute"><input type="checkbox" id="ig-ai-mute" ${c.aiMuted ? 'checked' : ''}> Pause AI replies here</label>
           ${c.optedOut ? '<p class="ig-contact-link">Wrote STOP: gets no automatic messages. You can still reply yourself.</p>' : ''}
-          ${igContactLinkHtml(c)}
+          ${igContactLinkHtml(c)}${igEmailHtml(c)}
         </div>
         <ul class="ig-timeline">${c.timeline.map((t) => igTimelineItem(t, c.can?.like, c.dmOpen)).join('') || '<li class="ig-empty">Nothing yet.</li>'}</ul>
         ${!igView.target && !c.dmOpen ? igClosedHtml(c) : `<form class="ig-composer" id="ig-composer">

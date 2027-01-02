@@ -1,5 +1,10 @@
 # Testing
 
+## instagram-ask-email, 2027-01-02
+- New: `igFlowEngine` "Email ..." (8: EM1-EM5, EM7, asked before, after a comment with the follow step), `igAutomationsUI` "Ask for their email first" (form, Test window = EM8, phone dark, axe), `igWhatHappenedUI` "Emails" (tile, download, Agent, inbox), `mc6bInstagramContactLinkUI` "Ask for email" (EM6, both editors).
+- No product fault found by these tests. Regression: every Instagram, flow, flow-builder and automation suite, help bot, accessibility, brand: pass. `aiFlowChangeUI` started without a database hangs and holds port 4000: give it one.
+- Not tested: a real answer inside the Instagram app (MANUAL_TESTS #130).
+
 ## instagram-link-clicks, 2027-01-02
 - New: `igFlowEngine` "Link CL1-CL8" (7), `igWhatHappenedUI` "Link clicks" (desktop light, phone dark, axe, inbox).
 - Changed: "Link AC1" and "Link AC7" read the address behind the counted link; what they assert is the same.

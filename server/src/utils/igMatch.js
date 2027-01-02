@@ -151,10 +151,22 @@ function parseWhatsappNumber(text) {
   const phone = addIndiaCode(m[0], m[0].replace(/\D/g, ''));
   return (/^(\+|00)/.test(m[0]) ? /^\d{10,15}$/ : /^\d{11,15}$/).test(phone) ? phone : null;
 }
+// The same step asking for an email instead (instagram-ask-email.md): config.collect 'email'.
+const asksEmail = (step) => step?.type === 'ask_whatsapp_number' && step.config?.collect === 'email';
+// The address in "it's Anu@Example.com." in small letters, or null. Whether it exists is not known.
+function parseEmail(text) {
+  const m = String(text || '').normalize('NFKC').replace(/\p{Cf}/gu, '').slice(0, 2000)
+    .match(/(?<![\w.%+@-])[a-z0-9](?:[\w.%+-]{0,62}[\w%+-])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?![\w@-])/i);
+  return m && m[0].length <= 254 && !m[0].includes('..') ? m[0].toLowerCase() : null;
+}
+// What the asking step wants from this answer, or null.
+const answerTo = (step, text) => (asksEmail(step) ? parseEmail(text) : parseWhatsappNumber(text));
+// "No" or "skip" to the email question: they get the rest without it, and are not asked again.
+const skipsEmail = (step, text) => asksEmail(step) && (saysNo(text) || ['skip', 'skip it', 'dont want', "don't want"].includes(normalize(text)));
 
 const igMatch = {
   matchesTrigger, blockedWord, matchRule, hasStart, matchSource, isSource, isComment, LIVE_LIMIT, onItsPost, originalPost, hasWord, isStar, RULE_TARGET, startRule,
-  isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode,
+  isOptOutMessage, isOptInMessage, normalize, alwaysStops, meansStop, STOPPED_TEXT, wantsPerson, goesToTeam, saysNo, refuses, choiceOf, parseWhatsappNumber, addIndiaCode, asksEmail, parseEmail, answerTo, skipsEmail,
 };
 if (node) module.exports = igMatch; else window.igMatch = igMatch;
 }());
