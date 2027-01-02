@@ -288,6 +288,18 @@
       ],
       keys: 'tick green blue verified badge oba official verification',
       ask: ['blue tick for my business', 'get verified on whatsapp', 'official business account', 'apply for green tick', 'blue tick epdi vaanguradhu', 'badge next to business name', 'verification tick request', 'how do big brands get that check mark', 'want verified symbol to look genuine', 'tick mark vaanga enna venum', 'blue tick kaise milega', 'verified wala nishan chahiye'] },
+    { id: 'wa-payment', who: 'owner', channel: 'whatsapp', go: 'settings,whatsapp', goLabel: 'Open WhatsApp settings',
+      link: ['https://business.facebook.com/billing_hub/accounts/', 'Open Billing Hub at Meta'],
+      q: 'How do I pay Meta for template messages, or fix a payment problem?',
+      a: [
+        'Meta charges your business directly for template messages. Wasi cannot pay it or see your balance. Normal replies still work.',
+        'Open Billing Hub as an admin of your Meta business, and pick your WhatsApp account, not your ad account.',
+        'First time, in India: pay by UPI to add money first (prepaid), or save a card to be billed later. Meta does not let you change this afterwards.',
+        'On prepaid, add money before it runs out: at zero, template messages stop.',
+        'Messages already failing? Pay what is due or add money, and check that your business and tax details are filled in. Then send again. Failed messages are not resent by themselves.',
+      ],
+      keys: 'meta payment billing hub upi prepaid funds balance recharge card charge 131042',
+      ask: ['add upi for whatsapp messages', 'meta payment failed', 'error 131042', 'meta payment method problem', 'how to add money in meta', 'template failing because of payment', 'billing hub', 'meta ku epdi pay pannanum', 'meta ko payment kaise kare', 'prepaid balance of meta', 'meta cannot take payment', 'add a card in whatsapp manager'] },
     { id: 'wa-quality', who: 'manager', channel: 'whatsapp', go: 'campaigns', goLabel: 'Open Campaigns',
       q: 'What is my number quality rating, and what if my number is restricted?',
       a: [
@@ -651,7 +663,7 @@
       q: 'Why did my messages fail or not get delivered?',
       a: [
         'For a campaign, open Campaigns, press View and read the Reason column. In a chat, point to the Retry sign.',
-        'Common reasons: the number is not on WhatsApp, Meta held back a marketing message, or your Meta payment method needs fixing.',
+        'Common reasons: the number is not on WhatsApp, Meta held back a marketing message, or Meta could not take your payment (ask me "pay Meta").',
         'Skipped is different: the person opted out, has no opt-in recorded, or got another campaign recently.',
         'If many are skipped for no opt-in, the Owner or an Admin should check Settings, Marketing consent.',
       ],

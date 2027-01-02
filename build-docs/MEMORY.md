@@ -1,5 +1,10 @@
 # Project memory
 
+## 2027-01-02 - Payment failure warning (owner approved D1-D3 and the UPI step)
+- Everyone in the client's team sees the notice; API and flow templates are not blocked; Wasi sends the client no WhatsApp about it (admin copies a message).
+- A delivered template does not mean the payment is fixed: some get through during the problem. The rule in `services/paymentProblem.js` closes after 20 deliveries or 48 quiet hours.
+- Wasi is a Tech Provider, so Meta bills each client; the balance cannot be read by API.
+
 ## 2027-01-02 - Picture type check (owner approved)
 - Pictures are judged by their first bytes, never by name or stated type. New picture uploads must go through `checkHeaderFile` or `checkPicture`.
 - A refused file stops the campaign or chat send; it must never fall back to the template's default picture silently.

@@ -240,7 +240,7 @@ async function processBroadcast(broadcast) {
 
   const stillPending = await broadcastRecipientsRepo.hasPending(pool, broadcast.id);
   if (!stillPending) {
-    await broadcastsRepo.markStatus(pool, broadcast.id, 'Completed');
+    await broadcastsRepo.complete(pool, broadcast.id);
   }
 }
 

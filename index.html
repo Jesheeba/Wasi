@@ -76,7 +76,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/breakpoints.css" />
-  <link rel="stylesheet" href="index.css?v=20261231q" />
+  <link rel="stylesheet" href="index.css?v=20270102b" />
   <link rel="stylesheet" href="/design-system.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -4487,7 +4487,7 @@
        exact same functions admin's client-detail view uses server-side-free
        (this file is served static, no server dependency either way). Must
        load before app.js. -->
-  <script src="/sendabilityMessages.js"></script>
+  <script src="/sendabilityMessages.js?v=20270102b"></script>
   <!-- Cache-busting query string, added 2026-09-05 - embeddedSignup.js had
        NONE at all until a real deploy served stale (pre-fix) code to a real
        client despite a plain refresh: it's served via a bare res.sendFile()
@@ -4504,13 +4504,13 @@
        cached copy after a plain (non-hard) refresh, silently running old
        logic. Bump the value whenever app.js changes. -->
   <script src="/charts.js"></script>
-  <script src="/help-content.js?v=20261231h"></script>
+  <script src="/help-content.js?v=20270102b"></script>
   <script src="/optOutKeywords.js"></script>
   <script src="/igMatch.js"></script>
   <script src="/qrcode.js"></script>
   <script src="/ig-automations.js?v=20261231e"></script>
   <script src="/ig-comments.js?v=20261231k"></script>
-  <script src="app.js?v=20270102a"></script>
+  <script src="app.js?v=20270102b"></script>
   <script src="https://accounts.google.com/gsi/client" async></script>
 </body>
 </html>

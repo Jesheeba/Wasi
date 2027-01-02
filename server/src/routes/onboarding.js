@@ -7,6 +7,7 @@ const wabasRepo = require('../repositories/wabasRepo');
 const auditLogRepo = require('../repositories/auditLogRepo');
 const metaClient = require('../utils/metaClient');
 const businessProfile = require('../services/businessProfileService');
+const paymentProblem = require('../services/paymentProblem');
 const { discoverWabaAndPhoneNumber, completeWabaConnection } = require('../services/wabaConnectionService');
 const { encrypt, decrypt } = require('../utils/encryption');
 const { asyncHandler } = require('../utils/asyncHandler');
@@ -38,7 +39,7 @@ router.get('/whatsapp/status', asyncHandler(async (req, res) => {
   const waba = await wabasRepo.findByClientId(req.clientId);
   if (!waba) return res.json({ connected: false });
   const { access_token_encrypted, ...safe } = waba;
-  res.json({ connected: safe.status === 'connected', waba: safe });
+  res.json({ connected: safe.status === 'connected', waba: { ...safe, payment_problem: await paymentProblem.forClientOrNull(req.clientId) } });
 }));
 
 // Business profile: live from Meta, logic in services/businessProfileService.js

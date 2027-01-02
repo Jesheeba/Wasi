@@ -7,6 +7,7 @@ const whatsappContact = require('../services/whatsappContact');
 const { isUserId } = require('../utils/waAddress');
 const chatsRepo = require('../repositories/chatsRepo');
 const paymentNotificationsRepo = require('../repositories/paymentNotificationsRepo');
+const paymentProblem = require('../services/paymentProblem');
 const consentRepo = require('../repositories/consentRepo');
 const messageTemplatesRepo = require('../repositories/messageTemplatesRepo');
 const { mapMetaCategory } = require('../services/templateSyncService');
@@ -696,7 +697,16 @@ async function handleStatuses(waba, value) {
     // a call id, and forwarding it as message.status would mislead client CRMs.
     if (status.type === 'call') continue;
     const error = status.errors?.[0];
-    await chatsRepo.updateStatusByMetaId(pool, waba.client_id, status.id, status.status, error?.title || null, error?.code || null);
+    const message = await chatsRepo.updateStatusByMetaId(pool, waba.client_id, status.id, status.status, error?.title || null, error?.code || null);
+    // Meta can't take the client's payment: stop the campaign instead of
+    // wasting the rest of it (payment-failure-warning.md). Never breaks the handler.
+    if (status.status === 'failed') {
+      try {
+        await paymentProblem.stopCampaignFor(message);
+      } catch (err) {
+        console.error('metaWebhook: payment campaign stop failed:', err.message);
+      }
+    }
     // Marketing Messages API: did Meta deliver it as marketing_lite, or fall
     // back to Cloud API (marketing-messages-api.md). Never breaks the handler.
     try {

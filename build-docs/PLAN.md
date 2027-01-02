@@ -4,7 +4,7 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
-## Proposed 2027-01-02 - Payment failure warning and campaign stop (waiting for approval)
+## Built 2027-01-02 - Payment failure warning and campaign stop, with the UPI step (approved, not deployed)
 - Goal: when Meta cannot charge a client (131042), the client and the Wasi team know the same day, and a campaign stops instead of failing for everyone.
 - Out of scope: fixing the payment (only the client can, at Meta), blocking API or flow templates, WhatsApp or email to the client. No migration.
 - Build order: 1 rule and client notice; 2 admin list and alert; 3 campaign stop; 4 regression.

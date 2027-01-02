@@ -1,6 +1,6 @@
 # Payment failure warning and campaign stop
 
-Status: PROPOSED 2027-01-02, waiting for the owner's approval. Nothing is built.
+Status: BUILT and tested locally 2027-01-02 (owner approved, D1-D3 as recommended, plus the UPI step below). Not deployed. Live check: `MANUAL_TESTS.md` #128.
 
 ## Purpose
 Meta charges each client directly for templates. When it cannot take the money it fails every paid template with 131042. Wasi shows that only on the single failed message, so nobody notices: one client lost 2,060 messages in a month (8 Oct to 6 Nov 2026) and the problem came back on 1 Jan 2027. Five accounts have had it. Wasi cannot fix the payment; it can tell people the same day and stop wasting a campaign.
@@ -18,11 +18,13 @@ Meta charges each client directly for templates. When it cannot take the money i
 - **Campaign stop**: when the webhook reports 131042 for a campaign message and that campaign has 3 or more in 30 minutes, one conditional UPDATE moves it from `Sending` to `Paused` with a `status_reason`. Resume works as today. It reacts only to new failures, so old ones never stop a campaign resumed after the fix.
 - **Before launch**: the Review step shows the same warning when a problem is open. It warns, it does not block.
 
+- **UPI step** (added with the approval): a fourth step in Settings > WhatsApp "How connecting works", a line in the signup's connect step, a "How to pay Meta" link beside a connected number, and a help answer `wa-payment` with a link to Meta's Billing Hub. The notice's "See how" opens the same answer. Facts from Meta's billing help: UPI at first set-up means prepaid, a saved card means invoiced, and it cannot be changed later; there is no API to read the balance or add money, so Wasi cannot warn before it reaches zero.
+
 ## Impact map
 | Touches | What could break |
 |---|---|
 | `metaWebhook.handleStatuses` | Must never fail or slow the answer to Meta: own try/catch, runs only for 131042 |
-| `broadcastRunner` | None changed; it stops claiming when the status is not `Sending`. The last batch must not turn `Paused` into `Completed`: `markStatus(..., 'Completed')` has to require `Sending` |
+| `broadcastRunner` | None changed; it stops claiming when the status is not `Sending`. The last batch must not turn `Paused` into `Completed`: `broadcastsRepo.complete` skips a `Paused` campaign |
 | Campaign list and detail | `status_reason` is shown only for `Missed` in the list today; add `Paused`, and clear it on Resume |
 | Notice order | A real block still comes first, then payment, then quality |
 | Scheduled campaigns | Start as usual, then stop after the first failures |
@@ -32,6 +34,7 @@ Meta charges each client directly for templates. When it cannot take the money i
 - Repeated webhook for the same failure: counted by message row, so once.
 - Up to about 25 to 50 messages already on their way still fail; the rest stay waiting.
 - People who failed before the stop: the existing follow-up group "Not reached" makes a list of them. Nothing is resent automatically.
+- After Resume, one new failure within 30 minutes of the earlier ones stops it again, because the payment is clearly still broken. Meta repeating an old failure does not.
 - Campaign paused by hand or finished meanwhile: the UPDATE matches nothing.
 - Very slow pacing (under 3 in 30 minutes): not stopped; the account notice still shows.
 - Nothing sent for 48 hours: the notice goes away although the payment may still be broken; it returns after 3 new failures.

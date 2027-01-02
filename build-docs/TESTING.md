@@ -1,5 +1,10 @@
 # Testing
 
+## payment-failure-warning, 2027-01-02
+- `server/test/paymentFailureWarning.test.js` (16): the rule's edges, account isolation, admin list and copy, campaign stop, Resume, repeated webhooks, other codes, errors inside the check, notice and help in light/dark and phone/desktop (axe), Review warning, UPI step. All pass.
+- Regression: campaigns (pause, retry, pacing, detail, scheduling, follow-up, recipient review), status webhooks and forwarding, alerts, notices, help bot, admin, accessibility. All pass.
+- Found by tests: the error number in the notice had too little contrast (fixed for every notice); `complete` first required `Sending`, which broke a runner test, so it now only skips `Paused`.
+
 ## picture-check, 2027-01-02
 - New: `pictureTypeCheck` 9 (AC1-AC5, real routes and database, Meta faked, campaign wizard at 375 px and the chat box).
 - Changed: `carouselTemplates` and `hubApiMediaMessages` used plain text as fake pictures; they now start with real JPG/PNG bytes. What they assert is unchanged.

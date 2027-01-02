@@ -35,6 +35,7 @@ const { asyncHandler } = require('../utils/asyncHandler');
 const { ticketStatusUpdateSchema, hubForwardConfigSchema, resolveWabaSchema } = require('../utils/validate');
 const { requireAdminRole } = require('../middleware/requireAdminAuth');
 const { z } = require('zod');
+const paymentProblem = require('../services/paymentProblem');
 
 const router = Router();
 
@@ -64,12 +65,13 @@ function maskWaba(waba) {
 
 // --- Overview / KPIs ---
 router.get('/overview', asyncHandler(async (req, res) => {
-  const [{ rows: clientCounts }, { rows: msgToday }, { rows: failedOnboardings }, templateCategoryChanges] = await Promise.all([
+  const [{ rows: clientCounts }, { rows: msgToday }, { rows: failedOnboardings }, templateCategoryChanges, paymentProblems] = await Promise.all([
     pool.query(`select status, count(*)::int as count from clients group by status`),
     pool.query(`select coalesce(sum(messages_sent), 0)::int as sent, coalesce(sum(messages_received), 0)::int as received
                 from usage_logs where date = current_date`),
     pool.query(`select count(*)::int as count from wabas where status = 'failed'`),
     messageTemplatesRepo.countRecentCategoryChanges(pool),
+    paymentProblem.listOpen(),
   ]);
 
   res.json({
@@ -77,6 +79,7 @@ router.get('/overview', asyncHandler(async (req, res) => {
     messagesToday: msgToday[0],
     failedOnboardings: failedOnboardings[0].count,
     templateCategoryChanges,
+    paymentProblems,
   });
 }));
 
@@ -120,7 +123,7 @@ router.get('/clients/:id', asyncHandler(async (req, res) => {
   const client = await clientsRepo.findById(pool, id);
   if (!client) return res.status(404).json({ error: 'Not found' });
 
-  const [subscription, waba, templates, auditTrail, apiKeys, hubApiActivity, hubApiRejections, failedSendRows, mmDeliveryByRoute] = await Promise.all([
+  const [subscription, waba, templates, auditTrail, apiKeys, hubApiActivity, hubApiRejections, failedSendRows, mmDeliveryByRoute, payment_problem] = await Promise.all([
     subscriptionsRepo.findByClientId(pool, id),
     wabasRepo.findByClientId(id),
     messageTemplatesRepo.listByClientId(pool, id),
@@ -141,6 +144,7 @@ router.get('/clients/:id', asyncHandler(async (req, res) => {
     // Marketing template delivery by route, last 30 days: checks Meta's
     // "more reach" claim on this client's own data (marketing-messages-api.md).
     chatsRepo.marketingDeliveryByRoute(pool, id, 30),
+    paymentProblem.forClientOrNull(id),
   ]);
   const failedSends = failedSendRows.map((r) => ({
     ...r,
@@ -149,7 +153,7 @@ router.get('/clients/:id', asyncHandler(async (req, res) => {
 
   const { password_hash, ...safeClient } = client;
 
-  res.json({ client: safeClient, subscription, waba: maskWaba(waba), templates, auditTrail, apiKeys, hubApiActivity, hubApiRejections, failedSends, mmDeliveryByRoute });
+  res.json({ client: safeClient, subscription, waba: waba && { ...maskWaba(waba), payment_problem }, templates, auditTrail, apiKeys, hubApiActivity, hubApiRejections, failedSends, mmDeliveryByRoute });
 }));
 
 // --- Manual retry: re-pull phone number status from Meta for a connected WABA ---

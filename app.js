@@ -762,6 +762,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const banner = document.getElementById('sendability-banner');
     if (!banner) return;
     const info = window.sendabilityMessages ? window.sendabilityMessages.describeSendability(waba) : null;
+    state.paymentProblem = waba?.payment_problem || null; // the campaign Review step warns with it
     if (!info) {
       banner.className = 'sendability-banner';
       banner.innerHTML = '';
@@ -780,7 +781,7 @@ document.addEventListener('DOMContentLoaded', () => {
         banner.innerHTML = `
           <span class="sendability-banner-headline">${escapeHtml(info.headline)}</span>
           ${info.code != null ? `<span class="sendability-banner-code">#${escapeHtml(String(info.code))}</span>` : ''}
-          <span class="sendability-banner-action">${escapeHtml(info.action)}</span>
+          <span class="sendability-banner-action">${escapeHtml(info.action)}${info.actionKey === 'fix_payment' ? ' <button type="button" class="inline-help-btn" data-payment-help>See how</button>' : ''}</span>
           <button type="button" class="sendability-banner-close" aria-label="Dismiss" title="Dismiss">&times;</button>
         `;
         banner.querySelector('.sendability-banner-close').addEventListener('click', () => {
@@ -4411,7 +4412,7 @@ document.addEventListener('DOMContentLoaded', () => {
                <button type="button" class="btn-secondary btn-sm broadcast-send-now-btn" data-broadcast-id="${esc(b.id)}" aria-label="Send ${esc(b.title)} now">Send now</button>`
               + (b.status === 'Scheduled' ? `<button type="button" class="btn-ghost btn-sm broadcast-cancel-btn" data-broadcast-id="${esc(b.id)}" aria-label="Cancel ${esc(b.title)}">Cancel</button>` : '')
             : '';
-      const when = b.status === 'Scheduled' && b.scheduledAt ? campaignTimeText(b.scheduledAt) : b.status === 'Missed' ? b.statusReason : '';
+      const when = b.status === 'Scheduled' && b.scheduledAt ? campaignTimeText(b.scheduledAt) : ['Missed', 'Paused'].includes(b.status) ? b.statusReason : '';
       // PLAN.md item 28 - the per-recipient detail view. Available for
       // every status (unlike pause/resume, which only make sense mid-send)
       // since a Completed/Scheduled campaign's recipient list is just as
@@ -8364,6 +8365,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderNewCampaignParamMappings();
     document.getElementById('modal-create-campaign')?.classList.add('open');
     loadCampaignTierStatus();
+    refreshSendabilityBanner(); // the Review step warns about an open payment problem
 
     try {
       campaignContactLists = await authFetch('/api/contact-lists');
@@ -8895,6 +8897,9 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="campaign-review-row"><dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map((x) => `<div>${esc(x)}</div>`).join('') : esc(v)}</dd></div>`).join('');
 
     const alerts = campaignMappingWarnings().map((text) => ({ cls: 'alert-warning', icon: 'alert-triangle', text }));
+    if (state.paymentProblem) {
+      alerts.unshift({ cls: 'alert-warning', icon: 'alert-triangle', text: `Meta can't take payment for your template messages: ${state.paymentProblem.failed.toLocaleString('en-IN')} failed in the last 48 hours. Fix the payment at Meta first, or this campaign will probably stop too.` });
+    }
     const nightNote = campaignNightNote(document.getElementById('new-campaign-time').value);
     if (nightNote) alerts.push({ cls: 'alert-warning', icon: 'moon', text: nightNote });
     const tierText = (document.getElementById('campaign-tier-status')?.textContent || '').trim();
@@ -13270,12 +13275,20 @@ document.addEventListener('DOMContentLoaded', () => {
         supportPanel.classList.remove('open');
         goToSetupStep(answer.go.split(','));
       })) : '';
+    let outside = '';
+    if (answer.link) {
+      const link = helpEl('a', 'btn-secondary btn-auto btn-sm', answer.link[1]);
+      link.href = answer.link[0];
+      link.target = '_blank';
+      link.rel = 'noopener';
+      outside = helpActions(link);
+    }
     const rate = helpEl('div', 'help-bot-rate');
     const done = (text, ...rest) => { rate.replaceChildren(helpEl('p', '', text), ...rest); helpBot.input.focus(); };
     rate.append(helpEl('span', '', 'Did this help?'),
       helpButton('Yes', () => done('Good to hear.')),
       helpButton('No', () => done('Sorry about that. The Wasi team can help you.', helpAskTeam(question))));
-    helpSay(answer.q, steps, open, rate).classList.add('is-answer');
+    helpSay(answer.q, steps, outside, open, rate).classList.add('is-answer');
   }
   // picked: the person pressed a suggested question, so there is nothing to match.
   function askHelp(question, picked, typed = question) {
@@ -13313,6 +13326,13 @@ document.addEventListener('DOMContentLoaded', () => {
     try { await refreshTickets(); renderSupportTickets(); } catch { /* keep the list already shown */ }
   }
   document.getElementById('support-panel-btn')?.addEventListener('click', openSupportPanel);
+  // "See how" (payment notice) and "How to pay Meta" (Settings > WhatsApp).
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-payment-help]')) return;
+    const answer = window.WasiHelp?.ANSWERS.find((x) => x.id === 'wa-payment');
+    openSupportPanel();
+    if (answer) askHelp(answer.q, answer);
+  });
   document.getElementById('help-bot-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const question = helpBot.input.value.trim();
@@ -17287,6 +17307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${status.waba.display_phone_number ? `<div class="channel-number">${esc(status.waba.display_phone_number)}<button type="button" class="icon-btn sm" data-copy-text="${escapeAttr(status.waba.display_phone_number)}" title="Copy" aria-label="Copy WhatsApp number"><i data-lucide="copy"></i></button></div>` : ''}
             <div class="channel-meta">Phone ID: ${esc(status.waba.phone_number_id)}</div>
             <div class="channel-meta"><strong>Quality:</strong> ${esc(status.waba.quality_rating || 'Unknown')}</div>
+            <div class="channel-meta">Meta charges you directly for template messages. <button type="button" class="inline-help-btn" data-payment-help>How to pay Meta</button></div>
           </div>
         </div>
         <span class="badge badge-success">Active</span>
@@ -17432,6 +17453,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <li><strong>Click Connect WhatsApp.</strong> A Facebook window opens - log in with the account that manages your business.</li>
                 <li><strong>Pick your business and number.</strong> Use a number already on the WhatsApp Business app, or a new one that can receive an SMS or call.</li>
                 <li><strong>Finish in the window.</strong> We set up messaging and sync your templates. It usually takes under a minute.</li>
+                <li><strong>Set up payment at Meta.</strong> Meta charges you directly for template messages. In India you can choose UPI and add money first (prepaid). Meta does not let you change this later. <button type="button" class="inline-help-btn" data-payment-help>How to pay Meta</button></li>
               </ol>
             </div>
             <aside class="side-note">

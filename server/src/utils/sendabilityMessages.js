@@ -119,6 +119,21 @@ function describeSendability(waba) {
     };
   }
 
+  // Meta can't charge this business, so templates fail with 131042
+  // (payment-failure-warning.md; `payment_problem` comes from
+  // services/paymentProblem.js). The count is in `action`, not the headline:
+  // a dismissed banner is remembered by its headline.
+  if (waba.payment_problem) {
+    return {
+      severity: 'blocked',
+      headline: "Meta can't take payment for your template messages, so they are failing.",
+      action: `${Number(waba.payment_problem.failed).toLocaleString('en-IN')} failed in the last 48 hours. Normal replies still work. Fix the payment at Meta.`,
+      actionKey: 'fix_payment',
+      code: 131042,
+      rawReason: null,
+    };
+  }
+
   // Meta's quality rating of the number (quality-alerts.md). Low is said
   // before "limited" because it is what the client can act on.
   const quality = String(waba.quality_rating || '').toUpperCase();

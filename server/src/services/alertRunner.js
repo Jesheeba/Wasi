@@ -18,6 +18,7 @@ const apiRejectionsRepo = require('../repositories/apiRejectionsRepo');
 const alertNotifier = require('../services/alertNotifier');
 const metaClient = require('../utils/metaClient');
 const consentRepo = require('../repositories/consentRepo');
+const paymentProblem = require('./paymentProblem');
 const failedConsentWritesRepo = require('../repositories/failedConsentWritesRepo');
 
 const TICK_MS = 5 * 60 * 1000;
@@ -399,6 +400,16 @@ async function maybeSendDailyDigest() {
   }
 }
 
+// Meta can't charge a client, so their templates fail (payment-failure-warning.md).
+async function checkPaymentFailures() {
+  return (await paymentProblem.listOpen()).map((p) => ({
+    dedupKey: p.clientId,
+    severity: 'critical',
+    message: `Meta can't take payment from ${p.name}: ${p.failed} template messages failed in the last 48 hours (error 131042).`,
+    details: p,
+  }));
+}
+
 async function tick() {
   try {
     await reconcile('webhook_silence', await checkWebhookSilence());
@@ -410,6 +421,7 @@ async function tick() {
     await reconcile('webhook_delivery_failures', await checkWebhookDeliveryFailures());
     await reconcile('failed_send_spike', await checkFailedSendSpike());
     await reconcile('auth_class_error', await checkAuthClassErrors());
+    await reconcile('payment_failure', await checkPaymentFailures());
     await replayFailedConsentWrites();
     await reconcile('consent_opt_out_pending_replay', await checkPendingFailedConsentWrites());
     await reconcile('dormant_no_outbound', await checkDormantNoOutbound());
@@ -448,6 +460,7 @@ module.exports = {
   checkWebhookDeliveryFailures,
   checkFailedSendSpike,
   checkAuthClassErrors,
+  checkPaymentFailures,
   replayFailedConsentWrites,
   checkPendingFailedConsentWrites,
   checkDormantNoOutbound,

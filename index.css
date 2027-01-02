@@ -268,7 +268,6 @@ html.booting #app-shell { visibility: hidden; }
   font-weight: 600;
 }
 .sendability-banner-code {
-  opacity: 0.65;
   font-size: 0.72rem;
   white-space: nowrap;
 }
@@ -288,6 +287,16 @@ html.booting #app-shell { visibility: hidden; }
   padding: 0 0.25rem;
 }
 .sendability-banner-close:hover { opacity: 1; }
+.inline-help-btn {
+  background: none;
+  border: 0;
+  padding: 0.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .sendability-banner.severity-blocked {
   background: var(--danger-bg);
   border-bottom-color: var(--danger-border);

@@ -861,6 +861,40 @@ function kpiTileHtml({ icon, label, value, tone, index }) {
     </${clickable ? 'button' : 'div'}>`;
 }
 
+// Accounts whose templates fail because Meta can't charge them
+// (build-docs/features/payment-failure-warning.md). Wasi can't fix it, only tell them.
+function paymentProblemMessage(name, failed) {
+  return `Hello ${name}, Meta could not take payment for your WhatsApp template messages, so they are failing (${failed} in the last 48 hours). Normal replies still work.
+
+To fix it:
+1. Open https://business.facebook.com/billing_hub/accounts/ as an admin of your Meta business.
+2. Choose your WhatsApp account, not your ad account.
+3. Pay what is due or add money, and check that your business and tax details are filled in.
+
+Messages that already failed are not sent again by themselves, so please send them again after this.`;
+}
+
+const copyPaymentMessageButton = (name, problem) => `<button type="button" class="btn-secondary btn-sm" data-copy-value="${esc(paymentProblemMessage(name, problem.failed))}">Copy message for client</button>`;
+
+function renderPaymentProblems(problems) {
+  const card = document.getElementById('payment-problems');
+  card.hidden = problems.length === 0;
+  const list = document.getElementById('payment-problems-list');
+  list.innerHTML = problems.length ? `
+    <div class="table-scroll"><table class="data-table stack-mobile">
+      <thead><tr><th>Client</th><th>Failing since</th><th>Failed (48 hours)</th><th>Last failure</th><th><span class="sr-only">Action</span></th></tr></thead>
+      <tbody>${problems.map((p) => `
+        <tr>
+          <td data-label="Client"><button type="button" class="link-btn" data-payment-client="${esc(p.clientId)}">${esc(p.name)}</button></td>
+          <td data-label="Failing since">${esc(formatDateTime(p.since))}</td>
+          <td data-label="Failed (48 hours)">${esc(p.failed)}</td>
+          <td data-label="Last failure">${esc(formatDateTime(p.lastAt))}</td>
+          <td>${copyPaymentMessageButton(p.name, p)}</td>
+        </tr>`).join('')}</tbody>
+    </table></div>` : '';
+  list.querySelectorAll('[data-payment-client]').forEach((btn) => btn.addEventListener('click', () => openClientDetail(btn.dataset.paymentClient)));
+}
+
 function renderDashboard(overview) {
   const byStatus = overview.clientsByStatus || [];
   const totalClients = byStatus.reduce((sum, s) => sum + s.count, 0);
@@ -883,6 +917,8 @@ function renderDashboard(overview) {
   grid.querySelectorAll('[data-kpi-index]').forEach((el) => {
     el.addEventListener('click', cards[Number(el.getAttribute('data-kpi-index'))].onNavigate);
   });
+
+  renderPaymentProblems(overview.paymentProblems || []);
 
   const maxCount = Math.max(1, ...byStatus.map((s) => s.count));
   const barsHtml = byStatus.length
@@ -1596,6 +1632,7 @@ function renderClientDetail(detail, { revealedForwardSecret = null } = {}) {
       <div class="detail-card">
         <h2 class="detail-card-title">Sendability Monitoring</h2>
         ${clientSendabilityBannerHtml(waba)}
+        ${waba.payment_problem ? copyPaymentMessageButton(client.name, waba.payment_problem) : ''}
         ${detailRow('Sendable', sendableHtml)}
         ${waba.sendable !== true && waba.sendable_reason ? `<div class="inline-warning">${esc(waba.sendable_reason)}</div>` : ''}
         ${waba.sendable_checked_at ? detailRow('Sendable Checked', formatDate(waba.sendable_checked_at)) : ''}

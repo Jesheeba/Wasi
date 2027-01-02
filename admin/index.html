@@ -194,6 +194,11 @@
           <div id="dashboard-error" class="inline-error" role="alert" style="display:none;"></div>
           <div class="kpi-grid" id="dashboard-stats" aria-live="polite"></div>
 
+          <div class="table-card mb-5" id="payment-problems" hidden>
+            <div class="card-head"><h2 class="card-title">Payment problems at Meta</h2></div>
+            <div class="card-body" id="payment-problems-list"></div>
+          </div>
+
           <div class="table-card">
             <div class="card-head"><h2 class="card-title">Clients by status</h2></div>
             <div class="card-body">
@@ -1806,7 +1811,7 @@ without printing WASI_API_KEY or WASI_WEBHOOK_SECRET anywhere.</pre>
        client-facing banner uses (server/src/utils/sendabilityMessages.js) -
        so admin's client-detail view shows exactly what the client sees, not
        a hand-duplicated copy. Must load before app.js. -->
-  <script src="/sendabilityMessages.js"></script>
+  <script src="/sendabilityMessages.js?v=20270102b"></script>
   <script src="/charts.js"></script>
   <script src="app.js"></script>
   <script src="leads.js"></script>

@@ -1380,6 +1380,13 @@ Status: PENDING (owner). Use a tag with only your own test number.
 2. Change time to 6 minutes ahead. The message arrives within a minute of that time, not before.
 3. Schedule another, press Cancel: it shows Cancelled and nothing arrives.
 
+## 128. Payment problem notice (after deploy, no migration)
+1. Admin > Dashboard: "Payment problems at Meta" lists the accounts failing now (Fortune Innovatives until they fix it).
+2. Press Copy message for client and paste it somewhere: name, count and steps are right. Send it yourself.
+3. Open that client in Admin > WhatsApp tab: the same notice shows there.
+4. In your own account: Settings > WhatsApp > How to pay Meta opens the help answer, and its button opens Billing Hub at Meta.
+5. After the client pays and about 20 templates are delivered (or 48 hours pass without a failure), they leave the list.
+
 ## 127. Wrong picture is refused (after deploy, no migration)
 Status: PENDING (owner). Nothing is sent in this test.
 1. New Campaign, choose `new_year`, step 3: upload the old WebP picture. It says it is really a WebP file, and Next does not go on.

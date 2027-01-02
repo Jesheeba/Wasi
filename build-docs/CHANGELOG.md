@@ -1,3 +1,7 @@
+## feat(payment-failure-warning): say when Meta can't take payment, and stop the campaign (2027-01-02)
+- When Meta cannot charge a client (131042), a notice shows on every page with the count and a "See how" answer. Admin Dashboard lists the accounts, with Copy message for client, and raises an alert. A campaign stops on its third payment failure and says why; Resume continues. Review warns before launch.
+- Setup now explains paying Meta: UPI with money added first, or a card billed later. No migration.
+
 ## feat(picture-check): a wrong picture is refused when you choose it (2027-01-02)
 - Pictures are checked by their content, not their name: a WebP, GIF or HEIC named .jpg is refused with the reason, in templates, campaigns, chat, the profile picture and the API. A campaign or chat no longer goes on with the template's default picture after a refusal. No migration.
 

@@ -124,7 +124,12 @@ async function create(db, clientId, {
 // completes) - no client_id in the WHERE clause, but RLS's policy still
 // restricts it to the caller's own tenant when run via req.db.
 async function markStatus(db, id, status) {
-  await db.query('update broadcasts set status = $2 where id = $1', [id, status]);
+  await db.query('update broadcasts set status = $2, status_reason = null where id = $1', [id, status]);
+}
+
+// Nobody left to send to. A campaign paused during its last batch stays paused.
+async function complete(db, id) {
+  await db.query("update broadcasts set status = 'Completed' where id = $1 and status <> 'Paused'", [id]);
 }
 
 // Moves a waiting (or missed) campaign to a new time, or starts it now. Null
@@ -186,4 +191,4 @@ async function listActive(db) {
   return rows;
 }
 
-module.exports = { list, findById, findByIdWithStats, create, markStatus, reschedule, cancel, leaveScheduled, listDueScheduled, listActive };
+module.exports = { list, findById, findByIdWithStats, create, markStatus, complete, reschedule, cancel, leaveScheduled, listDueScheduled, listActive };

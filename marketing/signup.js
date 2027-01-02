@@ -792,6 +792,7 @@
         <div class="connect-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
         <h3>Connect your WhatsApp Business Account</h3>
         <p>You'll log into your Facebook Business Manager in a popup and pick or create a WhatsApp Business Account. This takes about 2 minutes.</p>
+        <p>Meta charges you directly for template messages. After connecting, set up payment in Meta's Billing Hub. In India you can choose UPI and add money first (prepaid). Meta does not let you change this later.</p>
         <div id="step3-status"></div>
         <button type="button" class="btn btn-primary" id="fb-connect-btn" disabled>
           <span class="spinner" style="border-color: rgba(255,255,255,0.5); border-top-color:#fff;"></span>

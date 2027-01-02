@@ -517,12 +517,12 @@ a.btn-secondary, a.btn-primary, a.btn-ghost { text-decoration: none; }
 .table-toolbar.is-report > :not(.segmented) { display: none; }
 
 /* -------------------------------------------------------------- Billing */
-#view-billing .link-btn, [data-billing-drawer] .link-btn, #confirm-modal .link-btn, #panel-client-billing .link-btn {
+#payment-problems .link-btn, #view-billing .link-btn, [data-billing-drawer] .link-btn, #confirm-modal .link-btn, #panel-client-billing .link-btn {
   color: var(--success); font-size: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere;
 }
 #view-billing .link-btn.bill-name, [data-billing-drawer] .link-btn.bill-name { color: var(--text); text-decoration: none; }
 #view-billing .link-btn.bill-name:hover, [data-billing-drawer] .link-btn.bill-name:hover { text-decoration: underline; }
-#view-billing .link-btn:focus-visible, [data-billing-drawer] .link-btn:focus-visible, #confirm-modal .link-btn:focus-visible, #panel-client-billing .link-btn:focus-visible {
+#payment-problems .link-btn:focus-visible, #view-billing .link-btn:focus-visible, [data-billing-drawer] .link-btn:focus-visible, #confirm-modal .link-btn:focus-visible, #panel-client-billing .link-btn:focus-visible {
   outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm);
 }
 #view-billing .cell-sub, [data-billing-drawer] .cell-sub, #panel-client-billing .cell-sub { display: block; margin-top: 2px; font-size: var(--fs-caption); font-weight: 400; color: var(--text-muted); overflow-wrap: anywhere; }
