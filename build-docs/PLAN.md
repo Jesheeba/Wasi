@@ -4,6 +4,17 @@ Pre-existing app/design work is tracked under `build-docs/design-research/`,
 `design-system-discovery/`, `product-discovery/` (not retrofitted here).
 This file tracks features built under the global build workflow going forward.
 
+## Proposed 2027-01-02 - Instagram: link clicks, email, next post, shared posts (waiting for approval)
+- Goal: three things other Instagram tools have: see who opened the link, collect an email, and start on "my next post" or a shared post.
+- Out of scope: sending emails, clicks per day, WhatsApp links, a start when someone follows (Meta does not tell us).
+- Respects: a count or a check never costs anyone their answer; old automations keep working without an edit; no new Meta permission.
+- Build order, each tested, committed and pushed alone: 1 [link clicks](features/instagram-link-clicks.md); 2 [ask for email](features/instagram-ask-email.md); 3 [my next post](features/instagram-next-post-and-shares.md); 4 shared posts, after the check of real shares.
+- Migrations: 1, 2 and 4 (next free number when built; 181-184 are taken on other branches). None for 3.
+- D1: count WhatsApp and Instagram links too? Recommended: not until tested on a real iPhone and Android.
+- D2: where is the email kept? Recommended: on the Instagram chat, with a CSV download.
+- D3: shared posts, if Meta's numbers do not match the client's posts? Recommended: only the inbox label.
+- Found while planning: the privacy page names Instagram only under Google Sheets, not what Wasi stores from Instagram chats. Add it with step 1; the wording needs a lawyer.
+
 ## Built 2027-01-02 - Payment failure warning and campaign stop, with the UPI step (approved, not deployed)
 - Goal: when Meta cannot charge a client (131042), the client and the Wasi team know the same day, and a campaign stops instead of failing for everyone.
 - Out of scope: fixing the payment (only the client can, at Meta), blocking API or flow templates, WhatsApp or email to the client. No migration.
